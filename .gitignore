@@ -7,12 +7,11 @@ export_presets.cfg
 # 保留 tools/godot/*.bat 启动脚本，只忽略可执行文件
 /tools/godot/*.exe
 
-# 构建产物
+# 构建产物（仅仓库根目录；勿用无前导斜杠的 export/，否则会误伤 addons/godot_ai/export/）
 /build/
 /export/
 *.pck
 *.translation
-export/
 
 # 注意：Godot 4.4+ 为每个 .gd 生成的 *.uid 文件应当【提交】，
 # 否则两台设备各自生成不同 uid，会导致 .tscn 里的 uid:// 引用失效。
