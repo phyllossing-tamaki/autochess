@@ -1,0 +1,98 @@
+# 美术相关改造清单（Art TODO）
+
+> 建立：2026-12-02。勾选式清单，逐条完成后打勾。
+> 决策依据：`docs/art_decisions.md`。评审图：`docs/battle_board_128_1920_mock.png`、`docs/art/company_identity_v1.png`。
+> 标记：触发条件 `[H]` 1920 确认后 / `[I]` 徽记确认后 / `[T]` 随时。
+
+---
+
+## A. 代码：128 / 1920 切换 `[H]`
+
+- [x] `project.godot`：`viewport_width/height` 1600×900 → **1920×1080**；`window_width_override/height_override` 同步。
+- [x] `scripts/scenes/battle.gd`：`CELL 96→128`、`ORIGIN (416,258)→(328,242)`、注释与 HUD 文案。
+- [x] `scripts/scenes/battle.gd`：删掉 `_add_monster(..., scale_f, feet_y)` 的 `scale_f/feet_y`，改为**内容包围盒对齐**（`get_used_rect`，缓存）。
+- [x] `scripts/dev/map_layer_test.gd`：同上；`feet_y 211/183/101` 全部删除。
+- [x] `scripts/dev/map_layer_test.gd`：HUD 文案 `cell 96` → `cell 128`；`draw_string` 坐标标注。
+- [x] `scripts/scenes/art_test.gd`：`draw_rect(1600,900)` → 1920×1080；标注文案。
+- [x] `scenes/battle/battle.tscn`：`Board.position → (328,242)`；背景 ext_resource 换成新占位图。
+- [x] `scenes/dev/map_layer_test.tscn`：同上。
+- [ ] `scripts/scenes/battle.gd`：把 `_paint_board()` 抽到新的 `scripts/battle/board_view.gd`（C 方案的棋盘层：128 网格、±4% 明度、hover/可放置高亮）。
+- [ ] `scripts/scenes/battle.gd`：阴影 `draw_circle + scale(1,0.40)` → 72×24 像素阴影视图或定量椭圆（避免非整数半径 38.4）。
+- [ ] `scripts/battle/battle_unit.gd`：加 `footprint: int = 1`（默认 1 格，为 Boss 2×2 预留；暂不实现占位逻辑）。
+
+## B. 代码：表现层缺口（与美术直接相关） `[T]`
+
+- [ ] `scripts/battle/unit_view.gd`：目前只有 `AnimatedSprite2D`，缺 `Shadow / HpBar / StarPips / StatusIcons`（`表现方案 §5.2` 定义了但没实现）。
+- [ ] `scripts/battle/unit_view.gd`：读 manifest 决定 `pivot/scale`，不再依赖场景里手填。
+- [ ] `scripts/battle/unit_view.gd`：`walk` 缺失时用 idle + tween 位移；`cast` 缺失时已有 attack 回退，需补 `hit` 缺失时走 shader。
+- [ ] `scenes/battle/unit_view.tscn`：`visual_scene` 从 `res://docs/rika-test/generated/paladin_view.tscn` 改为 `res://assets/...`。
+- [ ] 新增 hit flash shader（`表现方案 §5.9` 已给代码）+ 挂到 UnitView。
+
+## C. 资源：128 棋盘与占位 `[H]`
+
+- [x] 新建 `assets/sprites/maps/placeholder/board_tiles_128.png`（512×128，4 变体）。
+- [x] `assets/sprites/maps/placeholder/board_tileset.tres`：`texture_region_size`/`tile_size` 96→128，贴图换新。
+- [x] 新建占位背景 `assets/sprites/maps/placeholder/bg_1920x1080.png`（石台 1024×512 @ 328,242）。
+- [ ] 旧 `bg_1600x900.png`、`board_tiles_96.png` 移入 `docs/archive/` 或删除。
+- [ ] 单位资源按命名规范迁移：`hero_sheet.png` → `assets/sprites/units/<faction>/<unit>/...`（`chr_` / `mon_` 前缀）。
+- [ ] 怪物尺寸复核：golem/hydra/dragon 是否重出 128（普通）或保留 256（Boss），按 D6 定。
+- [ ] `assets/fonts/`：放 Ark Pixel 12px（OFL）+ 许可证文件。
+- [ ] 新目录：`assets/sprites/props/`、`assets/sprites/ui/`、`assets/fx/`。
+- [ ] `icon.svg`：换成公司徽记（A）做应用图标 `[I]`。
+
+## D. 配置与仓库卫生 `[T]`
+
+- [x] `.gitignore`：加 `docs/_local/`（已加；`docs/rika-test/*_frames/` 待批量迁移时再加）。
+- [ ] `.gitignore`：`docs/art/` 的评审图入库策略（只留终稿对比图）。
+- [ ] `.gitattributes`：确认新目录 png 仍走 LFS（已有通配，无需改）。
+- [ ] `export_presets.cfg`（不入库）：导出窗口默认 1920×1080。
+
+## E. 数据与清单 `[T]`
+
+- [ ] `assets/palette.gpl` + `assets/palette.json`：底层色板 + 黄铜 + 公司绿。
+- [ ] `assets/manifest.json`：7 条现有资产 + `bbox/pivot/actions/source/validation`。
+- [ ] `data/characters.json` / `data/monsters.json`：`icon` 字段填路径（现在全空）。
+- [ ] `data/characters.json`：`class/race/rarity` 先有值，否则立绘/图标无法排优先级。
+- [ ] `docs/art_log.csv`：表头 `date,unit,action,gen_id,credits,seconds,validate,promote`。
+
+## F. 工具 `[T]`
+
+- [ ] `tools/art/validate_assets.py`：尺寸/色数/半透明/纯黑纯白/**2px 网格**/命名/manifest/包围盒。
+- [ ] `tools/art/promote.py`：校验通过 → 复制到 `assets/` → 写 manifest。
+- [ ] `tools/art/gen_unit.py`：一条命令生成→校验→晋升→建 SpriteFrames。
+- [ ] `tools/rika/generate_sprite_frames.gd`：读 manifest；输出到 `assets/`；按 A/B/C 档建动画。
+- [ ] `tools/rika/rika_client.py`：`--out` 默认 `docs/_local`；`--record` 写 `art_log.csv`。
+- [ ] `tools/art/make_battle_map_layouts.py`：5 变体 → 保留 128@1920 单套（其余归档）。
+- [ ] `tools/art/make_art_review_v1.py`：参数化分辨率/选定徽记，便于重出。
+
+## G. 文档 `[H][I]`
+
+- [ ] `AGENTS.md`：分辨率/地砖两行改为 1920×1080 / 128。
+- [ ] `docs/art_style_guide.md`：重写到 ≤150 行（分辨率、三档、内容高度带、色板、可校验项；删除 6 动作/9 帧）。
+- [ ] `docs/battle_map_spec.md`：重写为单布局（128@1920），删 5 变体与 1600 讨论。
+- [ ] `docs/像素自走棋美术参考/像素自走棋美术表现方案.md`：降级为可读性 checklist。
+- [ ] `docs/art_tileset_pipeline.md`：定稿（AI 材质裁切 + Tilesetter/SpriteLab + Aseprite 修缝）。
+- [ ] `docs/map_generation_workflow.md`：归档，只留 C 方案约束与结论。
+- [ ] `docs/像素风格参考/像素美术风格参考.md`：换成「公会朋克」参考板（8–12 张）。
+- [ ] `docs/schedule.md`：P2B/P3A 动画口径改为三档（732 帧），与美术预算一致。
+- [ ] 飞书「工作日志」：每次 commit + push 后按日期追加。
+
+## H. 流程 `[T]`
+
+- [ ] Rika 预算按 ~1050 积分规划（当前 718）。
+- [ ] 外包风格锁定包：参考板 + 色板 + 3 张样图 + 5 张拒样 + 命名/导出 preset。
+- [ ] 审核节奏：每 3 个单位做一次 64px 剪影 + 10 秒静音可读性测试。
+- [ ] 双设备：切机前 `commit + push`；不在两端同时开 MCP 改同一场景。
+
+---
+
+## 先别做（避免返工）
+
+- 不要重写 LFS 历史（S12，等量产前再评估）。
+- 不要提前实现 Boss 2×2 占位逻辑（先留 `footprint` 字段）。
+- 不要现在给 76 个单位铺动画（等 S5 黄金路径跑通）。
+- 不要在分辨率未定时重画任何 96 资产。
+
+---
+
+*2026-12-02 建立。*
