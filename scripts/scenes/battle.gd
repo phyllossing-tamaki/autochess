@@ -1,13 +1,13 @@
 extends Node2D
-## 战斗预览（临时）：1600x900，8x4 棋盘（格 96）。
+## 战斗预览（临时）：1920x1080，8x4 棋盘（格 128）。
 ## 左：paladin（UnitView + SpriteFrames 状态机）+ 远程英雄（旧 Sprite2D 路径）。
-## 右：三只怪物（原图朝右，flip_h 翻转朝左；全部按 1.0 显示）。
+## 右：三只怪物（原图朝右，flip_h 翻转朝左；按内容包围盒对齐脚底，不再写死 feet_y）。
 ## 仅用于美术/比例/站位测试，数据不接角色表。
 
-const CELL := 96.0
+const CELL := 128.0
 const COLS := 8
 const ROWS := 4
-const ORIGIN := Vector2(416.0, 258.0)
+const ORIGIN := Vector2(328.0, 242.0)
 const TICK_SECONDS := 0.1
 
 const HERO_B := "res://assets/sprites/units/hero_sheet2.png"
@@ -28,6 +28,7 @@ var _hero_tex: Array[Texture2D] = []
 var _mon_tex: Array[Texture2D] = []
 var _anim_frame: int = 0
 var _result_text: String = ""
+var _bbox_cache: Dictionary = {}
 @onready var _board: TileMapLayer = $Board
 @onready var _units_root: Node2D = $Units
 
@@ -81,10 +82,10 @@ func _start() -> void:
 	_add_paladin("CH_001", 1, 1, {"hp": 120, "atk": 20, "def": 5, "atk_speed": 8, "range": 1, "mana": 0})
 	# 左：远程英雄（旧 Sprite2D 路径保留作对照）
 	_add_hero("CH_002", 0, 2, {"hp": 80, "atk": 14, "def": 2, "atk_speed": 10, "range": 3, "mana": 100}, _hero_tex[0], 4.0)
-	# 右：怪物（翻转朝左）
-	_add_monster("MON_001", 6, 0, {"hp": 180, "atk": 22, "def": 8, "atk_speed": 9, "range": 1, "mana": 0}, _mon_tex[0], 1.0, 211.0)
-	_add_monster("MON_002", 7, 2, {"hp": 150, "atk": 18, "def": 5, "atk_speed": 10, "range": 2, "mana": 0}, _mon_tex[1], 1.0, 183.0)
-	_add_monster("MON_003", 5, 1, {"hp": 120, "atk": 16, "def": 10, "atk_speed": 8, "range": 1, "mana": 0}, _mon_tex[2], 1.0, 101.0)
+	# 右：怪物（翻转朝左，按内容包围盒对齐脚底）
+	_add_monster("MON_001", 6, 0, {"hp": 180, "atk": 22, "def": 8, "atk_speed": 9, "range": 1, "mana": 0}, _mon_tex[0])
+	_add_monster("MON_002", 7, 2, {"hp": 150, "atk": 18, "def": 5, "atk_speed": 10, "range": 2, "mana": 0}, _mon_tex[1])
+	_add_monster("MON_003", 5, 1, {"hp": 120, "atk": 16, "def": 10, "atk_speed": 8, "range": 1, "mana": 0}, _mon_tex[2])
 	_update_visuals()
 	_tick_timer.start()
 	print("[Battle] preview units=%d (2 heroes + 3 monsters)" % _units.size())
@@ -131,17 +132,44 @@ func _add_paladin(id: String, x: int, y: int, demo: Dictionary) -> void:
 	_views.append(view)
 
 
-func _add_monster(id: String, x: int, y: int, demo: Dictionary, tex: Texture2D, scale_f: float, feet_y: float) -> void:
+func _add_monster(id: String, x: int, y: int, demo: Dictionary, tex: Texture2D) -> void:
 	_make_unit(id, 1, x, y, demo)
 	var spr := Sprite2D.new()
 	spr.texture = tex
-	spr.centered = false
+	spr.centered = true
 	spr.flip_h = true
-	spr.scale = Vector2(scale_f, scale_f)
-	spr.set_meta("feet_y", feet_y)
 	spr.z_index = 1
 	_units_root.add_child(spr)
 	_views.append(spr)
+
+
+## 取贴图的内容包围盒（缓存，避免每 tick 从 GPU 回读）。
+func _content_rect(tex: Texture2D) -> Rect2:
+	var key := tex.get_instance_id()
+	if _bbox_cache.has(key):
+		return _bbox_cache[key]
+	var r := Rect2(Vector2.ZERO, tex.get_size())
+	var img := tex.get_image()
+	if img != null:
+		var used := img.get_used_rect()
+		if used.size != Vector2i.ZERO:
+			r = Rect2(Vector2(used.position), Vector2(used.size))
+	_bbox_cache[key] = r
+	return r
+
+
+## 把 sprite 的内容底边中心对齐到 foot（脚底锚点），替代写死的 feet_y / scale。
+func _place_by_content(spr: Sprite2D, foot: Vector2) -> void:
+	var tex := spr.texture
+	if tex == null:
+		return
+	var ts := tex.get_size()
+	var cr := _content_rect(tex)
+	var cx := cr.position.x + cr.size.x * 0.5
+	if spr.flip_h:
+		cx = ts.x - cx
+	var bottom := cr.position.y + cr.size.y
+	spr.position = Vector2(foot.x - (cx - ts.x * 0.5), foot.y - (bottom - ts.y * 0.5))
 
 
 func _on_tick() -> void:
@@ -180,16 +208,11 @@ func _update_visuals() -> void:
 			continue
 		var spr := v as Sprite2D
 		spr.visible = u.is_alive()
-		if spr.centered:
-			if spr.hframes > 1:
-				spr.frame = _anim_frame
+		if spr.centered and spr.hframes > 1:
+			spr.frame = _anim_frame
 			spr.position = left + Vector2(CELL * 0.5, CELL * 0.5)
 		else:
-			var ts := spr.texture.get_size() if spr.texture else Vector2(CELL, CELL)
-			var s := spr.scale.x
-			var feet := float(spr.get_meta("feet_y", ts.y))
-			# 可见底边对齐到阴影中心（格底上方 0.12 格）
-			spr.position = Vector2(left.x + (CELL - ts.x * s) * 0.5, left.y + CELL * 0.88 - feet * s)
+			_place_by_content(spr, left + Vector2(CELL * 0.5, CELL * 0.88))
 	queue_redraw()
 
 
@@ -214,6 +237,6 @@ func _draw() -> void:
 			var col := Color(0.3, 0.6, 1.0) if u.side == 0 else Color(1.0, 0.35, 0.35)
 			draw_rect(Rect2(p, Vector2(CELL - 32, CELL - 32)), col)
 	var font := ThemeDB.fallback_font
-	draw_string(font, Vector2(40, 60), "Preview 1600x900 | cell96 | L:paladin(UnitView)+hero | R:3 monsters(flip, dragon x1.0) | tick %d" % sim.tick, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color.WHITE)
+	draw_string(font, Vector2(40, 60), "Preview 1920x1080 | cell128 | L:paladin(UnitView)+hero | R:3 monsters(flip, bbox-align) | tick %d" % sim.tick, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color.WHITE)
 	if _result_text != "":
 		draw_string(font, ORIGIN + Vector2(0, -24), _result_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 40, Color.YELLOW)

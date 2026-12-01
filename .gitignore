@@ -33,6 +33,10 @@ desktop.ini
 
 # Rika 临时归档 / 本地工具二进制
 docs/rika-v1-archive/
+docs/_local/
+# docs 下的评审图/过程图不是运行时资源：不提交 Godot 导入缓存
+# （运行时资源请放 assets/，其 .import 需要提交）
+docs/**/*.import
 tools/pixart/exe/
 tools/pixart/__pycache__/
 *.pyc

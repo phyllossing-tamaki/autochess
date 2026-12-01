@@ -1,11 +1,11 @@
 extends Node2D
-## 战斗地图分层测试（占位美术）：背景 / 96 地砖 / 角色 / 阴影 / 网格。
+## 战斗地图分层测试（占位美术）：背景 / 128 地砖 / 角色 / 阴影 / 网格。
 ## 按键：G 网格，B 背景，T 地砖，U 单位。
 
-const CELL := 96.0
+const CELL := 128.0
 const COLS := 8
 const ROWS := 4
-const ORIGIN := Vector2(416.0, 258.0)
+const ORIGIN := Vector2(328.0, 242.0)
 const HERO_H := 4
 const HERO_V := 5
 const TOTAL_FRAMES := 20
@@ -60,9 +60,9 @@ func _paint_board() -> void:
 func _spawn_units() -> void:
 	_add_hero(HERO_A, 1, 1, 0.0)
 	_add_hero(HERO_B, 0, 2, 4.0)
-	_add_monster(MON_DRAGON, 6, 0, 211.0)
-	_add_monster(MON_HYDRA, 7, 2, 183.0)
-	_add_monster(MON_GOLEM, 5, 1, 101.0)
+	_add_monster(MON_DRAGON, 6, 0)
+	_add_monster(MON_HYDRA, 7, 2)
+	_add_monster(MON_GOLEM, 5, 1)
 	print("[MapLayerTest] units=%d" % _feet.size())
 
 
@@ -84,19 +84,35 @@ func _add_hero(path: String, gx: int, gy: int, offset_y: float) -> void:
 	_feet.append(ORIGIN + Vector2(gx * CELL + CELL * 0.5, gy * CELL + CELL * 0.88))
 
 
-func _add_monster(path: String, gx: int, gy: int, feet_y: float) -> void:
+func _add_monster(path: String, gx: int, gy: int) -> void:
 	var tex := load(path) as Texture2D
 	if tex == null:
 		push_warning("[MapLayerTest] 缺少: %s" % path)
 		return
 	var spr := Sprite2D.new()
 	spr.texture = tex
-	spr.centered = false
+	spr.centered = true
 	spr.flip_h = true
-	var left := ORIGIN + Vector2(gx * CELL, gy * CELL)
-	spr.position = Vector2(left.x + (CELL - tex.get_width()) * 0.5, left.y + CELL * 0.88 - feet_y)
+	var foot := ORIGIN + Vector2(gx * CELL + CELL * 0.5, gy * CELL + CELL * 0.88)
+	_place_by_content(spr, tex, foot)
 	_units.add_child(spr)
-	_feet.append(left + Vector2(CELL * 0.5, CELL * 0.88))
+	_feet.append(foot)
+
+
+## 内容包围盒对齐：把贴图内容底边中心放到 foot（替代写死的 feet_y）。
+func _place_by_content(spr: Sprite2D, tex: Texture2D, foot: Vector2) -> void:
+	var ts := tex.get_size()
+	var cr := Rect2(Vector2.ZERO, ts)
+	var img := tex.get_image()
+	if img != null:
+		var used := img.get_used_rect()
+		if used.size != Vector2i.ZERO:
+			cr = Rect2(Vector2(used.position), Vector2(used.size))
+	var cx := cr.position.x + cr.size.x * 0.5
+	if spr.flip_h:
+		cx = ts.x - cx
+	var bottom := cr.position.y + cr.size.y
+	spr.position = Vector2(foot.x - (cx - ts.x * 0.5), foot.y - (bottom - ts.y * 0.5))
 
 
 func _make_hud() -> void:
@@ -114,7 +130,7 @@ func _make_hud() -> void:
 
 
 func _update_hud() -> void:
-	_label.text = "MAP LAYER TEST · 1600×900 · 8×4 · cell 96 · placeholder art\n" \
+	_label.text = "MAP LAYER TEST · 1920×1080 · 8×4 · cell 128 · placeholder art\n" \
 		+ "G 网格 %s   B 背景 %s   T 地砖 %s   U 单位 %s" % [
 			"ON" if _show_grid else "OFF",
 			"ON" if _background.visible else "OFF",
@@ -158,4 +174,4 @@ func _draw() -> void:
 		draw_line(Vector2(ORIGIN.x, y), Vector2(ORIGIN.x + COLS * CELL, y), col, 1.0)
 	draw_rect(Rect2(ORIGIN, Vector2(COLS * CELL, ROWS * CELL)), Color(0.30, 0.84, 1.0, 0.8), false, 2.0)
 	var font := ThemeDB.fallback_font
-	draw_string(font, ORIGIN + Vector2(4, -10), "ORIGIN (416, 258)  8×4 / 96", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(0.6, 0.9, 1.0, 0.9))
+	draw_string(font, ORIGIN + Vector2(4, -10), "ORIGIN (328, 242)  8×4 / 128", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(0.6, 0.9, 1.0, 0.9))
