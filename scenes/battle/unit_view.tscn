@@ -1,0 +1,9 @@
+﻿[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/battle/unit_view.gd" id="1_script"]
+[ext_resource type="PackedScene" path="res://docs/rika-test/generated/paladin_view.tscn" id="2_visual"]
+
+[node name="UnitView" type="Node2D"]
+script = ExtResource("1_script")
+visual_scene = ExtResource("2_visual")
+debug_anim = false

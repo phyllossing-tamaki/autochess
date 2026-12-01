@@ -31,3 +31,9 @@ desktop.ini
 # opencode / 本地环境
 .env
 .env.*
+
+# Rika 临时归档 / 本地工具二进制
+docs/rika-v1-archive/
+tools/pixart/exe/
+tools/pixart/__pycache__/
+*.pyc

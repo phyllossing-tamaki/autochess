@@ -30,6 +30,7 @@
 
 ## 开发约定
 - 改动 .gd/.tscn 后建议在 Godot 编辑器内确认无报错再提交
+- 美术风格/像素规格/资产验收以 `docs/art_style_guide.md` 为准；动画生成统一 V2（`tools/rika/`）；地图生成走 `docs/map_generation_workflow.md`
 
 ## 双设备同步（重要）
 - 仓库：GitHub 私有仓库 + **Git LFS**

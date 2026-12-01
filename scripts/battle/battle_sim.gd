@@ -80,6 +80,7 @@ func _update_unit(u: BattleUnit) -> void:
 	if u.max_mana > 0 and u.skill_id != "" and u.mana >= u.max_mana:
 		u.state = BattleUnit.State.CAST
 		u.cast_cd = u.cast_time
+		u.cast_seq += 1
 		return
 
 	var target: BattleUnit = select_attack_target(u, units)
@@ -94,6 +95,7 @@ func _update_unit(u: BattleUnit) -> void:
 			u.step_toward(mover)
 			u.move_cd = u.move_ticks
 			u.state = BattleUnit.State.MOVE
+			u.move_seq += 1
 
 
 func _attack(attacker: BattleUnit, target: BattleUnit) -> void:
@@ -101,6 +103,7 @@ func _attack(attacker: BattleUnit, target: BattleUnit) -> void:
 	target.mana = mini(target.max_mana, target.mana + MANA_ON_HURT)
 	var dmg: int = _compute_damage(attacker, target)
 	target.hp = maxi(0, target.hp - dmg)
+	attacker.attack_seq += 1
 	if target.hp == 0:
 		target.state = BattleUnit.State.DEAD
 

@@ -1,6 +1,6 @@
 extends Node2D
 ## 战斗预览（临时）：1600x900，8x4 棋盘（格 96）。
-## 左：两个英雄（128，20 帧攻击循环）。
+## 左：paladin（UnitView + SpriteFrames 状态机）+ 远程英雄（旧 Sprite2D 路径）。
 ## 右：三只怪物（原图朝右，flip_h 翻转朝左；全部按 1.0 显示）。
 ## 仅用于美术/比例/站位测试，数据不接角色表。
 
@@ -10,11 +10,11 @@ const ROWS := 4
 const ORIGIN := Vector2(416.0, 258.0)
 const TICK_SECONDS := 0.1
 
-const HERO_A := "res://assets/sprites/units/hero_sheet.png"
 const HERO_B := "res://assets/sprites/units/hero_sheet2.png"
 const MON_DRAGON := "res://assets/sprites/units/monster_stone_dragon.png"
 const MON_HYDRA := "res://assets/sprites/units/monster_hydra.png"
 const MON_GOLEM := "res://assets/sprites/units/monster_golem.png"
+const PALADIN_VIEW := "res://scenes/battle/unit_view.tscn"
 const HERO_H := 4
 const HERO_V := 5
 const TOTAL_FRAMES := 20
@@ -23,7 +23,7 @@ var sim: BattleSim
 var _tick_timer: Timer
 var _restart_timer: Timer
 var _units: Array[BattleUnit] = []
-var _sprites: Array[Sprite2D] = []
+var _views: Array[Node2D] = []
 var _hero_tex: Array[Texture2D] = []
 var _mon_tex: Array[Texture2D] = []
 var _anim_frame: int = 0
@@ -34,7 +34,7 @@ var _result_text: String = ""
 
 func _ready() -> void:
 	_paint_board()
-	_hero_tex = [_load(HERO_A), _load(HERO_B)]
+	_hero_tex = [_load(HERO_B)]
 	_mon_tex = [_load(MON_DRAGON), _load(MON_HYDRA), _load(MON_GOLEM)]
 	_tick_timer = Timer.new()
 	_tick_timer.wait_time = TICK_SECONDS
@@ -69,17 +69,18 @@ func _load(p: String) -> Texture2D:
 
 
 func _start() -> void:
-	for s: Sprite2D in _sprites:
-		if is_instance_valid(s):
-			s.queue_free()
-	_sprites.clear()
+	for v: Node2D in _views:
+		if is_instance_valid(v):
+			v.queue_free()
+	_views.clear()
 	_units.clear()
 	_anim_frame = 0
 	_result_text = ""
 	sim = BattleSim.new(12345)
-	# 左：英雄
-	_add_hero("CH_001", 1, 1, {"hp": 120, "atk": 20, "def": 5, "atk_speed": 8, "range": 1, "mana": 100}, _hero_tex[0], 0.0)
-	_add_hero("CH_002", 0, 2, {"hp": 80, "atk": 14, "def": 2, "atk_speed": 10, "range": 3, "mana": 100}, _hero_tex[1], 4.0)
+	# 左：paladin（UnitView + SpriteFrames 状态机）
+	_add_paladin("CH_001", 1, 1, {"hp": 120, "atk": 20, "def": 5, "atk_speed": 8, "range": 1, "mana": 0})
+	# 左：远程英雄（旧 Sprite2D 路径保留作对照）
+	_add_hero("CH_002", 0, 2, {"hp": 80, "atk": 14, "def": 2, "atk_speed": 10, "range": 3, "mana": 100}, _hero_tex[0], 4.0)
 	# 右：怪物（翻转朝左）
 	_add_monster("MON_001", 6, 0, {"hp": 180, "atk": 22, "def": 8, "atk_speed": 9, "range": 1, "mana": 0}, _mon_tex[0], 1.0, 211.0)
 	_add_monster("MON_002", 7, 2, {"hp": 150, "atk": 18, "def": 5, "atk_speed": 10, "range": 2, "mana": 0}, _mon_tex[1], 1.0, 183.0)
@@ -112,7 +113,22 @@ func _add_hero(id: String, x: int, y: int, demo: Dictionary, tex: Texture2D, off
 	spr.offset = Vector2(0, offset_y)
 	spr.z_index = 1
 	_units_root.add_child(spr)
-	_sprites.append(spr)
+	_views.append(spr)
+
+
+func _add_paladin(id: String, x: int, y: int, demo: Dictionary) -> void:
+	var u := _make_unit(id, 0, x, y, demo)
+	var scene := load(PALADIN_VIEW) as PackedScene
+	if scene == null:
+		push_error("[Battle] 无法加载 " + PALADIN_VIEW)
+		return
+	var view := scene.instantiate() as UnitView
+	view.name = "PaladinView"
+	view.z_index = 1
+	_units_root.add_child(view)
+	view.bind(u)
+	view.set_facing(1)
+	_views.append(view)
 
 
 func _add_monster(id: String, x: int, y: int, demo: Dictionary, tex: Texture2D, scale_f: float, feet_y: float) -> void:
@@ -125,7 +141,7 @@ func _add_monster(id: String, x: int, y: int, demo: Dictionary, tex: Texture2D, 
 	spr.set_meta("feet_y", feet_y)
 	spr.z_index = 1
 	_units_root.add_child(spr)
-	_sprites.append(spr)
+	_views.append(spr)
 
 
 func _on_tick() -> void:
@@ -152,11 +168,18 @@ func _on_tick() -> void:
 func _update_visuals() -> void:
 	for i in _units.size():
 		var u: BattleUnit = _units[i]
-		var spr: Sprite2D = _sprites[i]
-		if not is_instance_valid(spr):
+		var v: Node2D = _views[i]
+		if not is_instance_valid(v):
 			continue
-		spr.visible = u.is_alive()
 		var left := ORIGIN + Vector2(u.x * CELL, u.y * CELL)
+		if v is UnitView:
+			var view := v as UnitView
+			view.position = Vector2(left.x + CELL * 0.5, left.y + CELL * 0.88)
+			view.set_facing(1 if u.side == 0 else -1)
+			view.sync_from_unit(u)
+			continue
+		var spr := v as Sprite2D
+		spr.visible = u.is_alive()
 		if spr.centered:
 			if spr.hframes > 1:
 				spr.frame = _anim_frame
@@ -182,11 +205,15 @@ func _draw() -> void:
 		var u: BattleUnit = _units[i]
 		if not u.is_alive():
 			continue
-		if _sprites[i].texture == null:
+		var v: Node2D = _views[i]
+		if v is UnitView:
+			continue
+		var spr := v as Sprite2D
+		if spr.texture == null:
 			var p := ORIGIN + Vector2(u.x * CELL + 16, u.y * CELL + 16)
 			var col := Color(0.3, 0.6, 1.0) if u.side == 0 else Color(1.0, 0.35, 0.35)
 			draw_rect(Rect2(p, Vector2(CELL - 32, CELL - 32)), col)
 	var font := ThemeDB.fallback_font
-	draw_string(font, Vector2(40, 60), "Preview 1600x900 | cell96 | L:2 heroes128 | R:3 monsters(flip, dragon x1.0) | tick %d" % sim.tick, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color.WHITE)
+	draw_string(font, Vector2(40, 60), "Preview 1600x900 | cell96 | L:paladin(UnitView)+hero | R:3 monsters(flip, dragon x1.0) | tick %d" % sim.tick, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color.WHITE)
 	if _result_text != "":
 		draw_string(font, ORIGIN + Vector2(0, -24), _result_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 40, Color.YELLOW)

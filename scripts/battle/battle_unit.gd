@@ -32,6 +32,11 @@ var state: int = State.IDLE
 var atk_cd: int = 0
 var move_cd: int = 0
 
+## 表现层用：每次真正攻击/移动/施法时 +1，避免状态持续时动画只播一次。
+var attack_seq: int = 0
+var move_seq: int = 0
+var cast_seq: int = 0
+
 
 func _init(p_id: String = "", p_side: int = 0) -> void:
 	id = p_id

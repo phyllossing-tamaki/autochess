@@ -20,6 +20,15 @@
 | PixelKiln | 命令行管线（调 PixelLab/RD API） | tiles/terrain/uiAsset/vfx 生成器 + 引擎导出 | 批量/可复现 |
 | ComfyUI + SDXL/Flux + ControlNet(tile) + pixel LoRA | 本地自由组合 | 可做无缝材质、批量、风格锁定 | 有折腾预算时最强 |
 
+## Rika AI 地图生成（2026-12 实测）
+
+- `/generate-map` **可以做横板地图，也能做俯视地图**：给俯视灰盒结构图 + `bg_style=Flat` + “top-down orthographic / bird's-eye / no horizon” 提示词，实测输出 2048×2048 俯视场景。
+- 但它输出的是**一整张场景图**，没有 tile size / seamless / 15/47 片 autotile 参数；不能直接当 96px 地砖集。
+- 适合：地图概念图、背景、关卡布局参考。
+- 不适合：需要拼 autotile 的运行时地图；地砖仍走 Tilesetter / SpriteLab / Aseprite。
+
+测试文件：`docs/rika-test/topdown_structure.png`、`docs/rika-test/topdown_map_0.png`。
+
 ## 推荐管线
 
 ### A. 省事版（先跑通）
