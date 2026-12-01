@@ -87,6 +87,9 @@ async function append(t, opts) {
 	const items = data.items || [];
 	const root = items.find((b) => b.block_type === 1) || items[0];
 	const index = (root.children || []).length;
+	const body = opts["body-file"] ? fs.readFileSync(opts["body-file"], "utf8") : opts.body;
+	if (!body) throw new Error("缺少 --body 或 --body-file");
+
 	const children = [
 		{
 			block_type: 4,
@@ -95,21 +98,35 @@ async function append(t, opts) {
 				style: {},
 			},
 		},
-		{
-			block_type: 2,
-			text: {
-				elements: [{ text_run: { content: opts.body } }],
-				style: {},
-			},
-		},
-		{
-			block_type: 2,
-			text: {
-				elements: [{ text_run: { content: `提交：${opts.commit} ${opts.summary}` } }],
-				style: {},
-			},
-		},
 	];
+	for (const raw of String(body).split(/\r?\n/)) {
+		const line = raw.trim();
+		if (!line) continue;
+		if (line.startsWith("- ")) {
+			children.push({
+				block_type: 12,
+				bullet: {
+					elements: [{ text_run: { content: line.slice(2) } }],
+					style: {},
+				},
+			});
+		} else {
+			children.push({
+				block_type: 2,
+				text: {
+					elements: [{ text_run: { content: line } }],
+					style: {},
+				},
+			});
+		}
+	}
+	children.push({
+		block_type: 2,
+		text: {
+			elements: [{ text_run: { content: `相关提交：${opts.commit} ${opts.summary}` } }],
+			style: {},
+		},
+	});
 	const res = await call(t, "POST", `/docx/v1/documents/${docId}/blocks/${root.block_id}/children`, {
 		children,
 		index,
@@ -138,9 +155,10 @@ async function main() {
 		await inspect(t);
 	} else if (cmd === "append") {
 		const opts = parseArgs(rest);
-		for (const k of ["date", "commit", "summary", "body"]) {
+		for (const k of ["date", "commit", "summary"]) {
 			if (!opts[k]) throw new Error(`缺少 --${k}`);
 		}
+		if (!opts.body && !opts["body-file"]) throw new Error("缺少 --body 或 --body-file");
 		await append(t, opts);
 	} else {
 		console.log("用法: node tools/feishu/work_log.mjs <inspect|append> ...");
