@@ -44,6 +44,7 @@
 
 ### 3.2 背景硬约束（写进 prompt）
 
+- **灰盒只用纯灰阶区域框**，不画草/泥/石/水材质色、纹理、小物件；见 `docs/map_graybox_rule.md`。
 - `top-down orthographic`、`full-bleed background`、`continuous flat ground plane`；
 - **禁止** `2.5D / perspective / raised platform / dais / rim / border / stone edging / retaining wall / cliff / slab seams / grid lines / side faces / drop shadows`；
 - 中央用 `open flat clearing`，不要用 `arena`；
@@ -97,8 +98,12 @@ python tools/pixart/pixelate.py scaled.png out.png --block 2 --colors 0
 | `docs/battle_map_1920_layout.png` | 1920 布局标注图（8×4 网格 + 坐标） |
 | `docs/battle_map_1920_seamless_graybox.png` | 无边界草地空地（连续林地） |
 | `docs/battle_map_1920_seamless_dirt_graybox.png` | 无边界泥土地空地（推荐给 Rika） |
-| `docs/rika-test/battle_map_1920_v3_final.png` | **当前推荐**：v3 泥土地终稿（32 色 + 边缘压暗 + 人间尺度道具） |
-| `docs/rika-test/battle_map_1920_v3_preview.png` | v3 成品 + 棋盘/UI/单位预览 |
+| `docs/battle_map_1920_a2_02_pure_graybox.png` | **当前灰盒**：纯灰阶区域框（A2-02 pure） |
+| `docs/rika-test/a2_pure_a_old_1px64.png` | **当前 A2 1px/64 候选** |
+| `docs/rika-test/a2_pure_a_preview.png` | **当前 A2 预览**（棋盘/UI/单位） |
+| `docs/rika-test/a2_graybox_compare.png` | 彩色灰盒 vs 纯灰阶区域框对比 |
+| `docs/rika-test/battle_map_1920_v3_final.png` | 旧 v3 泥土地终稿（历史） |
+| `docs/rika-test/battle_map_1920_v3_preview.png` | 旧 v3 成品 + 棋盘/UI/单位预览（历史） |
 | `docs/rika-test/battle_map_1920_v3_final_soft.png` | v3 轻描边版（50 / 0.85） |
 | `docs/rika-test/battle_map_1920_v3_final_no_outline.png` | v3 无描边版 |
 | `docs/rika-test/battle_map_1920_v3_final_1px48.png` | v3 1px / 48 色版 |

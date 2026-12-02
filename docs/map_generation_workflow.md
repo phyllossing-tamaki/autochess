@@ -16,6 +16,9 @@
 
 ## 2. 灰盒
 
+> **强制规则：灰盒只用纯灰阶区域框，不画任何材质色/纹理/小物件。**
+> 详见 `docs/map_graybox_rule.md`。彩色灰盒会把 Rika 带成桃色泥地/绿色草/灰蓝墙，已停止使用。
+
 - 画布 1920×1080，安全边距 24。
 - 区域：TOP `24,24 1872×96`；LEFT `24,144 240×912`；BOARD `328,242 1024×512`；
   BENCH `328,876 1024×180`；RIGHT `1392,144 480×912`；商店不占背景。
@@ -29,8 +32,9 @@
 
 ```
 docs/battle_map_1920_layout.png                  # 给人看：8×4 网格 + 坐标标注
-docs/battle_map_1920_seamless_graybox.png        # 无边界草地：连续林地 + 中央椭圆草地
-docs/battle_map_1920_seamless_dirt_graybox.png   # 无边界泥地：连续林地 + 中央椭圆泥土地（推荐）
+docs/battle_map_1920_seamless_graybox.png        # 旧：无边界草地（历史）
+docs/battle_map_1920_seamless_dirt_graybox.png   # 旧：无边界泥土地（历史）
+docs/battle_map_1920_a2_02_pure_graybox.png      # 新：纯灰阶区域框（当前推荐）
 ```
 
 灰盒里的棋盘区是**平地色块**：无凸起、无侧边、无网格、无石板缝；边界用不规则草/苔藓斑打散，避免被 Rika 读成平台。
@@ -41,9 +45,13 @@ docs/battle_map_1920_seamless_dirt_graybox.png   # 无边界泥地：连续林�
 
 try1 用了带棋盘色块的主灰盒 + `2.5D / arena`，结果被读成凸起石台。try2 改用**无边界灰盒** + 正交俯视 prompt。
 
-灰盒二选一：
-- **泥土地版（推荐）**：`battle_map_1920_seamless_dirt_graybox.png`，中央是平铺泥土地，战斗区更易读，Rika 不容易在中心加灌木。
-- 草空地版：`battle_map_1920_seamless_graybox.png`，完全同材质，最不容易被读成平台，但中心容易被加草花。
+> **2026-12-02 新规则：灰盒改为纯灰阶区域框。**
+> 下面的无缝泥/草灰盒和 v3 prompt 仅保留为历史；新图请用 `docs/battle_map_1920_a2_02_pure_graybox.png`，或按 `docs/map_graybox_rule.md` 生成。
+> A2 pure 的实际 prompt 见 `docs/map_prompt_diff_topdown_vs_a2.md` 第 8 节。
+
+旧灰盒二选一（历史，不再用）：
+- 泥土地版：`battle_map_1920_seamless_dirt_graybox.png`，中央平铺泥土地；已被纯灰阶区域框取代。
+- 草空地版：`battle_map_1920_seamless_graybox.png`，完全同材质；已被纯灰阶区域框取代。
 
 下面是泥土地版的 prompt；用草空地版时把 `packed-dirt clearing` 改成 `grass clearing`。
 
@@ -214,6 +222,7 @@ no pillars, no props
 | **无边界草地 try2** | ✅ 成功，2 积分，110s，2752×1536；平地草地、无平台；中心很空、整体偏亮 |
 | **无边界泥土地 v3 + 尺度约束** | ✅ 成功，2 积分，63s，2752×1536；平地泥土地、无平台；齿轮/木箱/矮墙按人间尺度，**当前推荐** |
 | **A2-01 色彩灰盒（苔藓遗迹门）** | ⚠️ 成功，2 积分，58s，2730×1536；**构图失败**：侧墙投出巨大硬阴影、中心是硬矩形泥地；后处理无法修构图 |
+| **A2-02 pure 纯灰阶区域框** | ✅ 成功，2 积分，47s，2752×1536；门/矮墙/水池/树成立；Rika 没有照抄灰盒颜色，**当前推荐** |
 
 - 结论：**结构图必须无风格参考**；复杂度靠 prompt 堆遗迹/植被，不要靠 style-ref。
 - **无边界灰盒 + 正交 prompt 有效，平台问题消失。泥土地版更适合战斗区。**
@@ -221,20 +230,18 @@ no pillars, no props
 - 当前配方：
   1. `top-down orthographic / straight overhead`，不用 `2.5D`；
   2. `open flat clearing`，不用 `arena`；
-  3. 灰盒不要棋盘矩形，整张图连续地表，只在中央降低植被密度；
+  3. 灰盒用**纯灰阶区域框**：棋盘区域是平面，无侧面/厚度/投影；不画彩色材质块；
   4. 否定词：`no platform / no dais / no rim / no border / no stone edging / no retaining wall / no cliff / no perspective`。
 - 当前文件：
-  - 灰盒：`docs/battle_map_1920_seamless_dirt_graybox.png`（推荐）、`docs/battle_map_1920_seamless_graybox.png`
-  - **当前终稿**：`docs/rika-test/battle_map_1920_v3_final.png`
-  - **当前预览**：`docs/rika-test/battle_map_1920_v3_preview.png`
-  - 轻描边版：`docs/rika-test/battle_map_1920_v3_final_soft.png` / `..._preview_soft.png`
-  - 无描边版：`docs/rika-test/battle_map_1920_v3_final_no_outline.png`
-  - 1px 版：`battle_map_1920_v3_final_1px48.png` / `..._1px64.png` / `..._preview_1px64.png`
-  - 当前推荐：`battle_map_1920_v3_preview_dof_smooth.png`（1px/64 + 平滑 DOF）
-  - DOF 对比：`docs/rika-test/dof_compare.png`；备选：`..._dof_soft.png` / `..._dof_strong.png` / `..._dof_mosaic4.png`
-  - 尺度对比：`docs/rika-test/scale_compare_try2_vs_v3.png`
-  - 边缘对比：`docs/rika-test/v3_edge_compare.png`
-  - 上一版：`docs/rika-test/battle_map_1920_try2_{dirt,grass}_final.png`
+  - 灰盒：`docs/battle_map_1920_a2_02_pure_graybox.png`（纯灰阶区域框，当前推荐）
+  - **当前 A2 成图**：`docs/rika-test/a2_pure_a_0.png`
+  - **当前 A2 1px/64**：`docs/rika-test/a2_pure_a_old_1px64.png`
+  - **当前 A2 预览**：`docs/rika-test/a2_pure_a_preview.png`
+  - 灰盒对比：`docs/rika-test/a2_graybox_compare.png`
+  - 旧 v3 终稿：`docs/rika-test/battle_map_1920_v3_final.png`（历史）
+  - 旧 v3 预览：`docs/rika-test/battle_map_1920_v3_preview.png`（历史）
+  - 旧 v3 轻描边/无描边/1px/DOF：`battle_map_1920_v3_final_soft.png`、`..._no_outline.png`、`..._1px48.png`、`..._1px64.png`、`..._preview_dof_smooth.png`（历史）
+  - 尺度/边缘对比：`docs/rika-test/scale_compare_try2_vs_v3.png`、`v3_edge_compare.png`（历史）
 - 预览脚本：`tools/art/make_preview_1920.py`；去模糊：`tools/art/finalize_map.py`。
 - 预览命令：`python tools/art/make_preview_1920.py --src docs/rika-test/battle_map_1920_v3_final.png --out docs/rika-test/battle_map_1920_v3_preview.png --label "v3 dirt"`。
 
@@ -267,7 +274,7 @@ no pillars, no props
 - 量化：早期 5-bit 颜色 4,725 / 边缘密度 0.018 / 中心 sd 0.156；A2 为 2,378 / 0.009–0.011 / 0.097。
 - 下一步：重做 A2-02 灰盒（中性色、软边、低墙、棋盘外地标），prompt 回到 `top-down orthographic` 地图语法，去掉 3/4 与光柱。
 
-### A2-02 首测（2026-12-02）
+### A2-02 彩色灰盒首测（已淘汰）
 
 - 灰盒：`docs/battle_map_1920_a2_02_color_graybox.png`（脚本 `tools/art/make_a2_02_graybox.py`）
 - 原图：`docs/rika-test/a2_02_a_0.png`
@@ -279,11 +286,24 @@ no pillars, no props
 
 - **硬矩形泥地、高墙、大块长阴影都消失了**；画面变成完整遗迹空地，A2-01 的构图硬伤解决。
 - A 版选中：中性软边灰盒 + 纯俯视 prompt；B 版偏碎，C/D 的“旧路”被 Rika 读成白色碎石/木桩，淘汰。
-- 剩余问题：
-  1. 中心仍偏大、偏空，地表细节可以再多一点；
-  2. 顶部破拱偏弱，且被 TOP HUD 压住一部分；
-  3. 旧 `finalize_map` 1px/64 比 `pixelize_pro map` 更稳，后者用全局/A2 色板会把泥地映射出紫/栗色。
-- 下一步只需精修中心地表和破拱，不必再推倒重做构图。
+- 但彩色灰盒仍会把桃色/绿色/灰蓝材质带进成图，属于“结构图提前回答材质问题”，已停止使用。
+
+### A2-02 pure 纯灰阶区域框（当前推荐）
+
+- 灰盒：`docs/battle_map_1920_a2_02_pure_graybox.png`
+- 脚本：`tools/art/make_a2_pure_graybox.py`
+- 原图：`docs/rika-test/a2_pure_a_0.png`
+- 1px/64：`docs/rika-test/a2_pure_a_old_1px64.png`
+- 游戏预览：`docs/rika-test/a2_pure_a_preview.png`
+- 对比：`docs/rika-test/a2_graybox_compare.png`
+- 规则：`docs/map_graybox_rule.md`
+
+结论：
+
+- Rika 没有照抄灰盒颜色；门/矮墙/水池/树都成立，材质和光照由 prompt 控制。
+- 纯灰阶版比彩色灰盒更接近“完整遗迹庭院”，方向正确。
+- 中心仍偏大/空，顶部破拱可再加强；这是构图问题，不是灰盒材质误导。
+- **后续灰盒统一用纯灰阶区域框，不再画材质色/纹理/小物件。**
 
 ## 6. 运行时接入
 
