@@ -267,6 +267,24 @@ no pillars, no props
 - 量化：早期 5-bit 颜色 4,725 / 边缘密度 0.018 / 中心 sd 0.156；A2 为 2,378 / 0.009–0.011 / 0.097。
 - 下一步：重做 A2-02 灰盒（中性色、软边、低墙、棋盘外地标），prompt 回到 `top-down orthographic` 地图语法，去掉 3/4 与光柱。
 
+### A2-02 首测（2026-12-02）
+
+- 灰盒：`docs/battle_map_1920_a2_02_color_graybox.png`（脚本 `tools/art/make_a2_02_graybox.py`）
+- 原图：`docs/rika-test/a2_02_a_0.png`
+- 1px/64：`docs/rika-test/a2_02_a_old_1px64.png`
+- 游戏预览：`docs/rika-test/a2_02_a_preview.png`
+- 对比：`docs/rika-test/a2_02_compare.png`
+
+结论：
+
+- **硬矩形泥地、高墙、大块长阴影都消失了**；画面变成完整遗迹空地，A2-01 的构图硬伤解决。
+- A 版选中：中性软边灰盒 + 纯俯视 prompt；B 版偏碎，C/D 的“旧路”被 Rika 读成白色碎石/木桩，淘汰。
+- 剩余问题：
+  1. 中心仍偏大、偏空，地表细节可以再多一点；
+  2. 顶部破拱偏弱，且被 TOP HUD 压住一部分；
+  3. 旧 `finalize_map` 1px/64 比 `pixelize_pro map` 更稳，后者用全局/A2 色板会把泥地映射出紫/栗色。
+- 下一步只需精修中心地表和破拱，不必再推倒重做构图。
+
 ## 6. 运行时接入
 
 1. Rika 输出 2730–2752×1536，不是 128 原生。

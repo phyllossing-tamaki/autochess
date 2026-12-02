@@ -224,7 +224,47 @@ no text, no UI, no characters
 
 ---
 
-## 8. 一句话总结
+## 8. A2-02 验证结果
+
+- 灰盒：`docs/battle_map_1920_a2_02_color_graybox.png`
+- 脚本：`tools/art/make_a2_02_graybox.py`
+- 原图：`docs/rika-test/a2_02_a_0.png`
+- 1px/64：`docs/rika-test/a2_02_a_old_1px64.png`
+- 游戏预览：`docs/rika-test/a2_02_a_preview.png`
+- 对比：`docs/rika-test/a2_02_compare.png`
+
+A 版实际 prompt：
+
+```text
+top-down orthographic pixel art battle map, bird's-eye view, overhead plan view, no horizon, no side view,
+full-bleed 16:9 scene, one continuous flat ground plane,
+mossy ruins clearing with a soft-edged low-contrast grass and dirt center,
+irregular grass and moss transition, small stones, cracks, subtle path wear,
+broken low walls and a ruined arch at the top edge, low ruin fragments around the outer edges,
+small pond and tree clusters in the far corners, bronze mechanisms, small teal magic accents,
+warm cream stone, olive green grass, muted teal water, brass highlights,
+medium-high saturation at the edges, low contrast in the center, readable layout,
+dappled sunlight, short soft shadows, no long cast shadows,
+native pixel art, crisp hard edges, 48-64 color palette, 1px pixel detail,
+no hard-edged rectangular clearing, no rectangular dirt patch, no raised platform, no dais, no rim, no border,
+no tall walls near the clearing, no cliff, no side faces, no perspective, no grid lines, no slab seams,
+no text, no UI, no characters
+```
+
+```bash
+--style Retro --bg Flat
+--color "#6a8f5f" "#9a8068" "#74858a" "#4f938c" "#bd9558"
+```
+
+结果：
+
+- 硬矩形泥地、高墙、大块长阴影消失；A2-01 的构图硬伤解决。
+- 中心仍偏大、偏空；顶部破拱偏弱，且被 TOP HUD 压住一部分。
+- B 版（更多边缘植被/中心细节）偏碎；C/D 的“旧路”被 Rika 读成白色碎石/木桩，淘汰。
+- 旧 `finalize_map` 1px/64 比 `pixelize_pro map` 更稳：后者用全局/A2 色板会把泥地映射出紫/栗色。
+- 下一步只精修中心地表和破拱，不必再推倒重做构图。
+
+## 9. 一句话总结
 
 **早期图好看，是因为它被当成“地图”来画：路网、地标、水池、树冠、纯俯视、没有长阴影。  
 当前 A2 难看，是因为它被当成“硬矩形战斗台 + 高墙”来画：结构图给的是空矩形，prompt 又要求低细节、低饱和、3/4、光柱，Rika 只能照做。**

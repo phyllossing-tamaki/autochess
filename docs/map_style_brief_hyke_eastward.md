@@ -149,8 +149,8 @@ no text, no UI, no characters
 2. A2-01 已出色彩灰盒：`battle_map_1920_a2_01_color_graybox.png`（新 64 色母板，无秋色红橙）；
 3. Rika 首测失败：侧墙投出巨大硬阴影、中心是硬矩形泥地；旧/新后处理都无法修构图（`docs/rika-test/a2_rika_try1_compare.png`）；
 4. 已对比早期成功的 `topdown_map_0`：结构图/任务/prompt 差异见 `docs/map_prompt_diff_topdown_vs_a2.md`；
-5. 先修灰盒/prompt：中性色、软边、断续矮墙/破拱、棋盘外地标、纯 `top-down orthographic`、`short soft shadows / no long cast shadows`；
-6. 重跑至少 3 张筛选，选出 1 张后再做 1px/色盘/边缘清理。
+5. A2-02 已完成首测：中性软边灰盒 + 纯俯视 prompt，硬矩形/高墙/长阴影消失；A 版选中（`docs/rika-test/a2_02_compare.png`）；
+6. 下一步只精修：中心地表细节、顶部破拱位置/宽度（避开 TOP HUD），再做 1px/色盘/边缘清理。
 
 ---
 
