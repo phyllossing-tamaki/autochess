@@ -25,6 +25,7 @@
 - [x] `scripts/battle/unit_view.gd`：补 `Shadow / HpBar / StarPips / StatusIcons`（`UnitHud` 单脚本绘制；状态图标目前只有占位数量，等状态系统接真实列表）。
 - [x] 1px 网格统一第一版：`FOOT_Y=120` 整数化、像素阴影 `assets/sprites/fx/shadow_ellipse_72x24.png`、UI 字体 `assets/fonts/pixel_ui_font.tres`（无 AA 占位）。
 - [ ] UI 换正式中文像素字体（Ark Pixel / Fusion Pixel），替换 SystemFont 占位。
+- [ ] 像素网格决策：`docs/pixel_grid_analysis.md`（背景 1px 细节簇约 2px；待选“A 保留背景 + 角色/UI 2px”或“B 全部 2px”）。
 - [ ] `scripts/battle/unit_view.gd`：读 manifest 决定 `pivot/scale`，不再依赖场景里手填。
 - [ ] `scripts/battle/unit_view.gd`：`walk` 缺失时用 idle + tween 位移；`cast` 缺失时已有 attack 回退，需补 `hit` 缺失时走 shader。
 - [x] `scenes/battle/unit_view.tscn`：`visual_scene` 改为 `res://assets/sprites/units/paladin/paladin_view.tscn`，帧/tres 一并迁入。
