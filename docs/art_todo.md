@@ -69,6 +69,7 @@
 ## F. 工具 `[T]`
 
 - [x] `tools/art/finalize_map.py`：BOX 缩放 + 限色 + 强边缘压暗 + NEAREST 整数放大，解决背景边缘发糊。
+- [x] PerfectPixel 评估：`docs/perfectpixel_evaluation.md`。能清理网格畸变/噪声，自动检测 AI 网格 ≈4px；不能做 1px。
 - [x] `docs/art_scale_guide.md`：道具/角色/Boss 尺度表、棋盘外扩规则、视觉层级与 prompt 尺度词。
 - [ ] `tools/art/validate_assets.py`：尺寸/色数/半透明/纯黑纯白/**2px 网格**/命名/manifest/包围盒。
 - [ ] `tools/art/promote.py`：校验通过 → 复制到 `assets/` → 写 manifest。
