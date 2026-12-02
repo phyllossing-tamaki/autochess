@@ -40,7 +40,11 @@
 - [x] 无边界灰盒：`battle_map_1920_seamless_graybox.png`（草空地）+ `battle_map_1920_seamless_dirt_graybox.png`（泥土地，推荐），供 try2 规避“凸起平台”。
 - [x] 清理过期资产：删除 96/1600 灰盒与背景、try1 失败图、`bg_1600x900.png`、`board_tiles_96.png`。
 - [x] 当前背景终稿：`docs/rika-test/battle_map_1920_v3_{0,final,preview}.png`（泥土地 + 人间尺度道具）。
-- [ ] 按新尺度表归一化：普通单位 112–120、Boss 180–220；箱子/齿轮 ≤0.5 角色、矮墙 ≤1 角色（`docs/art_scale_guide.md`）。
+- [x] 样板：paladin/golem 118（1px + 2px 变体），`docs/rika-test/samples/`。
+- [x] ground-only 背景 `battle_map_1920_ground_{1px,2px}64.png`；箱子/齿轮/矮墙/树拆为 `assets/sprites/props/`。
+- [x] 合成预览 `docs/rika-test/props_preview_1px.png`。
+- [ ] 树需要 256 源图/手绘（当前 128→3× 是 3px 块）。
+- [ ] 按新尺度表正式归一化：普通单位 112–120、Boss 180–220；道具正式重绘（当前为 0.5×/邻近缩放样本）。
 - [ ] 单位资源按命名规范迁移：`hero_sheet.png` → `assets/sprites/units/<faction>/<unit>/...`（`chr_` / `mon_` 前缀）。
 - [ ] 怪物尺寸复核：golem/hydra/dragon 是否重出 128（普通）或保留 256（Boss），按 D6 定。
 - [ ] `assets/fonts/`：放 Ark Pixel 12px（OFL）+ 许可证文件。

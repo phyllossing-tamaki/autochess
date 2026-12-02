@@ -68,6 +68,10 @@ V2 直接用透明背景容易出白色伪影/重复头。实测稳定配方：
 - 1px vs 2px：`docs/rika-test/v3_1px_vs_2px.png`
 - DOF 对比：`docs/rika-test/dof_compare.png`；推荐预览：`battle_map_1920_v3_preview_dof_smooth.png`（1px/64 + 平滑 DOF）
 - 尺度对比：`docs/rika-test/scale_compare_try2_vs_v3.png`
+- 118 样板：`docs/rika-test/samples/paladin_118_{1px,2px}.png` / `golem_118_{1px,2px}.png`
+- ground-only 背景：`docs/rika-test/battle_map_1920_ground_{1px,2px}64.png`
+- 独立 props：`assets/sprites/props/{crate,gear,low_wall,tree}.png`
+- 合成预览：`docs/rika-test/props_preview_1px.png`
 - 边缘对比：`docs/rika-test/v3_edge_compare.png`
 - 去模糊：`python tools/art/finalize_map.py in.png out.png --colors 32 --outline 40`
 - 预览：`python tools/art/make_preview_1920.py`

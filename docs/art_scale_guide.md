@@ -16,9 +16,9 @@
 | 小石块 / 碎石 | 8–24 | 0.07–0.2 | 不超过半格 |
 | 齿轮 / 小机关 | 32–48 | 0.27–0.4 | **不超过半个角色** |
 | 木箱 / 桶 / 路牌 | 48–56 | 0.4–0.47 | **约半个角色** |
-| 矮墙 / 断墙 | 96–120 | 0.8–1.0 | 只放棋盘外 |
+| 矮墙 / 断墙 | 48–64 | 0.4–0.55 | 只放棋盘外；和箱子同量级 |
 | 拱门 / 门框 | 168–224 | 1.4–1.9 | 只放棋盘外/UI 后 |
-| 树 | 280–384 | 2.3–3.2 | 只在屏幕边缘或 UI 后 |
+| 树 | 256–384 | 2.2–3.2 | 只在屏幕边缘或 UI 后 |
 | 角色 | 112–120 | 1 | 目标内容高 116–120 |
 | Boss | 180–220 | 1.5–1.8 | 256 画布，内容不要只占一半 |
 
@@ -50,6 +50,13 @@
 - 怪物至少和同星角色同高；不要把 golem 这种普通怪画成 0.7 个角色。
 - 原型阶段可以用 NEAREST 临时放大，但最终必须重绘或重新生成。
 
+### 已出样板（2026-12-02）
+
+- paladin / golem：内容高 118，1px + 2px 变体，`docs/rika-test/samples/`。
+- ground-only 背景：`docs/rika-test/battle_map_1920_ground_{1px,2px}64.png`。
+- 独立 props：`assets/sprites/props/crate.png`（53）、`gear.png`（32）、`low_wall.png`（56）、`tree.png`（258，当前 3px 块，待 256 源图）。
+- 合成预览：`docs/rika-test/props_preview_1px.png`。
+
 ## 3. 视觉层级（比尺寸更有效）
 
 角色“显小”往往不是像素尺寸，而是**背景抢戏**。按下面做：
@@ -72,8 +79,8 @@
 在 prompt 里加这些相对尺度描述（比写像素数有效）：
 
 ```text
-gears and crates no taller than half a character,
-low walls no taller than one character, ruin blocks waist-high,
+gears, crates and low walls no taller than half a character,
+ruin blocks waist-high,
 trees 2-3 characters tall and only at the far screen edges,
 no prop taller than the character near the clearing,
 no giant gears, no colossal statues, keep the clearing low-detail

@@ -104,7 +104,10 @@ python tools/pixart/pixelate.py scaled.png out.png --block 2 --colors 0
 | `docs/rika-test/battle_map_1920_v3_final_1px48.png` | v3 1px / 48 色版 |
 | `docs/rika-test/battle_map_1920_v3_final_1px64.png` | v3 1px / 64 色版（当前推荐） |
 | `docs/rika-test/battle_map_1920_v3_preview_1px64.png` | v3 1px/64 + 棋盘/UI/单位预览 |
-| `docs/rika-test/battle_map_1920_v3_preview_dof_smooth.png` | 1px/64 + 平滑上下景深（当前推荐） |
+| `docs/rika-test/battle_map_1920_v3_preview_dof_smooth.png` | 1px/64 + 平滑上下景深 |
+| `docs/rika-test/battle_map_1920_ground_1px64.png` | ground-only 背景：只有地面/草/苔藓，无 props |
+| `docs/rika-test/props_preview_1px.png` | ground-only + 118 角色 + 独立 props 合成预览（当前推荐） |
+| `assets/sprites/props/{crate,gear,low_wall,tree}.png` | 独立道具 sprite |
 | `docs/rika-test/v3_1px_vs_2px.png` | 1px vs 2px 局部对比 |
 | `docs/rika-test/dof_compare.png` | 景深：无/轻/平滑/强对比 |
 | `docs/rika-test/battle_map_1920_v3_preview_dof_smooth.png` | 推荐景深预览（r=6，上下背景模糊） |

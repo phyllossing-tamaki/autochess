@@ -186,6 +186,25 @@ void fragment() {
 - 正式 UI 面板/图标按 1px 网格重做，不只用 debug `draw_string`。
 - 如果背景 1px 仍显得比角色粗，说明 AI 细节簇实际约 2px；需要手工 1px 细节或改 2px 资产。
 
+### 4.6 ground-only 背景 + 独立 props（当前样板）
+
+背景只保留地面/草/苔藓，箱子/齿轮/矮墙/树全部拆 sprite：
+
+- 背景：`battle_map_1920_ground_1px64.png` / `_2px64.png`
+- 角色：paladin/golem 118 样本，`docs/rika-test/samples/`
+- props：`assets/sprites/props/crate.png`(53)、`gear.png`(32)、`low_wall.png`(56)、`tree.png`(258，待 256 源图)
+- 合成：`docs/rika-test/props_preview_1px.png`
+
+prompt 必须写：
+
+```text
+only ground and low vegetation, no trees, no bushes, no crates, no barrels,
+no gears, no machines, no walls, no ruins, no buildings, no large rocks,
+no pillars, no props
+```
+
+好处：地面草叶能保持接近 1px，角色/道具可以独立控制尺寸和边缘；之前的“背景粗”很大一部分来自烘焙进去的大道具。
+
 ## 5. 已测结论（1920）
 
 | 输入 | 结果 |
