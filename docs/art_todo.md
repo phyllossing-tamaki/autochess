@@ -88,6 +88,9 @@
 - [x] 道具一致性分析：`docs/prop_pipeline_analysis.md`。推荐“道具总表 + 纯色背景 + 网格拆分”，FrameRonin 做色度键/拆分，不做语义分割。
 - [x] 64/960 示意图：`docs/rika-test/mock_64_960_{native,2x}.png`、`mock_64_vs_128_crop.png`，脚本 `tools/art/make_mock_64_960.py`。
 - [x] `docs/art_scale_guide.md`：道具/角色/Boss 尺度表、棋盘外扩规则、视觉层级与 prompt 尺度词。
+- [x] `tools/pixart/pixelize_pro.py`：probe 网格/缩放检测 + prop 去背/defringe/median/硬 alpha/tidy/1px 外轮廓/项目色板 remap。
+- [x] `tools/art/extract_props_1px.py` + `assets/sprites/props/1px/`：crate/gear/wall/tree 二值 alpha，semi=0；材质子色板 `assets/palette_prop_*.gpl`。
+- [ ] 阶段 3：`finalize_map.py`/GUI 接入 pixelize_pro（待 props 验收后）。
 - [ ] `tools/art/validate_assets.py`：尺寸/色数/半透明/纯黑纯白/**2px 网格**/命名/manifest/包围盒。
 - [ ] `tools/art/promote.py`：校验通过 → 复制到 `assets/` → 写 manifest。
 - [ ] `tools/art/gen_unit.py`：一条命令生成→校验→晋升→建 SpriteFrames。

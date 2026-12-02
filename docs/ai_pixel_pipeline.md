@@ -1,8 +1,8 @@
 # AI 像素管线调研：pixel-pipeline 与 aseprite-ai-artist
 
-> 建立：2026-12-02　状态：**调研完成，未落地**
-> 本文只做记录与执行说明，未修改任何 `tools/` 下代码，未安装任何插件。
-> 后续执行者：按「第 5 节 落地计划」分阶段做，每阶段做完更新本文件的「进度」表。
+> 建立：2026-12-02　状态：**阶段 1 + 阶段 2（props）已落地；地图链路未接**
+> 已新增 `tools/pixart/pixelize_pro.py`、`tools/art/extract_props_1px.py`，旧 `pixelate.py`/GUI 保持可用。
+> 后续执行者：按「第 5 节 落地计划」继续，每阶段做完更新本文件的「进度」表。
 
 ---
 
@@ -140,6 +140,19 @@ npx @pebbly/aseprite-ai-artist doctor
 ## 5. 落地计划
 
 > 原则：**不改现有行为**——新功能放独立模块，旧 `pixelate.py` 与 GUI 保持可用。
+
+### 进度（2026-12-02）
+
+- [x] 阶段 1：`pixelize_pro.py probe` 已实现；现有 1px64 背景 pitch≈4.0，2752 道具总表 source/target=1.422。
+- [x] 阶段 2（props）：`pixelize_pro.py prop` 已实现；输出 `assets/sprites/props/1px/`，1px props 半透明 alpha = 0。
+- [ ] 阶段 3：地图链路（`finalize_map.py` / GUI）未接。
+- [ ] 阶段 4：Aseprite 未接。
+
+**已发现：**
+- `--sample median` 比 `dominant` 更适合 1px props 缩放，噪声更少；默认已改为 median。
+- 全局 64 色板直接 remap 会把木/石映射到紫/绿；props 需要**材质子色板**（wood/metal/stone/tree），见 `assets/palette_prop_*.gpl`。
+- 1px 外轮廓只应基于 alpha mask；内部结构不描边。
+- 当前 1px props 仍是“可用的技术样本”，树冠/齿轮细节还需人工精修。
 
 ### 阶段 0：文档（本文件）
 - [x] 调研记录
