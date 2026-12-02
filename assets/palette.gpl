@@ -1,0 +1,82 @@
+GIMP Palette
+Name: Autochess Master 64 (from 深层.txt)
+Columns: 8
+#
+# SHALLOW
+227 245 241	shallow #e3f5f1
+242 203 199	shallow #f2cbc7
+239 242 155	shallow #eff29b
+238 233 138	shallow #eee98a
+227 213 175	shallow #e3d5af
+224 197 121	shallow #e0c579
+199 242 143	shallow #c7f28f
+183 217 116	shallow #b7d974
+149 212 108	shallow #95d46c
+112 181  87	shallow #70b557
+ 91 179  98	shallow #5bb362
+151 247 215	shallow #97f7d7
+134 224 206	shallow #86e0ce
+ 96 209 194	shallow #60d1c2
+ 73 179 177	shallow #49b3b1
+ 63 160 164	shallow #3fa0a4
+204 174 145	shallow #ccae91
+226 181 112	shallow #e2b570
+201 136  75	shallow #c9884b
+179  99  62	shallow #b3633e
+207 114  74	shallow #cf724a
+179  73  71	shallow #b34947
+196 197 186	shallow #c4c5ba
+174 166 162	shallow #aea6a2
+ 57 117  92	shallow #39755c
+174 125 107	shallow #ae7d6b
+# MID
+ 57 117  92	mid #39755c
+ 69 138  97	mid #458a61
+ 76 161 128	mid #4ca180
+ 93 167  93	mid #5da75d
+ 54 122 110	mid #367a6e
+ 40  84  84	mid #285454
+129 175 181	mid #81afb5
+135 163 173	mid #87a3ad
+116 146 161	mid #7492a1
+ 88 115 135	mid #587387
+ 76 100 125	mid #4c647d
+ 68  99 116	mid #446374
+180 142 126	mid #b48e7e
+141 131 129	mid #8d8381
+136 114 132	mid #887284
+100  91 117	mid #645b75
+116  76 140	mid #744c8c
+153 103 163	mid #9967a3
+207 160  85	mid #cfa055
+201 136  75	mid #c9884b
+179  99  62	mid #b3633e
+186 117 166	mid #ba75a6
+212 144 178	mid #d490b2
+ 73  57  97	mid #493961
+# DEEP
+  7  12  29	deep #070c1d
+ 25  27  63	deep #191b3f
+ 41  21  70	deep #291546
+ 61  20  48	deep #3d1430
+ 69  32  96	deep #452060
+ 99  34  64	deep #632240
+ 81  47  71	deep #512f47
+145  58  82	deep #913a52
+ 25  45  80	deep #192d50
+ 24  46  65	deep #182e41
+ 31  57  77	deep #1f394d
+ 50  73  95	deep #32495f
+ 55  65  82	deep #374152
+ 56  55  78	deep #38374e
+ 73  57  97	deep #493961
+100  91 117	deep #645b75
+102  85 109	deep #66556d
+159  60 145	deep #9f3c91
+186 117 166	deep #ba75a6
+212 144 178	deep #d490b2
+188  89  96	deep #bc5960
+207 160  85	deep #cfa055
+226 181 112	deep #e2b570
+ 63 160 164	deep #3fa0a4
+134 224 206	deep #86e0ce
