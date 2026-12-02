@@ -1,6 +1,7 @@
 # 战斗地图生成工作流（C 方案）
 
 > 唯一布局：**1920×1080 / 8×4×128 / 商店 separate**。规格见 `docs/battle_map_spec.md`。
+> 尺度/道具大小/单位占比：`docs/art_scale_guide.md`。
 > 决策：`docs/art_decisions.md` D1 / D2 / D3。
 > Rika 调用：`tools/rika/rika_client.py map`；二次像素化：`tools/pixart/pixelate.py`。
 
@@ -85,6 +86,33 @@ python tools/pixart/pixelate.py docs/_local/battle_map_1920_scaled.png \
 - `--colors 32`：仅在需要严格限色时用。
 - 直接缩会略糊；二次像素化后边缘更硬。
 
+## 4.1 去模糊后处理（推荐）
+
+`pixelate.py` 默认是 NEAREST 点采样且不限色，Rika 的抗锯齿边缘会保留；`LANCZOS` 缩放还会加振铃。改用：
+
+```bash
+python tools/art/finalize_map.py \
+  docs/rika-test/battle_map_1920_try2_dirt_0.png \
+  docs/rika-test/battle_map_1920_try2_dirt_final.png \
+  --colors 32 --outline 40
+```
+
+流程：
+
+1. 居中裁到 16:9；
+2. `BOX` 缩到 **960×540**（block=2 的逻辑分辨率），不用 LANCZOS；
+3. 量化到 **32 色**、无抖动，压掉抗锯齿中间色；
+4. 对强边缘（阈值 40）做 **1px 压暗 28%**，给石头/藤蔓/地形轮廓一条硬边；
+5. `NEAREST` 整数放大回 1920×1080，每个色块严格 2×2。
+
+参数：
+
+- `--colors 32`：默认；需要更多层次用 48，复古用 24。
+- `--outline 40`：只描强边缘；0 关闭；30 会更重。
+- `--block 2`：1920 下 2px 色块；要更粗用 3。
+
+> 注意：以上是背景。单位不要走这条“压暗描边”，单位需要更高的对比和 1px 轮廓，但应由角色绘制阶段保证。
+
 ## 5. 已测结论（1600 实验，供参考）
 
 | 输入 | 结果 |
@@ -111,6 +139,7 @@ python tools/pixart/pixelate.py docs/_local/battle_map_1920_scaled.png \
 - 1600 实验文件在 `docs/rika-test/`，只作构图参考。
 - 1920 try1：`docs/rika-test/battle_map_1920_try1_platform_*`（失败案例）。
 - 1920 try2：`docs/rika-test/battle_map_1920_try2_{dirt,grass}_{0,scaled,pixel_b2c0,preview}.png`。
+- 去模糊终稿：`docs/rika-test/battle_map_1920_try2_{dirt,grass}_final.png`（32 色 + 边缘压暗）。
 - 预览脚本：`tools/art/make_preview_1920.py`（叠 8×4 棋盘 + UI + 单位）。
 
 ## 6. 运行时接入

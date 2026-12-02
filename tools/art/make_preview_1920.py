@@ -48,14 +48,35 @@ def panel(im: Image.Image, box, label: str) -> None:
 	d.text((x + 8, y + 4), label, font=F(16, True), fill=TEXT)
 
 
-def paste_unit(im: Image.Image, path: str, cell_x: int, cell_y: int, flip: bool = False) -> None:
+def paste_unit(im: Image.Image, path: str, cell_x: int, cell_y: int, flip: bool = False) -> Image.Image:
 	u = Image.open(path).convert("RGBA")
 	if flip:
 		u = u.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
-	# 128 画布 1:1 放进格子上，脚底按画布底边对齐
 	x = BOARD[0] + cell_x * CELL
 	y = BOARD[1] + cell_y * CELL
-	im.alpha_composite(u, (x, y))
+	bbox = u.getbbox() or (0, 0, u.width, u.height)
+	foot_x = x + CELL // 2
+	foot_y = y + bbox[3]
+
+	# UnitHud 近似：阴影 + 队伍环 + 血条 + 星级，让预览接近实机存在感
+	ov = Image.new("RGBA", im.size, (0, 0, 0, 0))
+	d = ImageDraw.Draw(ov)
+	d.ellipse((foot_x - 36, foot_y - 12, foot_x + 36, foot_y + 12), fill=(0, 0, 0, 95))
+	d.ellipse((foot_x - 32, foot_y - 10, foot_x + 32, foot_y + 10), outline=CYAN + (170,), width=2)
+	if bbox[3] - bbox[1] <= 128:
+		bar_y = foot_y - 126
+		d.rectangle((foot_x - 33, bar_y - 1, foot_x + 33, bar_y + 7), fill=(8, 6, 10, 230))
+		d.rectangle((foot_x - 32, bar_y, foot_x + 32, bar_y + 6), fill=(42, 30, 36, 240))
+		d.rectangle((foot_x - 32, bar_y, foot_x + 18, bar_y + 6), fill=(116, 214, 112, 255))
+		for i in range(3):
+			sx = foot_x - 12 + i * 9
+			d.rectangle((sx, bar_y - 10, sx + 6, bar_y - 4), fill=(38, 26, 16, 240))
+			d.rectangle((sx + 1, bar_y - 9, sx + 5, bar_y - 5), fill=(255, 210, 76, 255))
+
+	im = Image.alpha_composite(im, ov)
+	layer = Image.new("RGBA", im.size, (0, 0, 0, 0))
+	layer.paste(u, (x, y), u)
+	return Image.alpha_composite(im, layer)
 
 
 def make(src: str, out: str, label: str) -> None:
@@ -77,9 +98,9 @@ def make(src: str, out: str, label: str) -> None:
 		d.line((bx, by + r * CELL, bx + bw, by + r * CELL), fill=YELLOW + (70,), width=1)
 
 	# 单位 1:1（paladin 128 / golem 128 / hydra 256 Boss）
-	paste_unit(im, PALADIN, 1, 1)
-	paste_unit(im, GOLEM, 6, 2, flip=True)
-	paste_unit(im, HYDRA, 5, 0, flip=True)
+	im = paste_unit(im, PALADIN, 1, 1)
+	im = paste_unit(im, GOLEM, 6, 2, flip=True)
+	im = paste_unit(im, HYDRA, 5, 0, flip=True)
 
 	# bench 8 槽
 	bx, by, bw, bh = BENCH
@@ -97,12 +118,12 @@ def make(src: str, out: str, label: str) -> None:
 
 def main() -> None:
 	make(
-		os.path.join(D, "battle_map_1920_try2_dirt_pixel_b2c0.png"),
+		os.path.join(D, "battle_map_1920_try2_dirt_final.png"),
 		os.path.join(D, "battle_map_1920_try2_dirt_preview.png"),
 		"try2 dirt",
 	)
 	make(
-		os.path.join(D, "battle_map_1920_try2_grass_pixel_b2c0.png"),
+		os.path.join(D, "battle_map_1920_try2_grass_final.png"),
 		os.path.join(D, "battle_map_1920_try2_grass_preview.png"),
 		"try2 grass",
 	)
