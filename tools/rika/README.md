@@ -151,11 +151,19 @@ paladin_hit_v2_frames/
 paladin_die_v2_frames/
 ```
 
-输出：
+输出（过程目录，验证后再晋升）：
 
 ```
 docs/rika-test/generated/paladin_sprite_frames.tres
 docs/rika-test/generated/paladin_view.tscn
+```
+
+paladin 已晋升为运行时资产：
+
+```
+assets/sprites/units/paladin/{idle,walk,attack,hit,die}/frame_00..15.png
+assets/sprites/units/paladin/paladin_sprite_frames.tres
+assets/sprites/units/paladin/paladin_view.tscn
 ```
 
 - 5 个动作，各 16 帧。
@@ -175,13 +183,14 @@ PASS
 
 ## 接入 UnitView
 
-`scenes/battle/unit_view.tscn` 已把 `paladin_view.tscn` 作为可视化子场景。
+`scenes/battle/unit_view.tscn` 已把 `assets/sprites/units/paladin/paladin_view.tscn` 作为可视化子场景。
 
 - `UnitView.bind(unit)` 初始化。
 - 每 tick 调 `sync_from_unit(unit)`。
 - 动画名由 `SpriteFrames` 决定：idle / walk / attack / cast / hit / die。
 - 掉血播 hit；`attack_seq`/`move_seq`/`cast_seq` 变化触发对应动画；死亡播 die。
 - 没有 cast 动画时回退到 attack。
+- `Hud`（`scripts/battle/unit_hud.gd`）画脚下阴影、血条、星级、状态图标；`battle.gd` 不再给 UnitView 画第二层阴影。
 
 调试动画切换：把 `unit_view.tscn` 的 `debug_anim` 设为 `true`，日志会打印 `[UnitView] PaladinView -> attack`。
 
@@ -199,4 +208,4 @@ PASS
 
 - V1 素材：`docs/rika-v1-archive/`
 - 第一版 V2（有伪影）也在归档里，仅作对比。
-- 正式使用：`docs/rika-test/paladin_*_v2_frames/` + `generated/paladin_view.tscn`。
+- 正式使用：`assets/sprites/units/paladin/`（帧 + `paladin_view.tscn`）。

@@ -17,15 +17,15 @@
 - [x] `scenes/battle/battle.tscn`：`Board.position → (328,242)`；背景 ext_resource 换成新占位图。
 - [x] `scenes/dev/map_layer_test.tscn`：同上。
 - [ ] `scripts/scenes/battle.gd`：把 `_paint_board()` 抽到新的 `scripts/battle/board_view.gd`（C 方案的棋盘层：128 网格、±4% 明度、hover/可放置高亮）。
-- [ ] `scripts/scenes/battle.gd`：阴影 `draw_circle + scale(1,0.40)` → 72×24 像素阴影视图或定量椭圆（避免非整数半径 38.4）。
+- [x] `scripts/scenes/battle.gd`：UnitView 单位的阴影改由 `UnitHud` 画 72×24 定量椭圆；`battle.gd` 跳过 UnitView，避免双阴影。旧 Sprite2D 怪物仍用原 `draw_circle`（待统一）。
 - [ ] `scripts/battle/battle_unit.gd`：加 `footprint: int = 1`（默认 1 格，为 Boss 2×2 预留；暂不实现占位逻辑）。
 
 ## B. 代码：表现层缺口（与美术直接相关） `[T]`
 
-- [ ] `scripts/battle/unit_view.gd`：目前只有 `AnimatedSprite2D`，缺 `Shadow / HpBar / StarPips / StatusIcons`（`表现方案 §5.2` 定义了但没实现）。
+- [x] `scripts/battle/unit_view.gd`：补 `Shadow / HpBar / StarPips / StatusIcons`（`UnitHud` 单脚本绘制；状态图标目前只有占位数量，等状态系统接真实列表）。
 - [ ] `scripts/battle/unit_view.gd`：读 manifest 决定 `pivot/scale`，不再依赖场景里手填。
 - [ ] `scripts/battle/unit_view.gd`：`walk` 缺失时用 idle + tween 位移；`cast` 缺失时已有 attack 回退，需补 `hit` 缺失时走 shader。
-- [ ] `scenes/battle/unit_view.tscn`：`visual_scene` 从 `res://docs/rika-test/generated/paladin_view.tscn` 改为 `res://assets/...`。
+- [x] `scenes/battle/unit_view.tscn`：`visual_scene` 改为 `res://assets/sprites/units/paladin/paladin_view.tscn`，帧/tres 一并迁入。
 - [ ] 新增 hit flash shader（`表现方案 §5.9` 已给代码）+ 挂到 UnitView。
 
 ## C. 资源：128 棋盘与占位 `[H]`
@@ -67,12 +67,12 @@
 
 ## G. 文档 `[H][I]`
 
-- [ ] `AGENTS.md`：分辨率/地砖两行改为 1920×1080 / 128。
-- [ ] `docs/art_style_guide.md`：重写到 ≤150 行（分辨率、三档、内容高度带、色板、可校验项；删除 6 动作/9 帧）。
-- [ ] `docs/battle_map_spec.md`：重写为单布局（128@1920），删 5 变体与 1600 讨论。
+- [x] `AGENTS.md`：分辨率/地砖两行改为 1920×1080 / 128。
+- [x] `docs/art_style_guide.md`：重写到 150 行（v0.3；1920×1080/128、三档、内容高度带、色板、可校验项）。
+- [x] `docs/battle_map_spec.md`：重写为单布局（128@1920），删 5 变体与 1600 讨论。
 - [ ] `docs/像素自走棋美术参考/像素自走棋美术表现方案.md`：降级为可读性 checklist。
 - [ ] `docs/art_tileset_pipeline.md`：定稿（AI 材质裁切 + Tilesetter/SpriteLab + Aseprite 修缝）。
-- [ ] `docs/map_generation_workflow.md`：归档，只留 C 方案约束与结论。
+- [x] `docs/map_generation_workflow.md`：重写为 C 方案单布局（1920×1080 / 128），旧 1600 流程标为参考。
 - [ ] `docs/像素风格参考/像素美术风格参考.md`：换成「公会朋克」参考板（8–12 张）。
 - [ ] `docs/schedule.md`：P2B/P3A 动画口径改为三档（732 帧），与美术预算一致。
 - [ ] 飞书「工作日志」：每次 commit + push 后按日期追加。

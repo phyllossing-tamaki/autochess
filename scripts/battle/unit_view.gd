@@ -20,6 +20,7 @@ extends Node2D
 @export var debug_anim: bool = false
 
 var _sprite: AnimatedSprite2D
+var _hud: UnitHud
 var _current: StringName = &""
 var _last_hp: int = -1
 var _last_attack: int = -1
@@ -35,6 +36,12 @@ func _ready() -> void:
 		_sprite = visual.get_node_or_null("Sprite") as AnimatedSprite2D
 	if _sprite == null:
 		_sprite = get_node_or_null("Sprite") as AnimatedSprite2D
+	_hud = get_node_or_null("Hud") as UnitHud
+	if _hud == null:
+		_hud = UnitHud.new()
+		_hud.name = "Hud"
+		add_child(_hud)
+		move_child(_hud, 0)
 	if _sprite == null:
 		push_warning("[UnitView] 没有找到 AnimatedSprite2D")
 		return
@@ -49,6 +56,7 @@ func bind(unit: BattleUnit) -> void:
 	_last_move = unit.move_seq
 	_last_cast = unit.cast_seq
 	_dead = false
+	_sync_hud(unit)
 	_play(&"idle")
 
 
@@ -58,7 +66,10 @@ func set_facing(dir: int) -> void:
 
 
 func sync_from_unit(unit: BattleUnit) -> void:
-	if _sprite == null or unit == null:
+	if unit == null:
+		return
+	_sync_hud(unit)
+	if _sprite == null:
 		return
 
 	# 掉血优先播 hit；死亡由下面统一处理。
@@ -114,6 +125,13 @@ func _play(anim: StringName) -> void:
 	_sprite.play(anim)
 	if debug_anim:
 		print("[UnitView] %s -> %s" % [name, anim])
+
+
+## 状态图标暂时只有占位数量；等状态系统接入后改成真实 debuff/buff 列表。
+func _sync_hud(unit: BattleUnit) -> void:
+	if _hud == null:
+		return
+	_hud.set_state(unit.hp, unit.max_hp, unit.star, 0, unit.state == BattleUnit.State.DEAD)
 
 
 func _on_animation_finished() -> void:

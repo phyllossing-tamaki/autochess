@@ -217,8 +217,12 @@ func _update_visuals() -> void:
 
 
 func _draw() -> void:
-	for u: BattleUnit in _units:
+	for i in _units.size():
+		var u: BattleUnit = _units[i]
 		if not u.is_alive():
+			continue
+		# UnitView 自带定量像素阴影（UnitHud），这里不再重复画。
+		if _views[i] is UnitView:
 			continue
 		var foot := ORIGIN + Vector2(u.x * CELL + CELL * 0.5, u.y * CELL + CELL * 0.88)
 		draw_set_transform(foot, 0.0, Vector2(1.0, 0.40))

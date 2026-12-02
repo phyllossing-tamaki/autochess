@@ -4,7 +4,7 @@
 - 类型：像素风自走棋（Auto Chess）独立游戏
 - 引擎：**Godot 4.x**，脚本语言 **GDScript**
 - 渲染：`gl_compatibility`（2D 像素，兼容性优先）
-- 逻辑分辨率 1600x900，`canvas_items` 拉伸 + `keep` 比例，纹理过滤为 **Nearest**；战斗格/地砖 96、角色战斗图 128（1:1）
+- 逻辑分辨率 1920x1080，`canvas_items` 拉伸 + `keep` 比例，纹理过滤为 **Nearest**；战斗格/地砖 128、角色战斗图 128（1:1）
 
 ## 目录约定
 - `scenes/`   场景（.tscn）
