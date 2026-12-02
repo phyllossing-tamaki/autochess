@@ -52,6 +52,18 @@
 - [ ] 新目录：`assets/sprites/props/`、`assets/sprites/ui/`、`assets/fx/`。
 - [ ] `icon.svg`：换成公司徽记（A）做应用图标 `[I]`。
 
+## C1. 地图审美返工（高优先）
+
+- [ ] 地图重做：当前 `ground-only` / v3 地图**难看**，不是换 prompt 能解决，需要按参考板重新做一版。
+- [ ] 先定 3–5 张地图参考：浅层/中层/深层各选，明确构图、色盘、地表材质、植被密度、边缘处理。
+- [ ] 构图：棋盘居中；中心低细节；边缘用植被/遗迹/地形分层，避免“一大块平泥地 + 零散草”。
+- [ ] 地表：泥/草/石过渡自然，增加小径、苔藓、裂缝、水洼、碎石等低矮细节，但不遮格。
+- [ ] 色感：统一 48–64 色盘；暖左上光 + 冷阴影；提高环境层次，避免脏灰/荧光绿。
+- [ ] 像素：1px @1920；清理 AI 噪点/软边；地面纹理不要和棋盘格打架。
+- [ ] 生成/筛选：至少 3 张候选，按参考板对比，选 1 张再精修；不要直接拿第一张当终稿。
+- [ ] 验收：角色/道具放上去不抢戏；中心可读；边缘有景深；UI 区不空也不脏。
+- [ ] 现有 `battle_map_1920_ground_*`、`battle_map_1920_v3_*` 标记为 experimental，不再作为最终背景。
+
 ## D. 配置与仓库卫生 `[T]`
 
 - [x] `.gitignore`：加 `docs/_local/`（已加；`docs/rika-test/*_frames/` 待批量迁移时再加）。
@@ -72,8 +84,7 @@
 - [x] `tools/art/finalize_map.py`：BOX 缩放 + 限色 + 强边缘压暗 + NEAREST 整数放大，解决背景边缘发糊。
 - [x] PerfectPixel 评估：`docs/perfectpixel_evaluation.md`。能清理网格畸变/噪声，自动检测 AI 网格 ≈4px；不能做 1px。
 - [x] 道具一致性分析：`docs/prop_pipeline_analysis.md`。推荐“道具总表 + 纯色背景 + 网格拆分”，FrameRonin 做色度键/拆分，不做语义分割。
-- [x] 64/960 示意图：`docs/rika-test/mock_64_960_{native,2x}.png`、`mock_64_vs_128_crop.png`，脚本 `tools/art/make_mock_64_960.py`（实验，不进入正式管线）。
-- [ ] 按 `docs/workflow_current.md` 重生成 **1px 道具总表**：同色盘/同光照/1px 边/无黑描边；先 crate/gear 验证再批量。
+- [x] 64/960 示意图：`docs/rika-test/mock_64_960_{native,2x}.png`、`mock_64_vs_128_crop.png`，脚本 `tools/art/make_mock_64_960.py`。
 - [x] `docs/art_scale_guide.md`：道具/角色/Boss 尺度表、棋盘外扩规则、视觉层级与 prompt 尺度词。
 - [ ] `tools/art/validate_assets.py`：尺寸/色数/半透明/纯黑纯白/**2px 网格**/命名/manifest/包围盒。
 - [ ] `tools/art/promote.py`：校验通过 → 复制到 `assets/` → 写 manifest。
