@@ -337,3 +337,26 @@ no pillars, no props
 ---
 
 *2026-12-02 重写为 C 方案 / 1920×1080 / 128。旧五布局流程作废。*
+
+## 9. A2-05（2026-12-03，浅俯视 + 高饱和）
+
+- 灰盒：`docs/battle_map_1920_a2_05_pure_graybox.png`
+  脚本：`tools/art/make_a2_05_pure_graybox.py`
+  规则补充：`docs/map_graybox_rule.md` §2.5（棋盘外方块允许顶/正面两阶灰）
+- Rika：`/generate-map --style Retro --bg Flat`
+- 色板：`#35B36A`（翠绿）`#8FE8A8`（薄荷）`#E8D5A6`（暖沙）`#3A2A1E`（深棕描边）`#8A6240`（黄铜）
+- 结果（本地候选，未入库）：
+  - 原图 `docs/_local/a2_05_0.png`（2752×1536，139s，gen_id `4b279601-dbf3-4859-9d47-d302ae40a0d2`）
+  - 1px/64 `docs/_local/a2_05_1px64.png`（`finalize_map --block 1 --colors 64 --outline 0`）
+  - 预览 `docs/_local/a2_05_1px64_preview.png`
+- 结论：饱和度、方块体积、拱门/石柱/木箱/齿轮的浅俯视观感都达到参考图方向；中心沙地偏亮，
+  由运行时棋盘层压暗 + 网格解决，不靠出图。
+- prompt 要点：`slight tilt about 15 degrees` / `visible top and front faces` /
+  `high saturation` / `short contact shadows to the lower-right` /
+  `no pipes, no railings` / `no platform, no dais` / `no desaturated, no olive green`。
+- 三条教训：
+  1. 灰盒里的**直横带**会被读成管线/栏杆；
+  2. 棋盘内**比底色亮的灰区**会被读成亮色石地板，压单位对比；
+  3. 墙/遗迹只画平面 → 成图是扁带；画「顶面 + 正面」两阶才长体积。
+
+*2026-12-03 追加。*
