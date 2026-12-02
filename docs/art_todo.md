@@ -90,7 +90,7 @@
 - [x] `docs/art_scale_guide.md`：道具/角色/Boss 尺度表、棋盘外扩规则、视觉层级与 prompt 尺度词。
 - [x] `tools/pixart/pixelize_pro.py`：probe 网格/缩放检测 + prop 去背/defringe/median/硬 alpha/tidy/1px 外轮廓/项目色板 remap。
 - [x] `tools/art/extract_props_1px.py` + `assets/sprites/props/1px/` v2：crate 44×58 / gear 33×34 / wall 110×66 / tree 248×260，二值 alpha semi=0；材质子色板 `assets/palette_prop_*.gpl`。
-- [ ] 阶段 3：`finalize_map.py`/GUI 接入 pixelize_pro（待 props 验收后）。
+- [~] 阶段 3：`pixelize_pro map` 已做 A2-01 对比试验；`finalize_map.py`/GUI 尚未接入。A2 首测构图失败（硬阴影/硬矩形泥地），后处理无法修复。
 - [ ] `tools/art/validate_assets.py`：尺寸/色数/半透明/纯黑纯白/**2px 网格**/命名/manifest/包围盒。
 - [ ] `tools/art/promote.py`：校验通过 → 复制到 `assets/` → 写 manifest。
 - [ ] `tools/art/gen_unit.py`：一条命令生成→校验→晋升→建 SpriteFrames。

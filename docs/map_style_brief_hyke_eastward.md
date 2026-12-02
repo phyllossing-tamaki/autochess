@@ -147,8 +147,9 @@ no text, no UI, no characters
 
 1. 已选 **A2 苔藓遗迹入口**；构图候选：`battle_map_1920_a2_candidates.png`；
 2. A2-01 已出色彩灰盒：`battle_map_1920_a2_01_color_graybox.png`（新 64 色母板，无秋色红橙）；
-3. 确认色彩方向后，再决定是“精修灰盒”还是直接跑 Rika 色彩稿；
-4. 跑 Rika 至少 3 张筛选，选出 1 张后再做 1px/色盘/边缘清理。
+3. Rika 首测失败：侧墙投出巨大硬阴影、中心是硬矩形泥地；旧/新后处理都无法修构图（`docs/rika-test/a2_rika_try1_compare.png`）；
+4. 先修灰盒/prompt：连续地表、低细节中心、断续矮墙/破拱、`short soft shadows / no long cast shadows`；
+5. 重跑至少 3 张筛选，选出 1 张后再做 1px/色盘/边缘清理。
 
 ---
 

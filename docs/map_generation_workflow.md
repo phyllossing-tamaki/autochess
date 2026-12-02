@@ -213,6 +213,7 @@ no pillars, no props
 | **无边界泥土地 try2** | ✅ 成功，2 积分，54s，2752×1536；正交俯视、平地泥土地、无平台/边框/侧面 |
 | **无边界草地 try2** | ✅ 成功，2 积分，110s，2752×1536；平地草地、无平台；中心很空、整体偏亮 |
 | **无边界泥土地 v3 + 尺度约束** | ✅ 成功，2 积分，63s，2752×1536；平地泥土地、无平台；齿轮/木箱/矮墙按人间尺度，**当前推荐** |
+| **A2-01 色彩灰盒（苔藓遗迹门）** | ⚠️ 成功，2 积分，58s，2730×1536；**构图失败**：侧墙投出巨大硬阴影、中心是硬矩形泥地；后处理无法修构图 |
 
 - 结论：**结构图必须无风格参考**；复杂度靠 prompt 堆遗迹/植被，不要靠 style-ref。
 - **无边界灰盒 + 正交 prompt 有效，平台问题消失。泥土地版更适合战斗区。**
@@ -236,6 +237,25 @@ no pillars, no props
   - 上一版：`docs/rika-test/battle_map_1920_try2_{dirt,grass}_final.png`
 - 预览脚本：`tools/art/make_preview_1920.py`；去模糊：`tools/art/finalize_map.py`。
 - 预览命令：`python tools/art/make_preview_1920.py --src docs/rika-test/battle_map_1920_v3_final.png --out docs/rika-test/battle_map_1920_v3_preview.png --label "v3 dirt"`。
+
+### A2-01 Rika 首测（2026-12-02）
+
+- 结构图：`docs/battle_map_1920_a2_01_color_graybox.png`
+- 原图：`docs/rika-test/a2_rika_try1_0.png`
+- 旧后处理：`docs/rika-test/a2_rika_try1_old_1px64.png`
+- 新后处理（全局色板）：`docs/rika-test/a2_rika_try1_new_1px.png`
+- 新后处理（A2 子色板）：`docs/rika-test/a2_rika_try1_new_a2pal.png`
+- 对比：`docs/rika-test/a2_rika_try1_compare.png`
+
+结论：
+
+- Rika 把侧墙理解成高墙，投出巨大的硬阴影；中心泥地是硬矩形；构图不可用。
+- 旧后处理更灰、更接近目标但保留噪声；新后处理色板更统一/更干净，但更饱和；**两者都不能修构图**。
+- 下一步必须改灰盒/prompt：
+  1. 去掉硬矩形棋盘/泥地边界，改成连续地表 + 低细节中心；
+  2. 降低墙体高度/体量，改成断续矮墙/破拱；
+  3. prompt 明确 `short soft shadows / no long cast shadows`；
+  4. 不要让灰盒里的色块变成大面积投影，结构图尽量中性。
 
 ## 6. 运行时接入
 

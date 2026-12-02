@@ -145,8 +145,13 @@ npx @pebbly/aseprite-ai-artist doctor
 
 - [x] 阶段 1：`pixelize_pro.py probe` 已实现；现有 1px64 背景 pitch≈4.0，2752 道具总表 source/target=1.422。
 - [x] 阶段 2（props）：`pixelize_pro.py prop` 已实现；输出 `assets/sprites/props/1px/`，1px props 半透明 alpha = 0。
-- [ ] 阶段 3：地图链路（`finalize_map.py` / GUI）未接。
+- [~] 阶段 3：已加 `pixelize_pro map`（BOX + 项目色板 remap）做 A2-01 对比试验；尚未接 `finalize_map.py`/GUI。
 - [ ] 阶段 4：Aseprite 未接。
+
+**A2-01 地图对比（2026-12-02）：**
+- 原图：`docs/rika-test/a2_rika_try1_0.png`
+- 旧：`a2_rika_try1_old_1px64.png`；新：`a2_rika_try1_new_1px.png` / `a2_rika_try1_new_a2pal.png`
+- 结论：新后处理色板更统一，但全局色板偏饱和；A2 子色板更稳。两者都不能修“巨大硬阴影/硬矩形泥地”的构图问题。
 
 **已发现：**
 - `--sample median` 比 `dominant` 更适合 1px props 缩放，噪声更少；默认已改为 median。

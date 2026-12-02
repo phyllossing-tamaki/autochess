@@ -254,6 +254,31 @@ def add_outline(rgba: np.ndarray, color: np.ndarray, width: int = 1) -> np.ndarr
 	return padded
 
 
+def cmd_map(args) -> None:
+	"""地图后处理：居中裁 16:9 → BOX 缩到目标 → 项目色板 remap。
+
+	地图没有 alpha，不做 cutout/defringe/外轮廓；tidy 默认关闭。
+	"""
+	palette = load_palette(args.palette)
+	im = Image.open(args.src).convert("RGB")
+	w, h = (int(v) for v in args.size.lower().split("x"))
+	# 居中裁成目标宽高比
+	sw, sh = im.size
+	ratio = w / h
+	if sw / sh > ratio:
+		nw = int(round(sh * ratio))
+		im = im.crop(((sw - nw) // 2, 0, (sw + nw) // 2, sh))
+	elif sw / sh < ratio:
+		nh = int(round(sw / ratio))
+		im = im.crop((0, (sh - nh) // 2, sw, (sh + nh) // 2))
+	im = im.resize((w, h), Image.Resampling.BOX)
+	arr = np.array(im, dtype=np.uint8)
+	mapped = nearest_palette(arr, palette)
+	out = Image.fromarray(mapped, "RGB")
+	out.save(args.dst)
+	print(f"{args.dst}  {out.width}x{out.height}  palette={len(palette)}")
+
+
 def cmd_prop(args) -> None:
 	palette = load_palette(args.palette)
 	im = Image.open(args.src).convert("RGBA")
@@ -284,6 +309,13 @@ def main() -> None:
 	p.add_argument("src")
 	p.add_argument("--known", help="已知目标尺寸，如 1920x1080")
 	p.set_defaults(func=cmd_probe)
+
+	m = sub.add_parser("map", help="地图 BOX 缩放 + 项目色板 remap（无 alpha）")
+	m.add_argument("src")
+	m.add_argument("dst")
+	m.add_argument("--size", default="1920x1080")
+	m.add_argument("--palette", default=DEFAULT_PALETTE)
+	m.set_defaults(func=cmd_map)
 
 	q = sub.add_parser("prop", help="props 去背/主色/硬 alpha/外轮廓/色板 remap")
 	q.add_argument("src")
