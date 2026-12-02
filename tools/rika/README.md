@@ -66,6 +66,7 @@ V2 直接用透明背景容易出白色伪影/重复头。实测稳定配方：
 - v3 轻描边/无描边：`battle_map_1920_v3_final_soft.png` / `battle_map_1920_v3_final_no_outline.png`
 - v3 1px：`battle_map_1920_v3_final_1px48.png` / `..._1px64.png` / `..._preview_1px48.png`
 - 1px vs 2px：`docs/rika-test/v3_1px_vs_2px.png`
+- DOF 对比：`docs/rika-test/dof_compare.png`；推荐预览：`battle_map_1920_v3_preview_dof_smooth.png`
 - 尺度对比：`docs/rika-test/scale_compare_try2_vs_v3.png`
 - 边缘对比：`docs/rika-test/v3_edge_compare.png`
 - 去模糊：`python tools/art/finalize_map.py in.png out.png --colors 32 --outline 40`

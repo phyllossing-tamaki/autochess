@@ -131,6 +131,45 @@ python tools/art/finalize_map.py \
 
 参考：`docs/rika-test/v3_edge_compare.png`；备选终稿：`battle_map_1920_v3_final_no_outline.png`、`battle_map_1920_v3_final_soft.png`、`battle_map_1920_v3_preview_soft.png`。
 
+### 4.4 景深（上下背景模糊）
+
+预览：`docs/rika-test/dof_compare.png`（无 / 轻 / 平滑 / 强）。推荐 **平滑档**：
+
+- 高斯半径 `r=6`（1920 下），清晰带 `16%–80%`，过渡 `14%`。
+- 只模糊背景；UI、棋盘、单位在后处理之后叠加，保持 1px 锐利。
+- 强档 `r=9` 更能压住边缘道具，但中心外细节损失明显。
+
+实现优先级：
+
+1. **预烘焙两层 + 渐变混合**（推荐）：导出 `bg_sharp` 与 `bg_blur` 两张，shader 按 `UV.y` 混合；运行时只有 2 次采样，无模糊开销。
+2. **运行时 blur**：9-tap 高斯/box blur，灵活但成本更高。
+3. **马赛克 DOF**：缩小到 1/4 再 NEAREST 放大，保持像素块感；比高斯更“像素”，但景深感弱（预览 `..._dof_mosaic4.png`）。
+
+Shader 伪代码：
+
+```glsl
+shader_type canvas_item;
+uniform sampler2D sharp_tex : source_color, filter_nearest;
+uniform sampler2D blur_tex : source_color, filter_linear;
+uniform float sharp_top = 0.16;
+uniform float sharp_bottom = 0.80;
+uniform float feather = 0.14;
+
+void fragment() {
+    float y = UV.y;
+    float a = smoothstep(sharp_top - feather, sharp_top, y)
+            * (1.0 - smoothstep(sharp_bottom, sharp_bottom + feather, y));
+    vec3 c = mix(texture(blur_tex, UV).rgb, texture(sharp_tex, UV).rgb, a);
+    COLOR = vec4(c, 1.0);
+}
+```
+
+注意：
+
+- 1px 背景用高斯会破坏像素网格；要么接受“摄影景深”，要么用马赛克/2px 版本。
+- UI 放独立 CanvasLayer，模糊只作用于背景层。
+- 如果相机移动，mask 用屏幕空间 UV，不要跟世界坐标绑定。
+
 ## 5. 已测结论（1920）
 
 | 输入 | 结果 |
@@ -155,6 +194,7 @@ python tools/art/finalize_map.py \
   - 轻描边版：`docs/rika-test/battle_map_1920_v3_final_soft.png` / `..._preview_soft.png`
   - 无描边版：`docs/rika-test/battle_map_1920_v3_final_no_outline.png`
   - 1px 版：`battle_map_1920_v3_final_1px48.png` / `..._1px64.png` / `..._preview_1px48.png`
+  - DOF 对比：`docs/rika-test/dof_compare.png`；预览：`..._preview_dof_smooth.png` / `..._dof_strong.png` / `..._dof_mosaic4.png`
   - 尺度对比：`docs/rika-test/scale_compare_try2_vs_v3.png`
   - 边缘对比：`docs/rika-test/v3_edge_compare.png`
   - 上一版：`docs/rika-test/battle_map_1920_try2_{dirt,grass}_final.png`

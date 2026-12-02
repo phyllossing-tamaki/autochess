@@ -11,7 +11,7 @@ from __future__ import annotations
 import argparse
 import os
 
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 D = os.path.join(ROOT, "docs", "rika-test")
@@ -80,8 +80,41 @@ def paste_unit(im: Image.Image, path: str, cell_x: int, cell_y: int, flip: bool 
 	return Image.alpha_composite(im, layer)
 
 
-def make(src: str, out: str, label: str) -> None:
+def apply_vertical_dof(im: Image.Image, radius: float, sharp_top: float, sharp_bottom: float, feather: float, mosaic: int = 0) -> Image.Image:
+	"""上下背景模糊、中央棋盘区域保持清晰；mask 255=清晰。
+
+	mosaic>0 时用“缩小→最近邻放大”的马赛克模糊，保持像素块感；
+	否则用高斯模糊。
+	"""
+	if mosaic > 0:
+		small = im.resize((max(1, im.width // mosaic), max(1, im.height // mosaic)), Image.Resampling.BOX)
+		blurred = small.resize(im.size, Image.Resampling.NEAREST)
+	else:
+		blurred = im.filter(ImageFilter.GaussianBlur(radius=radius))
+	mask = Image.new("L", im.size, 0)
+	px = mask.load()
+	h = im.height
+	top = int(h * sharp_top)
+	bottom = int(h * sharp_bottom)
+	f = max(1, int(h * feather))
+	for y in range(h):
+		if y < top - f or y > bottom + f:
+			v = 0
+		elif y < top:
+			v = int(255 * (y - (top - f)) / f)
+		elif y <= bottom:
+			v = 255
+		else:
+			v = int(255 * (1.0 - (y - bottom) / f))
+		for x in range(im.width):
+			px[x, y] = v
+	return Image.composite(im, blurred, mask)
+
+
+def make(src: str, out: str, label: str, dof: float = 0.0, sharp_top: float = 0.22, sharp_bottom: float = 0.70, feather: float = 0.06, mosaic: int = 0) -> None:
 	im = Image.open(src).convert("RGBA")
+	if dof > 0 or mosaic > 0:
+		im = apply_vertical_dof(im, dof, sharp_top, sharp_bottom, feather, mosaic)
 	panel(im, TOP, "TOP HUD")
 	panel(im, LEFT, "LEFT")
 	panel(im, RIGHT, "RIGHT")
@@ -122,11 +155,16 @@ def main() -> None:
 	ap.add_argument("--src", help="背景图路径")
 	ap.add_argument("--out", help="输出路径")
 	ap.add_argument("--label", default="preview", help="底部标签")
+	ap.add_argument("--dof", type=float, default=0.0, help="上下背景模糊半径，0=关闭")
+	ap.add_argument("--dof-sharp-top", type=float, default=0.22, help="清晰带起点（0-1）")
+	ap.add_argument("--dof-sharp-bottom", type=float, default=0.70, help="清晰带终点（0-1）")
+	ap.add_argument("--dof-feather", type=float, default=0.06, help="清晰带过渡宽度（0-1）")
+	ap.add_argument("--dof-mosaic", type=int, default=0, help="马赛克模糊块大小，0=用高斯")
 	args = ap.parse_args()
 	if args.src or args.out:
 		if not args.src or not args.out:
 			ap.error("--src 和 --out 必须同时提供")
-		make(args.src, args.out, args.label)
+		make(args.src, args.out, args.label, args.dof, args.dof_sharp_top, args.dof_sharp_bottom, args.dof_feather, args.dof_mosaic)
 		return
 
 	make(
