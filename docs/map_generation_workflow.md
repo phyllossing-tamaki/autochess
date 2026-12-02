@@ -31,7 +31,8 @@ docs/battle_map_1920_layout.png             # 给人看：8×4 网格 + 坐标�
 docs/battle_map_1920_graybox.png            # 主灰盒：软地形平地 + UI 分区
 docs/battle_map_1920_stone_graybox.png      # 石地变体：连续石面，无石板缝
 docs/battle_map_1920_boardonly_graybox.png  # 纯背景：无 UI，只保留棋盘平地
-docs/battle_map_1920_seamless_graybox.png   # 无边界：连续林地 + 中央椭圆空地（try2 用）
+docs/battle_map_1920_seamless_graybox.png   # 无边界草地：连续林地 + 中央椭圆草地
+docs/battle_map_1920_seamless_dirt_graybox.png  # 无边界泥地：连续林地 + 中央椭圆泥土地（推荐）
 ```
 
 灰盒里的棋盘区是**平地色块**：无凸起、无侧边、无网格、无石板缝；边界用不规则草/苔藓斑打散，避免被 Rika 读成平台。
@@ -40,12 +41,18 @@ docs/battle_map_1920_seamless_graybox.png   # 无边界：连续林地 + 中央�
 
 ## 3. Rika 调用
 
-try1 用了带棋盘色块的主灰盒 + `2.5D / arena`，结果被读成凸起石台。try2 改用**无边界灰盒** + 正交俯视 prompt：
+try1 用了带棋盘色块的主灰盒 + `2.5D / arena`，结果被读成凸起石台。try2 改用**无边界灰盒** + 正交俯视 prompt。
+
+灰盒二选一：
+- **泥土地版（推荐）**：`battle_map_1920_seamless_dirt_graybox.png`，中央是平铺泥土地，战斗区更易读，Rika 不容易在中心加灌木。
+- 草空地版：`battle_map_1920_seamless_graybox.png`，完全同材质，最不容易被读成平台，但中心容易被加草花。
+
+下面是泥土地版的 prompt；用草空地版时把 `packed-dirt clearing` 改成 `grass clearing`。
 
 ```bash
 python tools/rika/rika_client.py map \
-  --structure docs/battle_map_1920_seamless_graybox.png \
-  --prompt "pixel art background, top-down orthographic, straight overhead view, full-bleed 16:9 scene, one continuous flat ground plane at the same elevation, large open flat clearing in the center, ground continues seamlessly from center to edges, sparse moss and small stones and grass tufts and subtle cracks in the clearing, dense emerald vegetation and ruins and bronze mechanisms near the outer edges, sunlight dapples in the shallow layer, no platform, no dais, no rim, no border, no stone edging, no retaining wall, no cliff, no side faces, no perspective, no slab seams, no grid lines, no drop shadows, no pillars, no columns, no large rocks, no trees, no buildings in the central clearing, no text, no UI icons, no characters" \
+  --structure docs/battle_map_1920_seamless_dirt_graybox.png \
+  --prompt "pixel art background, top-down orthographic, straight overhead view, full-bleed 16:9 scene, one continuous flat ground plane at the same elevation, large open flat packed-dirt clearing in the center, ground continues seamlessly from center to edges, sparse moss and small stones and grass tufts and subtle cracks in the clearing, dense emerald vegetation and ruins and bronze mechanisms near the outer edges, sunlight dapples in the shallow layer, no platform, no dais, no rim, no border, no stone edging, no retaining wall, no cliff, no side faces, no perspective, no slab seams, no grid lines, no sand dunes, no pits, no drop shadows, no pillars, no columns, no large rocks, no trees, no buildings in the central clearing, no text, no UI icons, no characters" \
   --style Retro --bg Flat \
   --color "#3FAE6A" "#D9C7A3" "#E4574C" \
   --out docs/_local --prefix battle_map_1920

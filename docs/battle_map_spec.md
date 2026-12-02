@@ -98,6 +98,8 @@ python tools/pixart/pixelate.py scaled.png out.png --block 2 --colors 0
 | `docs/battle_map_1920_graybox.png` | 主灰盒：软地形平地 + 低对比 UI 分区（给 Rika） |
 | `docs/battle_map_1920_stone_graybox.png` | 石地变体：连续石面，无石板缝/网格 |
 | `docs/battle_map_1920_boardonly_graybox.png` | 纯背景灰盒：无 UI，只保留棋盘平地 |
+| `docs/battle_map_1920_seamless_graybox.png` | 无边界草地空地（连续林地） |
+| `docs/battle_map_1920_seamless_dirt_graybox.png` | 无边界泥土地空地（推荐给 Rika） |
 | `docs/battle_board_128_1920_mock.png` | 1920 布局评审图（旧） |
 | `docs/battle_board_128_compare.png` | 128 与旧 96 比例对比 |
 | `assets/sprites/maps/placeholder/bg_1920x1080.png` | 运行时占位背景 |

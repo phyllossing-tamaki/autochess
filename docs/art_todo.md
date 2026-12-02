@@ -34,7 +34,7 @@
 - [x] `assets/sprites/maps/placeholder/board_tileset.tres`：`texture_region_size`/`tile_size` 96→128，贴图换新。
 - [x] 新建占位背景 `assets/sprites/maps/placeholder/bg_1920x1080.png`（石台 1024×512 @ 328,242）。
 - [x] 1920×1080 灰盒：`docs/battle_map_1920_{layout,graybox,stone_graybox,boardonly_graybox}.png`，脚本 `tools/art/make_graybox_1920.py`。
-- [x] 无边界灰盒 `docs/battle_map_1920_seamless_graybox.png`：连续林地 + 中央椭圆空地，供 try2 规避“凸起平台”。
+- [x] 无边界灰盒：`battle_map_1920_seamless_graybox.png`（草空地）+ `battle_map_1920_seamless_dirt_graybox.png`（泥土地，推荐），供 try2 规避“凸起平台”。
 - [ ] 旧 `bg_1600x900.png`、`board_tiles_96.png` 移入 `docs/archive/` 或删除。
 - [ ] 单位资源按命名规范迁移：`hero_sheet.png` → `assets/sprites/units/<faction>/<unit>/...`（`chr_` / `mon_` 前缀）。
 - [ ] 怪物尺寸复核：golem/hydra/dragon 是否重出 128（普通）或保留 256（Boss），按 D6 定。
