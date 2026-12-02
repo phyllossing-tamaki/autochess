@@ -8,6 +8,9 @@ const CELL := 128.0
 const COLS := 8
 const ROWS := 4
 const ORIGIN := Vector2(328.0, 242.0)
+const FOOT_Y := 120.0
+const SHADOW_TEX := "res://assets/sprites/fx/shadow_ellipse_72x24.png"
+const UI_FONT := preload("res://assets/fonts/pixel_ui_font.tres")
 const TICK_SECONDS := 0.1
 
 const HERO_B := "res://assets/sprites/units/hero_sheet2.png"
@@ -26,6 +29,7 @@ var _units: Array[BattleUnit] = []
 var _views: Array[Node2D] = []
 var _hero_tex: Array[Texture2D] = []
 var _mon_tex: Array[Texture2D] = []
+var _shadow_tex: Texture2D
 var _anim_frame: int = 0
 var _result_text: String = ""
 var _bbox_cache: Dictionary = {}
@@ -37,6 +41,7 @@ func _ready() -> void:
 	_paint_board()
 	_hero_tex = [_load(HERO_B)]
 	_mon_tex = [_load(MON_DRAGON), _load(MON_HYDRA), _load(MON_GOLEM)]
+	_shadow_tex = _load(SHADOW_TEX)
 	_tick_timer = Timer.new()
 	_tick_timer.wait_time = TICK_SECONDS
 	_tick_timer.timeout.connect(_on_tick)
@@ -202,7 +207,7 @@ func _update_visuals() -> void:
 		var left := ORIGIN + Vector2(u.x * CELL, u.y * CELL)
 		if v is UnitView:
 			var view := v as UnitView
-			view.position = Vector2(left.x + CELL * 0.5, left.y + CELL * 0.88)
+			view.position = Vector2(left.x + CELL * 0.5, left.y + FOOT_Y)
 			view.set_facing(1 if u.side == 0 else -1)
 			view.sync_from_unit(u)
 			continue
@@ -212,7 +217,7 @@ func _update_visuals() -> void:
 			spr.frame = _anim_frame
 			spr.position = left + Vector2(CELL * 0.5, CELL * 0.5)
 		else:
-			_place_by_content(spr, left + Vector2(CELL * 0.5, CELL * 0.88))
+			_place_by_content(spr, left + Vector2(CELL * 0.5, FOOT_Y))
 	queue_redraw()
 
 
@@ -221,13 +226,12 @@ func _draw() -> void:
 		var u: BattleUnit = _units[i]
 		if not u.is_alive():
 			continue
-		# UnitView 自带定量像素阴影（UnitHud），这里不再重复画。
+		# UnitView 自带像素阴影（Shadow 节点），这里不再重复画。
 		if _views[i] is UnitView:
 			continue
-		var foot := ORIGIN + Vector2(u.x * CELL + CELL * 0.5, u.y * CELL + CELL * 0.88)
-		draw_set_transform(foot, 0.0, Vector2(1.0, 0.40))
-		draw_circle(Vector2.ZERO, CELL * 0.30, Color(0.0, 0.0, 0.0, 0.35))
-		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		var foot := ORIGIN + Vector2(u.x * CELL + CELL * 0.5, u.y * CELL + FOOT_Y)
+		if _shadow_tex:
+			draw_texture_rect(_shadow_tex, Rect2(foot.x - 36, foot.y - 12, 72, 24), false)
 	for i in _units.size():
 		var u: BattleUnit = _units[i]
 		if not u.is_alive():
@@ -240,7 +244,7 @@ func _draw() -> void:
 			var p := ORIGIN + Vector2(u.x * CELL + 16, u.y * CELL + 16)
 			var col := Color(0.3, 0.6, 1.0) if u.side == 0 else Color(1.0, 0.35, 0.35)
 			draw_rect(Rect2(p, Vector2(CELL - 32, CELL - 32)), col)
-	var font := ThemeDB.fallback_font
-	draw_string(font, Vector2(40, 60), "Preview 1920x1080 | cell128 | L:paladin(UnitView)+hero | R:3 monsters(flip, bbox-align) | tick %d" % sim.tick, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color.WHITE)
+	var font: Font = UI_FONT
+	draw_string(font, Vector2(40, 60), "Preview 1920x1080 | cell128 | L:paladin(UnitView)+hero | R:3 monsters(flip, bbox-align) | tick %d" % sim.tick, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color.WHITE)
 	if _result_text != "":
 		draw_string(font, ORIGIN + Vector2(0, -24), _result_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 40, Color.YELLOW)

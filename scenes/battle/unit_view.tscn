@@ -1,13 +1,19 @@
-﻿[gd_scene load_steps=4 format=3]
+﻿[gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://scripts/battle/unit_view.gd" id="1_script"]
 [ext_resource type="PackedScene" path="res://assets/sprites/units/paladin/paladin_view.tscn" id="2_visual"]
 [ext_resource type="Script" path="res://scripts/battle/unit_hud.gd" id="3_hud"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fx/shadow_ellipse_72x24.png" id="4_shadow"]
 
 [node name="UnitView" type="Node2D"]
 script = ExtResource("1_script")
 visual_scene = ExtResource("2_visual")
 debug_anim = false
+
+[node name="Shadow" type="Sprite2D" parent="."]
+z_index = -1
+texture_filter = 1
+texture = ExtResource("4_shadow")
 
 [node name="Hud" type="Node2D" parent="."]
 script = ExtResource("3_hud")

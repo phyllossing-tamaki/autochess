@@ -32,11 +32,25 @@ DARK = (10, 14, 18)
 PALADIN = os.path.join(ROOT, "assets", "sprites", "units", "paladin", "idle", "frame_00.png")
 GOLEM = os.path.join(ROOT, "assets", "sprites", "units", "monster_golem.png")
 HYDRA = os.path.join(ROOT, "assets", "sprites", "units", "monster_hydra.png")
+SHADOW = os.path.join(ROOT, "assets", "sprites", "fx", "shadow_ellipse_72x24.png")
 
 
 def F(size: int, bold: bool = False):
 	p = r"C:\Windows\Fonts\msyhbd.ttc" if bold else r"C:\Windows\Fonts\msyh.ttc"
 	return ImageFont.truetype(p, size)
+
+
+def pixel_text(im: Image.Image, xy, text: str, font: ImageFont.FreeTypeFont, fill) -> None:
+	"""把 TTF 文字阈值化后贴回去，模拟无抗锯齿的像素 UI。"""
+	d = ImageDraw.Draw(im)
+	bbox = d.textbbox((0, 0), text, font=font)
+	w = max(1, bbox[2] - bbox[0] + 2)
+	h = max(1, bbox[3] - bbox[1] + 2)
+	mask = Image.new("L", (w, h), 0)
+	md = ImageDraw.Draw(mask)
+	md.text((1 - bbox[0], 1 - bbox[1]), text, font=font, fill=255)
+	mask = mask.point(lambda a: 255 if a >= 128 else 0)
+	im.paste(fill, (int(xy[0]), int(xy[1])), mask)
 
 
 def panel(im: Image.Image, box, label: str) -> None:
@@ -46,7 +60,7 @@ def panel(im: Image.Image, box, label: str) -> None:
 	d = ImageDraw.Draw(im)
 	d.rectangle((x, y, x + w - 1, y + h - 1), outline=CYAN + (255,), width=2)
 	d.rectangle((x + 2, y + 2, x + 8 + int(d.textlength(label, font=F(16, True))) + 6, y + 26), fill=DARK + (220,))
-	d.text((x + 8, y + 4), label, font=F(16, True), fill=TEXT)
+	pixel_text(im, (x + 8, y + 4), label, F(16, True), TEXT)
 
 
 def paste_unit(im: Image.Image, path: str, cell_x: int, cell_y: int, flip: bool = False) -> Image.Image:
@@ -59,12 +73,12 @@ def paste_unit(im: Image.Image, path: str, cell_x: int, cell_y: int, flip: bool 
 	foot_x = x + CELL // 2
 	foot_y = y + bbox[3]
 
-	# UnitHud 近似：阴影 + 队伍环 + 血条 + 星级，让预览接近实机存在感
-	ov = Image.new("RGBA", im.size, (0, 0, 0, 0))
-	d = ImageDraw.Draw(ov)
-	d.ellipse((foot_x - 36, foot_y - 12, foot_x + 36, foot_y + 12), fill=(0, 0, 0, 95))
-	d.ellipse((foot_x - 32, foot_y - 10, foot_x + 32, foot_y + 10), outline=CYAN + (170,), width=2)
+	# 与实机 UnitView 一致：1px 像素阴影 + 血条 + 星级
+	shadow = Image.open(SHADOW).convert("RGBA")
+	im.alpha_composite(shadow, (foot_x - 36, foot_y - 12))
 	if bbox[3] - bbox[1] <= 128:
+		ov = Image.new("RGBA", im.size, (0, 0, 0, 0))
+		d = ImageDraw.Draw(ov)
 		bar_y = foot_y - 126
 		d.rectangle((foot_x - 33, bar_y - 1, foot_x + 33, bar_y + 7), fill=(8, 6, 10, 230))
 		d.rectangle((foot_x - 32, bar_y, foot_x + 32, bar_y + 6), fill=(42, 30, 36, 240))
@@ -73,8 +87,7 @@ def paste_unit(im: Image.Image, path: str, cell_x: int, cell_y: int, flip: bool 
 			sx = foot_x - 12 + i * 9
 			d.rectangle((sx, bar_y - 10, sx + 6, bar_y - 4), fill=(38, 26, 16, 240))
 			d.rectangle((sx + 1, bar_y - 9, sx + 5, bar_y - 5), fill=(255, 210, 76, 255))
-
-	im = Image.alpha_composite(im, ov)
+		im = Image.alpha_composite(im, ov)
 	layer = Image.new("RGBA", im.size, (0, 0, 0, 0))
 	layer.paste(u, (x, y), u)
 	return Image.alpha_composite(im, layer)
@@ -143,8 +156,8 @@ def make(src: str, out: str, label: str, dof: float = 0.0, sharp_top: float = 0.
 		d.rectangle((x, by + 18, x + (bw // 8) - 12, by + bh - 12), outline=YELLOW + (80,), width=2)
 
 	d.rectangle((0, H - 34, W, H), fill=DARK + (220,))
-	d.text((24, H - 29), label + "  ·  cell128 · 8×4 · 单位 128 / Boss 256 · 棋盘格=运行时层（预览）",
-	       font=F(16), fill=TEXT)
+	pixel_text(im, (24, H - 29), label + "  ·  cell128 · 8×4 · 单位 128 / Boss 256 · 棋盘格=运行时层（预览）",
+	           F(16), TEXT)
 
 	im.convert("RGB").save(out)
 	print(out, im.size)

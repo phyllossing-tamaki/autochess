@@ -1,13 +1,10 @@
 class_name UnitHud
 extends Node2D
-## 单位挂件层：脚下椭圆阴影 + 血条 + 星级 + 状态图标。
+## 单位挂件层：血条 + 星级 + 状态图标。
+## 阴影由 UnitView 的 Shadow 子节点（72×24 像素图）提供。
 ## 全部使用整数像素坐标绘制，避免半像素导致像素图发糊。
 ##
 ## 挂在 UnitView 下，由 UnitView 每帧/每次同步时调用 set_state()。
-
-const SHADOW_RADIUS := 36.0          ## 72px 宽
-const SHADOW_SCALE_Y := 0.333        ## 72×24 左右的定量椭圆
-const SHADOW_COLOR := Color(0.0, 0.0, 0.0, 0.35)
 
 const BAR_W := 64
 const BAR_H := 6
@@ -58,20 +55,11 @@ func set_state(p_hp: int, p_max_hp: int, p_star: int, p_status_count: int, p_dea
 
 
 func _draw() -> void:
-	if not dead:
-		_draw_shadow()
 	if dead or not show_hp:
 		return
 	_draw_hp_bar()
 	_draw_stars()
 	_draw_statuses()
-
-
-func _draw_shadow() -> void:
-	# 用缩放后的正圆得到定量椭圆；半径是整数，边缘仍是 1px 硬边。
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, SHADOW_SCALE_Y))
-	draw_circle(Vector2.ZERO, SHADOW_RADIUS, SHADOW_COLOR)
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
 func _draw_hp_bar() -> void:

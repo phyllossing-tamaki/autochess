@@ -170,6 +170,22 @@ void fragment() {
 - UI 放独立 CanvasLayer，模糊只作用于背景层。
 - 如果相机移动，mask 用屏幕空间 UV，不要跟世界坐标绑定。
 
+### 4.5 1px 统一的实现状态
+
+已按“1px 世界 + 1px UI/阴影”落地第一版：
+
+- 背景：`battle_map_1920_v3_final_1px64.png`（1px / 64 色）。
+- 阴影：`assets/sprites/fx/shadow_ellipse_72x24.png`，硬边像素图；`UnitView/Shadow` 与旧 Sprite2D 都改用它，不再 `draw_circle`。
+- 坐标：`FOOT_Y = 120`（原 `CELL*0.88 = 112.64` 小数），单位/阴影落在整数像素。
+- UI：`assets/fonts/pixel_ui_font.tres`（SystemFont，关抗锯齿/亚像素/微调）作为占位；正式仍应换 Ark Pixel / Fusion Pixel 等中文像素字体。
+- 预览：`battle_map_1920_v3_preview_1px64.png`、`battle_map_1920_v3_preview_dof_smooth.png`。
+
+仍待做：
+
+- 角色内容高归一化到 108–112（当前 paladin 约 93）。
+- 正式 UI 面板/图标按 1px 网格重做，不只用 debug `draw_string`。
+- 如果背景 1px 仍显得比角色粗，说明 AI 细节簇实际约 2px；需要手工 1px 细节或改 2px 资产。
+
 ## 5. 已测结论（1920）
 
 | 输入 | 结果 |
@@ -193,8 +209,9 @@ void fragment() {
   - **当前预览**：`docs/rika-test/battle_map_1920_v3_preview.png`
   - 轻描边版：`docs/rika-test/battle_map_1920_v3_final_soft.png` / `..._preview_soft.png`
   - 无描边版：`docs/rika-test/battle_map_1920_v3_final_no_outline.png`
-  - 1px 版：`battle_map_1920_v3_final_1px48.png` / `..._1px64.png` / `..._preview_1px48.png`
-  - DOF 对比：`docs/rika-test/dof_compare.png`；预览：`..._preview_dof_smooth.png` / `..._dof_strong.png` / `..._dof_mosaic4.png`
+  - 1px 版：`battle_map_1920_v3_final_1px48.png` / `..._1px64.png` / `..._preview_1px64.png`
+  - 当前推荐：`battle_map_1920_v3_preview_dof_smooth.png`（1px/64 + 平滑 DOF）
+  - DOF 对比：`docs/rika-test/dof_compare.png`；备选：`..._dof_soft.png` / `..._dof_strong.png` / `..._dof_mosaic4.png`
   - 尺度对比：`docs/rika-test/scale_compare_try2_vs_v3.png`
   - 边缘对比：`docs/rika-test/v3_edge_compare.png`
   - 上一版：`docs/rika-test/battle_map_1920_try2_{dirt,grass}_final.png`

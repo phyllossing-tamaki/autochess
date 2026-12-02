@@ -21,6 +21,7 @@ extends Node2D
 
 var _sprite: AnimatedSprite2D
 var _hud: UnitHud
+var _shadow: Sprite2D
 var _current: StringName = &""
 var _last_hp: int = -1
 var _last_attack: int = -1
@@ -36,6 +37,7 @@ func _ready() -> void:
 		_sprite = visual.get_node_or_null("Sprite") as AnimatedSprite2D
 	if _sprite == null:
 		_sprite = get_node_or_null("Sprite") as AnimatedSprite2D
+	_shadow = get_node_or_null("Shadow") as Sprite2D
 	_hud = get_node_or_null("Hud") as UnitHud
 	if _hud == null:
 		_hud = UnitHud.new()
@@ -129,6 +131,8 @@ func _play(anim: StringName) -> void:
 
 ## 状态图标暂时只有占位数量；等状态系统接入后改成真实 debuff/buff 列表。
 func _sync_hud(unit: BattleUnit) -> void:
+	if _shadow:
+		_shadow.visible = unit.state != BattleUnit.State.DEAD
 	if _hud == null:
 		return
 	_hud.set_state(unit.hp, unit.max_hp, unit.star, 0, unit.state == BattleUnit.State.DEAD)
