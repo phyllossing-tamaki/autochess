@@ -1,7 +1,7 @@
 GIMP Palette
 Name: Autochess Master (spring + mid + deep, unique)
 Columns: 8
-# spring 16 / mid 24 / deep 25 -> unique 60
+# spring 20 / mid 24 / deep 25 -> unique 64
 # 层内成员关系见 assets/palette_layers.json
  24  24  38	#181826
  42  67  66	#2a4342
@@ -19,6 +19,10 @@ Columns: 8
 224  82  57	#e05239
 250 203 104	#facb68
 237 230 210	#ede6d2
+227 245 241	#e3f5f1
+242 203 199	#f2cbc7
+151 247 215	#97f7d7
+199 242 143	#c7f28f
  57 117  92	#39755c
  69 138  97	#458a61
  76 161 128	#4ca180

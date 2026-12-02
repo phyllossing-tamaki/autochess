@@ -1,6 +1,6 @@
 {
   "source": "assets/palette_source_89.txt",
-  "master_count": 60,
+  "master_count": 64,
   "layers": {
     "spring": {
       "ratio": "green 50% · warm stone 15% · teal 10% · light 10% · coral/gold 10% · outline 5%",
@@ -20,8 +20,13 @@
         "#498db5",
         "#e05239",
         "#facb68",
-        "#ede6d2"
-      ]
+        "#ede6d2",
+        "#e3f5f1",
+        "#f2cbc7",
+        "#97f7d7",
+        "#c7f28f"
+      ],
+      "note": "16 个参考图锚点 + 4 个高光/点缀（#e3f5f1 / #f2cbc7 / #97f7d7 / #c7f28f）"
     },
     "mid": {
       "ratio": "moss/teal 45% · stone/amber 20% · dark blue/purple 15% · gold 10% · magenta 5%",

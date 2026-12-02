@@ -80,7 +80,7 @@
 
 ## E. 数据与清单 `[T]`
 
-- [x] `assets/palette.gpl`（母板 60 色）+ `assets/palette_layers.json`（浅/中/深子集）：底层色板 + 黄铜 + 公司绿；详见 `docs/palette_layers.md`。
+- [x] `assets/palette.gpl`（母板 64 色）+ `assets/palette_layers.json`（浅/中/深子集）：底层色板 + 黄铜 + 公司绿；详见 `docs/palette_layers.md`。
 - [ ] `assets/manifest.json`：7 条现有资产 + `bbox/pivot/actions/source/validation`。
 - [ ] `data/characters.json` / `data/monsters.json`：`icon` 字段填路径（现在全空）。
 - [ ] `data/characters.json`：`class/race/rarity` 先有值，否则立绘/图标无法排优先级。

@@ -375,7 +375,7 @@ no pillars, no props
 
 ## 10. 风格锚点 16 色（2026-12-03）
 
-- 色板：`assets/palette.gpl` 的 spring 子集（16 色，按材质/角色提取：轮廓 / 草 4 阶 / 石 3 阶 / 水 2 阶 / 木 / 珊瑚 / 金黄 / 白花）。
+- 色板：`assets/palette.gpl` 的 spring 子集（20 色 = 16 锚点 + 4 高光，按材质/角色提取：轮廓 / 草 4 阶 / 石 3 阶 / 水 2 阶 / 木 / 珊瑚 / 金黄 / 白花）。
 - 来源：`docs/rika-test/topdown_map_0.png` 的 k-means + 最暗/最亮分位 + 点缀色采样。
 - 用途：Rika `domain_color`、验收色卡、手绘/外包参考。
 

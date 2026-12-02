@@ -29,6 +29,8 @@ SPRING = [
 	"#87aa53", "#8d7c69", "#b9a47b", "#dac18e", "#715a54",
 	"#36628f", "#498db5", "#e05239", "#facb68", "#ede6d2",
 ]
+# 补回旧浅层的高光/点缀（4 色，母板回到 64）
+SPRING_EXTRA = ["#e3f5f1", "#f2cbc7", "#97f7d7", "#c7f28f"]
 MID = [
 	"#39755c", "#458a61", "#4ca180", "#5da75d", "#367a6e", "#285454",
 	"#81afb5", "#87a3ad", "#7492a1", "#587387", "#4c647d", "#446374",
@@ -88,7 +90,7 @@ def swatch_source(cols):
 
 
 def swatch_layers():
-	rows = [("春 SPRING（参考图锚点）", SPRING), ("中层 MID", MID), ("深层 DEEP", DEEP)]
+	rows = [("春 SPRING（16 锚点 + 4 高光）", SPRING + SPRING_EXTRA), ("中层 MID", MID), ("深层 DEEP", DEEP)]
 	cell = 60
 	label_w = 170
 	width = label_w + 26 * (cell + 6)
@@ -113,7 +115,7 @@ def write_gpl(master):
 		f.write("GIMP Palette\n")
 		f.write("Name: Autochess Master (spring + mid + deep, unique)\n")
 		f.write("Columns: 8\n")
-		f.write(f"# spring {len(SPRING)} / mid {len(MID)} / deep {len(DEEP)} -> unique {len(master)}\n")
+		f.write(f"# spring {len(SPRING) + len(SPRING_EXTRA)} / mid {len(MID)} / deep {len(DEEP)} -> unique {len(master)}\n")
 		f.write("# 层内成员关系见 assets/palette_layers.json\n")
 		for c in master:
 			r, g, b = hex_to_rgb(c)
@@ -124,11 +126,12 @@ def write_gpl(master):
 def write_json():
 	data = {
 		"source": "assets/palette_source_89.txt",
-		"master_count": len(set(SPRING + MID + DEEP)),
+		"master_count": len(set(SPRING + SPRING_EXTRA + MID + DEEP)),
 		"layers": {
 			"spring": {
 				"ratio": "green 50% · warm stone 15% · teal 10% · light 10% · coral/gold 10% · outline 5%",
-				"colors": SPRING,
+				"colors": SPRING + SPRING_EXTRA,
+				"note": "16 个参考图锚点 + 4 个高光/点缀（#e3f5f1 / #f2cbc7 / #97f7d7 / #c7f28f）",
 			},
 			"mid": {
 				"ratio": "moss/teal 45% · stone/amber 20% · dark blue/purple 15% · gold 10% · magenta 5%",
@@ -155,7 +158,7 @@ def main():
 	src = source_colors()
 	assert all(c in src for c in MID + DEEP)  # SPRING 来自参考图，不在 89 源里
 	master = []
-	for c in SPRING + MID + DEEP:
+	for c in SPRING + SPRING_EXTRA + MID + DEEP:
 		if c not in master:
 			master.append(c)
 	print("source", len(src), "master", len(master))
