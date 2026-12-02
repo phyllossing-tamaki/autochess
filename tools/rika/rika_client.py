@@ -47,7 +47,8 @@ def load_key() -> str:
     raise SystemExit("未找到 RIKA_API_KEY：请设置环境变量，或写入仓库根 .env")
 
 
-def api(method: str, path: str, payload: dict | None = None, timeout: int = 60) -> dict:
+def api(method: str, path: str, payload: dict | None = None, timeout: int = 60,
+        retries: int = 3) -> dict:
     data = json.dumps(payload).encode("utf-8") if payload is not None else None
     req = urllib.request.Request(
         BASE_URL + path,
@@ -59,12 +60,27 @@ def api(method: str, path: str, payload: dict | None = None, timeout: int = 60) 
             "Accept": "application/json",
         },
     )
-    try:
-        with urllib.request.urlopen(req, timeout=timeout) as res:
-            return json.loads(res.read().decode("utf-8"))
-    except urllib.error.HTTPError as e:
-        body = e.read().decode("utf-8", errors="replace")
-        raise SystemExit(f"HTTP {e.code}: {body}") from e
+    last_err: Exception | None = None
+    for attempt in range(retries):
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as res:
+                return json.loads(res.read().decode("utf-8"))
+        except urllib.error.HTTPError as e:
+            body = e.read().decode("utf-8", errors="replace")
+            if e.code >= 500 and attempt + 1 < retries:
+                last_err = e
+                print(f"[api] HTTP {e.code}，重试 {attempt + 1}/{retries}", flush=True)
+                time.sleep(2)
+                continue
+            raise SystemExit(f"HTTP {e.code}: {body}") from e
+        except (urllib.error.URLError, TimeoutError, OSError) as e:
+            last_err = e
+            if attempt + 1 < retries:
+                print(f"[api] 网络错误（{e}），重试 {attempt + 1}/{retries}", flush=True)
+                time.sleep(2)
+                continue
+            raise SystemExit(f"网络错误：{e}") from e
+    raise SystemExit(f"网络错误：{last_err}")
 
 
 def encode_image(path: str) -> str:
@@ -114,6 +130,7 @@ def download(job: dict, out_dir: str, prefix: str) -> list[Path]:
         if ext not in {".png", ".jpg", ".jpeg", ".webp", ".gif"}:
             ext = ".png"
         dst = out / f"{prefix}_{i}{ext}"
+        tmp = out / f"{prefix}_{i}{ext}.part"
         # CDN 会拒绝 Python-urllib 的默认 UA，需要浏览器 UA + Referer
         req = urllib.request.Request(
             url,
@@ -126,11 +143,30 @@ def download(job: dict, out_dir: str, prefix: str) -> list[Path]:
                 "Referer": "https://rika-ai.com/",
             },
         )
-        with urllib.request.urlopen(req, timeout=120) as res, dst.open("wb") as f:
-            while chunk := res.read(1024 * 256):
-                f.write(chunk)
+        ok = False
+        last_err: Exception | None = None
+        for attempt in range(3):
+            try:
+                got = 0
+                with urllib.request.urlopen(req, timeout=120) as res, tmp.open("wb") as f:
+                    while chunk := res.read(1024 * 256):
+                        f.write(chunk)
+                        got += len(chunk)
+                # PNG 完整性校验：截断在这里就会被抓住，而不是事后才发现
+                if ext == ".png" and Image is not None:
+                    Image.open(tmp).verify()
+                tmp.replace(dst)
+                print(f"saved {dst} ({got} bytes)", flush=True)
+                ok = True
+                break
+            except Exception as e:  # noqa: BLE001
+                last_err = e
+                print(f"下载失败（第 {attempt + 1} 次）：{e}", flush=True)
+                time.sleep(2)
+        if not ok:
+            tmp.unlink(missing_ok=True)
+            raise SystemExit(f"下载失败：{url} ({last_err})")
         paths.append(dst)
-        print("saved", dst, flush=True)
     return paths
 
 
@@ -239,6 +275,12 @@ def submit(path: str, payload: dict, out_dir: str, prefix: str) -> tuple[dict, l
     if not gen_id:
         raise SystemExit(f"未返回 gen_id：{res}")
     print("gen_id", gen_id, flush=True)
+    # 记盘：轮询/下载被网络打断时，可以用 `job <gen_id>` 续跑，不必重新生成
+    try:
+        Path(out_dir).mkdir(parents=True, exist_ok=True)
+        (Path(out_dir) / "last_gen_id.txt").write_text(gen_id, encoding="utf-8")
+    except OSError:
+        pass
     job = wait_job(gen_id)
     paths: list[Path] = []
     if job.get("status") == "succeeded":
