@@ -154,6 +154,12 @@ npx @pebbly/aseprite-ai-artist doctor
 - 1px 外轮廓只应基于 alpha mask；内部结构不描边。
 - 当前 1px props 仍是“可用的技术样本”，树冠/齿轮细节还需人工精修。
 
+**v2 调参（2026-12-02）：**
+- crate 目标高 56 → 输出 44×58；wood 色板去掉绿色，避免木箱长苔藓。
+- gear 目标高 32 → 输出 33×34；metal 色板压到 8 色，减少齿轮碎高光。
+- wall 目标高 64 → 输出 110×66；stone 色板保留少量 moss。
+- tree 248×260；四件 semi_alpha 全部 = 0。
+
 ### 阶段 0：文档（本文件）
 - [x] 调研记录
 

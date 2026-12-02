@@ -24,8 +24,8 @@ SW, SH = 1920, 1080
 M, G = 24, 24
 CW, CH = 450, 504
 CELLS = [
-	("crate", 0, 0, 53, "palette_prop_wood.gpl"),
-	("gear", 1, 0, 44, "palette_prop_metal.gpl"),
+	("crate", 0, 0, 56, "palette_prop_wood.gpl"),
+	("gear", 1, 0, 32, "palette_prop_metal.gpl"),
 	("low_wall", 2, 0, 64, "palette_prop_stone.gpl"),
 ]
 
