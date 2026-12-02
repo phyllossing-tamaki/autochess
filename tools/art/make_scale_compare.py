@@ -71,17 +71,17 @@ def arrow(d: ImageDraw.ImageDraw, start, end, color, width=3) -> None:
 def chart(im: Image.Image) -> None:
 	d = ImageDraw.Draw(im)
 	d.rectangle((24, CHART_Y + 14, W - 24, H - 24), fill=(24, 27, 32), outline=(70, 78, 88), width=1)
-	d.text((44, CHART_Y + 28), "目标尺度：1 单位 = 128px 角色", font=F(24, True), fill=TEXT)
-	d.text((44, CHART_Y + 62), "当前 paladin 内容约 93px（偏短）；目标普通单位 108–112，Boss 160–200。",
+	d.text((44, CHART_Y + 28), "目标尺度：1 单位 = 112–120px 角色", font=F(24, True), fill=TEXT)
+	d.text((44, CHART_Y + 62), "当前 paladin 内容约 93px（偏短）；目标普通单位 112–120，Boss 180–220；箱子/齿轮 ≤ 半个角色。",
 	       font=F(16), fill=MUTED)
 
 	rows = [
-		("角色内容", 112, "108–112", GREEN),
-		("Boss", 200, "160–200", PURPLE),
-		("齿轮/机关", 48, "24–48", ORANGE),
-		("木箱/桶", 56, "32–56", BROWN),
-		("矮墙/断墙", 160, "96–160", GRAY),
-		("树", 512, "256–512（只在边缘）", TREE),
+		("角色内容", 120, "112–120", GREEN),
+		("Boss", 220, "180–220", PURPLE),
+		("齿轮/机关", 48, "32–48（≤0.4）", ORANGE),
+		("木箱/桶", 56, "48–56（≈0.5）", BROWN),
+		("矮墙/断墙", 120, "96–120", GRAY),
+		("树", 384, "280–384（只在边缘）", TREE),
 	]
 	x_label = 60
 	x_bar = 560
@@ -96,10 +96,10 @@ def chart(im: Image.Image) -> None:
 		y += step
 
 	# 1 unit 参考线
-	ux = x_bar + 128
+	ux = x_bar + 120
 	for yy in range(CHART_Y + 106, y - 6, 8):
 		d.line((ux, yy, ux, yy + 4), fill=YELLOW, width=2)
-	d.text((ux + 6, y - 18), "128 = 1 单位", font=F(14), fill=YELLOW)
+	d.text((ux + 6, y - 18), "120 = 1 单位", font=F(14), fill=YELLOW)
 
 
 def main() -> None:
