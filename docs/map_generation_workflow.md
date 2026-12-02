@@ -50,9 +50,9 @@ try1 用了带棋盘色块的主灰盒 + `2.5D / arena`，结果被读成凸起�
 ```bash
 python tools/rika/rika_client.py map \
   --structure docs/battle_map_1920_seamless_dirt_graybox.png \
-  --prompt "pixel art background, top-down orthographic, straight overhead view, full-bleed 16:9 scene, one continuous flat ground plane at the same elevation, large open flat packed-dirt clearing in the center, ground continues seamlessly from center to edges, sparse moss and small stones and grass tufts and subtle cracks in the clearing, dense emerald vegetation and ruins and bronze mechanisms near the outer edges, sunlight dapples in the shallow layer, human-scale props, gears no larger than a shield, crates knee-high, ruin blocks waist-high, low walls about two humans tall, trees only at the far screen edges, no giant gears, no colossal statues, no oversized walls near the central clearing, keep the central clearing low-detail, no platform, no dais, no rim, no border, no stone edging, no retaining wall, no cliff, no side faces, no perspective, no slab seams, no grid lines, no sand dunes, no pits, no drop shadows, no pillars, no columns, no large rocks, no trees, no buildings in the central clearing, no text, no UI icons, no characters" \
+  --prompt "high-detail pixel art background, top-down orthographic, straight overhead view, full-bleed 16:9 scene, one continuous flat ground plane at the same elevation, large open flat packed-dirt clearing in the center, ground continues seamlessly from center to edges, sparse moss and small stones and grass tufts and subtle cracks in the clearing, dense emerald vegetation and ruins and bronze mechanisms near the outer edges, rich saturated spring palette, lush spring green, mint highlights, turquoise accents, warm cream sand, coral flowers, deep teal shadows, 4-6 tone ramps per material, 48-64 color palette, intricate small details, hand-pixeled, crisp hard edges, no anti-aliasing, no blur, warm top-left sunlight, cool teal ambient shadows, soft ambient occlusion, 1px rim light, human-scale props, gears no larger than a shield, crates knee-high, ruin blocks waist-high, low walls about two humans tall, trees only at the far screen edges, no giant gears, no colossal statues, no oversized walls near the central clearing, keep the central clearing low-detail, no platform, no dais, no rim, no border, no stone edging, no retaining wall, no cliff, no side faces, no perspective, no slab seams, no grid lines, no sand dunes, no pits, no drop shadows, no pillars, no columns, no large rocks, no trees, no buildings in the central clearing, no text, no UI icons, no characters" \
   --style Retro --bg Flat \
-  --color "#3FAE6A" "#D9C7A3" "#E4574C" \
+  --color "#7BD88F" "#BFEFFF" "#54A6C3" "#D9C7A3" "#E4574C" \
   --out docs/_local --prefix battle_map_1920
 ```
 
@@ -113,6 +113,22 @@ python tools/art/finalize_map.py \
 2. **背景拆成“地面层 + 道具/植物 sprite 层”**，只给 sprite 加 1px 轮廓（推荐，符合 D3）；
 3. 运行时 shader 只对道具图层做边缘检测（成本高，非必要）。
 
+### 4.3 1px vs 2px（v3 实测）
+
+| 方案 | 逻辑画布 | 后处理 | 结果 |
+|---|---|---|---|
+| **2px** | 960×540 | `--block 2 --colors 32` | 块面干净、手作感强；但和 1px 单位/地砖密度不一致 |
+| **1px** | 1920×1080 | `--block 1 --colors 48 --outline 0` | 细节/色阶更接近参考；有少量 AI 降采样噪点 |
+| 1px 高色 | 1920×1080 | `--block 1 --colors 64` | 色感更丰富，但噪点更多 |
+
+关键结论：
+
+- Rika 源图 2752×1536 → 1920×1080 是 **1.43:1**；1px 输出可行，但不是“手绘 1px”，边缘/草丛会有少量噪点。
+- **1px 与当前单位/地砖的 1px 密度一致**；2px 背景反而是那个“密度不匹配”的层。
+- 1px 背景不要加重描边；1px 的暗边会直接变成噪点。建议 `--outline 0`。
+- **1px 只适合 1920 输出**。要到 2560/4K 的 1px，Rika 源分辨率不够，需要更高分辨率生成或手绘。
+- 对比图：`docs/rika-test/v3_1px_vs_2px.png`；1px 终稿：`battle_map_1920_v3_final_1px48.png` / `..._1px64.png`；预览：`..._preview_1px48.png`。
+
 参考：`docs/rika-test/v3_edge_compare.png`；备选终稿：`battle_map_1920_v3_final_no_outline.png`、`battle_map_1920_v3_final_soft.png`、`battle_map_1920_v3_preview_soft.png`。
 
 ## 5. 已测结论（1920）
@@ -138,6 +154,7 @@ python tools/art/finalize_map.py \
   - **当前预览**：`docs/rika-test/battle_map_1920_v3_preview.png`
   - 轻描边版：`docs/rika-test/battle_map_1920_v3_final_soft.png` / `..._preview_soft.png`
   - 无描边版：`docs/rika-test/battle_map_1920_v3_final_no_outline.png`
+  - 1px 版：`battle_map_1920_v3_final_1px48.png` / `..._1px64.png` / `..._preview_1px48.png`
   - 尺度对比：`docs/rika-test/scale_compare_try2_vs_v3.png`
   - 边缘对比：`docs/rika-test/v3_edge_compare.png`
   - 上一版：`docs/rika-test/battle_map_1920_try2_{dirt,grass}_final.png`

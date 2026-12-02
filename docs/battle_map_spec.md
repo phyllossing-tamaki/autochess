@@ -101,6 +101,9 @@ python tools/pixart/pixelate.py scaled.png out.png --block 2 --colors 0
 | `docs/rika-test/battle_map_1920_v3_preview.png` | v3 成品 + 棋盘/UI/单位预览 |
 | `docs/rika-test/battle_map_1920_v3_final_soft.png` | v3 轻描边版（50 / 0.85） |
 | `docs/rika-test/battle_map_1920_v3_final_no_outline.png` | v3 无描边版 |
+| `docs/rika-test/battle_map_1920_v3_final_1px48.png` | v3 1px / 48 色版 |
+| `docs/rika-test/battle_map_1920_v3_preview_1px48.png` | v3 1px 版 + 棋盘/UI/单位预览 |
+| `docs/rika-test/v3_1px_vs_2px.png` | 1px vs 2px 局部对比 |
 | `docs/rika-test/scale_compare_try2_vs_v3.png` | try2 vs v3 尺度对比图 |
 | `docs/rika-test/v3_edge_compare.png` | 无/轻/重描边局部对比 |
 | `docs/rika-test/battle_map_1920_try2_dirt_final.png` | 上一版 try2 泥土地终稿 |
