@@ -55,7 +55,8 @@
 ## C1. 地图审美返工（高优先）
 
 - [ ] 地图重做：当前 `ground-only` / v3 地图**难看**，不是换 prompt 能解决，需要按参考板重新做一版。
-- [x] 第一轮参考板：`docs/reference/map_reference_board.png` + `docs/map_reference_review.md`（4 张主参考 + 2 个付费 benchmark，待选 A/B/C 方向）。
+- [x] 第一轮参考板：`docs/reference/map_reference_board.png` + `docs/map_reference_review.md`（4 张主参考 + 2 个付费 benchmark）。
+- [x] 风格 brief：`docs/map_style_brief_hyke_eastward.md` + `docs/reference/map_style_board_hyke_eastward.png`（HYKE × 风来之国；待选 A1/A2/A3 方向）。
 - [ ] 构图：棋盘居中；中心低细节；边缘用植被/遗迹/地形分层，避免“一大块平泥地 + 零散草”。
 - [ ] 地表：泥/草/石过渡自然，增加小径、苔藓、裂缝、水洼、碎石等低矮细节，但不遮格。
 - [ ] 色感：统一 48–64 色盘；暖左上光 + 冷阴影；提高环境层次，避免脏灰/荧光绿。
