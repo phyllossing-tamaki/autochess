@@ -44,8 +44,9 @@
 
 ### 3.2 背景硬约束（写进 prompt）
 
-- `full-bleed background`、`continuous ground`；
-- **禁止** `raised platform / slab seams / grid lines / side faces / drop shadows`；
+- `top-down orthographic`、`full-bleed background`、`continuous flat ground plane`；
+- **禁止** `2.5D / perspective / raised platform / dais / rim / border / stone edging / retaining wall / cliff / slab seams / grid lines / side faces / drop shadows`；
+- 中央用 `open flat clearing`，不要用 `arena`；
 - 棋盘区域内**禁止**柱子、立柱、大石块、树、建筑等影响战斗和摆子的物体；
 - 允许苔藓、藤蔓、草簇、小石块、泥地、裂缝；
 - 无文字、无 UI 图标、无角色；

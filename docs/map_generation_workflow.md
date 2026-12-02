@@ -31,6 +31,7 @@ docs/battle_map_1920_layout.png             # 给人看：8×4 网格 + 坐标�
 docs/battle_map_1920_graybox.png            # 主灰盒：软地形平地 + UI 分区
 docs/battle_map_1920_stone_graybox.png      # 石地变体：连续石面，无石板缝
 docs/battle_map_1920_boardonly_graybox.png  # 纯背景：无 UI，只保留棋盘平地
+docs/battle_map_1920_seamless_graybox.png   # 无边界：连续林地 + 中央椭圆空地（try2 用）
 ```
 
 灰盒里的棋盘区是**平地色块**：无凸起、无侧边、无网格、无石板缝；边界用不规则草/苔藓斑打散，避免被 Rika 读成平台。
@@ -39,10 +40,12 @@ docs/battle_map_1920_boardonly_graybox.png  # 纯背景：无 UI，只保留棋�
 
 ## 3. Rika 调用
 
+try1 用了带棋盘色块的主灰盒 + `2.5D / arena`，结果被读成凸起石台。try2 改用**无边界灰盒** + 正交俯视 prompt：
+
 ```bash
 python tools/rika/rika_client.py map \
-  --structure docs/battle_map_1920_graybox.png \
-  --prompt "pixel art battle arena background, top-down 2.5D, full-bleed 16:9 scene, continuous ground, flat arena floor, moss and small stones and grass tufts and subtle cracks allowed inside the arena, lush emerald vegetation and ruins and bronze mechanisms outside the arena, sunlight dapples in the shallow layer, no raised platform, no slab seams, no grid lines, no side faces, no drop shadows, no pillars, no columns, no large rocks, no trees, no buildings inside the arena, no text, no UI icons, no characters" \
+  --structure docs/battle_map_1920_seamless_graybox.png \
+  --prompt "pixel art background, top-down orthographic, straight overhead view, full-bleed 16:9 scene, one continuous flat ground plane at the same elevation, large open flat clearing in the center, ground continues seamlessly from center to edges, sparse moss and small stones and grass tufts and subtle cracks in the clearing, dense emerald vegetation and ruins and bronze mechanisms near the outer edges, sunlight dapples in the shallow layer, no platform, no dais, no rim, no border, no stone edging, no retaining wall, no cliff, no side faces, no perspective, no slab seams, no grid lines, no drop shadows, no pillars, no columns, no large rocks, no trees, no buildings in the central clearing, no text, no UI icons, no characters" \
   --style Retro --bg Flat \
   --color "#3FAE6A" "#D9C7A3" "#E4574C" \
   --out docs/_local --prefix battle_map_1920
@@ -51,11 +54,13 @@ python tools/rika/rika_client.py map \
 关键：
 
 - `bg_style=Flat`，不要 Parallax；战斗背景不需要地平线。
-- prompt 必写 `full-bleed / continuous ground / flat arena floor`。
-- 必写否定：`no raised platform / no slab seams / no grid lines / no side faces / no drop shadows`。
-- 棋盘内否定：`no pillars / no columns / no large rocks / no trees / no buildings`。
+- **不要用 `2.5D`**；用 `top-down orthographic / straight overhead view`，避免侧面和平台。
+- **不要用 `arena`**；用 `open flat clearing`，避免被理解成竞技场。
+- 必写 `continuous flat ground plane at the same elevation` 和 `ground continues seamlessly from center to edges`。
+- 必写否定：`no platform / no dais / no rim / no border / no stone edging / no retaining wall / no cliff / no side faces / no perspective / no slab seams / no grid lines / no drop shadows`。
+- 中央空地否定：`no pillars / no columns / no large rocks / no trees / no buildings`。
 - 不要写 `UI zones darker`；UI 压暗不烘进背景。
-- 2 积分，约 50–190s，输出 2730×1536。
+- 2 积分，约 50–190s，输出 2730–2752×1536。
 
 ## 4. 缩放与二次像素化
 
@@ -84,9 +89,16 @@ python tools/pixart/pixelate.py docs/_local/battle_map_1920_scaled.png \
 | 平地石板版 | ✅ 8×4 石板对位；平地无凸起；柱子都在区外 |
 | 平地软地形版 | ✅ 草地/泥地平地，无石板无网格；首次超时，重试成功 |
 | 复杂石板/软地形版 | ✅ 复杂度接近参考图；战斗区平地 |
+| **1920 软地形灰盒 try1** | ⚠️ 成功，2 积分，65s，2752×1536；**被读成凸起石台**：有厚边、侧面、外围挡墙；UI 区被填成密林/遗迹 |
 
 - 结论：**结构图必须无风格参考**；复杂度靠 prompt 堆遗迹/植被，不要靠 style-ref。
-- 1600 实验文件在 `docs/rika-test/`，只作构图参考。
+- try1 失败原因：灰盒里的 1024×512 色块仍是硬矩形，叠加 `top-down 2.5D` + `arena`，被模型理解成“带边框的竞技场平台”。
+- 下一次改法：
+  1. 去掉 `2.5D`，改 **`top-down orthographic / straight overhead`**；
+  2. 去掉 `arena`，改 **`open flat clearing`**；
+  3. 灰盒**不要棋盘色块**：整张图同一种连续地表，只在中央降低植被密度；
+  4. 否定词加 **`no platform / no dais / no rim / no border / no stone edging / no retaining wall / no cliff / no perspective`**。
+- 1600 实验文件在 `docs/rika-test/`，只作构图参考；1920 try1 在 `docs/rika-test/battle_map_1920_try1_platform_*`。
 
 ## 6. 运行时接入
 

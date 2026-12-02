@@ -64,6 +64,7 @@ STONE_L = (190, 186, 174)
 STONE_D = (154, 150, 138)
 CRACK = (136, 132, 122)
 MOSS = (96, 134, 92)
+MOSS_D = (80, 112, 78)
 
 COL = {
 	"top": (59, 110, 165),
@@ -294,6 +295,59 @@ def make_layout() -> None:
 	print(path, im.size)
 
 
+def seamless_base() -> Image.Image:
+	"""连续林地底色：无棋盘格、无灰底，避免被读成石板/平台。"""
+	im = Image.new("RGB", (W, H), (120, 136, 96))
+	d = ImageDraw.Draw(im)
+	for i in range(W * H // 90):
+		x = (i * 7919) % W
+		y = (i * 104729) % H
+		d.point((x, y), fill=(112, 128, 90) if i % 2 else (128, 144, 102))
+	return im
+
+
+def make_seamless() -> None:
+	"""无边界灰盒：整张图同一种连续地表，中央只降低植被密度。
+
+	用于 try2：不画棋盘矩形、不画 UI 分区，避免 Rika 把棋盘读成凸起平台。
+	"""
+	im = seamless_base()
+	d = ImageDraw.Draw(im)
+	x0, y0, bw, bh = BOARD
+	# 外围：更密的草/苔藓斑，但仍是贴地色块，不画大树/石头。
+	# 中央空地用椭圆判断，避免留下矩形边界被读成平台。
+	cx, cy = x0 + bw * 0.5, y0 + bh * 0.5
+	rx, ry = bw * 0.68, bh * 0.74
+	for _ in range(300):
+		px = rng.randint(0, W)
+		py = rng.randint(0, H)
+		inside = ((px - cx) / rx) ** 2 + ((py - cy) / ry) ** 2 < 1.0
+		if inside:
+			continue
+		blob(
+			d,
+			px,
+			py,
+			rng.randint(14, 52),
+			rng.randint(10, 34),
+			rng.choice([GRASS, GRASS_D, GRASS_L, MOSS_D]),
+		)
+	# 中央空地：只留很小的草簇/碎石，不形成边界
+	for _ in range(70):
+		px = x0 + rng.randint(8, bw - 8)
+		py = y0 + rng.randint(8, bh - 8)
+		if rng.random() < 0.55:
+			d.line((px, py, px + rng.choice([-2, 2]), py - rng.randint(3, 7)), fill=GRASS_D, width=2)
+		else:
+			d.rectangle(
+				(px, py, px + rng.randint(2, 4), py + rng.randint(2, 3)),
+				fill=rng.choice([STONE_SMALL, MUD_D]),
+			)
+	path = os.path.join(OUT, "battle_map_1920_seamless_graybox.png")
+	im.save(path)
+	print(path, im.size)
+
+
 def draw_ui_light(im: Image.Image) -> None:
 	d = ImageDraw.Draw(im)
 	bx, by, bw, bh = BENCH
@@ -312,6 +366,7 @@ def main() -> None:
 	make_graybox(stone=False)
 	make_graybox(stone=True)
 	make_boardonly(stone=False)
+	make_seamless()
 	make_layout()
 
 
