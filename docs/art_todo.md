@@ -58,7 +58,9 @@
 - [x] 第一轮参考板：`docs/reference/map_reference_board.png` + `docs/map_reference_review.md`（4 张主参考 + 2 个付费 benchmark）。
 - [x] 风格 brief：`docs/map_style_brief_hyke_eastward.md` + `docs/reference/map_style_board_hyke_eastward.png`（HYKE × 风来之国）。
 - [x] A2-01 构图 + 色彩灰盒：`battle_map_1920_a2_01_gate_graybox.png`、`battle_map_1920_a2_01_color_graybox.png`（新 64 色母板，无秋色红橙）。
-- [ ] 构图：棋盘居中；中心低细节；边缘用植被/遗迹/地形分层，避免“一大块平泥地 + 零散草”。
+- [x] A2 失败复盘：`docs/map_prompt_diff_topdown_vs_a2.md`；早期 topdown 成功原因是路网/地标/纯俯视，A2 失败原因是硬矩形+高墙+3/4+低细节中心。
+- [ ] A2-02 灰盒：中性色、软边、断续矮墙/破拱、棋盘外地标（遗迹/水池/树丛），纯平面不画墙侧。
+- [ ] 构图：棋盘居中；中心低对比而非空；边缘用植被/遗迹/地形分层，避免“一大块平泥地 + 零散草”。
 - [ ] 地表：泥/草/石过渡自然，增加小径、苔藓、裂缝、水洼、碎石等低矮细节，但不遮格。
 - [ ] 色感：统一 48–64 色盘；暖左上光 + 冷阴影；提高环境层次，避免脏灰/荧光绿。
 - [ ] 像素：1px @1920；清理 AI 噪点/软边；地面纹理不要和棋盘格打架。

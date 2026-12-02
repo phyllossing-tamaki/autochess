@@ -257,6 +257,16 @@ no pillars, no props
   3. prompt 明确 `short soft shadows / no long cast shadows`；
   4. 不要让灰盒里的色块变成大面积投影，结构图尽量中性。
 
+### A2 失败复盘：为什么早期 topdown 更好看
+
+详见 `docs/map_prompt_diff_topdown_vs_a2.md`，四宫格：`docs/rika-test/topdown_vs_a2_compare.png`。
+
+- 早期 `topdown_map_0` 是 **2048×2048 概念地图**，结构图是“草地 + 十字石路 + 4 遗迹 + 水池 + 树丛”，prompt 只有 36 词、2 个 `no`；纯俯视、`sunlight dapples`、高饱和、允许全图细节。
+- 当前 A2 是 **16:9 战斗背景**，结构图是“硬矩形泥地 + 高墙 + 拱门”，prompt 101 词、11 个 `no`；`3/4 view 22.6°` + `light shafts` + `low-detail center` + 低饱和/禁红橙。
+- 核心原因：**Rika 是结构图驱动**。矩形+高墙 → 硬边泥地+长阴影；空中心 → 空画面。后处理只能改色/边缘，不能修构图。
+- 量化：早期 5-bit 颜色 4,725 / 边缘密度 0.018 / 中心 sd 0.156；A2 为 2,378 / 0.009–0.011 / 0.097。
+- 下一步：重做 A2-02 灰盒（中性色、软边、低墙、棋盘外地标），prompt 回到 `top-down orthographic` 地图语法，去掉 3/4 与光柱。
+
 ## 6. 运行时接入
 
 1. Rika 输出 2730–2752×1536，不是 128 原生。
