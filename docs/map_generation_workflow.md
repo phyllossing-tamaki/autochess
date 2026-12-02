@@ -372,3 +372,23 @@ no pillars, no props
   色板：`docs/_local/palette_ref40.gpl`。
 
 *2026-12-03 追加。*
+
+## 10. 风格锚点 16 色（2026-12-03）
+
+- 色板：`assets/palette_style_ref.gpl`（16 色，按材质/角色提取：轮廓 / 草 4 阶 / 石 3 阶 / 水 2 阶 / 木 / 珊瑚 / 金黄 / 白花）。
+- 来源：`docs/rika-test/topdown_map_0.png` 的 k-means + 最暗/最亮分位 + 点缀色采样。
+- 用途：Rika `domain_color`、验收色卡、手绘/外包参考。
+
+remap 测试结论：
+
+| 对象 | 结果 |
+|---|---|
+| 参考图自己 → 16 色 | 几乎不掉质量，草/石/水/珊瑚/金黄/白花都在（16 色够用） |
+| a2_05 → 16 色 | `#FACB68` 金黄会吸走大片亮沙 → 反而更黄 |
+| a2_05 → 15 色（去金黄） | 沙地回到暖奶油，但整体更平 |
+
+- 所以：**remap 继续用 43 色（面积色 + accent），16 色只做生成 / 验收**。
+- a2_06（等 Rika 恢复后）：`python tools/art/run_a2_06.py`
+  （内部：16 色 domain_color + 多色相 prompt + finalize + preview；失败自动退分，gen_id 写 `docs/_local/last_gen_id.txt`）
+
+*2026-12-03 追加。*

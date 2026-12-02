@@ -1,0 +1,21 @@
+GIMP Palette
+Name: Autochess Style Anchors 16 (from topdown_map_0)
+Columns: 4
+# 风格锚点：按材质/角色，不按面积。来源 docs/rika-test/topdown_map_0.png
+# 用途：Rika domain_color / 验收 / 手绘色卡；不适合单独做 remap（见下）
+ 24  24  38	outline #181826
+ 42  67  66	deep-teal-shadow #2A4342
+ 79  91  56	olive-shadow #4F5B38
+ 56 117  73	grass-dark #387549
+ 65 148  89	grass-base #419459
+105 158  73	grass-yellow #699E49
+135 170  83	grass-sunlit #87AA53
+141 124 105	stone-side #8D7C69
+185 164 123	stone-mid #B9A47B
+218 193 142	stone-lit #DAC18E
+113  90  84	wood-trunk #715A54
+ 54  98 143	water-deep #36628F
+ 73 141 181	water-light #498DB5
+224  82  57	coral #E05239
+250 203 104	golden #FACB68
+237 230 210	white-flower #EDE6D2
