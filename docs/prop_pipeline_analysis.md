@@ -165,6 +165,25 @@ FrameRonin 是**序列帧/抠图/Sprite Sheet 工具**，不是多物体语义�
 
 ---
 
+### 4.3 已执行（2026-12-02）
+
+- 结构图：`docs/rika-test/props_sheet_structure_3.png`（4×2 画布，3 个格子，品红背景）。
+- Rika 总表：`docs/rika-test/props_sheet_64_src.png`（2730×1536）。
+- 本地提取：`tools/art/extract_props.py`（品红 chroma key + 网格裁剪 + 裁边 + 64 色量化）。
+- 64 网格 props：
+  - `assets/sprites/props/64/crate.png`（20×27）
+  - `assets/sprites/props/64/gear.png`（17×18）
+  - `assets/sprites/props/64/low_wall.png`（51×30）
+  - `assets/sprites/props/64/tree.png`（123×129，来自已有简单树素材）
+- 接触表：`docs/rika-test/props_64_contact.png`
+- 64/960 合成：`docs/rika-test/mock_64_960_2x.png`
+
+结果：
+
+- 总表一次生成，三件道具的视角/光照/色盘基本一致，品红去背干净。
+- 64 网格下箱子/齿轮/矮墙约半角色，树约 2.2 角色，和地图比例正常。
+- **树**：Rika 按树冠结构会画成树屋（梯子/平台），本次改用已有简单树素材转 64 网格；后续树需要单独用“无结构/简单树”prompt 或手绘。
+
 ## 5. 结论
 
 1. **64/960 不解决当前问题**：相对比例不变，只是把像素块变 2px、细节减半。它是一个独立的 2px 美术方向，需要全资产重做。

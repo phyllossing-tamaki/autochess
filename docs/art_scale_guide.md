@@ -54,8 +54,9 @@
 
 - paladin / golem：内容高 118，1px + 2px 变体，`docs/rika-test/samples/`。
 - ground-only 背景：`docs/rika-test/battle_map_1920_ground_{1px,2px}64.png`。
-- 独立 props：`assets/sprites/props/crate.png`（53）、`gear.png`（32）、`low_wall.png`（56）、`tree.png`（258，当前 3px 块，待 256 源图）。
-- 合成预览：`docs/rika-test/props_preview_1px.png`。
+- 1px props：`assets/sprites/props/crate.png`（53）、`gear.png`（32）、`low_wall.png`（56）、`tree.png`（258，当前 3px 块）。
+- **2px/64 props**：`assets/sprites/props/64/{crate,gear,low_wall,tree}.png`（20×27 / 17×18 / 51×30 / 123×129）。
+- 合成预览：`docs/rika-test/props_preview_1px.png`；64/960：`mock_64_960_2x.png`。
 
 ## 3. 视觉层级（比尺寸更有效）
 

@@ -43,7 +43,8 @@
 - [x] 样板：paladin/golem 118（1px + 2px 变体），`docs/rika-test/samples/`。
 - [x] ground-only 背景 `battle_map_1920_ground_{1px,2px}64.png`；箱子/齿轮/矮墙/树拆为 `assets/sprites/props/`。
 - [x] 合成预览 `docs/rika-test/props_preview_1px.png`。
-- [ ] 树需要 256 源图/手绘（当前 128→3× 是 3px 块）。
+- [x] 道具总表：`docs/rika-test/props_sheet_64_src.png`；本地提取脚本 `tools/art/extract_props.py`；64 props 已出。
+- [ ] 树需要专门的简单树源图/手绘（Rika 按树冠结构会画成树屋）。
 - [ ] 按新尺度表正式归一化：普通单位 112–120、Boss 180–220；道具正式重绘（当前为 0.5×/邻近缩放样本）。
 - [ ] 单位资源按命名规范迁移：`hero_sheet.png` → `assets/sprites/units/<faction>/<unit>/...`（`chr_` / `mon_` 前缀）。
 - [ ] 怪物尺寸复核：golem/hydra/dragon 是否重出 128（普通）或保留 256（Boss），按 D6 定。

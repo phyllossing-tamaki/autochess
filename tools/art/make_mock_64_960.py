@@ -24,10 +24,10 @@ BG = os.path.join(ROOT, "docs", "rika-test", "mock_64_bg.png")
 PALADIN = os.path.join(ROOT, "docs", "rika-test", "samples", "paladin_118_1px.png")
 GOLEM = os.path.join(ROOT, "docs", "rika-test", "samples", "golem_118_1px.png")
 SHADOW = os.path.join(ROOT, "assets", "sprites", "fx", "shadow_ellipse_72x24.png")
-CRATE = os.path.join(ROOT, "assets", "sprites", "props", "crate.png")
-GEAR = os.path.join(ROOT, "assets", "sprites", "props", "gear.png")
-WALL = os.path.join(ROOT, "assets", "sprites", "props", "low_wall.png")
-TREE = os.path.join(ROOT, "assets", "sprites", "props", "tree.png")
+CRATE = os.path.join(ROOT, "assets", "sprites", "props", "64", "crate.png")
+GEAR = os.path.join(ROOT, "assets", "sprites", "props", "64", "gear.png")
+WALL = os.path.join(ROOT, "assets", "sprites", "props", "64", "low_wall.png")
+TREE = os.path.join(ROOT, "assets", "sprites", "props", "64", "tree.png")
 
 
 def half(path: str, size: tuple[int, int], colors: int = 0) -> Image.Image:
@@ -80,10 +80,10 @@ def main() -> None:
 	paste_bottom(im, paladin, bx + 1 * CELL + 32, by + 1 * CELL + 60, shadow=True)
 	paste_bottom(im, golem, bx + 6 * CELL + 32, by + 2 * CELL + 60, shadow=True)
 
-	paste_bottom(im, half(GEAR, (16, 16)), 146, 235, shadow=True)
-	paste_bottom(im, half(CRATE, (27, 27)), 685, 310, shadow=True)
-	paste_bottom(im, half(WALL, (60, 28)), 350, 111)
-	paste_bottom(im, half(TREE, (123, 129)), 855, 270)
+	paste_bottom(im, Image.open(GEAR).convert("RGBA"), 146, 235, shadow=True)
+	paste_bottom(im, Image.open(CRATE).convert("RGBA"), 685, 310, shadow=True)
+	paste_bottom(im, Image.open(WALL).convert("RGBA"), 350, 111)
+	paste_bottom(im, Image.open(TREE).convert("RGBA"), 855, 270)
 
 	d.rectangle((0, H - 18, W, H), fill=P.DARK + (220,))
 	P.pixel_text(im, (6, H - 16), "64/960 mock | cell64 | unit64 | props half | 2x to 1920", P.F(10), P.TEXT)
