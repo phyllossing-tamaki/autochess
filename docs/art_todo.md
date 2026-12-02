@@ -33,9 +33,10 @@
 - [x] 新建 `assets/sprites/maps/placeholder/board_tiles_128.png`（512×128，4 变体）。
 - [x] `assets/sprites/maps/placeholder/board_tileset.tres`：`texture_region_size`/`tile_size` 96→128，贴图换新。
 - [x] 新建占位背景 `assets/sprites/maps/placeholder/bg_1920x1080.png`（石台 1024×512 @ 328,242）。
-- [x] 1920×1080 灰盒：`docs/battle_map_1920_{layout,graybox,stone_graybox,boardonly_graybox}.png`，脚本 `tools/art/make_graybox_1920.py`。
+- [x] 1920×1080 灰盒：`docs/battle_map_1920_layout.png` + 无边界草/泥土地两版，脚本 `tools/art/make_graybox_1920.py`。
 - [x] 无边界灰盒：`battle_map_1920_seamless_graybox.png`（草空地）+ `battle_map_1920_seamless_dirt_graybox.png`（泥土地，推荐），供 try2 规避“凸起平台”。
-- [ ] 旧 `bg_1600x900.png`、`board_tiles_96.png` 移入 `docs/archive/` 或删除。
+- [x] 清理过期资产：删除 96/1600 灰盒与背景、try1 失败图、`bg_1600x900.png`、`board_tiles_96.png`。
+- [x] 当前背景终稿：`docs/rika-test/battle_map_1920_v3_{0,final,preview}.png`（泥土地 + 人间尺度道具）。
 - [ ] 单位资源按命名规范迁移：`hero_sheet.png` → `assets/sprites/units/<faction>/<unit>/...`（`chr_` / `mon_` 前缀）。
 - [ ] 怪物尺寸复核：golem/hydra/dragon 是否重出 128（普通）或保留 256（Boss），按 D6 定。
 - [ ] `assets/fonts/`：放 Ark Pixel 12px（OFL）+ 许可证文件。
@@ -83,7 +84,7 @@
 
 ## H. 流程 `[T]`
 
-- [ ] Rika 预算按 ~1050 积分规划（当前 712；1920 try1/try2 共消耗 8）。
+- [ ] Rika 预算按 ~1050 积分规划（当前 710；1920 try1/try2/v3 共消耗 10）。
 - [ ] 外包风格锁定包：参考板 + 色板 + 3 张样图 + 5 张拒样 + 命名/导出 preset。
 - [ ] 审核节奏：每 3 个单位做一次 64px 剪影 + 10 秒静音可读性测试。
 - [ ] 双设备：切机前 `commit + push`；不在两端同时开 MCP 改同一场景。

@@ -47,36 +47,25 @@ V2 直接用透明背景容易出白色伪影/重复头。实测稳定配方：
 | `/generate-map`（128 @1600 复杂石板版） | ✅ 成功，2 积分，69s | 输出 **2730×1536**；8×4 石板 + 遗迹墙/拱门/藤蔓/蕨类/红植/碎石，复杂度接近参考图；战斗区平地，柱子都在区外 |
 | `/generate-map`（128 @1600 复杂石板·无 UI 版） | ✅ 成功，2 积分，65s | 输出 **2730×1536**；无 UI 压暗/无暗带；8×4 石板 + 密集遗迹/拱门/藤蔓/蕨类；战斗区平地 |
 | `/generate-map`（128 @1600 复杂软地形版） | ✅ 成功，2 积分，55s | 输出 **2730×1536**；草地/泥地无网格 + 密集遗迹/拱门/藤蔓/蕨类/红植；复杂度接近参考图 |
+| `/generate-map`（1920 try1 软地形灰盒） | ⚠️ 成功，2 积分，65s | **被读成凸起石台**：有厚边、侧面、外围挡墙；已清理 |
+| `/generate-map`（1920 try2 无边界泥土地） | ✅ 成功，2 积分，54s | 正交俯视、平地泥土地、无平台/边框/侧面；**当前推荐** |
+| `/generate-map`（1920 try2 无边界草地） | ✅ 成功，2 积分，110s | 平地草地、无平台；中心偏空、整体偏亮 |
+| `/generate-map`（1920 v3 泥土地 + 尺度约束） | ✅ 成功，2 积分，63s | 平地泥土地、无平台；齿轮/木箱/矮墙按人间尺度，**当前推荐** |
 | `/generate-item` | ❌ 连续 3 次 `failed / error` | 无参考图、带参考图、64/128 都失败；积分已退回；当前无法确认可用 |
 
-测试文件：
+测试文件（当前 1920 流程）：
 
-- 横板结构图：`docs/rika-test/shallow_map_structure.png`
-- 横板结果：`docs/rika-test/shallow_map_0.png`
-- 俯视结构图：`docs/rika-test/topdown_structure.png`
-- 俯视结果：`docs/rika-test/topdown_map_0.png`
-- 战斗灰盒：`docs/battle_map_128_separate_1600_graybox.png`
-- 战斗尺寸图：`docs/battle_map_128_separate_1600_layout.png`
-- 战斗背景测试：`docs/rika-test/battle_map_test3_0.png`（旧布局）
-- 战斗背景 128@1600：`docs/rika-test/battle_map_128_1600_0.png`
-- 对位预览：`docs/rika-test/battle_map_128_1600_preview.png`
-- 纯背景灰盒：`docs/battle_map_128_1600_boardonly_graybox.png`
-- 纯背景结果：`docs/rika-test/battle_map_128_1600_pure_0.png`
-- 像素化对比：`docs/rika-test/battle_map_128_1600_pure_pixel_b2c0.png`（推荐）/ `..._b3c0.png`
-- 平地石板灰盒：`docs/battle_map_128_1600_flat_stone_graybox.png`
-- 平地石板结果：`docs/rika-test/battle_map_128_1600_flat_stone_0.png`
-- 平地软地形灰盒：`docs/battle_map_128_1600_flat_soft_graybox.png`
-- 平地软地形结果：`docs/rika-test/battle_map_128_1600_flat_soft_0.png`
-- 复杂石板灰盒：`docs/battle_map_128_1600_complex_stone_graybox.png`
-- 复杂石板结果：`docs/rika-test/battle_map_128_1600_complex_stone_0.png`
-- 复杂石板无 UI 灰盒：`docs/battle_map_128_1600_complex_stone_pure_graybox.png`
-- 复杂石板无 UI 结果：`docs/rika-test/battle_map_128_1600_complex_stone_pure_0.png`
-- 复杂石板无 UI 像素化：`docs/rika-test/battle_map_128_1600_complex_stone_pure_pixel_b2c0.png`
-- 复杂软地形灰盒：`docs/battle_map_128_1600_complex_soft_graybox.png`
-- 复杂软地形结果：`docs/rika-test/battle_map_128_1600_complex_soft_0.png`
-- 复杂版像素化：`battle_map_128_1600_complex_stone_pixel_b2c0.png` / `..._complex_soft_pixel_b2c0.png`
-- 二次像素化默认 `--block 2 --colors 0`（不限色）；32 色只作为可选复古调色板
-- 复杂版 UI 预览：`battle_map_128_1600_complex_stone_preview.png` / `..._complex_soft_preview.png`
+- 布局标注：`docs/battle_map_1920_layout.png`
+- 灰盒（推荐）：`docs/battle_map_1920_seamless_dirt_graybox.png`
+- 灰盒（草地）：`docs/battle_map_1920_seamless_graybox.png`
+- try2 泥土地原图：`docs/rika-test/battle_map_1920_try2_dirt_0.png`
+- try2 泥土地终稿：`docs/rika-test/battle_map_1920_try2_dirt_final.png`
+- try2 泥土地预览：`docs/rika-test/battle_map_1920_try2_dirt_preview.png`
+- try2 草地原图/终稿/预览：`docs/rika-test/battle_map_1920_try2_grass_{0,final,preview}.png`
+- **v3 原图/终稿/预览**：`docs/rika-test/battle_map_1920_v3_{0,final,preview}.png`
+- 边缘对比：`docs/rika-test/battle_map_1920_try2_dirt_compare_edges.png`
+- 去模糊：`python tools/art/finalize_map.py in.png out.png --colors 32 --outline 40`
+- 预览：`python tools/art/make_preview_1920.py`
 - 道具参考图：`docs/rika-test/item_ref_potion.png`
 
 **地图集/道具集判断**：

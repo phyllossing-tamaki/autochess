@@ -2,10 +2,9 @@
 """1920×1080 / 8×4×128 战斗地图灰盒（C 方案）。
 
 输出（docs/）：
-  battle_map_1920_graybox.png             主灰盒：软地形平地 + 低对比 UI 分区
-  battle_map_1920_stone_graybox.png       石地平地变体：无石板缝、无网格
-  battle_map_1920_boardonly_graybox.png   纯背景灰盒：只保留棋盘平地，无 UI
-  battle_map_1920_layout.png              给人看的布局标注图（带 8×4 网格/文字）
+  battle_map_1920_seamless_dirt_graybox.png  无边界泥土地（推荐给 Rika）
+  battle_map_1920_seamless_graybox.png       无边界草地
+  battle_map_1920_layout.png                 给人看的布局标注图（带 8×4 网格/文字）
 
 规则：
   - 唯一布局：1920×1080 / 8×4×128 / 商店 separate。
@@ -126,33 +125,6 @@ def tint_zone(im: Image.Image, box, color=UI_TINT, alpha: int = UI_ALPHA, hatch:
 	im.paste(out.convert("RGB"), (x, y))
 
 
-def draw_ui(im: Image.Image) -> None:
-	for box in (TOP, LEFT, RIGHT, BENCH):
-		tint_zone(im, box)
-		x, y, w, h = box
-		ImageDraw.Draw(im).rectangle((x, y, x + w - 1, y + h - 1), outline=UI_LINE, width=2)
-
-	d = ImageDraw.Draw(im)
-	# TOP 三段
-	tx, ty, tw, th = TOP
-	for i in (1, 2):
-		x = tx + tw * i // 3
-		d.line((x, ty + 12, x, ty + th - 12), fill=UI_LINE, width=2)
-	# LEFT 羁绊/装备分界
-	lx, ly, lw, lh = LEFT
-	d.line((lx + 10, ly + int(lh * 0.58), lx + lw - 10, ly + int(lh * 0.58)), fill=UI_LINE, width=2)
-	# BENCH 8 槽
-	bx, by, bw, bh = BENCH
-	for i in range(8):
-		x = bx + 4 + i * (bw // 8)
-		d.rectangle((x, by + 18, x + (bw // 8) - 12, by + bh - 12), outline=UI_LINE, width=2)
-	# RIGHT 三块信息区（不是商店卡）
-	rx, ry, rw, rh = RIGHT
-	for i, frac in enumerate((0.30, 0.58, 0.82)):
-		y = ry + int(rh * frac)
-		d.line((rx + 12, y, rx + rw - 12, y), fill=UI_LINE, width=2)
-
-
 def blob(d: ImageDraw.ImageDraw, cx: float, cy: float, rx: float, ry: float, color, n: int = 12) -> None:
 	"""不规则多边形色斑，避免长方形被读成石板/格子。"""
 	pts = []
@@ -207,38 +179,6 @@ def soft_floor(im: Image.Image) -> None:
 		d.rectangle((px, py, px + rng.randint(3, 7), py + rng.randint(2, 5)), fill=rng.choice([MUD_D, STONE_SMALL]))
 
 
-def stone_floor(im: Image.Image) -> None:
-	"""棋盘区：连续石地平地，无石板缝、无网格、无侧边。"""
-	x0, y0, bw, bh = BOARD
-	d = ImageDraw.Draw(im)
-	d.rectangle((x0, y0, x0 + bw - 1, y0 + bh - 1), fill=STONE)
-	# 有机岩面色块，低对比，不切格
-	for _ in range(26):
-		blob(
-			d,
-			x0 + rng.randint(50, bw - 50),
-			y0 + rng.randint(40, bh - 40),
-			rng.randint(40, 110),
-			rng.randint(24, 64),
-			rng.choice([STONE_L, STONE_D, (184, 180, 168)]),
-		)
-	feather_edge(d, [STONE, STONE_D, MOSS])
-	# 裂缝：不规则短折线，不沿格线
-	for _ in range(30):
-		cx = x0 + rng.randint(20, bw - 30)
-		cy = y0 + rng.randint(20, bh - 30)
-		for _ in range(rng.randint(4, 9)):
-			nx = cx + rng.choice([-6, -3, 3, 6])
-			ny = cy + rng.choice([-4, 2, 5])
-			d.line((cx, cy, nx, ny), fill=CRACK, width=2)
-			cx, cy = nx, ny
-	# 苔藓/碎石
-	for _ in range(90):
-		mx = x0 + rng.randint(4, bw - 8)
-		my = y0 + rng.randint(4, bh - 8)
-		d.rectangle((mx, my, mx + rng.randint(2, 6), my + rng.randint(2, 5)), fill=rng.choice([MOSS, STONE_D]))
-
-
 def board_marker(im: Image.Image) -> None:
 	"""布局图专用：8×4 网格 + 外框，帮助人确认坐标；不用于 Rika 灰盒。"""
 	x, y, w, h = BOARD
@@ -258,24 +198,6 @@ def label(im: Image.Image, xy, title: str, sub: str, size: int = 20) -> None:
 	d.rectangle((xy[0] - 8, xy[1] - 6, xy[0] + tw + 8, xy[1] + th), fill=DARK)
 	d.text(xy, title, font=f1, fill=TEXT)
 	d.text((xy[0], xy[1] + size + 6), sub, font=f2, fill=MUTED)
-
-
-def make_graybox(stone: bool) -> None:
-	im = base_image()
-	soft_floor(im) if not stone else stone_floor(im)
-	draw_ui(im)
-	name = "battle_map_1920_stone_graybox.png" if stone else "battle_map_1920_graybox.png"
-	path = os.path.join(OUT, name)
-	im.save(path)
-	print(path, im.size)
-
-
-def make_boardonly(stone: bool = False) -> None:
-	im = base_image(checker=False)
-	soft_floor(im) if not stone else stone_floor(im)
-	path = os.path.join(OUT, "battle_map_1920_boardonly_graybox.png")
-	im.save(path)
-	print(path, im.size)
 
 
 def make_layout() -> None:
@@ -425,9 +347,6 @@ def draw_ui_light(im: Image.Image) -> None:
 
 
 def main() -> None:
-	make_graybox(stone=False)
-	make_graybox(stone=True)
-	make_boardonly(stone=False)
 	make_seamless()
 	make_seamless_dirt()
 	make_layout()

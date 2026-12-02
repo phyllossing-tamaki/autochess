@@ -8,6 +8,7 @@
 
 from __future__ import annotations
 
+import argparse
 import os
 
 from PIL import Image, ImageDraw, ImageFont
@@ -117,6 +118,17 @@ def make(src: str, out: str, label: str) -> None:
 
 
 def main() -> None:
+	ap = argparse.ArgumentParser(description="1920 战斗背景 + 棋盘/UI/单位预览")
+	ap.add_argument("--src", help="背景图路径")
+	ap.add_argument("--out", help="输出路径")
+	ap.add_argument("--label", default="preview", help="底部标签")
+	args = ap.parse_args()
+	if args.src or args.out:
+		if not args.src or not args.out:
+			ap.error("--src 和 --out 必须同时提供")
+		make(args.src, args.out, args.label)
+		return
+
 	make(
 		os.path.join(D, "battle_map_1920_try2_dirt_final.png"),
 		os.path.join(D, "battle_map_1920_try2_dirt_preview.png"),

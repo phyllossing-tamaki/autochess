@@ -95,12 +95,11 @@ python tools/pixart/pixelate.py scaled.png out.png --block 2 --colors 0
 | 文件 | 用途 |
 |---|---|
 | `docs/battle_map_1920_layout.png` | 1920 布局标注图（8×4 网格 + 坐标） |
-| `docs/battle_map_1920_graybox.png` | 主灰盒：软地形平地 + 低对比 UI 分区（给 Rika） |
-| `docs/battle_map_1920_stone_graybox.png` | 石地变体：连续石面，无石板缝/网格 |
-| `docs/battle_map_1920_boardonly_graybox.png` | 纯背景灰盒：无 UI，只保留棋盘平地 |
 | `docs/battle_map_1920_seamless_graybox.png` | 无边界草地空地（连续林地） |
 | `docs/battle_map_1920_seamless_dirt_graybox.png` | 无边界泥土地空地（推荐给 Rika） |
-| `docs/rika-test/battle_map_1920_try2_dirt_preview.png` | try2 泥土地成品 + 棋盘/UI/单位预览（当前推荐） |
+| `docs/rika-test/battle_map_1920_v3_final.png` | **当前推荐**：v3 泥土地终稿（32 色 + 边缘压暗 + 人间尺度道具） |
+| `docs/rika-test/battle_map_1920_v3_preview.png` | v3 成品 + 棋盘/UI/单位预览 |
+| `docs/rika-test/battle_map_1920_try2_dirt_final.png` | 上一版 try2 泥土地终稿 |
 | `docs/battle_board_128_1920_mock.png` | 1920 布局评审图（旧） |
 | `docs/battle_board_128_compare.png` | 128 与旧 96 比例对比 |
 | `assets/sprites/maps/placeholder/bg_1920x1080.png` | 运行时占位背景 |
