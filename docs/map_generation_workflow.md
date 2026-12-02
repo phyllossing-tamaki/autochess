@@ -95,6 +95,26 @@ python tools/art/finalize_map.py \
 
 > 注意：以上是背景。单位不要走这条“压暗描边”，单位需要更高的对比和 1px 轮廓，但应由角色绘制阶段保证。
 
+### 4.2 描边策略（背景 vs 道具）
+
+默认 `--outline 40 --outline-factor 0.72` 会把**所有强色块边缘**都压暗，包括泥地/草地交界、苔藓斑、小石块、草簇，所以整张图会偏“花”。
+
+实测：按连通域大小过滤（min 60px）仍保留约 **87%** 的描边像素；地面大色块和物体轮廓连在一起，**按面积过滤不能只留物体**。
+
+| 方案 | 参数 | 适用 |
+|---|---|---|
+| 无描边 | `--outline 0` | 背景最稳；32 色 + BOX 已经够清晰 |
+| 轻描边 | `--outline 50 --outline-factor 0.85` | 背景想要一点轮廓但不花 |
+| 重描边 | `--outline 40 --outline-factor 0.72` | 独立道具/单位 sprite，不要整张背景 |
+
+只描物体边缘的正解：
+
+1. 语义 mask（手涂 / AI 分割）后只在 mask 内描边；
+2. **背景拆成“地面层 + 道具/植物 sprite 层”**，只给 sprite 加 1px 轮廓（推荐，符合 D3）；
+3. 运行时 shader 只对道具图层做边缘检测（成本高，非必要）。
+
+参考：`docs/rika-test/v3_edge_compare.png`；备选终稿：`battle_map_1920_v3_final_no_outline.png`、`battle_map_1920_v3_final_soft.png`、`battle_map_1920_v3_preview_soft.png`。
+
 ## 5. 已测结论（1920）
 
 | 输入 | 结果 |
@@ -116,8 +136,11 @@ python tools/art/finalize_map.py \
   - 灰盒：`docs/battle_map_1920_seamless_dirt_graybox.png`（推荐）、`docs/battle_map_1920_seamless_graybox.png`
   - **当前终稿**：`docs/rika-test/battle_map_1920_v3_final.png`
   - **当前预览**：`docs/rika-test/battle_map_1920_v3_preview.png`
+  - 轻描边版：`docs/rika-test/battle_map_1920_v3_final_soft.png` / `..._preview_soft.png`
+  - 无描边版：`docs/rika-test/battle_map_1920_v3_final_no_outline.png`
+  - 尺度对比：`docs/rika-test/scale_compare_try2_vs_v3.png`
+  - 边缘对比：`docs/rika-test/v3_edge_compare.png`
   - 上一版：`docs/rika-test/battle_map_1920_try2_{dirt,grass}_final.png`
-  - 边缘对比：`docs/rika-test/battle_map_1920_try2_dirt_compare_edges.png`
 - 预览脚本：`tools/art/make_preview_1920.py`；去模糊：`tools/art/finalize_map.py`。
 - 预览命令：`python tools/art/make_preview_1920.py --src docs/rika-test/battle_map_1920_v3_final.png --out docs/rika-test/battle_map_1920_v3_preview.png --label "v3 dirt"`。
 

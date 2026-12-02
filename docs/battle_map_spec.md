@@ -99,6 +99,10 @@ python tools/pixart/pixelate.py scaled.png out.png --block 2 --colors 0
 | `docs/battle_map_1920_seamless_dirt_graybox.png` | 无边界泥土地空地（推荐给 Rika） |
 | `docs/rika-test/battle_map_1920_v3_final.png` | **当前推荐**：v3 泥土地终稿（32 色 + 边缘压暗 + 人间尺度道具） |
 | `docs/rika-test/battle_map_1920_v3_preview.png` | v3 成品 + 棋盘/UI/单位预览 |
+| `docs/rika-test/battle_map_1920_v3_final_soft.png` | v3 轻描边版（50 / 0.85） |
+| `docs/rika-test/battle_map_1920_v3_final_no_outline.png` | v3 无描边版 |
+| `docs/rika-test/scale_compare_try2_vs_v3.png` | try2 vs v3 尺度对比图 |
+| `docs/rika-test/v3_edge_compare.png` | 无/轻/重描边局部对比 |
 | `docs/rika-test/battle_map_1920_try2_dirt_final.png` | 上一版 try2 泥土地终稿 |
 | `docs/battle_board_128_1920_mock.png` | 1920 布局评审图（旧） |
 | `docs/battle_board_128_compare.png` | 128 与旧 96 比例对比 |
