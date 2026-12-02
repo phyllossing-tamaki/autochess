@@ -24,12 +24,16 @@
 - 无文字、无 UI 图标、无角色。
 - 大植物（大树、灌木、大蕨类）在灰盒里**不要画**，后续独立 sprite 摆放。
 
-产物：
+产物（`python tools/art/make_graybox_1920.py`）：
 
 ```
-docs/battle_map_1920_graybox.png        # 带 UI 分区
-docs/battle_map_1920_boardonly_graybox.png  # 只保留棋盘矩形，纯背景参考
+docs/battle_map_1920_layout.png             # 给人看：8×4 网格 + 坐标标注
+docs/battle_map_1920_graybox.png            # 主灰盒：软地形平地 + UI 分区
+docs/battle_map_1920_stone_graybox.png      # 石地变体：连续石面，无石板缝
+docs/battle_map_1920_boardonly_graybox.png  # 纯背景：无 UI，只保留棋盘平地
 ```
+
+灰盒里的棋盘区是**平地色块**：无凸起、无侧边、无网格、无石板缝；边界用不规则草/苔藓斑打散，避免被 Rika 读成平台。
 
 > 现有 `docs/battle_map_128_1600_*` 是 1600×900 实验稿，只作构图/复杂度参考，不再作为生产结构图。
 

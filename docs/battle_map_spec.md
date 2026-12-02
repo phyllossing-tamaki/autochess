@@ -93,10 +93,16 @@ python tools/pixart/pixelate.py scaled.png out.png --block 2 --colors 0
 
 | 文件 | 用途 |
 |---|---|
-| `docs/battle_board_128_1920_mock.png` | 1920 布局评审图 |
+| `docs/battle_map_1920_layout.png` | 1920 布局标注图（8×4 网格 + 坐标） |
+| `docs/battle_map_1920_graybox.png` | 主灰盒：软地形平地 + 低对比 UI 分区（给 Rika） |
+| `docs/battle_map_1920_stone_graybox.png` | 石地变体：连续石面，无石板缝/网格 |
+| `docs/battle_map_1920_boardonly_graybox.png` | 纯背景灰盒：无 UI，只保留棋盘平地 |
+| `docs/battle_board_128_1920_mock.png` | 1920 布局评审图（旧） |
 | `docs/battle_board_128_compare.png` | 128 与旧 96 比例对比 |
 | `assets/sprites/maps/placeholder/bg_1920x1080.png` | 运行时占位背景 |
 | `assets/sprites/maps/placeholder/board_tiles_128.png` | 128 占位地砖（4 变体） |
+
+生成脚本：`tools/art/make_graybox_1920.py`。
 
 ---
 
