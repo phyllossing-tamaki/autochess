@@ -22,7 +22,7 @@ import numpy as np
 from PIL import Image
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-DEFAULT_PALETTE = os.path.join(ROOT, "assets", "palette.gpl")
+DEFAULT_PALETTE = None  # 必须显式传 --palette：地图/道具应使用对应的层或材质子集，禁止默认吃全局母板
 
 
 # ----------------------------
@@ -259,6 +259,8 @@ def cmd_map(args) -> None:
 
 	地图没有 alpha，不做 cutout/defringe/外轮廓；tidy 默认关闭。
 	"""
+	if not args.palette:
+		raise SystemExit("必须显式 --palette：用 assets/palette_layers.json 里对应的层子集，不要默认全局母板")
 	palette = load_palette(args.palette)
 	im = Image.open(args.src).convert("RGB")
 	w, h = (int(v) for v in args.size.lower().split("x"))
@@ -280,6 +282,8 @@ def cmd_map(args) -> None:
 
 
 def cmd_prop(args) -> None:
+	if not args.palette:
+		raise SystemExit("必须显式 --palette：道具用 assets/palette_prop_*.gpl 材质子集")
 	palette = load_palette(args.palette)
 	im = Image.open(args.src).convert("RGBA")
 	rgba = np.array(im, dtype=np.uint8)

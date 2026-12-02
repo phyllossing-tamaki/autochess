@@ -25,7 +25,7 @@ CLIENT = os.path.join(ROOT, "tools", "rika", "rika_client.py")
 STRUCT = os.path.join(ROOT, "docs", "battle_map_1920_a2_05_pure_graybox.png")
 OUT = os.path.join(ROOT, "docs", "_local")
 
-# 16 个风格锚点（assets/palette_style_ref.gpl）
+# 16 个风格锚点（assets/palette.gpl 的 spring 子集）
 ANCHORS = [
     "#181826",  # 轮廓/最深
     "#2A4342",  # 深青绿阴影

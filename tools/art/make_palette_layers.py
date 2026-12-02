@@ -1,5 +1,9 @@
 # -*- coding: utf-8 -*-
-"""把 深层.txt（89 色）拆成 64 色母板 + 浅/中/深三层子集。
+"""生成项目母板 + 春/中/深三层子集。
+
+母板：`assets/palette.gpl`
+- 春（SPRING）：16 个风格锚点，来自 `docs/rika-test/topdown_map_0.png`
+- 中（MID）/ 深（DEEP）：来自 `assets/palette_source_89.txt`（深层.txt）
 
 输出：
   assets/palette.gpl
@@ -20,12 +24,10 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 SRC = os.path.join(ROOT, "assets", "palette_source_89.txt")
 OUT = os.path.join(ROOT, "docs")
 
-SHALLOW = [
-	"#e3f5f1", "#f2cbc7", "#eff29b", "#eee98a", "#e3d5af", "#e0c579",
-	"#c7f28f", "#b7d974", "#95d46c", "#70b557", "#5bb362",
-	"#97f7d7", "#86e0ce", "#60d1c2", "#49b3b1", "#3fa0a4",
-	"#ccae91", "#e2b570", "#c9884b", "#b3633e", "#cf724a", "#b34947",
-	"#c4c5ba", "#aea6a2", "#39755c", "#ae7d6b",
+SPRING = [
+	"#181826", "#2a4342", "#4f5b38", "#387549", "#419459", "#699e49",
+	"#87aa53", "#8d7c69", "#b9a47b", "#dac18e", "#715a54",
+	"#36628f", "#498db5", "#e05239", "#facb68", "#ede6d2",
 ]
 MID = [
 	"#39755c", "#458a61", "#4ca180", "#5da75d", "#367a6e", "#285454",
@@ -86,14 +88,14 @@ def swatch_source(cols):
 
 
 def swatch_layers():
-	rows = [("浅层 SHALLOW", SHALLOW), ("中层 MID", MID), ("深层 DEEP", DEEP)]
+	rows = [("春 SPRING（参考图锚点）", SPRING), ("中层 MID", MID), ("深层 DEEP", DEEP)]
 	cell = 60
 	label_w = 170
 	width = label_w + 26 * (cell + 6)
 	height = len(rows) * (cell + 30) + 60
 	im = Image.new("RGB", (width, height), (18, 20, 24))
 	d = ImageDraw.Draw(im)
-	d.text((16, 14), "分层色板（64 色母板拆成三层子集）", font=font(22, True), fill=(236, 240, 245))
+	d.text((16, 14), "分层色板（母板 = 春 16 + 中 24 + 深 25，去重）", font=font(22, True), fill=(236, 240, 245))
 	for r, (name, cols) in enumerate(rows):
 		y = 60 + r * (cell + 30)
 		d.text((16, y + 12), name, font=font(16, True), fill=(236, 240, 245))
@@ -109,32 +111,24 @@ def write_gpl(master):
 	path = os.path.join(ROOT, "assets", "palette.gpl")
 	with open(path, "w", encoding="utf-8") as f:
 		f.write("GIMP Palette\n")
-		f.write("Name: Autochess Master 64 (from 深层.txt)\n")
+		f.write("Name: Autochess Master (spring + mid + deep, unique)\n")
 		f.write("Columns: 8\n")
-		f.write("#\n")
-		f.write("# SHALLOW\n")
-		for c in SHALLOW:
+		f.write(f"# spring {len(SPRING)} / mid {len(MID)} / deep {len(DEEP)} -> unique {len(master)}\n")
+		f.write("# 层内成员关系见 assets/palette_layers.json\n")
+		for c in master:
 			r, g, b = hex_to_rgb(c)
-			f.write(f"{r:3d} {g:3d} {b:3d}\tshallow {c}\n")
-		f.write("# MID\n")
-		for c in MID:
-			r, g, b = hex_to_rgb(c)
-			f.write(f"{r:3d} {g:3d} {b:3d}\tmid {c}\n")
-		f.write("# DEEP\n")
-		for c in DEEP:
-			r, g, b = hex_to_rgb(c)
-			f.write(f"{r:3d} {g:3d} {b:3d}\tdeep {c}\n")
+			f.write(f"{r:3d} {g:3d} {b:3d}\t{c}\n")
 	print(path)
 
 
 def write_json():
 	data = {
 		"source": "assets/palette_source_89.txt",
-		"master_count": len(set(SHALLOW + MID + DEEP)),
+		"master_count": len(set(SPRING + MID + DEEP)),
 		"layers": {
-			"shallow": {
-				"ratio": "green/yellow 50% · warm stone 15% · teal 10% · light 10% · red 10% · outline 5%",
-				"colors": SHALLOW,
+			"spring": {
+				"ratio": "green 50% · warm stone 15% · teal 10% · light 10% · coral/gold 10% · outline 5%",
+				"colors": SPRING,
 			},
 			"mid": {
 				"ratio": "moss/teal 45% · stone/amber 20% · dark blue/purple 15% · gold 10% · magenta 5%",
@@ -159,9 +153,9 @@ def write_json():
 
 def main():
 	src = source_colors()
-	assert all(c in src for c in SHALLOW + MID + DEEP)
+	assert all(c in src for c in MID + DEEP)  # SPRING 来自参考图，不在 89 源里
 	master = []
-	for c in SHALLOW + MID + DEEP:
+	for c in SPRING + MID + DEEP:
 		if c not in master:
 			master.append(c)
 	print("source", len(src), "master", len(master))

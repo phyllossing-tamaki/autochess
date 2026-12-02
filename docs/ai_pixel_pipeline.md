@@ -155,7 +155,7 @@ npx @pebbly/aseprite-ai-artist doctor
 
 **已发现：**
 - `--sample median` 比 `dominant` 更适合 1px props 缩放，噪声更少；默认已改为 median。
-- 全局 64 色板直接 remap 会把木/石映射到紫/绿；props 需要**材质子色板**（wood/metal/stone/tree），见 `assets/palette_prop_*.gpl`。
+- 全局母板（60 色）直接 remap 会把木/石映射到紫/绿；props 需要**材质子色板**（wood/metal/stone/tree），见 `assets/palette_prop_*.gpl`。
 - 1px 外轮廓只应基于 alpha mask；内部结构不描边。
 - 当前 1px props 仍是“可用的技术样本”，树冠/齿轮细节还需人工精修。
 
