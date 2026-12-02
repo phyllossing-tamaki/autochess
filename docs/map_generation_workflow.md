@@ -97,15 +97,21 @@ python tools/pixart/pixelate.py docs/_local/battle_map_1920_scaled.png \
 | 平地软地形版 | ✅ 草地/泥地平地，无石板无网格；首次超时，重试成功 |
 | 复杂石板/软地形版 | ✅ 复杂度接近参考图；战斗区平地 |
 | **1920 软地形灰盒 try1** | ⚠️ 成功，2 积分，65s，2752×1536；**被读成凸起石台**：有厚边、侧面、外围挡墙；UI 区被填成密林/遗迹 |
+| **1920 无边界泥土地 try2** | ✅ 成功，2 积分，54s，2752×1536；正交俯视、平地泥土地、无平台/边框/侧面；外围植被/遗迹，中心有少量苔藓/碎石 |
+| **1920 无边界草地 try2** | ✅ 成功，2 积分，110s，2752×1536；平地草地、无平台；中心很空，右侧有一块大树影，整体偏亮 |
 
 - 结论：**结构图必须无风格参考**；复杂度靠 prompt 堆遗迹/植被，不要靠 style-ref。
+- **try2 结论：无边界灰盒 + 正交 prompt 有效，平台问题消失。泥土地版更适合战斗区（对比度/易读性更好），草地版偏亮且中心空。**
 - try1 失败原因：灰盒里的 1024×512 色块仍是硬矩形，叠加 `top-down 2.5D` + `arena`，被模型理解成“带边框的竞技场平台”。
 - 下一次改法：
   1. 去掉 `2.5D`，改 **`top-down orthographic / straight overhead`**；
   2. 去掉 `arena`，改 **`open flat clearing`**；
   3. 灰盒**不要棋盘色块**：整张图同一种连续地表，只在中央降低植被密度；
   4. 否定词加 **`no platform / no dais / no rim / no border / no stone edging / no retaining wall / no cliff / no perspective`**。
-- 1600 实验文件在 `docs/rika-test/`，只作构图参考；1920 try1 在 `docs/rika-test/battle_map_1920_try1_platform_*`。
+- 1600 实验文件在 `docs/rika-test/`，只作构图参考。
+- 1920 try1：`docs/rika-test/battle_map_1920_try1_platform_*`（失败案例）。
+- 1920 try2：`docs/rika-test/battle_map_1920_try2_{dirt,grass}_{0,scaled,pixel_b2c0,preview}.png`。
+- 预览脚本：`tools/art/make_preview_1920.py`（叠 8×4 棋盘 + UI + 单位）。
 
 ## 6. 运行时接入
 
