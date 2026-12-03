@@ -392,27 +392,31 @@ no pillars, no props
 
 目标：去掉 1px 描边和软过渡，靠色块/明度差分离物体；测试 24–32 色。
 
-- 3 次 Rika，共 6 积分，余额 672→666。
+- 5 次 Rika，共 10 积分，余额 672→662。
 - `a2_07`：A2-05 灰盒 + 无描边 prompt → 棋盘被读成石地板，水池/黑树冠进入棋盘，失败。
   gen_id `b9f85e32-42e5-40e9-ad3d-1bef04223d6b`
 - `a2_07b`：A2-05 灰盒 + 禁止石地板 → 出现天空/地平线 + 围墙环，变成庭院，失败。
   gen_id `0bd58d53-200a-46d2-89c4-f28370435b37`
 - `a2_07c`：A2-02 pure 灰盒 + 禁止天空/石地板/围墙环 → **无描边、平涂、无天空**，可用风格样本。
   gen_id `e33a5dfd-e740-4c50-96e1-66dd30202ac7`
+- `a2_07d`：A2-05 + 允许石板 → 细节更多，但中央大石台 + 树冠压进棋盘，不可用。
+  gen_id `bfc12def-4e03-4c26-8563-8b7be094a467`
+- `a2_07e`：A2-02 pure + 低矮石板碎片（<20%）+ 禁止大石台/树冠 → **当前无描边方向最可用样本**。
+  gen_id `4e46bd20-fb14-4ce9-8bb9-466f1a06db71`
 - 文件：
-  - 对比 `docs/rika-test/a2_07_flat_compare.png`
-  - 原图 `docs/rika-test/a2_07c_flat_0.png`
-  - 32 色 `docs/rika-test/a2_07c_flat_1px32.png`
-  - 48 色 `docs/rika-test/a2_07c_flat_1px48.png`
-  - 预览 `docs/rika-test/a2_07c_flat_preview48.png`
-  - 脚本 `tools/art/run_a2_07_flat.py`、`run_a2_07b_flat.py`、`run_a2_07c_flat.py`
+  - 07c 对比 `docs/rika-test/a2_07_flat_compare.png`
+  - 07d vs 07e `docs/rika-test/a2_07de_flat_compare.png`
+  - 07e 原图 `docs/rika-test/a2_07e_flat_0.png`
+  - 07e 48 色 `docs/rika-test/a2_07e_flat_1px48.png`
+  - 07e 预览 `docs/rika-test/a2_07e_flat_preview.png`
+  - 脚本 `tools/art/run_a2_07_flat.py`、`run_a2_07b_flat.py`、`run_a2_07c_flat.py`、`run_a2_07d_flat.py`、`run_a2_07e_flat.py`
 
 结论：
 
 - **Rika 能做到无描边/平涂/少色**，但构图控制会明显下降。
 - A2-05 灰盒的方块/围墙会被读成石地板或封闭庭院；A2-02 pure 更适合这个风格。
-- 32 色偏简单，48 色能补回一点细节且仍保持无描边；但细节密度仍低于 A2-06。
-- 下一步：把 A2-06 的构图（开放空地）和 A2-07c 的无描边 prompt 合并，再试 1–2 张。
+- Rika 会把“细节”做成大石台/大树；要保棋盘可玩，细节必须来自**扁平石板/草斑**，而不是立体道具。
+- 07e 是目前无描边方向最可用的样本，但细节密度仍低于 A2-06；下一步可叠加独立 props 提升密度。
 
 *2026-12-03 追加。*
 
