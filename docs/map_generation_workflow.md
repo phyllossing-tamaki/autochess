@@ -602,3 +602,33 @@ remap 测试结论：
   （内部：16 色 domain_color + 多色相 prompt + finalize + preview；失败自动退分，gen_id 写 `docs/_local/last_gen_id.txt`）
 
 *2026-12-03 追加。*
+
+## 11. A2-12 / A2-13（2026-12-03）
+
+### A2-12（当前运行时背景）
+
+- 灰盒：`docs/battle_map_1920_a2_12_pure_graybox.png`
+  - 空地外扩 40px：`408..1512 / 202..794`（真实棋盘 448..1472 / 242..754）
+  - 破拱与顶部断墙整体上移，避免压棋盘上沿
+- 脚本：`tools/art/make_a2_12_graybox.py` / `tools/art/run_a2_12.py`
+- 结果：
+  - `docs/rika-test/a2_12_raw_2752.png`
+  - `docs/rika-test/a2_12_1px64_bright_deoutline.png`
+  - `docs/rika-test/a2_12_preview_360.png`
+- 运行时：`assets/sprites/maps/a2_12/bg_sharp.png` + `bg_blur.png`（DOF radius 6），
+  `scenes/battle/battle.tscn` 已切换；`battle.gd` ORIGIN `(448,242)`。
+- 指标：棋盘内 water 0% / dark 0%；sat .405 / val .649 / colors 30,941；hues 6/12（门槛 7）。
+
+### A2-13（棋盘外加池塘/灌木，未出图）
+
+- 脚本：`tools/art/run_a2_13_deco.py`（同灰盒；prompt 加 far-corner ponds / outer bushes）
+- 连续 2 次 `output_moderation`（118s / 94s），积分退回；**暂缓**。
+- 建议：装饰改用独立 sprite（灌木/池塘）放在棋盘外，而不是继续烘焙进背景。
+
+### 备选与修复
+
+- 备选：**a2_12** 与 **a2_07h** 并列；a2_12 已接运行时。
+- 修复 3 个资源文件的 UTF-8 BOM（`paladin_sprite_frames.tres` / `paladin_view.tscn` / `unit_view.tscn`），
+  否则 Godot 4.7 解析报 `Expected '['`。
+
+*2026-12-03 追加。*
