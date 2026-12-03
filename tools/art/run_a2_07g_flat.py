@@ -1,0 +1,80 @@
+# -*- coding: utf-8 -*-
+"""A2-07g：无描边/平涂 + 06 色相 + 中心扁平石板/草泥马赛克。"""
+
+from __future__ import annotations
+
+import os
+import subprocess
+import sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+CLIENT = os.path.join(ROOT, "tools", "rika", "rika_client.py")
+STRUCT = os.path.join(ROOT, "docs", "battle_map_1920_a2_02_pure_graybox.png")
+OUT = os.path.join(ROOT, "docs", "_local")
+
+ANCHORS = [
+    "#181826", "#2A4342", "#4F5B38", "#387549", "#419459", "#699E49",
+    "#87AA53", "#8D7C69", "#B9A47B", "#DAC18E", "#715A54",
+    "#36628F", "#498DB5", "#E05239", "#FACB68", "#EDE6D2",
+]
+
+PROMPT = (
+    "pixel art top-down battle map, flat color-block style, hard-edged shapes, "
+    "no outlines, no black outlines, no contour lines, no border lines, no rim light, "
+    "objects separated only by value and hue contrast, "
+    "dark shapes only as flat shadow blocks, not contour lines, "
+    "3-4 flat tones per material, no gradients, no soft shading, no ambient occlusion, "
+    "hard-edged shadow blocks, flat light patches, "
+    "one continuous flat ground plane fills the frame, straight overhead view, no horizon, no sky, no distant landscape, "
+    "rich varied natural palette, emerald and olive grass with teal-green shadows, "
+    "warm beige stone ruins, sandy cream dirt, blue pond water, "
+    "coral-red flower patches, golden dandelion patches, white wildflowers, dark green tree canopies, not black, "
+    "mossy ruins clearing, central clearing is an irregular flat mosaic of short grass, packed dirt and low-contrast flat stone paving, "
+    "stone paving coverage about 35 percent, flat at ground level, small flat tiles, no stacked stone, no stone blocks, "
+    "small flat moss patches and tiny flat pebbles, no raised props, no central ruin, no well, no altar, no pillars, "
+    "no large uniform sand area, no empty center, "
+    "cream stone only in low broken walls at the far top edge and a ruined arch at the top edge, "
+    "olive grass continues to the screen edges, muted teal water only in far corners outside the clearing, "
+    "flower patches only near the outer edges, not inside the clearing, "
+    "limited 64 color palette, high contrast between adjacent materials, "
+    "native pixel art, crisp hard edges, 1px pixel detail, "
+    "no anti-aliasing, no blur, no smooth transitions, "
+    "no large ruin block, no stone structure, no broken wall inside the clearing, "
+    "no tree inside the clearing, no tree canopy over the clearing, no props inside the clearing, no giant black shapes, "
+    "no wall ring around the clearing, no rectangular enclosure, no stone border, no water pools inside the clearing, "
+    "no platform, no dais, no rim, no border, no retaining wall, no cliff, no grid lines, "
+    "no text, no UI, no characters, no neon green, no pure black"
+)
+
+
+def run(cmd: list[str]) -> None:
+    print("$", " ".join(cmd), flush=True)
+    r = subprocess.run(cmd, cwd=ROOT)
+    if r.returncode != 0:
+        sys.exit(r.returncode)
+
+
+def main() -> None:
+    os.makedirs(OUT, exist_ok=True)
+    run([
+        sys.executable, "-u", CLIENT, "map",
+        "--structure", STRUCT,
+        "--prompt", PROMPT,
+        "--style", "Retro", "--bg", "Flat",
+        "--color", *ANCHORS,
+        "--out", "docs/_local", "--prefix", "a2_07g_flat",
+    ])
+    raw = os.path.join(OUT, "a2_07g_flat_0.png")
+    if not os.path.exists(raw):
+        print("没有拿到原图，跳过后处理")
+        return
+    run([sys.executable, os.path.join(ROOT, "tools", "art", "finalize_map.py"),
+         raw, os.path.join(OUT, "a2_07g_flat_1px64.png"),
+         "--size", "1920x1080", "--block", "1", "--colors", "64", "--outline", "0"])
+    run([sys.executable, os.path.join(ROOT, "tools", "art", "make_preview_1920.py"),
+         "--src", os.path.join(OUT, "a2_07g_flat_1px64.png"),
+         "--out", os.path.join(OUT, "a2_07g_flat_preview.png"), "--label", "a2_07g flat 64"])
+
+
+if __name__ == "__main__":
+    main()
