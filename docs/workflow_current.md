@@ -29,6 +29,8 @@
 3. `finalize_map.py --size 1920x1080 --block 1 --colors 64 --outline 0`。
 4. 输出：`docs/rika-test/a2_06_1px64.png`（A2-06，当前美术最强；中心沙地待压暗）。
 
+> 后处理：A2-06 仍用旧 `finalize_map`。新 `pixelize_pro map` 用全局母板会把沙地变粉；母板补 `#EFD9A5` 后再做 3 张回归，详见 `docs/a2_06_postprocess_compare.md`。
+
 ### 2.2 单位
 
 1. Rika character / V2 动画，128 画布。
