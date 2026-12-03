@@ -16,7 +16,7 @@
 - [x] `scripts/scenes/art_test.gd`：`draw_rect(1600,900)` → 1920×1080；标注文案。
 - [x] `scenes/battle/battle.tscn`：`Board.position → (328,242)`；背景 ext_resource 换成新占位图。
 - [x] `scenes/dev/map_layer_test.tscn`：同上。
-- [ ] `scripts/scenes/battle.gd`：把 `_paint_board()` 抽到新的 `scripts/battle/board_view.gd`（C 方案的棋盘层：128 网格、±4% 明度、hover/可放置高亮）。
+- [x] `scripts/scenes/battle.gd`：删除 `_paint_board()` / 占位 TileMap；新增 `scripts/battle/board_view.gd` 覆盖层，只画 hover/选中/不可放置描边，不画 tile 图片。
 - [x] `scripts/scenes/battle.gd`：UnitView 单位的阴影改由 `UnitHud` 画 72×24 定量椭圆；`battle.gd` 跳过 UnitView，避免双阴影。旧 Sprite2D 怪物仍用原 `draw_circle`（待统一）。
 - [ ] `scripts/battle/battle_unit.gd`：加 `footprint: int = 1`（默认 1 格，为 Boss 2×2 预留；暂不实现占位逻辑）。
 
@@ -69,7 +69,7 @@
 - [x] 07h bright 景深：轻/平滑/强三档；平滑 r=6、清晰带 16%–80%、过渡 14% 最稳，强档糊掉顶部破拱。
 - [x] **无描边方案定为后续工作流**：`docs/no_outline_workflow.md`；主候选 `a2_07h_flat_1px64_bright.png`。
 - [x] 运行时 DOF shader + 双层背景已接入 `battle.tscn`；先只启用 DOF，不接 BoardShade；引擎截图 `docs/rika-test/engine_dof_shade_compare.png`，DOF 顶部边缘 3.26→2.68。
-- [ ] 用真实棋盘 TileSet 替换深色占位 Board；棋盘压暗暂缓，后续按实机再评估。
+- [x] 删除深色占位 Board；背景直接作为棋盘视觉，BoardView 只负责 hover/选中描边；棋盘压暗暂缓。
 - [ ] A2-07j（可选）：07h bright 减少边缘花量/再压一点棋盘对比，做最终候选。
 - [ ] A2-06 精修：保留为有描边美术参考，不再作为后续工作流。
 - [ ] 后处理切换：母板补 `#EFD9A5`，用 A2-06 / A2-05 / topdown_map_0 三张回归后再考虑新管线默认。

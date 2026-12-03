@@ -58,9 +58,11 @@
 
 ### 2.4 合成
 
-ground-only 地图 + props y-sort + 单位 + 接触阴影 + UI。
+ground-only 地图 + BoardView hover/选中 + props y-sort + 单位 + 接触阴影 + UI。
 
 背景无描边；单位/道具保留自身轮廓，保证和背景分离。
+
+BoardView 不画 tile 图片，只画 hover/选中/不可放置描边。
 
 ---
 

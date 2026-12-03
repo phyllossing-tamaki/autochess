@@ -33,12 +33,12 @@ var _shadow_tex: Texture2D
 var _anim_frame: int = 0
 var _result_text: String = ""
 var _bbox_cache: Dictionary = {}
-@onready var _board: TileMapLayer = $Board
+@onready var _board_view: Node2D = $BoardView
 @onready var _units_root: Node2D = $Units
 
 
 func _ready() -> void:
-	_paint_board()
+	_board_view.cell_clicked.connect(_on_board_cell_clicked)
 	_hero_tex = [_load(HERO_B)]
 	_mon_tex = [_load(MON_DRAGON), _load(MON_HYDRA), _load(MON_GOLEM)]
 	_shadow_tex = _load(SHADOW_TEX)
@@ -54,17 +54,8 @@ func _ready() -> void:
 	_start()
 
 
-func _paint_board() -> void:
-	_board.clear()
-	for gy in ROWS:
-		for gx in COLS:
-			var variant := 0 if (gx + gy) % 2 == 0 else 1
-			if (gx * 3 + gy * 5) % 11 == 0:
-				variant = 2
-			elif (gx * 5 + gy * 7) % 13 == 0:
-				variant = 3
-			_board.set_cell(Vector2i(gx, gy), 0, Vector2i(variant, 0))
-	print("[Battle] board %dx%d tiles=%d" % [COLS, ROWS, _board.get_used_cells().size()])
+func _on_board_cell_clicked(cell: Vector2i) -> void:
+	print("[Battle] board click ", cell)
 
 
 func _load(p: String) -> Texture2D:
