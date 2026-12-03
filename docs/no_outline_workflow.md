@@ -92,17 +92,29 @@ python tools/art/make_preview_1920.py \
 - 轻档 `r=3` 太弱；强档 `r=9` 会糊掉顶部破拱
 - 只模糊上下背景；棋盘、单位、网格保持清晰
 
-运行时：
+运行时（已接入，2026-12-03）：
 
-1. 预烘焙 `sharp` / `blur` 两张背景；
-2. shader 按 `UV.y` 混合；
-3. UI、棋盘、单位在 DOF 之后叠加，保持 1px 锐利。
+1. 预烘焙 `sharp` / `blur` 两张背景：
+   - `assets/sprites/maps/a2_07h/bg_sharp.png`
+   - `assets/sprites/maps/a2_07h/bg_blur.png`
+2. `assets/shaders/dof_background.gdshader` 按 `UV.y` 混合；
+3. `battle.tscn` 的 `Background` 使用 `bg_sharp` + ShaderMaterial，`blur_tex = bg_blur`；
+4. UI、棋盘、单位在 DOF 之后叠加，保持 1px 锐利。
+
+引擎实测（`docs/rika-test/engine_dof_shade_compare.png`）：
+
+- 顶部边缘梯度：`3.26 → 2.68`（DOF 生效）
+- 中心边缘梯度：`3.61 → 3.61`（中心保持清晰）
+- 仅 DOF 不改背景平均亮度，只改局部锐度
 
 ### 2.5 运行时棋盘
 
+- `BoardShade`：`ColorRect`，`328,242 1024×512`，`Color(10,14,18,34/255)`，`z=-9`。
 - 背景 1px/64，棋盘层运行时压暗约 `alpha 34`，避免中心沙地/草地过亮。
+- 引擎实测：棋盘区平均亮度 `166 → 146`（约 -12%）。
 - 单位/道具保留自身轮廓；**只要求背景无描边**，单位需要和背景分离。
 - 大植物/道具独立 sprite + y-sort，不烘进背景。
+- 注意：当前 `Board` 是深色占位 TileMap；验证背景层时临时隐藏 Board，实际 `BoardShade` 在 Board 之上，会压暗运行时棋盘。
 
 ---
 
@@ -134,7 +146,7 @@ python tools/art/make_preview_1920.py \
 
 ## 5. 未完成
 
-- 运行时 DOF shader / 两层背景接入。
-- 棋盘层压暗参数实机确认。
 - 最终地图定稿后晋升到 `assets/sprites/maps/`。
 - 独立 props（断墙/树/齿轮/木箱）按新风格重做并合成。
+- 用真实棋盘 TileSet 替换深色占位 Board，再确认 BoardShade 的最终 alpha。
+- 运行时 UI CanvasLayer 与背景 DOF 的最终层级检查。
