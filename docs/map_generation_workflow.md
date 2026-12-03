@@ -436,6 +436,24 @@ no pillars, no props
 
 *2026-12-03 追加。*
 
+## 9.2 A2-08 墙贴棋盘外缘（2026-12-03）
+
+目标：保留墙/遗迹，但让墙贴着 `328,242 1024×512` 棋盘外缘，右侧留空给 RIGHT UI。
+
+- 灰盒：`docs/battle_map_1920_a2_08_pure_graybox.png`（脚本 `tools/art/make_a2_08_pure_graybox.py`）
+- 生成：`tools/art/run_a2_08_wall.py`，179s，2 积分，gen_id `d51c3353-2dac-4032-83d7-e8ea1b3ec04e`
+- 输出：
+  - 原图 `docs/rika-test/a2_08_wall_0.png`
+  - 1px/64 bright `docs/rika-test/a2_08_wall_1px64_bright.png`
+  - 预览 `docs/rika-test/a2_08_wall_preview.png`
+  - 对位对比 `docs/rika-test/a2_07h_vs_08_wall.png`
+  - 棋盘/UI overlay `docs/images/a2_08_ui_overlay.png`
+- 结果：墙框约在棋盘外 28–48px，右侧墙落入 RIGHT UI（1392+）；对位比 A2-07h 明显改善。
+- 代价：画面更封闭、更矩形；棋盘区域是一块深绿矩形，需要确认是否接受“墙框=棋盘边界”的观感。
+- 状态：**待确认**。若采用，更新主候选/预览；若不采用，回到 ground-only + 独立墙 props。
+
+*2026-12-03 追加。*
+
 ## 10. 风格锚点 16 色（2026-12-03）
 
 - 色板：`assets/palette.gpl` 的 spring 子集（20 色 = 16 锚点 + 4 高光，按材质/角色提取：轮廓 / 草 4 阶 / 石 3 阶 / 水 2 阶 / 木 / 珊瑚 / 金黄 / 白花）。
