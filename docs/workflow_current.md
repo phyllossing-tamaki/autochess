@@ -30,8 +30,9 @@
 2. Rika `/generate-map`：`tools/art/run_a2_07h_flat.py`；无描边/平涂/64 色/16 锚点/小尺度细节。
 3. `finalize_map.py --size 1920x1080 --block 1 --colors 64 --outline 0`。
 4. 提亮/提饱和：`python tools/art/brighten_flat.py in.png out.png --sat 1.06 --val 1.07 --add 3`。
-5. 景深：`make_preview_1920.py --dof 6 --dof-sharp-top 0.16 --dof-sharp-bottom 0.80 --dof-feather 0.14`；运行时已接入 `assets/shaders/dof_background.gdshader` + `bg_sharp/bg_blur`。
-6. 运行时：先只启用 DOF，不接入 BoardShade；单位/道具保留自身轮廓；UI/棋盘/单位在 DOF 之后叠加。
+5. **美术硬门槛**：`python tools/art/check_map_quality.py <bright.png>`；要求 `val>=0.52`、色相族 `>=7`、主色相 `<=40%`、采样色数 `>=17,000`，不过不进候选。
+6. 景深：`make_preview_1920.py --dof 6 --dof-sharp-top 0.16 --dof-sharp-bottom 0.80 --dof-feather 0.14`；运行时已接入 `assets/shaders/dof_background.gdshader` + `bg_sharp/bg_blur`。
+7. 运行时：先只启用 DOF，不接入 BoardShade；单位/道具保留自身轮廓；UI/棋盘/单位在 DOF 之后叠加。
 
 > 旧 A2-06（有描边/软阴影）保留为美术参考，不再作为后续工作流。新 `pixelize_pro map` 用全局母板会把沙地变粉；母板补 `#EFD9A5` 后再考虑，详见 `docs/a2_06_postprocess_compare.md`。
 

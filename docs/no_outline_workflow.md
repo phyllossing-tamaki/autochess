@@ -123,6 +123,25 @@ python tools/art/make_preview_1920.py \
 
 ## 3. 验收
 
+### 3.1 硬门槛（必须过）
+
+对 **1920×1080 最终 bright 版**（不是 raw）执行：
+
+```bash
+python tools/art/check_map_quality.py docs/rika-test/<candidate>_1px64_bright.png
+```
+
+| 指标 | 门槛 | 07h bright | 08 bright |
+|---|---:|---:|---:|
+| val（平均明度） | **>= 0.52** | 0.568 ✅ | 0.482 ❌ |
+| 色相族 | **>= 7/12** | 7 ✅ | 6 ❌ |
+| 主色相占比 | **<= 40%** | 30% ✅ | 54% ❌ |
+| 采样色数 | **>= 17,000** | 18,832 ✅ | 16,647 ❌ |
+
+不过门槛的图不进入候选；不要只看“墙对位”或单张观感。
+
+### 3.2 视觉检查
+
 - [ ] 背景石块/墙/树没有 1px 深色轮廓线。
 - [ ] 深色只作为平面阴影块/裂缝，不形成边线。
 - [ ] 3–4 阶平涂，无渐变/软阴影/AA。
@@ -142,6 +161,7 @@ python tools/art/make_preview_1920.py \
 - 07f/07h/07i 对比：`docs/rika-test/a2_07f_h_i_preview.png`
 - 生成脚本：`tools/art/run_a2_07h_flat.py`
 - 提亮脚本：`tools/art/brighten_flat.py`
+- 美术门槛：`tools/art/check_map_quality.py`
 - 灰盒：`docs/battle_map_1920_a2_02_pure_graybox.png`
 - 灰盒规则：`docs/map_graybox_rule.md`
 

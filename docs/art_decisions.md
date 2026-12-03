@@ -103,6 +103,7 @@
 - 主候选：`docs/rika-test/a2_07h_flat_1px64_bright.png`。
 - 景深：平滑档 `r=6`、清晰带 `16%–80%`、过渡 `14%`；运行时预烘焙 sharp/blur + shader。
 - 运行时先只启用 DOF，**棋盘压暗暂缓**；BoardShade 参数保留为备选。
+- 美术硬门槛：`val >= 0.52`、色相族 `>= 7`、主色相 `<= 40%`、采样色数 `>= 17,000`；用 `tools/art/check_map_quality.py` 检查，不过门槛不进候选。
 - 单位/道具保留自身轮廓；只要求**背景**无描边。
 - 正式规格：`docs/no_outline_workflow.md`。
 

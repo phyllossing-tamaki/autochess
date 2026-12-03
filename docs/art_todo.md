@@ -71,6 +71,7 @@
 - [x] 运行时 DOF shader + 双层背景已接入 `battle.tscn`；先只启用 DOF，不接 BoardShade；引擎截图 `docs/rika-test/engine_dof_shade_compare.png`，DOF 顶部边缘 3.26→2.68。
 - [x] 删除深色占位 Board；背景直接作为棋盘视觉，BoardView 只负责 hover/选中描边；棋盘压暗暂缓。
 - [x] A2-08 墙贴棋盘外缘首测：墙框约在棋盘外 28–48px，右墙落入 RIGHT UI；对位明显改善，但画面更封闭/矩形，**待确认是否采用**。
+- [x] 美术硬门槛：`tools/art/check_map_quality.py`；val>=0.52 / 色相族>=7 / 主色相<=40% / 采样色数>=17,000；不过门槛不进候选。
 - [ ] 若 A2-08 不采用：回到 ground-only 背景 + 独立墙/遗迹 props；不要移动棋盘或改 128 格。
 - [ ] A2-07j（可选）：07h bright 减少边缘花量/再压一点棋盘对比，做最终候选。
 - [ ] A2-06 精修：保留为有描边美术参考，不再作为后续工作流。
