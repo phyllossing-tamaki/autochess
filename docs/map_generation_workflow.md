@@ -470,7 +470,11 @@ no pillars, no props
   - 预览 `docs/rika-test/a2_09c_wall_preview.png`
   - 对比 `docs/rika-test/a2_07h_vs_09c.png`
 - 结果：棋盘居中、美术门槛通过；但棋盘外有一圈深绿带/墙框，右墙靠 RIGHT UI 遮挡。
-- 状态：**待确认**。若采用，更新 BoardView/UI 坐标；若不采用，继续调墙/地面或回 ground-only + props。
+- **复检（2026-12-03）**：
+  - `make_preview_1920.py` 仍用旧坐标 `BOARD 328 / LEFT 240 / RIGHT 1392`，所以 09c 预览里的网格/UI 是旧布局，看起来“没居中”有预览脚本的误导。
+  - 09c 背景墙本身也不对称：左墙约 x≈400（距棋盘 48），右墙约 x≈1700（距棋盘 228）；上墙约 y≈130，下墙约 y≈800。原因是灰盒由 A2-02 整体右移 120px，右墙被带到 RIGHT UI 深处。
+  - 新棋盘几何本身是 `448,242 1024×512`，居中；但背景墙框没有跟着对称。
+- 状态：**待确认**。若采用，需要先做一张左右墙对称的 A2-10 灰盒/背景，并更新 preview/BoardView/UI；否则回 ground-only + props。
 
 *2026-12-03 追加。*
 
