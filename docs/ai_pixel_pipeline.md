@@ -146,6 +146,7 @@ npx @pebbly/aseprite-ai-artist doctor
 - [x] 阶段 1：`pixelize_pro.py probe` 已实现；现有 1px64 背景 pitch≈4.0，2752 道具总表 source/target=1.422。
 - [x] 阶段 2（props）：`pixelize_pro.py prop` 已实现；输出 `assets/sprites/props/1px/`，1px props 半透明 alpha = 0。
 - [~] 阶段 3：已加 `pixelize_pro map`（BOX + 项目色板 remap）做 A2-01/A2-06 对比试验；尚未接 `finalize_map.py`/GUI。A2-06 结论：旧 finalize 更稳；新管线用全局母板会把奶油沙地映射成粉色，补 `#EFD9A5` 后可修，详见 `docs/a2_06_postprocess_compare.md`。
+- [x] 2026-12-03 决策：地图采用**无描边/平涂方案**，主候选 07h bright + 平滑景深；正式规格 `docs/no_outline_workflow.md`。
 - [ ] 阶段 4：Aseprite 未接。
 
 **A2-01 地图对比（2026-12-02）：**

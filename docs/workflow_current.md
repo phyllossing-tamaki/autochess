@@ -1,4 +1,4 @@
-# 当前工作流（2026-12-02）
+# 当前工作流（2026-12-03）
 
 > 结论：**128 / 1920×1080 / 1px 是生产基准。64/960 只保留为实验，不进入正式管线。**
 
@@ -22,14 +22,18 @@
 
 ## 2. 正式管线
 
-### 2.1 地图
+### 2.1 地图（无描边方案，2026-12-03 选定）
 
-1. 灰盒：**纯灰阶区域框**，见 `docs/map_graybox_rule.md`；参考 `battle_map_1920_a2_05_pure_graybox.png`。不再用彩色/材质灰盒。
-2. Rika `/generate-map`，prompt：orthographic、flat ground、only ground/low vegetation、no props/trees/crates/gears/walls。
+> 正式规格：`docs/no_outline_workflow.md`。主候选：`docs/rika-test/a2_07h_flat_1px64_bright.png`。
+
+1. 灰盒：**纯灰阶区域框**，见 `docs/map_graybox_rule.md`；参考 `battle_map_1920_a2_02_pure_graybox.png`。
+2. Rika `/generate-map`：`tools/art/run_a2_07h_flat.py`；无描边/平涂/64 色/16 锚点/小尺度细节。
 3. `finalize_map.py --size 1920x1080 --block 1 --colors 64 --outline 0`。
-4. 输出：`docs/rika-test/a2_06_1px64.png`（A2-06，当前美术最强；中心沙地待压暗）。
+4. 提亮/提饱和：`python tools/art/brighten_flat.py in.png out.png --sat 1.06 --val 1.07 --add 3`。
+5. 景深：`make_preview_1920.py --dof 6 --dof-sharp-top 0.16 --dof-sharp-bottom 0.80 --dof-feather 0.14`；运行时预烘焙 sharp/blur + shader。
+6. 运行时：棋盘层压暗；单位/道具保留自身轮廓；UI/棋盘/单位在 DOF 之后叠加。
 
-> 后处理：A2-06 仍用旧 `finalize_map`。新 `pixelize_pro map` 用全局母板会把沙地变粉；母板补 `#EFD9A5` 后再做 3 张回归，详见 `docs/a2_06_postprocess_compare.md`。
+> 旧 A2-06（有描边/软阴影）保留为美术参考，不再作为后续工作流。新 `pixelize_pro map` 用全局母板会把沙地变粉；母板补 `#EFD9A5` 后再考虑，详见 `docs/a2_06_postprocess_compare.md`。
 
 ### 2.2 单位
 
@@ -55,6 +59,8 @@
 ### 2.4 合成
 
 ground-only 地图 + props y-sort + 单位 + 接触阴影 + UI。
+
+背景无描边；单位/道具保留自身轮廓，保证和背景分离。
 
 ---
 

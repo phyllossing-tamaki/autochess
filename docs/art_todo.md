@@ -62,14 +62,15 @@
 - [x] A2-02 彩色灰盒 + Rika 首测：`docs/battle_map_1920_a2_02_color_graybox.png` → `docs/rika-test/a2_02_a_0.png`；硬矩形/高墙/长阴影消失。
 - [x] **灰盒规则改为纯灰阶区域框**：`docs/map_graybox_rule.md`；不再画草/泥/石/水材质色、纹理、小物件。
 - [x] A2-02 pure 纯灰阶首测：`docs/battle_map_1920_a2_02_pure_graybox.png` → `docs/rika-test/a2_pure_a_0.png`；Rika 不再照抄灰盒颜色，方向验证通过。
-- [x] A2-06 16 色锚点 + 多色相 prompt：`docs/rika-test/a2_06_raw_2752.png`；拱门/断墙/花/水池/齿轮完整，**当前美术最强**。
+- [x] A2-06 16 色锚点 + 多色相 prompt：`docs/rika-test/a2_06_raw_2752.png`；拱门/断墙/花/水池/齿轮完整，有描边美术参考（细节最多，不再主流程）。
 - [x] A2-06 后处理对比：`docs/a2_06_postprocess_compare.md`；旧 finalize 最稳；新 pixelize_pro 用全局母板会把沙地变粉，补 `#EFD9A5` 后修复。
 - [x] A2-07 无描边/平涂测试：9 次成功 Rika；`a2_07h bright`（07f 尺度 + 8–24px 小石/苔藓 + 提亮）是当前最平衡样本，sat 0.410 / val 0.568 / hues 7。
 - [x] A2-07g 色块过大，像迷彩；A2-07i 色彩最足但边缘花丛偏多。
 - [x] 07h bright 景深：轻/平滑/强三档；平滑 r=6、清晰带 16%–80%、过渡 14% 最稳，强档糊掉顶部破拱。
+- [x] **无描边方案定为后续工作流**：`docs/no_outline_workflow.md`；主候选 `a2_07h_flat_1px64_bright.png`。
 - [ ] 运行时景深：预烘焙 sharp/blur 两张 + shader 按 UV.y 混合；UI/棋盘/单位在后处理之后叠加。
 - [ ] A2-07j（可选）：07h bright 减少边缘花量/再压一点棋盘对比，做最终候选。
-- [ ] A2-06 精修：中心沙地压暗；运行时棋盘层再压暗，保证单位对比。
+- [ ] A2-06 精修：保留为有描边美术参考，不再作为后续工作流。
 - [ ] 后处理切换：母板补 `#EFD9A5`，用 A2-06 / A2-05 / topdown_map_0 三张回归后再考虑新管线默认。
 - [ ] 构图：棋盘居中；中心低对比而非空；边缘用植被/遗迹/地形分层，避免“一大块平泥地 + 零散草”。
 - [ ] 地表：泥/草/石过渡自然，增加小径、苔藓、裂缝、水洼、碎石等低矮细节，但不遮格。

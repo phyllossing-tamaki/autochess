@@ -45,6 +45,7 @@
 ### 3.2 背景硬约束（写进 prompt）
 
 - **灰盒只用纯灰阶区域框**，不画草/泥/石/水材质色、纹理、小物件；见 `docs/map_graybox_rule.md`。
+- **背景采用无描边/平涂色块方案**：深色只做平面阴影块/裂缝，不画 1px 轮廓线；见 `docs/no_outline_workflow.md`。
 - `top-down orthographic`、`full-bleed background`、`continuous flat ground plane`；
 - **禁止** `2.5D / perspective / raised platform / dais / rim / border / stone edging / retaining wall / cliff / slab seams / grid lines / side faces / drop shadows`；
 - 中央用 `open flat clearing`，不要用 `arena`；
@@ -56,15 +57,31 @@
 ### 3.3 生产流程
 
 ```bash
-# 1) Rika /generate-map 出 2730×1536 背景
-# 2) 缩到 1920×1080
-python -c "from PIL import Image; Image.open('in.png').resize((1920,1080), Image.LANCZOS).save('scaled.png')"
-# 3) 二次像素化（默认不限色）
-python tools/pixart/pixelate.py scaled.png out.png --block 2 --colors 0
+# 1) Rika 无描边配方出 2752×1536 背景
+python tools/art/run_a2_07h_flat.py
+
+# 2) 1px / 64 色 / 不额外压暗边缘
+python tools/art/finalize_map.py \
+  docs/rika-test/a2_07h_flat_0.png \
+  docs/rika-test/a2_07h_flat_1px64.png \
+  --size 1920x1080 --block 1 --colors 64 --outline 0
+
+# 3) 提亮/提饱和
+python tools/art/brighten_flat.py \
+  docs/rika-test/a2_07h_flat_1px64.png \
+  docs/rika-test/a2_07h_flat_1px64_bright.png \
+  --sat 1.06 --val 1.07 --add 3
+
+# 4) 平滑景深预览
+python tools/art/make_preview_1920.py \
+  --src docs/rika-test/a2_07h_flat_1px64_bright.png \
+  --out docs/rika-test/a2_07h_bright_dof_smooth.png \
+  --dof 6 --dof-sharp-top 0.16 --dof-sharp-bottom 0.80 --dof-feather 0.14
 ```
 
-- 默认 `--block 2 --colors 0`；要更粗用 `--block 3`。
-- `--colors 32` 只在需要严格限色时用。
+- 正式规格：`docs/no_outline_workflow.md`。
+- 主候选：`docs/rika-test/a2_07h_flat_1px64_bright.png`。
+- 运行时景深：预烘焙 sharp/blur 两张 + shader 按 UV.y 混合；UI/棋盘/单位在后处理之后叠加。
 - 输出放 `docs/_local/` 评审，定稿后再进 `assets/sprites/maps/`。
 
 ### 3.4 UI 压暗
@@ -84,6 +101,8 @@ python tools/pixart/pixelate.py scaled.png out.png --block 2 --colors 0
 ## 5. 验收清单
 
 - [ ] 背景 1920×1080，铺满，无黑边。
+- [ ] 背景无 1px 轮廓线；深色只做平面阴影块/裂缝。
+- [ ] 平滑景深后，棋盘/单位仍清晰；上下背景柔化。
 - [ ] 棋盘区是**平地**：无凸起、无侧面、无投影、无缝、无网格线。
 - [ ] 棋盘区内无柱子 / 大树 / 建筑 / 大石块。
 - [ ] UI 区没有烘进背景的黑色压暗块。
@@ -98,9 +117,10 @@ python tools/pixart/pixelate.py scaled.png out.png --block 2 --colors 0
 | `docs/battle_map_1920_layout.png` | 1920 布局标注图（8×4 网格 + 坐标） |
 | `docs/battle_map_1920_seamless_graybox.png` | 无边界草地空地（连续林地） |
 | `docs/battle_map_1920_seamless_dirt_graybox.png` | 无边界泥土地空地（历史） |
-| `docs/battle_map_1920_a2_05_pure_graybox.png` | **当前灰盒**：A2-05 纯灰阶 + 方块顶/正面两阶 |
-| `docs/rika-test/a2_06_1px64.png` | **当前 A2 1px/64 候选**（A2-06） |
-| `docs/rika-test/a2_06_preview.png` | **当前 A2 预览**（棋盘/UI/单位） |
+| `docs/battle_map_1920_a2_02_pure_graybox.png` | **当前灰盒**：纯灰阶区域框（无描边流程） |
+| `docs/rika-test/a2_07h_flat_1px64_bright.png` | **当前主候选**：无描边/平涂 07h bright |
+| `docs/rika-test/a2_07h_bright_dof_smooth.png` | **当前预览**：07h bright + 平滑景深 |
+| `docs/no_outline_workflow.md` | **正式工作流**：无描边/平涂 + 景深 |
 | `docs/rika-test/a2_05_vs_06.png` | A2-05 vs A2-06 对比 |
 | `docs/battle_map_1920_a2_02_pure_graybox.png` | 上一版纯灰阶灰盒（A2-02 pure） |
 | `docs/rika-test/a2_pure_a_old_1px64.png` | 上一版 A2 pure 1px/64 |

@@ -4,6 +4,7 @@
 > 尺度/道具大小/单位占比：`docs/art_scale_guide.md`。
 > 决策：`docs/art_decisions.md` D1 / D2 / D3。
 > Rika 调用：`tools/rika/rika_client.py map`；二次像素化：`tools/pixart/pixelate.py`。
+> **2026-12-03 决策：地图采用无描边/平涂方案，主候选 07h bright + 平滑景深；正式规格见 `docs/no_outline_workflow.md`。**
 
 ---
 
