@@ -455,6 +455,25 @@ no pillars, no props
 
 *2026-12-03 追加。*
 
+## 9.3 A2-09 居中布局（2026-12-03）
+
+目标：LEFT/RIGHT 360，BOARD/BENCH 居中到 `448,242 / 448,876`，保留 07h 的路径/外围层次。
+
+- 灰盒：`docs/battle_map_1920_a2_09_pure_graybox.png`（A2-02 整体右移 120px，脚本 `tools/art/make_a2_09_pure_graybox.py`）
+- 3 次 Rika，共 6 积分，余额 650→644：
+  - `a2_09`：大沙地 + 墙下黑条，FAIL（val .641 / hues 6 / top 61% / colors 15,305）
+  - `a2_09b`：色彩分布改善但细节太少，FAIL（val .516 / hues 8 / top 38% / colors 9,522）
+  - **`a2_09c`：07h 原 prompt + 居中灰盒，PASS**（val .573 / hues 7 / top 24% / colors 26,822）
+- 09c 输出：
+  - 原图 `docs/rika-test/a2_09c_wall_0.png`
+  - 1px/64 bright `docs/rika-test/a2_09c_wall_1px64_bright.png`
+  - 预览 `docs/rika-test/a2_09c_wall_preview.png`
+  - 对比 `docs/rika-test/a2_07h_vs_09c.png`
+- 结果：棋盘居中、美术门槛通过；但棋盘外有一圈深绿带/墙框，右墙靠 RIGHT UI 遮挡。
+- 状态：**待确认**。若采用，更新 BoardView/UI 坐标；若不采用，继续调墙/地面或回 ground-only + props。
+
+*2026-12-03 追加。*
+
 ## 10. 风格锚点 16 色（2026-12-03）
 
 - 色板：`assets/palette.gpl` 的 spring 子集（20 色 = 16 锚点 + 4 高光，按材质/角色提取：轮廓 / 草 4 阶 / 石 3 阶 / 水 2 阶 / 木 / 珊瑚 / 金黄 / 白花）。
