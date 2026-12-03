@@ -478,6 +478,26 @@ no pillars, no props
 
 *2026-12-03 追加。*
 
+## 9.4 A2-10 对称墙 + 360 居中（2026-12-03）
+
+目标：新布局 `448,242 1024×512`，左右墙对称贴边，保留 07h 细节。
+
+- 灰盒：`docs/battle_map_1920_a2_10_pure_graybox.png`（脚本 `tools/art/make_a2_10_pure_graybox.py`）
+- 3 次 Rika，共 6 积分，余额 644→638：
+  - `a2_10`：墙对称但过饱和，FAIL（sat .698 / hues 6 / top 30% / colors 26,597）
+  - `a2_10b`：色相族 8，但绿色主色相 48%，FAIL（.423 / .577 / 8 / 48% / 21,499）
+  - **`a2_10c`：PASS**（.458 / .633 / 7 / 38% / 22,106）
+- 输出：
+  - 原图 `docs/rika-test/a2_10c_wall_0.png`
+  - 1px/64 bright `docs/rika-test/a2_10c_wall_1px64_bright.png`
+  - 360 预览 `docs/rika-test/a2_10c_wall_preview_360.png`
+  - 对比 `docs/rika-test/a2_07h_vs_10c.png`
+- 预览脚本已加 `--layout 360`：`make_preview_1920.py --layout 360`。
+- 结果：棋盘/备战席居中、墙左右对称、门槛通过；但棋盘内泥/沙比例偏高，墙框偏深，需确认是否接受。
+- 状态：**待确认**。若采用，更新 BoardView/UI 到 `448,242 / 448,876`；否则继续调泥/草/墙。
+
+*2026-12-03 追加。*
+
 ## 10. 风格锚点 16 色（2026-12-03）
 
 - 色板：`assets/palette.gpl` 的 spring 子集（20 色 = 16 锚点 + 4 高光，按材质/角色提取：轮廓 / 草 4 阶 / 石 3 阶 / 水 2 阶 / 木 / 珊瑚 / 金黄 / 白花）。

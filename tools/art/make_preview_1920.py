@@ -24,6 +24,14 @@ BENCH = (328, 876, 1024, 180)
 RIGHT = (1392, 144, 480, 912)
 CELL = 128
 
+# 360 居中布局：LEFT/RIGHT 360，棋盘/备战席居中
+LAYOUT_360 = {
+    "left": (24, 144, 360, 912),
+    "board": (448, 242, 1024, 512),
+    "bench": (448, 876, 1024, 180),
+    "right": (1536, 144, 360, 912),
+}
+
 CYAN = (84, 166, 195)
 YELLOW = (255, 230, 120)
 TEXT = (232, 240, 245)
@@ -173,7 +181,14 @@ def main() -> None:
 	ap.add_argument("--dof-sharp-bottom", type=float, default=0.70, help="清晰带终点（0-1）")
 	ap.add_argument("--dof-feather", type=float, default=0.06, help="清晰带过渡宽度（0-1）")
 	ap.add_argument("--dof-mosaic", type=int, default=0, help="马赛克模糊块大小，0=用高斯")
+	ap.add_argument("--layout", choices=["1920", "360"], default="1920", help="1920=旧布局；360=左右 360、棋盘居中")
 	args = ap.parse_args()
+	if args.layout == "360":
+		global LEFT, BOARD, BENCH, RIGHT
+		LEFT = LAYOUT_360["left"]
+		BOARD = LAYOUT_360["board"]
+		BENCH = LAYOUT_360["bench"]
+		RIGHT = LAYOUT_360["right"]
 	if args.src or args.out:
 		if not args.src or not args.out:
 			ap.error("--src 和 --out 必须同时提供")
