@@ -77,7 +77,14 @@ python tools/art/brighten_flat.py \
   docs/rika-test/a2_07h_flat_1px64.png \
   docs/rika-test/a2_07h_flat_1px64_bright.png \
   --sat 1.06 --val 1.07 --add 3
+
+# 3) 去背景描边（Rika 经常无视 no outlines，必须后处理去黑轮廓）
+python tools/art/deoutline.py \
+  in_1px64_bright.png \
+  out_1px64_bright_deoutline.png 30
 ```
+
+> Rika 的 `no outlines` 不可靠；1px 深色轮廓必须用 `deoutline.py`（threshold 默认 30）去除，再去过门槛。
 
 注意：`--outline 0` 只是不额外压暗边缘，**不会删除 Rika 已经画进去的描边**；无描边主要靠 prompt。
 
@@ -167,6 +174,7 @@ python tools/art/check_map_quality.py docs/rika-test/<candidate>_1px64_bright.pn
 - 07f/07h/07i 对比：`docs/rika-test/a2_07f_h_i_preview.png`
 - 生成脚本：`tools/art/run_a2_07h_flat.py`
 - 提亮脚本：`tools/art/brighten_flat.py`
+- 去描边脚本：`tools/art/deoutline.py`
 - 美术门槛：`tools/art/check_map_quality.py`
 - 灰盒：`docs/battle_map_1920_a2_02_pure_graybox.png`
 - 灰盒规则：`docs/map_graybox_rule.md`

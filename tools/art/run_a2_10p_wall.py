@@ -81,12 +81,15 @@ def main() -> None:
          os.path.join(OUT, "a2_10p_wall_1px64.png"),
          os.path.join(OUT, "a2_10p_wall_1px64_bright.png"),
          "--sat", "1.04", "--val", "1.06", "--add", "1"])
+    run([sys.executable, os.path.join(ROOT, "tools", "art", "deoutline.py"),
+         os.path.join(OUT, "a2_10p_wall_1px64_bright.png"),
+         os.path.join(OUT, "a2_10p_wall_1px64_bright_deoutline.png"), "30"])
     run([sys.executable, os.path.join(ROOT, "tools", "art", "check_map_quality.py"),
-         os.path.join(OUT, "a2_10p_wall_1px64_bright.png")])
+         os.path.join(OUT, "a2_10p_wall_1px64_bright_deoutline.png")])
     run([sys.executable, os.path.join(ROOT, "tools", "art", "make_preview_1920.py"),
-         "--src", os.path.join(OUT, "a2_10p_wall_1px64_bright.png"),
+         "--src", os.path.join(OUT, "a2_10p_wall_1px64_bright_deoutline.png"),
          "--out", os.path.join(OUT, "a2_10p_wall_preview_360.png"),
-         "--label", "a2_10p wall 64 / 360", "--layout", "360"])
+         "--label", "a2_10p wall 64 / 360 deoutline", "--layout", "360"])
 
 
 if __name__ == "__main__":
