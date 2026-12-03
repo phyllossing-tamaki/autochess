@@ -550,6 +550,23 @@ no pillars, no props
 
 *2026-12-03 追加。*
 
+## 9.8 A2-10o/p 开放地景（2026-12-03）
+
+目标：去掉 10n 的四面墙框，回到 07h 的开放地景，同时保持 448 居中布局。
+
+- 灰盒：`docs/battle_map_1920_a2_10o_pure_graybox.png`（只留顶部破拱 + 散落残块，无左右下墙）
+- `a2_10o`：构图正确，但色相族 6 / 色数 16,836，FAIL
+- `a2_10o2`：加花/水后整体偏绿，top hue 66%，FAIL
+- **`a2_10p`：10o 灰盒 + 10n 色彩配方 + 明确无墙框，PASS**（sat .384 / val .588 / hues 7 / top 29% / colors 21,905）
+- 输出：
+  - 原图 `docs/rika-test/a2_10p_wall_0.png`
+  - 1px/64 bright `docs/rika-test/a2_10p_wall_1px64_bright.png`
+  - 360 预览 `docs/rika-test/a2_10p_wall_preview_360.png`
+  - 对比 `docs/rika-test/a2_07h_vs_10p.png`
+- 结论：10p 回到 07h 的开放地景，同时保持居中布局、颜色和门槛；**当前候选**。
+
+*2026-12-03 追加。*
+
 ## 10. 风格锚点 16 色（2026-12-03）
 
 - 色板：`assets/palette.gpl` 的 spring 子集（20 色 = 16 锚点 + 4 高光，按材质/角色提取：轮廓 / 草 4 阶 / 石 3 阶 / 水 2 阶 / 木 / 珊瑚 / 金黄 / 白花）。
