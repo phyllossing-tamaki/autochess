@@ -1,4 +1,4 @@
-﻿[gd_scene format=3]
+[gd_scene format=3]
 
 [ext_resource type="Texture2D" path="res://assets/sprites/units/paladin/attack/frame_00.png" id="1_vytbw"]
 [ext_resource type="Texture2D" path="res://assets/sprites/units/paladin/attack/frame_01.png" id="2_nhdr0"]
