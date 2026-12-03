@@ -482,19 +482,22 @@ no pillars, no props
 
 目标：新布局 `448,242 1024×512`，左右墙对称贴边，保留 07h 细节。
 
-- 灰盒：`docs/battle_map_1920_a2_10_pure_graybox.png`（脚本 `tools/art/make_a2_10_pure_graybox.py`）
-- 3 次 Rika，共 6 积分，余额 644→638：
+- 灰盒：`docs/battle_map_1920_a2_10_pure_graybox.png`（对称墙）+ `docs/battle_map_1920_a2_10d_pure_graybox.png`（不规则墙/碎石）
+- 5 次 Rika，共 10 积分，余额 644→634：
   - `a2_10`：墙对称但过饱和，FAIL（sat .698 / hues 6 / top 30% / colors 26,597）
   - `a2_10b`：色相族 8，但绿色主色相 48%，FAIL（.423 / .577 / 8 / 48% / 21,499）
-  - **`a2_10c`：PASS**（.458 / .633 / 7 / 38% / 22,106）
+  - `a2_10c`：PASS（.458 / .633 / 7 / 38% / 22,106），但墙/草偏规整
+  - `a2_10d`：不规则墙 + 4–16px 草石细节，top hue 46% FAIL（.473 / .593 / 9 / 46% / 19,864）
+  - **`a2_10e`：PASS**（.451 / .574 / 9 / 29% / 29,516）
 - 输出：
-  - 原图 `docs/rika-test/a2_10c_wall_0.png`
-  - 1px/64 bright `docs/rika-test/a2_10c_wall_1px64_bright.png`
-  - 360 预览 `docs/rika-test/a2_10c_wall_preview_360.png`
-  - 对比 `docs/rika-test/a2_07h_vs_10c.png`
+  - 10c 参考 `docs/rika-test/a2_10c_wall_preview_360.png`
+  - 10e 原图 `docs/rika-test/a2_10e_wall_0.png`
+  - 10e 1px/64 bright `docs/rika-test/a2_10e_wall_1px64_bright.png`
+  - 10e 360 预览 `docs/rika-test/a2_10e_wall_preview_360.png`
+  - 对比 `docs/rika-test/a2_10c_vs_10e.png`
 - 预览脚本已加 `--layout 360`：`make_preview_1920.py --layout 360`。
-- 结果：棋盘/备战席居中、墙左右对称、门槛通过；但棋盘内泥/沙比例偏高，墙框偏深，需确认是否接受。
-- 状态：**待确认**。若采用，更新 BoardView/UI 到 `448,242 / 448,876`；否则继续调泥/草/墙。
+- 结果：10e 墙更碎、草/石细节更细，门槛通过；棋盘仍偏泥地，但比例可接受。
+- 状态：**待确认**。若采用，更新 BoardView/UI 到 `448,242 / 448,876`，并接 10e 背景。
 
 *2026-12-03 追加。*
 
