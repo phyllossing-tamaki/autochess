@@ -392,7 +392,7 @@ no pillars, no props
 
 目标：去掉 1px 描边和软过渡，靠色块/明度差分离物体；测试 24–32 色。
 
-- 7 次 Rika，共 14 积分，余额 672→658。
+- 9 次成功 Rika，余额 672→652（含一次超时重试计费）。
 - `a2_07`：A2-05 灰盒 + 无描边 prompt → 棋盘被读成石地板，水池/黑树冠进入棋盘，失败。
   gen_id `b9f85e32-42e5-40e9-ad3d-1bef04223d6b`
 - `a2_07b`：A2-05 灰盒 + 禁止石地板 → 出现天空/地平线 + 围墙环，变成庭院，失败。
@@ -405,24 +405,31 @@ no pillars, no props
   gen_id `4e46bd20-fb14-4ce9-8bb9-466f1a06db71`
 - `a2_07f`：07e + 06 的 16 色锚点 + 蓝水/珊瑚/金黄/白花 → 色相回到 7 族、主色相 33%，接近 06；但中心仍是一整块空沙地。
   gen_id `32b7fe9c-6b55-4be2-a162-fdfd126604b2`
-- `a2_07g`：07f + 中心草/泥/低矮石板马赛克（石板约 35%）→ **当前无描边方向最完整版本**；6 个色相族、主色相 30%，细节密度接近 06 的方向。
+- `a2_07g`：07f + 中心草/泥/低矮石板马赛克（石板约 35%）→ 色相 6 族、主色相 30%，但色块过大，像迷彩/拼布，不如 07f 自然。
   gen_id `4162bce5-aebd-412e-a977-868056d27606`
+- `a2_07h`：07f + 8–24px 小尺度石板/苔藓/草簇 → 色块尺度自然，但整体偏暗（sat 0.392 / val 0.522）。
+  gen_id `0c3991d3-849a-44f4-96d0-2ffb8007ae80`
+- `a2_07h bright`：07h 后处理提亮/提饱和（sat 0.410 / val 0.568 / hues 7 / top 30%）→ **当前最平衡版本**。
+- `a2_07i`：07h + 更强日照/花量 → 色彩最足（sat 0.441 / hues 8 / top 39%），但边缘花丛偏多，抢戏。
+  gen_id `b0430363-221b-4226-9eaf-1a2134717865`
 - 文件：
   - 07c 对比 `docs/rika-test/a2_07_flat_compare.png`
   - 07d vs 07e `docs/rika-test/a2_07de_flat_compare.png`
   - 06 vs 07f/07g `docs/rika-test/a2_06_vs_07fg.png`
-  - 07g 原图 `docs/rika-test/a2_07g_flat_0.png`
-  - 07g 64 色 `docs/rika-test/a2_07g_flat_1px64.png`
-  - 07g 预览 `docs/rika-test/a2_07g_flat_preview.png`
-  - 脚本 `tools/art/run_a2_07_flat.py`、`run_a2_07b_flat.py`、`run_a2_07c_flat.py`、`run_a2_07d_flat.py`、`run_a2_07e_flat.py`、`run_a2_07f_flat.py`、`run_a2_07g_flat.py`
+  - 07f/07h/07i 预览 `docs/rika-test/a2_07f_h_i_preview.png`
+  - 07h bright 64 色 `docs/rika-test/a2_07h_flat_1px64_bright.png`
+  - 07h bright 预览 `docs/rika-test/a2_07h_flat_preview_bright.png`
+  - 07i 预览 `docs/rika-test/a2_07i_flat_preview.png`
+  - 脚本 `tools/art/run_a2_07_flat.py` … `run_a2_07i_flat.py`
 
 结论：
 
 - **Rika 能做到无描边/平涂/少色**，但构图控制会明显下降。
 - A2-05 灰盒的方块/围墙会被读成石地板或封闭庭院；A2-02 pure 更适合这个风格。
 - 色彩不足的根因不是“颜色数量”，而是**色相族太少、主色相占比过高**；07f 用 06 的 16 锚点后恢复正常。
-- Rika 会把“细节”做成大石台/大树；要保棋盘可玩，细节必须来自**扁平石板/草斑**，而不是立体道具。
-- **07g 是目前无描边方向最完整的版本**：色相 6 族、主色相 30%、中心有扁平马赛克细节；但棋盘地表更花，运行时需要再压暗。
+- Rika 会把“细节”做成大石台/大树；要保棋盘可玩，细节必须来自**小尺度扁平石板/草斑**，而不是立体道具。
+- **07g 的色块过大**，像迷彩；**07h bright 是当前最平衡版本**：07f 的尺度 + 小尺度细节 + 亮度/色彩接近 06。
+- **07i 色彩最足，但花丛偏多**；如果选 07i，需要减少边缘花量。
 
 *2026-12-03 追加。*
 
