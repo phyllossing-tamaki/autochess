@@ -152,10 +152,10 @@
 
 ### P0 规范与成品冲突
 
-- [ ] **遗迹是否允许烘焙**：D9 / `battle_map_spec` 要求墙/遗迹/树用独立 sprite；但 07h、10p 都把拱门/断墙/水池烘进背景。需二选一并同步文档。
+- [x] **遗迹是否允许烘焙** → 2026-12-03 决定：**允许烘焙**（拱门/断墙/水池/碎石/树冠可进背景；独立 props 只用于需要 y-sort/交互/复用的物件）。D3 / `battle_map_spec` §3.2 已同步。
 - [ ] **最终背景未拍板**：运行时 = 07h（64 色，val .568 / hues 7 / colors 18,832）；10p 是未接入候选（val .588 / colors 21,905）。D8 写 07h，本清单写 10p。
 - [ ] **尺寸规范冲突**：D6 写普通单位内容高 96–112；`AGENTS.md` / `workflow_current` 写 112–120。D6.1 实测 93/81/77/126/169，均未归一化。
-- [ ] **地砖规范过期**：D3 / `battle_map_spec` §4 仍写 ±4% 棋盘格 / trim / autotile；D9 已改为背景直用 + BoardView。
+- [x] **地砖规范过期** → 2026-12-03 已改：D3 / `battle_map_spec` §3–§4 改为「背景直用 + BoardView 覆盖层」；`board_tiles_128.png` / `board_tileset.tres` 标 legacy（见 `assets/sprites/maps/placeholder/README.md`）。
 
 ### P0 运行时与验收
 

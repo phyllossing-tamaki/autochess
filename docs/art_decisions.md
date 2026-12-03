@@ -24,23 +24,26 @@
 
 背景不预留商店条；商店为可开关面板，放在 RIGHT 区域或全屏覆盖层。
 
-## D3 背景做法 — 已定：C 方案（AI 地表 + 运行时棋盘层）
+## D3 背景做法 — 已定：背景直用 + BoardView 覆盖层（原 C 方案由 D9 取代）
 
-- **棋盘区（1024×512）由运行时棋盘层提供**：128 网格、±4% 明度棋盘格、边缘 trim、可放置高亮。
-- **AI 图只做地表/氛围**，约束：
+- **背景图直接作为棋盘视觉**：不铺 TileMap、不烘焙格子；`BoardView` 只负责 hover/选中/不可放置描边与 `cell_clicked`。
+- **AI 图负责地表/氛围**，约束：
   1. prompt 明确 `no raised platform / no slab seams / no grid lines / continuous ground`；
-  2. 量化到项目调色板（32–48 色），禁止平滑径向渐变，光用像素化加色贴图；
-  3. 允许 2px 网格（远景），棋盘层 1px——边界正好是“人造平台”，不视为密度错误。
-- **道具/植被/大植物**：独立 sprite + y-sort；接触阴影单独一层。
-- **地砖来源**：可从 AI 生成地图中**裁切材质**（不是裁切整块地砖），流程见 D3.1。
+  2. 量化到项目色板（48–64 色），禁止平滑径向渐变，光用像素化加色贴图；
+  3. 允许 2px 网格（远景），棋盘区不做 1px tile 层。
+- **允许烘焙**：拱门、断墙、水池、碎石、树冠都可以进背景（2026-12-03 决定）。
+  独立 props 只用于需要 y-sort、交互、复用或风摆的物件；接触阴影仍单独一层。
+- **tileset 已标 legacy**：`board_tiles_128.png` / `board_tileset.tres` 只服务 `map_layer_test`，
+  正式战斗不使用；见 `assets/sprites/maps/placeholder/README.md`。
 
-### D3.1 AI 地图裁切 → tileset
+### D3.1 AI 地图裁切 → tileset（legacy，仅在需要随机地图时启用）
 
 1. 从 AI 地图里裁**尽量干净、无透视**的一块材质（128 或 64 的整数倍）。
 2. offset-wrap 检查：四边平移半张图，接缝必须在 1–2px 内可修。
 3. 量化到 `palette.gpl`，补 1px 噪声/苔藓，修接缝。
 4. 用 Tilesetter / SpriteLab 生成 **15 片 corner autotile**，导 Godot TileSet。
 5. 预算：每种地形约 2–4 小时；9 张图约需 6–9 种地形。
+   > 当前正式战斗是“背景直用”，本流程不再执行；仅当改做程序化/随机地图时再启用。
 
 ## D4 动作预算 — 已定：三档
 
