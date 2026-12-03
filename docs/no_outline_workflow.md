@@ -113,6 +113,7 @@ python tools/art/make_preview_1920.py \
 - `BoardShade` 参数保留为备选：`328,242 1024×512`，`Color(10,14,18,34/255)`，`z=-9`；曾实测棋盘区亮度 `166 → 146`（约 -12%）。
 - 当前 `battle.tscn` 不包含 `BoardShade`，只有背景 sharp/blur + DOF shader。
 - 棋盘视觉直接使用背景；`BoardView` 只画 hover/选中/不可放置描边，不画 tile 图片。
+- **背景不要烘焙围墙/石墙边框**；墙、遗迹、树用独立 sprite，按 BoardView 边界摆放，避免被误读成棋盘边界。
 - 单位/道具保留自身轮廓；**只要求背景无描边**，单位需要和背景分离。
 - 大植物/道具独立 sprite + y-sort，不烘进背景。
 - 当前 `Board` 是深色占位 TileMap；替换真实 TileSet 后再决定是否恢复压暗。

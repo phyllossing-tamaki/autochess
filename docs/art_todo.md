@@ -70,6 +70,7 @@
 - [x] **无描边方案定为后续工作流**：`docs/no_outline_workflow.md`；主候选 `a2_07h_flat_1px64_bright.png`。
 - [x] 运行时 DOF shader + 双层背景已接入 `battle.tscn`；先只启用 DOF，不接 BoardShade；引擎截图 `docs/rika-test/engine_dof_shade_compare.png`，DOF 顶部边缘 3.26→2.68。
 - [x] 删除深色占位 Board；背景直接作为棋盘视觉，BoardView 只负责 hover/选中描边；棋盘压暗暂缓。
+- [ ] 背景石墙与棋盘对位：当前墙内框明显大于 `328,242 1024×512`；优先 ground-only 背景 + 独立墙/遗迹 props，短期用 BoardView 边界 + UI 面板遮挡，不要移动棋盘或改 128 格。
 - [ ] A2-07j（可选）：07h bright 减少边缘花量/再压一点棋盘对比，做最终候选。
 - [ ] A2-06 精修：保留为有描边美术参考，不再作为后续工作流。
 - [ ] 后处理切换：母板补 `#EFD9A5`，用 A2-06 / A2-05 / topdown_map_0 三张回归后再考虑新管线默认。

@@ -50,6 +50,7 @@
 - **禁止** `2.5D / perspective / raised platform / dais / rim / border / stone edging / retaining wall / cliff / slab seams / grid lines / side faces / drop shadows`；
 - 中央用 `open flat clearing`，不要用 `arena`；
 - 棋盘区域内**禁止**柱子、立柱、大石块、树、建筑等影响战斗和摆子的物体；
+- **背景不要烘焙围墙/石墙边框**；墙、遗迹、树用独立 sprite，按 BoardView 边界摆放，避免墙被误读成棋盘边界；
 - 允许苔藓、藤蔓、草簇、小石块、泥地、裂缝；
 - 无文字、无 UI 图标、无角色；
 - 提示词里**不要加风格参考图**，否则 Rika 会忽略 1920×1080 的 UI 分区。
