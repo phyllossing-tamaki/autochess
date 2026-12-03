@@ -7,7 +7,7 @@ extends Node2D
 const CELL := 128.0
 const COLS := 8
 const ROWS := 4
-const ORIGIN := Vector2(328.0, 242.0)
+const ORIGIN := Vector2(448.0, 242.0)
 const FOOT_Y := 120.0
 const SHADOW_TEX := "res://assets/sprites/fx/shadow_ellipse_72x24.png"
 const UI_FONT := preload("res://assets/fonts/pixel_ui_font.tres")

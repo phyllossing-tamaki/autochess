@@ -80,7 +80,8 @@
 - [x] A2-10n：大块石头体灰盒 + sunlit + 两水池/大花簇，PASS（sat .410 / val .571 / hues 8 / top 20% / colors 30,815）。
 - [x] A2-10o/p 开放地景：10o 构图对但 hues 6/色数 16.8k；10p（无墙框 + 10n 色彩）PASS（sat .384 / val .588 / hues 7 / top 29% / colors 21,905），**当前候选**。
 - [x] 去描边：`tools/art/deoutline.py`（threshold 30）接入流程；10p deoutline 版去掉石墙/拱/碎石的黑轮廓，门槛仍通过。
-- [ ] 若采用 360 居中布局：更新 BoardView/UI 坐标到 `448,242 / 448,876`，并调 A2-10c 泥/草/墙。
+- [x] 07h 原背景按 360 居中叠加预览通过（`docs/rika-test/a2_07h_centered_preview.png`）；构图不调，直接采用。
+- [x] 360 居中布局已接入运行时：`scripts/scenes/battle.gd` + `scripts/battle/board_view.gd` → `ORIGIN (448,242)`；`battle.tscn` 用 07h 背景 + DOF；1:1 截图 `docs/rika-test/runtime_360_boardview.png`。
 - [ ] 若 A2-08/A2-09/A2-10 都不采用：回到 ground-only 背景 + 独立墙/遗迹 props；不要移动棋盘或改 128 格。
 - [ ] A2-07j（可选）：07h bright 减少边缘花量/再压一点棋盘对比，做最终候选。
 - [ ] A2-06 精修：保留为有描边美术参考，不再作为后续工作流。

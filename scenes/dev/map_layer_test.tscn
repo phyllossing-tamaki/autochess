@@ -14,7 +14,7 @@ texture = ExtResource("2_bg")
 
 [node name="Board" type="TileMapLayer" parent="."]
 z_index = -10
-position = Vector2(328, 242)
+position = Vector2(448, 242)
 tile_set = ExtResource("3_board")
 
 [node name="Units" type="Node2D" parent="."]

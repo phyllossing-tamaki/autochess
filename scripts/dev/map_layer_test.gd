@@ -5,7 +5,7 @@ extends Node2D
 const CELL := 128.0
 const COLS := 8
 const ROWS := 4
-const ORIGIN := Vector2(328.0, 242.0)
+const ORIGIN := Vector2(448.0, 242.0)
 const HERO_H := 4
 const HERO_V := 5
 const TOTAL_FRAMES := 20
@@ -174,4 +174,4 @@ func _draw() -> void:
 		draw_line(Vector2(ORIGIN.x, y), Vector2(ORIGIN.x + COLS * CELL, y), col, 1.0)
 	draw_rect(Rect2(ORIGIN, Vector2(COLS * CELL, ROWS * CELL)), Color(0.30, 0.84, 1.0, 0.8), false, 2.0)
 	var font := ThemeDB.fallback_font
-	draw_string(font, ORIGIN + Vector2(4, -10), "ORIGIN (328, 242)  8×4 / 128", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(0.6, 0.9, 1.0, 0.9))
+	draw_string(font, ORIGIN + Vector2(4, -10), "ORIGIN (448, 242)  8×4 / 128", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(0.6, 0.9, 1.0, 0.9))

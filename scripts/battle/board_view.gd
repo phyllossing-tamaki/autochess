@@ -9,7 +9,7 @@ signal cell_clicked(cell: Vector2i)
 const CELL := 128.0
 const COLS := 8
 const ROWS := 4
-const ORIGIN := Vector2(328.0, 242.0)
+const ORIGIN := Vector2(448.0, 242.0)
 
 const HOVER := Color(0.33, 0.65, 0.76, 0.95)
 const HOVER_FILL := Color(0.33, 0.65, 0.76, 0.12)
@@ -24,7 +24,10 @@ var blocked: Dictionary = {}
 
 
 func _ready() -> void:
-	get_viewport().mouse_exited.connect(_on_mouse_exited)
+	var vp := get_viewport()
+	# SubViewport（截图/预览）没有 mouse_exited 信号，跳过连接。
+	if vp != null and vp.has_signal("mouse_exited"):
+		vp.mouse_exited.connect(_on_mouse_exited)
 	queue_redraw()
 
 

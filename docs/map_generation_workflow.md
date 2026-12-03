@@ -21,8 +21,8 @@
 > 详见 `docs/map_graybox_rule.md`。彩色灰盒会把 Rika 带成桃色泥地/绿色草/灰蓝墙，已停止使用。
 
 - 画布 1920×1080，安全边距 24。
-- 区域：TOP `24,24 1872×96`；LEFT `24,144 240×912`；BOARD `328,242 1024×512`；
-  BENCH `328,876 1024×180`；RIGHT `1392,144 480×912`；商店不占背景。
+- 区域：TOP `24,24 1872×96`；LEFT `24,144 360×912`；BOARD `448,242 1024×512`；
+  BENCH `448,876 1024×180`；RIGHT `1536,144 360×912`；商店不占背景。
 - UI 区用冷灰蓝 + 斜线纹理，不能是纯黑空块；亮灰底比纯黑稳。
 - 棋盘区只保留平地材质：苔藓、藤蔓、草簇、小石块、泥地、裂缝。
 - **禁止**柱子/立柱、大石块、树、建筑、拱门落在棋盘内。
@@ -564,6 +564,22 @@ no pillars, no props
   - 360 预览 `docs/rika-test/a2_10p_wall_preview_360.png`
   - 对比 `docs/rika-test/a2_07h_vs_10p.png`
 - 结论：10p 回到 07h 的开放地景，同时保持居中布局、颜色和门槛；**当前候选**。
+
+*2026-12-03 追加。*
+
+## 9.9 运行时切换 360 居中（2026-12-03）
+
+- 决策：不调构图，直接把 `a2_07h/bg_sharp.png` 按 360 居中布局接进运行时。
+- 代码：
+  - `scripts/scenes/battle.gd` → `ORIGIN (448,242)`
+  - `scripts/battle/board_view.gd` → `ORIGIN (448,242)`；`_ready` 对 SubViewport 做 `mouse_exited` 保护
+  - `scripts/dev/map_layer_test.gd` + `scenes/dev/map_layer_test.tscn` → Board 位置同步到 `448,242`
+- 布局：LEFT/RIGHT 各 360（`24,144` / `1536,144`），BOARD `448,242 1024×512`，BENCH `448,876 1024×180`。
+- 验证：
+  - 预览 `docs/rika-test/a2_07h_centered_preview.png`
+  - 运行时 1:1 截图 `docs/rika-test/runtime_360_boardview.png`（`capture_boardview.gd` 改用 SubViewport 1920×1080）
+  - 选中/悬停格实测落在 `(2,1) → 704,370`、`(4,2) → 960,498`，与背景对齐。
+- 结论：07h 背景 + 居中布局 + DOF 可直接作为当前战斗场景基线。
 
 *2026-12-03 追加。*
 
