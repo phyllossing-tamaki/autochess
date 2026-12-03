@@ -151,7 +151,8 @@ no text, no UI, no characters
 4. 已对比早期成功的 `topdown_map_0`：结构图/任务/prompt 差异见 `docs/map_prompt_diff_topdown_vs_a2.md`；
 5. A2-02 pure 已完成首测：**纯灰阶区域框** + 纯俯视 prompt，Rika 不再照抄灰盒颜色；门/矮墙/水池/树成立（`docs/rika-test/a2_graybox_compare.png`）；
 6. 后续灰盒统一按 `docs/map_graybox_rule.md`：只画灰阶区域，不画材质色/纹理/小物件；
-7. 下一步只精修：中心地表细节、顶部破拱位置/宽度（避开 TOP HUD），再做 1px/色盘/边缘清理。
+7. A2-06 成功（16 色锚点 + 多色相 prompt）：拱门/断墙/花/水池/齿轮完整，**当前美术最强**（`docs/rika-test/a2_05_vs_06.png`）；
+8. 下一步只精修：中心沙地压暗/remap、运行时棋盘层压暗，再做 1px/色盘/边缘清理。
 
 ---
 

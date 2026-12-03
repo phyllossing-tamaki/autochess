@@ -97,10 +97,13 @@ python tools/pixart/pixelate.py scaled.png out.png --block 2 --colors 0
 |---|---|
 | `docs/battle_map_1920_layout.png` | 1920 布局标注图（8×4 网格 + 坐标） |
 | `docs/battle_map_1920_seamless_graybox.png` | 无边界草地空地（连续林地） |
-| `docs/battle_map_1920_seamless_dirt_graybox.png` | 无边界泥土地空地（推荐给 Rika） |
-| `docs/battle_map_1920_a2_02_pure_graybox.png` | **当前灰盒**：纯灰阶区域框（A2-02 pure） |
-| `docs/rika-test/a2_pure_a_old_1px64.png` | **当前 A2 1px/64 候选** |
-| `docs/rika-test/a2_pure_a_preview.png` | **当前 A2 预览**（棋盘/UI/单位） |
+| `docs/battle_map_1920_seamless_dirt_graybox.png` | 无边界泥土地空地（历史） |
+| `docs/battle_map_1920_a2_05_pure_graybox.png` | **当前灰盒**：A2-05 纯灰阶 + 方块顶/正面两阶 |
+| `docs/rika-test/a2_06_1px64.png` | **当前 A2 1px/64 候选**（A2-06） |
+| `docs/rika-test/a2_06_preview.png` | **当前 A2 预览**（棋盘/UI/单位） |
+| `docs/rika-test/a2_05_vs_06.png` | A2-05 vs A2-06 对比 |
+| `docs/battle_map_1920_a2_02_pure_graybox.png` | 上一版纯灰阶灰盒（A2-02 pure） |
+| `docs/rika-test/a2_pure_a_old_1px64.png` | 上一版 A2 pure 1px/64 |
 | `docs/rika-test/a2_graybox_compare.png` | 彩色灰盒 vs 纯灰阶区域框对比 |
 | `docs/rika-test/battle_map_1920_v3_final.png` | 旧 v3 泥土地终稿（历史） |
 | `docs/rika-test/battle_map_1920_v3_preview.png` | 旧 v3 成品 + 棋盘/UI/单位预览（历史） |

@@ -24,10 +24,10 @@
 
 ### 2.1 地图
 
-1. 灰盒：**纯灰阶区域框**，见 `docs/map_graybox_rule.md`；参考 `battle_map_1920_a2_02_pure_graybox.png`。不再用彩色/材质灰盒。
+1. 灰盒：**纯灰阶区域框**，见 `docs/map_graybox_rule.md`；参考 `battle_map_1920_a2_05_pure_graybox.png`。不再用彩色/材质灰盒。
 2. Rika `/generate-map`，prompt：orthographic、flat ground、only ground/low vegetation、no props/trees/crates/gears/walls。
 3. `finalize_map.py --size 1920x1080 --block 1 --colors 64 --outline 0`。
-4. 输出：`docs/rika-test/a2_pure_a_old_1px64.png`（A2 pure 当前候选）。
+4. 输出：`docs/rika-test/a2_06_1px64.png`（A2-06，当前美术最强；中心沙地待压暗）。
 
 ### 2.2 单位
 

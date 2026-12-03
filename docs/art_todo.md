@@ -61,8 +61,9 @@
 - [x] A2 失败复盘：`docs/map_prompt_diff_topdown_vs_a2.md`；早期 topdown 成功原因是路网/地标/纯俯视，A2 失败原因是硬矩形+高墙+3/4+低细节中心。
 - [x] A2-02 彩色灰盒 + Rika 首测：`docs/battle_map_1920_a2_02_color_graybox.png` → `docs/rika-test/a2_02_a_0.png`；硬矩形/高墙/长阴影消失。
 - [x] **灰盒规则改为纯灰阶区域框**：`docs/map_graybox_rule.md`；不再画草/泥/石/水材质色、纹理、小物件。
-- [x] A2-02 pure 纯灰阶首测：`docs/battle_map_1920_a2_02_pure_graybox.png` → `docs/rika-test/a2_pure_a_0.png`；Rika 不再照抄灰盒颜色，**当前推荐**。
-- [ ] A2-02 pure 精修：中心地表多一点低对比细节；顶部破拱下移/加宽，避开 TOP HUD。
+- [x] A2-02 pure 纯灰阶首测：`docs/battle_map_1920_a2_02_pure_graybox.png` → `docs/rika-test/a2_pure_a_0.png`；Rika 不再照抄灰盒颜色，方向验证通过。
+- [x] A2-06 16 色锚点 + 多色相 prompt：`docs/rika-test/a2_06_raw_2752.png`；拱门/断墙/花/水池/齿轮完整，**当前美术最强**。
+- [ ] A2-06 精修：中心沙地压暗/remap；运行时棋盘层再压暗，保证单位对比。
 - [ ] 构图：棋盘居中；中心低对比而非空；边缘用植被/遗迹/地形分层，避免“一大块平泥地 + 零散草”。
 - [ ] 地表：泥/草/石过渡自然，增加小径、苔藓、裂缝、水洼、碎石等低矮细节，但不遮格。
 - [ ] 色感：统一 48–64 色盘；暖左上光 + 冷阴影；提高环境层次，避免脏灰/荧光绿。
