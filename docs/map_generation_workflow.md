@@ -534,6 +534,22 @@ no pillars, no props
 
 *2026-12-03 追加。*
 
+## 9.7 A2-10m/n 角色密度基准（2026-12-03）
+
+- `a2_10m`：10k + 冷灰蓝石/角色密度元指令 → 过暗过灰（sat .300 / val .491），强行提亮后仍脏，不采用。
+- `a2_10n`：
+  - 灰盒：`docs/battle_map_1920_a2_10n_pure_graybox.png`，墙改成**大块不规则石头体（2–3 块/侧）**，避免砖排；
+  - prompt：回到 10k 骨架，删除冷灰蓝石/角色密度元指令，加 `sunlit, medium brightness`、两个小蓝水池、更大珊瑚/白花簇、金黄野花；
+  - 后处理：`--sat 1.04 --val 1.06 --add 1`；
+  - **PASS**：sat .410 / val .571 / hues 8 / top 20% / colors 30,815。
+- 输出：
+  - 原图 `docs/rika-test/a2_10n_wall_0.png`
+  - 1px/64 bright `docs/rika-test/a2_10n_wall_1px64_bright.png`
+  - 360 预览 `docs/rika-test/a2_10n_wall_preview_360.png`
+- 结论：10n 是目前“遗迹随机感 + 颜色 + 像素精度 + 门槛”综合最好的一版，**当前候选**。
+
+*2026-12-03 追加。*
+
 ## 10. 风格锚点 16 色（2026-12-03）
 
 - 色板：`assets/palette.gpl` 的 spring 子集（20 色 = 16 锚点 + 4 高光，按材质/角色提取：轮廓 / 草 4 阶 / 石 3 阶 / 水 2 阶 / 木 / 珊瑚 / 金黄 / 白花）。
