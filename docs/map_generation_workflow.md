@@ -518,6 +518,22 @@ no pillars, no props
 
 *2026-12-03 追加。*
 
+## 9.6 A2-10k 结构化遗迹（2026-12-03）
+
+目标：10j 遗迹骨架 + 10e 色彩 + 结构化像素簇（石头 3–4 阶、草 4–12px、泥 8–24px）。
+
+- 灰盒：`docs/battle_map_1920_a2_10i_pure_graybox.png`
+- `a2_10k`：视觉上遗迹随机感/石块分层明显好于 10e，但 **hue families 6/7，差 1**（sat .417 / val .591 / top 30% / colors 25,445）
+- `a2_10l`：补蓝水/珊瑚/白花色量，Rika `failed/error`，未出图
+- 输出：
+  - 原图 `docs/rika-test/a2_10k_wall_0.png`
+  - 1px/64 bright `docs/rika-test/a2_10k_wall_1px64_bright.png`
+  - 360 预览 `docs/rika-test/a2_10k_wall_preview_360.png`
+  - 对比 `docs/rika-test/a2_10e_vs_10k.png`
+- 结论：10k 是目前最接近“遗迹而非花园”的骨架；只差色相族，下一步补蓝水/珊瑚/白花色量，或服务恢复后重试 10l。
+
+*2026-12-03 追加。*
+
 ## 10. 风格锚点 16 色（2026-12-03）
 
 - 色板：`assets/palette.gpl` 的 spring 子集（20 色 = 16 锚点 + 4 高光，按材质/角色提取：轮廓 / 草 4 阶 / 石 3 阶 / 水 2 阶 / 木 / 珊瑚 / 金黄 / 白花）。
