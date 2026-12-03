@@ -412,6 +412,8 @@ no pillars, no props
 - `a2_07h bright`：07h 后处理提亮/提饱和（sat 0.410 / val 0.568 / hues 7 / top 30%）→ **当前最平衡版本**。
 - `a2_07i`：07h + 更强日照/花量 → 色彩最足（sat 0.441 / hues 8 / top 39%），但边缘花丛偏多，抢戏。
   gen_id `b0430363-221b-4226-9eaf-1a2134717865`
+- `a2_07h bright + 景深`：轻 r=3 / 平滑 r=6 / 强 r=9；**平滑档 r=6、清晰带 16%–80%、过渡 14% 最稳**，强档会糊掉顶部破拱。
+  对比 `docs/rika-test/a2_07h_bright_dof_compare.png`；预览 `docs/rika-test/a2_07h_bright_dof_smooth.png`。
 - 文件：
   - 07c 对比 `docs/rika-test/a2_07_flat_compare.png`
   - 07d vs 07e `docs/rika-test/a2_07de_flat_compare.png`
