@@ -352,7 +352,7 @@ no pillars, no props
   - 1px/64 `docs/_local/a2_05_1px64.png`（`finalize_map --block 1 --colors 64 --outline 0`）
   - 预览 `docs/_local/a2_05_1px64_preview.png`
 - 结论：饱和度、方块体积、拱门/石柱/木箱/齿轮的浅俯视观感都达到参考图方向；中心沙地偏亮，
-  由运行时棋盘层压暗 + 网格解决，不靠出图。
+  当前先由 DOF + 网格解决，棋盘压暗暂缓。
 - prompt 要点：`slight tilt about 15 degrees` / `visible top and front faces` /
   `high saturation` / `short contact shadows to the lower-right` /
   `no pipes, no railings` / `no platform, no dais` / `no desaturated, no olive green`。
@@ -375,7 +375,7 @@ no pillars, no props
   - 预览 `docs/rika-test/a2_06_preview.png`
   - 对比 `docs/rika-test/a2_05_vs_06.png`
 - 结论：**当前美术最强的一版**；拱门/断墙/花/水池/齿轮/木箱都成立，色相比 A2-05 更丰富、没有荧光绿。
-- 剩余问题：中心沙地偏亮、面积大；运行时棋盘层压暗 + 可选 43 色 remap，不改构图。
+- 剩余问题：中心沙地偏亮、面积大；先只做 DOF，棋盘压暗暂缓；可选 43 色 remap，不改构图。
 
 ### A2-06 后处理对比（2026-12-03）
 

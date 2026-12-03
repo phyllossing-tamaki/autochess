@@ -153,7 +153,7 @@ no text, no UI, no characters
 6. 后续灰盒统一按 `docs/map_graybox_rule.md`：只画灰阶区域，不画材质色/纹理/小物件；
 7. A2-06 成功（16 色锚点 + 多色相 prompt）：拱门/断墙/花/水池/齿轮完整，作为**有描边美术参考**（`docs/rika-test/a2_05_vs_06.png`）；
 8. **2026-12-03 决策：采用无描边/平涂方案**，主候选 07h bright + 平滑景深；正式规格 `docs/no_outline_workflow.md`；
-9. 下一步：运行时 DOF shader / 棋盘层压暗 / 最终定稿，再按新风格重做独立 props。
+9. 运行时 DOF 已接入；棋盘压暗暂缓（先只做 DOF）；下一步最终定稿，再按新风格重做独立 props。
 
 ---
 

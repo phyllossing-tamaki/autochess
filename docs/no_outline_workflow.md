@@ -107,14 +107,14 @@ python tools/art/make_preview_1920.py \
 - 中心边缘梯度：`3.61 → 3.61`（中心保持清晰）
 - 仅 DOF 不改背景平均亮度，只改局部锐度
 
-### 2.5 运行时棋盘
+### 2.5 运行时棋盘（暂不压暗）
 
-- `BoardShade`：`ColorRect`，`328,242 1024×512`，`Color(10,14,18,34/255)`，`z=-9`。
-- 背景 1px/64，棋盘层运行时压暗约 `alpha 34`，避免中心沙地/草地过亮。
-- 引擎实测：棋盘区平均亮度 `166 → 146`（约 -12%）。
+- **2026-12-03 决定：先只启用 DOF，不接入 BoardShade。**
+- `BoardShade` 参数保留为备选：`328,242 1024×512`，`Color(10,14,18,34/255)`，`z=-9`；曾实测棋盘区亮度 `166 → 146`（约 -12%）。
+- 当前 `battle.tscn` 不包含 `BoardShade`，只有背景 sharp/blur + DOF shader。
 - 单位/道具保留自身轮廓；**只要求背景无描边**，单位需要和背景分离。
 - 大植物/道具独立 sprite + y-sort，不烘进背景。
-- 注意：当前 `Board` 是深色占位 TileMap；验证背景层时临时隐藏 Board，实际 `BoardShade` 在 Board 之上，会压暗运行时棋盘。
+- 当前 `Board` 是深色占位 TileMap；替换真实 TileSet 后再决定是否恢复压暗。
 
 ---
 
@@ -148,5 +148,5 @@ python tools/art/make_preview_1920.py \
 
 - 最终地图定稿后晋升到 `assets/sprites/maps/`。
 - 独立 props（断墙/树/齿轮/木箱）按新风格重做并合成。
-- 用真实棋盘 TileSet 替换深色占位 Board，再确认 BoardShade 的最终 alpha。
+- 用真实棋盘 TileSet 替换深色占位 Board；棋盘压暗暂缓，后续按实机再评估。
 - 运行时 UI CanvasLayer 与背景 DOF 的最终层级检查。

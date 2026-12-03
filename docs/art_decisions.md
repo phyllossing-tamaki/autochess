@@ -102,6 +102,7 @@
 - 色板：64 色；色相约 7 族、主色相 ~30%、sat ~0.41、val ~0.57。
 - 主候选：`docs/rika-test/a2_07h_flat_1px64_bright.png`。
 - 景深：平滑档 `r=6`、清晰带 `16%–80%`、过渡 `14%`；运行时预烘焙 sharp/blur + shader。
+- 运行时先只启用 DOF，**棋盘压暗暂缓**；BoardShade 参数保留为备选。
 - 单位/道具保留自身轮廓；只要求**背景**无描边。
 - 正式规格：`docs/no_outline_workflow.md`。
 
