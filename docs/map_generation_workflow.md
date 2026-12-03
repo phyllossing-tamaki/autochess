@@ -501,6 +501,23 @@ no pillars, no props
 
 *2026-12-03 追加。*
 
+## 9.5 A2-10i/j 随机遗迹（2026-12-03）
+
+目标：10e 像规整花园；把墙/地表改成不对称遗迹、塌墙、倒石、断柱、碎石。
+
+- 灰盒：`docs/battle_map_1920_a2_10i_pure_graybox.png`（不对称塌墙 + 碎石，脚本 `tools/art/make_a2_10i_pure_graybox.py`）
+- 2 次 Rika，4 积分，余额 632→628：
+  - `a2_10i`：随机遗迹成立，但太灰，FAIL（sat .365 / val .505 / hues 5 / top 38% / colors 16,778）
+  - **`a2_10j`：PASS**（sat .284 / val .554 / hues 7 / top 25% / colors 25,422），遗迹随机感强，但颜色偏灰
+- 输出：
+  - 原图 `docs/rika-test/a2_10j_wall_0.png`
+  - 1px/64 bright `docs/rika-test/a2_10j_wall_1px64_bright.png`
+  - 360 预览 `docs/rika-test/a2_10j_wall_preview_360.png`
+  - 对比 `docs/rika-test/a2_10e_vs_10j.png`
+- 结论：10j 明显更像遗迹，但墙砖出现深色缝/暗边，颜色比 10e 灰；下一步可保留 10j 骨架，把颜色/墙缝拉回 10e 的暖石+平涂。
+
+*2026-12-03 追加。*
+
 ## 10. 风格锚点 16 色（2026-12-03）
 
 - 色板：`assets/palette.gpl` 的 spring 子集（20 色 = 16 锚点 + 4 高光，按材质/角色提取：轮廓 / 草 4 阶 / 石 3 阶 / 水 2 阶 / 木 / 珊瑚 / 金黄 / 白花）。
