@@ -12,11 +12,11 @@ const SHADOW_SIZE := Vector2(36, 12)
 const UI_FONT := preload("res://assets/fonts/pixel_ui_font.tres")
 const TICK_SECONDS := 0.1
 
-const HERO_B := "res://assets/sprites/units/hero_sheet2.png"
-const MON_DRAGON := "res://assets/sprites/units/monster_stone_dragon.png"
-const MON_HYDRA := "res://assets/sprites/units/monster_hydra.png"
-const MON_GOLEM := "res://assets/sprites/units/monster_golem.png"
-const PALADIN_VIEW := "res://scenes/battle/unit_view.tscn"
+const HERO_B := "res://assets/sprites/units/hero_sheet2_64.png"
+const MON_DRAGON := "res://assets/sprites/units/monster_stone_dragon_64.png"
+const MON_HYDRA := "res://assets/sprites/units/monster_hydra_64.png"
+const MON_GOLEM := "res://assets/sprites/units/monster_golem_64.png"
+const PALADIN_VIEW := "res://scenes/battle/unit_view_64.tscn"
 const HERO_H := 4
 const HERO_V := 5
 const TOTAL_FRAMES := 20
@@ -81,7 +81,7 @@ func _start() -> void:
 	_result_text = ""
 	sim = BattleSim.new(12345)
 	_add_paladin("CH_001", 1, 1, {"hp": 120, "atk": 20, "def": 5, "atk_speed": 8, "range": 1, "mana": 0})
-	_add_hero("CH_002", 0, 2, {"hp": 80, "atk": 14, "def": 2, "atk_speed": 10, "range": 3, "mana": 100}, _hero_tex[0], 2.0)
+	_add_hero("CH_002", 0, 2, {"hp": 80, "atk": 14, "def": 2, "atk_speed": 10, "range": 3, "mana": 100}, _hero_tex[0], 0.0)
 	_add_monster("MON_001", 6, 0, {"hp": 180, "atk": 22, "def": 8, "atk_speed": 9, "range": 1, "mana": 0}, _mon_tex[0])
 	_add_monster("MON_002", 7, 2, {"hp": 150, "atk": 18, "def": 5, "atk_speed": 10, "range": 2, "mana": 0}, _mon_tex[1])
 	_add_monster("MON_003", 5, 1, {"hp": 120, "atk": 16, "def": 10, "atk_speed": 8, "range": 1, "mana": 0}, _mon_tex[2])
@@ -111,7 +111,6 @@ func _add_hero(id: String, x: int, y: int, demo: Dictionary, tex: Texture2D, off
 	spr.frame = 0
 	spr.centered = true
 	spr.offset = Vector2(0, offset_y)
-	spr.scale = Vector2(0.5, 0.5)
 	spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	spr.z_index = 1
 	_units_root.add_child(spr)
@@ -126,7 +125,6 @@ func _add_paladin(id: String, x: int, y: int, demo: Dictionary) -> void:
 		return
 	var view := scene.instantiate() as UnitView
 	view.name = "PaladinView"
-	view.scale = Vector2(0.5, 0.5)
 	view.z_index = 1
 	_units_root.add_child(view)
 	view.bind(u)
@@ -140,7 +138,6 @@ func _add_monster(id: String, x: int, y: int, demo: Dictionary, tex: Texture2D) 
 	spr.texture = tex
 	spr.centered = true
 	spr.flip_h = true
-	spr.scale = Vector2(0.5, 0.5)
 	spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	spr.z_index = 1
 	_units_root.add_child(spr)

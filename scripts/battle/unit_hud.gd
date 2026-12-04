@@ -35,6 +35,7 @@ var star: int = 1
 var status_count: int = 0
 var dead: bool = false
 var show_hp: bool = true
+@export var compact: bool = false
 
 
 func set_state(p_hp: int, p_max_hp: int, p_star: int, p_status_count: int, p_dead: bool) -> void:
@@ -63,39 +64,48 @@ func _draw() -> void:
 
 
 func _draw_hp_bar() -> void:
-	var left := -BAR_W / 2
+	var bar_w := 32 if compact else BAR_W
+	var bar_h := 3 if compact else BAR_H
+	var bar_y := -63.0 if compact else BAR_Y
+	var left := -bar_w / 2
 	var frac := clampf(float(hp) / float(max_hp), 0.0, 1.0)
-	var fill_w := int(round(BAR_W * frac))
-	var outer := Rect2(left - BAR_BORDER, BAR_Y - BAR_BORDER, BAR_W + BAR_BORDER * 2, BAR_H + BAR_BORDER * 2)
+	var fill_w := int(round(bar_w * frac))
+	var outer := Rect2(left - BAR_BORDER, bar_y - BAR_BORDER, bar_w + BAR_BORDER * 2, bar_h + BAR_BORDER * 2)
 	draw_rect(outer, Color(0.04, 0.03, 0.06, 0.90))
-	draw_rect(Rect2(left, BAR_Y, BAR_W, BAR_H), Color(0.22, 0.14, 0.18, 0.95))
+	draw_rect(Rect2(left, bar_y, bar_w, bar_h), Color(0.22, 0.14, 0.18, 0.95))
 	if fill_w > 0:
 		var col := Color(0.46, 0.84, 0.45, 1.0)
 		if frac <= 0.50:
 			col = Color(0.96, 0.78, 0.30, 1.0)
 		if frac <= 0.25:
 			col = Color(0.92, 0.35, 0.28, 1.0)
-		draw_rect(Rect2(left, BAR_Y, fill_w, BAR_H), col)
+		draw_rect(Rect2(left, bar_y, fill_w, bar_h), col)
 		# 顶部 1px 亮部，做出像素体积感。
-		draw_rect(Rect2(left, BAR_Y, fill_w, 1), col.lightened(0.25))
+		draw_rect(Rect2(left, bar_y, fill_w, 1), col.lightened(0.25))
 
 
 func _draw_stars() -> void:
-	var total := star * (STAR_SIZE + STAR_GAP) - STAR_GAP
+	var star_size := 3 if compact else STAR_SIZE
+	var star_gap := 1 if compact else STAR_GAP
+	var star_y := -70.0 if compact else STAR_Y
+	var total := star * (star_size + star_gap) - star_gap
 	var left := -total / 2
 	for i in star:
-		var x := left + i * (STAR_SIZE + STAR_GAP)
-		draw_rect(Rect2(x, STAR_Y, STAR_SIZE, STAR_SIZE), STAR_DARK)
-		draw_rect(Rect2(x + 1, STAR_Y + 1, STAR_SIZE - 2, STAR_SIZE - 2), STAR_COLOR)
+		var x := left + i * (star_size + star_gap)
+		draw_rect(Rect2(x, star_y, star_size, star_size), STAR_DARK)
+		draw_rect(Rect2(x + 1, star_y + 1, star_size - 2, star_size - 2), STAR_COLOR)
 
 
 func _draw_statuses() -> void:
 	if status_count <= 0:
 		return
-	var total := status_count * (STATUS_SIZE + STATUS_GAP) - STATUS_GAP
+	var status_size := 3 if compact else STATUS_SIZE
+	var status_gap := 1 if compact else STATUS_GAP
+	var status_y := -76.0 if compact else STATUS_Y
+	var total := status_count * (status_size + status_gap) - status_gap
 	var left := -total / 2
 	for i in status_count:
-		var x := left + i * (STATUS_SIZE + STATUS_GAP)
+		var x := left + i * (status_size + status_gap)
 		var col: Color = STATUS_COLORS[i % STATUS_COLORS.size()]
-		draw_rect(Rect2(x, STATUS_Y, STATUS_SIZE, STATUS_SIZE), Color(0.05, 0.04, 0.07, 0.95))
-		draw_rect(Rect2(x + 1, STATUS_Y + 1, STATUS_SIZE - 2, STATUS_SIZE - 2), col)
+		draw_rect(Rect2(x, status_y, status_size, status_size), Color(0.05, 0.04, 0.07, 0.95))
+		draw_rect(Rect2(x + 1, status_y + 1, status_size - 2, status_size - 2), col)
