@@ -616,7 +616,7 @@ remap 测试结论：
   - `docs/rika-test/a2_12_1px64_bright_deoutline.png`
   - `docs/rika-test/a2_12_preview_360.png`
 - 运行时：`assets/sprites/maps/a2_12/bg_sharp.png` + `bg_blur.png`（DOF radius 6），
-  `scenes/battle/battle.tscn` 已切换；`battle.gd` ORIGIN `(448,242)`。
+  `scenes/battle/battle.tscn` 已切换；`battle.gd` ORIGIN `(448,242)`。（2026-12-04 已换 a2_12b）
 - 指标：棋盘内 water 0% / dark 0%；sat .405 / val .649 / colors 30,941；hues 6/12（门槛 7）。
 
 ### A2-13（棋盘外加池塘/灌木，未出图）
@@ -627,7 +627,7 @@ remap 测试结论：
 
 ### 备选与修复
 
-- 备选：**a2_12**（运行时）与 **a2_07h**；**a2_12b** 为门槛通过候选。
+- 当前运行时：**a2_12b**；上一版 **a2_12**；**a2_07h** 与 10p 为备选。
 - 修复 3 个资源文件的 UTF-8 BOM（`paladin_sprite_frames.tres` / `paladin_view.tscn` / `unit_view.tscn`），
   否则 Godot 4.7 解析报 `Expected '['`。
 
@@ -650,8 +650,9 @@ remap 测试结论：
   - `docs/rika-test/a2_12b_preview_360.png`
   - 对比 `docs/rika-test/a2_12_vs_12b.png`
   - 细节对比 `docs/rika-test/a2_12_vs_12b_detail.png`（差异裁切 + 指标 + 色相直方图）
-  - 运行时资源 `assets/sprites/maps/a2_12b/bg_sharp.png` + `bg_blur.png`（未切换）
-- 结论：a2_12b 是**门槛通过的替换候选**；运行时仍为 a2_12。
+  - 运行时截图 `docs/rika-test/runtime_360_a2_12b.png`
+  - 运行时资源 `assets/sprites/maps/a2_12b/bg_sharp.png` + `bg_blur.png`（**已切换**）
+- 结论：a2_12b 为**当前运行时背景**；a2_12 为上一版；07h 为备选。
 
 ### A2-13 重跑
 

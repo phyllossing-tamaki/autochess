@@ -83,7 +83,7 @@
 - [x] 07h 原背景按 360 居中叠加预览通过（`docs/rika-test/a2_07h_centered_preview.png`）；构图不调，直接采用。
 - [x] 360 居中布局已接入运行时：`scripts/scenes/battle.gd` + `scripts/battle/board_view.gd` → `ORIGIN (448,242)`；`battle.tscn` 用 07h 背景 + DOF（后换 a2_12）；1:1 截图 `docs/rika-test/runtime_360_boardview.png`。
 - [x] A2-12 接入运行时：灰盒空地外扩 40px、破拱上移；`battle.tscn` 换 `a2_12/bg_sharp.png` + `bg_blur.png`。
-- [x] A2-12b：Rika 生成版 b1 围合、b2 6 族且碎点多；改用 `hue_shift_band.py` 对 A2-12 做青绿偏移，PASS（sat .403 / val .649 / hues 7 / top 40% / colors 33,996），资源已备未切换。
+- [x] A2-12b：Rika 生成版 b1 围合、b2 6 族且碎点多；改用 `hue_shift_band.py` 对 A2-12 做青绿偏移，PASS（sat .403 / val .649 / hues 7 / top 40% / colors 33,996），**已接入运行时**。
 - [x] A2-13 重跑：成功出图（hues 7）但 top hue 47% FAIL，构图仍围合；不采用，装饰改独立 sprite。
 - [ ] 若 A2-08/A2-09/A2-10 都不采用：回到 ground-only 背景 + 独立墙/遗迹 props；不要移动棋盘或改 128 格。
 - [ ] A2-07j（可选）：07h bright 减少边缘花量/再压一点棋盘对比，做最终候选。
@@ -156,7 +156,7 @@
 ### P0 规范与成品冲突
 
 - [x] **遗迹是否允许烘焙** → 2026-12-03 决定：**允许烘焙**（拱门/断墙/水池/碎石/树冠可进背景；独立 props 只用于需要 y-sort/交互/复用的物件）。D3 / `battle_map_spec` §3.2 已同步。
-- [ ] **最终背景未拍板**：运行时 = a2_12（hues 6/12 FAIL）；a2_12b（hue grade）hues 7 PASS、资源已备未切换；07h/10p 留备选。
+- [x] **最终背景已拍板** → 2026-12-04：运行时 = **a2_12b**（hues 7 PASS）；a2_12 为上一版；07h 为备选。
 - [ ] **尺寸规范冲突**：D6 写普通单位内容高 96–112；`AGENTS.md` / `workflow_current` 写 112–120。D6.1 实测 93/81/77/126/169，均未归一化。
 - [x] **地砖规范过期** → 2026-12-03 已改：D3 / `battle_map_spec` §3–§4 改为「背景直用 + BoardView 覆盖层」；`board_tiles_128.png` / `board_tileset.tres` 标 legacy（见 `assets/sprites/maps/placeholder/README.md`）。
 

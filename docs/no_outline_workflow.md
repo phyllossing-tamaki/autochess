@@ -1,8 +1,8 @@
 # 无描边地图工作流（已选定）
 
 > 状态：**2026-12-03 定稿，后续战斗地图按本文执行。**
-> 主候选：`docs/rika-test/a2_12b_hue30.png`（A2-12 + 青绿色相偏移，hues 7 PASS）。
-> 运行时：`assets/sprites/maps/a2_12/`（hues 6/12；待切换 a2_12b）。
+> 当前运行时：`assets/sprites/maps/a2_12b/`（A2-12 + 青绿色相偏移，hues 7 PASS）。
+> 上一版：`assets/sprites/maps/a2_12/`；07h、10p 为备选。
 > 总对比：`docs/rika-test/a2_07f_h_i_preview.png`、`docs/rika-test/a2_07h_bright_dof_compare.png`
 
 ![07f / 07h bright / 07i](rika-test/a2_07f_h_i_preview.png)
@@ -25,8 +25,8 @@
 | A2-10k | 10j 骨架 + 10e 色彩；hues 6/7，淘汰 |
 | A2-10n | 大块石头体 + 两水池/大花簇；门槛 PASS，四面围合，淘汰 |
 | A2-10p | 无墙框开放地景 + 10n 色彩；门槛 PASS，备选 |
-| A2-12 | 外扩 40px 空地 + 破拱上移；开放构图，hues 6/12 FAIL，已接运行时 |
-| **A2-12b** | **A2-12 + 青绿色相偏移（145–180° +30°）；hues 7 PASS，当前候选** |
+| A2-12 | 外扩 40px 空地 + 破拱上移；开放构图，hues 6/12 FAIL，上一版 |
+| **A2-12b** | **A2-12 + 青绿色相偏移（145–180° +30°）；hues 7 PASS，当前运行时** |
 | A2-13 | 重跑（远角池塘/外圈灌木）；hues 7 但 top 47% FAIL，构图仍围合，不采用 |
 
 目标不是“完全不要深色”，而是：
@@ -113,9 +113,9 @@ python tools/art/make_preview_1920.py \
 运行时（已接入，2026-12-03）：
 
 1. 预烘焙 `sharp` / `blur` 两张背景：
-   - `assets/sprites/maps/a2_12/bg_sharp.png`
-   - `assets/sprites/maps/a2_12/bg_blur.png`
-   - 候选：`assets/sprites/maps/a2_12b/`（hues 7 PASS，未切换）
+   - `assets/sprites/maps/a2_12b/bg_sharp.png`
+   - `assets/sprites/maps/a2_12b/bg_blur.png`
+   - 上一版：`assets/sprites/maps/a2_12/`
 2. `assets/shaders/dof_background.gdshader` 按 `UV.y` 混合；
 3. `battle.tscn` 的 `Background` 使用 `bg_sharp` + ShaderMaterial，`blur_tex = bg_blur`；
 4. UI、棋盘、单位在 DOF 之后叠加，保持 1px 锐利。

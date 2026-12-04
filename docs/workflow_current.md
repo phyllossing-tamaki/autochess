@@ -25,7 +25,7 @@
 
 ### 2.1 地图（无描边方案，2026-12-03 选定）
 
-> 正式规格：`docs/no_outline_workflow.md`。运行时：a2_12；门槛通过候选：`docs/rika-test/a2_12b_hue30.png`。
+> 正式规格：`docs/no_outline_workflow.md`。运行时：a2_12b（07h 备选）。
 
 1. 灰盒：**纯灰阶区域框**，见 `docs/map_graybox_rule.md`；参考 `battle_map_1920_a2_12_pure_graybox.png`。
 2. Rika `/generate-map`：`tools/art/run_a2_12.py`；开放地景/无描边/平涂/64 色/16 锚点/小尺度细节。

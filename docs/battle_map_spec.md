@@ -31,7 +31,7 @@
 - 背景铺满 1920×1080；UI 区用冷灰蓝 + 纹理与地图区分，**不留纯黑空块**。
 - 代码基准：`CELL 128`、`ORIGIN (448, 242)`（`scripts/scenes/battle.gd` / `scripts/battle/board_view.gd`）。
 - 棋盘与左右栏间距 64px，与 bench 间距 122px。
-- **2026-12-03 切换**：运行时从旧的 `ORIGIN (328,242)` / 左右 240+480 改为居中布局 `448,242`、左右各 360；`battle.tscn` 使用 `a2_12/bg_sharp.png` + DOF（2026-12-03 晚由 07h 换成 a2_12）。
+- **2026-12-03 切换**：运行时从旧的 `ORIGIN (328,242)` / 左右 240+480 改为居中布局 `448,242`、左右各 360；`battle.tscn` 使用 `a2_12b/bg_sharp.png` + DOF（2026-12-03 晚由 07h → a2_12 → a2_12b）。
 
 ## 3. 做法：背景直用 + BoardView 覆盖层（原 C 方案）
 
@@ -93,8 +93,8 @@ python tools/art/make_preview_1920.py \
 ```
 
 - 正式规格：`docs/no_outline_workflow.md`。
-- 当前运行时：`assets/sprites/maps/a2_12/bg_sharp.png`（a2_12，hues 6/12 FAIL）。
-- 门槛通过候选：`docs/rika-test/a2_12b_hue30.png`（a2_12b，hues 7 PASS；资源已备 `assets/sprites/maps/a2_12b/`，未切换）。
+- 当前运行时：`assets/sprites/maps/a2_12b/bg_sharp.png`（a2_12b，hues 7 PASS）。
+- 上一版：`assets/sprites/maps/a2_12/`（hues 6/12）；07h 为备选。
 - 运行时景深：预烘焙 sharp/blur 两张 + shader 按 UV.y 混合；UI/棋盘/单位在后处理之后叠加。
 - 输出放 `docs/_local/` 评审，定稿后再进 `assets/sprites/maps/`。
 
@@ -138,7 +138,8 @@ python tools/art/make_preview_1920.py \
 | `docs/battle_map_1920_seamless_graybox.png` | 无边界草地空地（连续林地） |
 | `docs/battle_map_1920_seamless_dirt_graybox.png` | 无边界泥土地空地（历史） |
 | `docs/battle_map_1920_a2_02_pure_graybox.png` | **当前灰盒**：纯灰阶区域框（无描边流程） |
-| `docs/rika-test/a2_12b_preview_360.png` | **当前候选预览**：a2_12b（色相补丁版）+ 平滑景深 |
+| `docs/rika-test/a2_12b_preview_360.png` | **当前运行时预览**：a2_12b（色相补丁版）+ 平滑景深 |
+| `docs/rika-test/runtime_360_a2_12b.png` | **运行时 1:1 截图**：a2_12b + DOF + BoardView |
 | `docs/rika-test/a2_12_vs_12b.png` | A2-12 vs A2-12b 对比（hues 6 → 7） |
 | `docs/rika-test/a2_12_vs_12b_detail.png` | 细节对比：差异裁切 + 指标 + 色相直方图 |
 | `docs/rika-test/a2_13_preview_360.png` | A2-13 重跑预览（hues 7 / top 47% FAIL，不采用） |
