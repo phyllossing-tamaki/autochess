@@ -666,3 +666,48 @@ remap 测试结论：
 - 结论：靠烘焙池塘/灌木补色不可行；装饰仍建议独立 sprite。
 
 *2026-12-04 追加。*
+
+## 13. 浅层地形 A2-14/15/16（2026-12-04）
+
+目标：按 `docs/map_success_recipe.md` 做浅层（1–3 层）其他地形，保持 448 布局 + 40px 空地；
+结构全部在棋盘外，不围合。三张均通过硬门槛，**均未切换运行时**（运行时仍为 a2_12b）。
+
+### A2-14 关卡前庭
+
+- 灰盒：`docs/battle_map_1920_a2_14_checkpoint_pure_graybox.png`
+  - 中心：苔石广场 + 压实土；顶部破拱、左上售票亭、左右检票栏杆、绿幡、货箱。
+- Prompt 抓手：`ruined checkpoint forecourt` / `collapsed stone gate` / `broken ticket booth` /
+  `iron railings` / `deep green banners` / `brass plaques` / `red wax seals` / `no text`。
+- 首版：sat .355 / val .546 / hues 7 / top 36% / colors 29,149 → PASS（偏暗）。
+- 提亮版（`--sat 1.06 --val 1.08 --add 2`）：sat .372 / val .595 / hues 7 / top 35% / colors 32,695 → **正式候选**。
+- 输出：`docs/rika-test/a2_14_checkpoint_*` + `assets/sprites/maps/a2_14_checkpoint/`。
+
+### A2-15 采石场
+
+- 灰盒：`docs/battle_map_1920_a2_15_quarry_pure_graybox.png`
+  - 中心：浅砾石 + 米色土 + 苔藓；顶部矿架、铁轨、矿车、破吊臂、岩壁。
+- 首版用 `ochre dirt`：top hue 60% FAIL（中心成大片橙色土）。
+- 修正版：去掉 `ochre`，改 `pale gravel / warm beige dirt / cool gray stone`，加 `patchy moss`、
+  远角两个青水池、`no large orange dirt field`。
+- 首版 b：sat .311 / val .547 / hues 7 / top 21% / colors 32,987 → PASS（偏灰）。
+- 提亮版（`--sat 1.10 --val 1.10 --add 2`）：sat .339 / val .605 / hues 7 / top 21% / colors 36,895 → **正式候选**。
+- 输出：`docs/rika-test/a2_15_quarry_*` + `assets/sprites/maps/a2_15_quarry/`。
+
+### A2-16 菌菇湿地
+
+- 灰盒：`docs/battle_map_1920_a2_16_fungal_pure_graybox.png`
+  - 中心：深色土 + 苔藓 + 小根须；顶部巨根拱、边缘菌簇/湿石、远角水池。
+- Prompt 抓手：`root-bound cavern floor` / `mossy roots` / `pale mushroom clusters` /
+  `muted violet mushroom caps` / `teal pools` / `old wooden number tag` / `no glow`。
+- 首版：sat .359 / val .387 / hues 6 / top 34% → FAIL（过暗 + 少一族）。
+- 提亮版（`--sat 1.10 --val 1.40 --add 8`）：sat .390 / val .563 / hues 7 / top 35% / colors 40,835 → **正式候选**。
+  - 提亮后紫色菌簇进入 bin8，补足第 7 族。
+- 输出：`docs/rika-test/a2_16_fungal_*` + `assets/sprites/maps/a2_16_fungal/`。
+
+### 三联对比
+
+- `docs/rika-test/shallow_terrains_v1.png`：关卡前庭 / 采石场 / 菌菇湿地。
+- 复刻要点：先定中心材质与边缘地标；色相族靠边缘水/花/菌补；暗地形用大幅提亮（V×1.4）而不是重生成；
+  采石场避免 `ochre`，菌菇避免 `glow/neon`。
+
+*2026-12-04 追加。*
