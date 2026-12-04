@@ -1,7 +1,8 @@
 # 无描边地图工作流（已选定）
 
 > 状态：**2026-12-03 定稿，后续战斗地图按本文执行。**
-> 主候选：`docs/rika-test/a2_07h_flat_1px64_bright.png` + 平滑景深。
+> 主候选：`docs/rika-test/a2_12b_hue30.png`（A2-12 + 青绿色相偏移，hues 7 PASS）。
+> 运行时：`assets/sprites/maps/a2_12/`（hues 6/12；待切换 a2_12b）。
 > 总对比：`docs/rika-test/a2_07f_h_i_preview.png`、`docs/rika-test/a2_07h_bright_dof_compare.png`
 
 ![07f / 07h bright / 07i](rika-test/a2_07f_h_i_preview.png)
@@ -15,15 +16,18 @@
 | A2-06 | 有描边/软阴影，细节最多，但不符合目标风格 |
 | 07f | 无描边、色块尺度自然，但中心空 |
 | 07g | 中心马赛克色块过大，像迷彩，淘汰 |
-| **07h bright** | **07f 尺度 + 8–24px 小细节 + 提亮/提饱和，当前主候选** |
+| 07h bright | 07f 尺度 + 8–24px 小细节 + 提亮/提饱和；基准样本，现为备选 |
 | 07i | 色彩最足，但边缘花丛偏多，只作色彩参考 |
-| A2-08 | 墙贴棋盘外缘，对位明显改善；画面更封闭/矩形，**待确认是否采用** |
-| A2-09c | 360 居中布局，美术门槛 PASS；外圈深绿带/墙框待确认 |
-| A2-10e | 360 居中 + 不规则对称墙 + 4–16px 草石细节，美术门槛 PASS；偏花园感 |
-| A2-10j | 不对称塌墙/倒石/断柱，随机遗迹感强，门槛 PASS；偏灰、墙砖暗缝 |
-| A2-10k | 10j 骨架 + 10e 色彩 + 结构化像素簇；遗迹感最好，hues 6/7 差 1 |
-| A2-10n | 大块石头体 + sunlit + 两水池/大花簇；门槛 PASS，四面墙框 |
-| A2-10p | 无墙框开放地景 + 10n 色彩；门槛 PASS，**当前候选** |
+| A2-08 | 墙贴棋盘外缘；画面封闭/矩形，已弃用 |
+| A2-09c | 360 居中布局，门槛 PASS；外圈墙不对称，已弃用 |
+| A2-10e | 不规则对称墙 + 细草石，门槛 PASS；偏花园感，已弃用 |
+| A2-10j | 不对称塌墙/倒石/断柱，门槛 PASS；偏灰、墙砖暗缝，备选 |
+| A2-10k | 10j 骨架 + 10e 色彩；hues 6/7，淘汰 |
+| A2-10n | 大块石头体 + 两水池/大花簇；门槛 PASS，四面围合，淘汰 |
+| A2-10p | 无墙框开放地景 + 10n 色彩；门槛 PASS，备选 |
+| A2-12 | 外扩 40px 空地 + 破拱上移；开放构图，hues 6/12 FAIL，已接运行时 |
+| **A2-12b** | **A2-12 + 青绿色相偏移（145–180° +30°）；hues 7 PASS，当前候选** |
+| A2-13 | 重跑（远角池塘/外圈灌木）；hues 7 但 top 47% FAIL，构图仍围合，不采用 |
 
 目标不是“完全不要深色”，而是：
 
@@ -109,8 +113,9 @@ python tools/art/make_preview_1920.py \
 运行时（已接入，2026-12-03）：
 
 1. 预烘焙 `sharp` / `blur` 两张背景：
-   - `assets/sprites/maps/a2_07h/bg_sharp.png`
-   - `assets/sprites/maps/a2_07h/bg_blur.png`
+   - `assets/sprites/maps/a2_12/bg_sharp.png`
+   - `assets/sprites/maps/a2_12/bg_blur.png`
+   - 候选：`assets/sprites/maps/a2_12b/`（hues 7 PASS，未切换）
 2. `assets/shaders/dof_background.gdshader` 按 `UV.y` 混合；
 3. `battle.tscn` 的 `Background` 使用 `bg_sharp` + ShaderMaterial，`blur_tex = bg_blur`；
 4. UI、棋盘、单位在 DOF 之后叠加，保持 1px 锐利。

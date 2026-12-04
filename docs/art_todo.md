@@ -78,10 +78,13 @@
 - [x] A2-10k 结构化遗迹：10j 骨架 + 10e 色彩 + 石块 3–4 阶/草 4–12px/泥 8–24px；视觉最接近遗迹，但 hues 6/7 差 1（sat .417 / val .591 / top 30% / colors 25,445）。
 - [x] A2-10m：补冷灰蓝石/角色密度元指令 → 过暗过灰（sat .300 / val .491），不采用。
 - [x] A2-10n：大块石头体灰盒 + sunlit + 两水池/大花簇，PASS（sat .410 / val .571 / hues 8 / top 20% / colors 30,815）。
-- [x] A2-10o/p 开放地景：10o 构图对但 hues 6/色数 16.8k；10p（无墙框 + 10n 色彩）PASS（sat .384 / val .588 / hues 7 / top 29% / colors 21,905），**当前候选**。
+- [x] A2-10o/p 开放地景：10o 构图对但 hues 6/色数 16.8k；10p（无墙框 + 10n 色彩）PASS（sat .384 / val .588 / hues 7 / top 29% / colors 21,905），当时候选。
 - [x] 去描边：`tools/art/deoutline.py`（threshold 30）接入流程；10p deoutline 版去掉石墙/拱/碎石的黑轮廓，门槛仍通过。
 - [x] 07h 原背景按 360 居中叠加预览通过（`docs/rika-test/a2_07h_centered_preview.png`）；构图不调，直接采用。
-- [x] 360 居中布局已接入运行时：`scripts/scenes/battle.gd` + `scripts/battle/board_view.gd` → `ORIGIN (448,242)`；`battle.tscn` 用 07h 背景 + DOF；1:1 截图 `docs/rika-test/runtime_360_boardview.png`。
+- [x] 360 居中布局已接入运行时：`scripts/scenes/battle.gd` + `scripts/battle/board_view.gd` → `ORIGIN (448,242)`；`battle.tscn` 用 07h 背景 + DOF（后换 a2_12）；1:1 截图 `docs/rika-test/runtime_360_boardview.png`。
+- [x] A2-12 接入运行时：灰盒空地外扩 40px、破拱上移；`battle.tscn` 换 `a2_12/bg_sharp.png` + `bg_blur.png`。
+- [x] A2-12b：Rika 生成版 b1 围合、b2 6 族且碎点多；改用 `hue_shift_band.py` 对 A2-12 做青绿偏移，PASS（sat .403 / val .649 / hues 7 / top 40% / colors 33,996），资源已备未切换。
+- [x] A2-13 重跑：成功出图（hues 7）但 top hue 47% FAIL，构图仍围合；不采用，装饰改独立 sprite。
 - [ ] 若 A2-08/A2-09/A2-10 都不采用：回到 ground-only 背景 + 独立墙/遗迹 props；不要移动棋盘或改 128 格。
 - [ ] A2-07j（可选）：07h bright 减少边缘花量/再压一点棋盘对比，做最终候选。
 - [ ] A2-06 精修：保留为有描边美术参考，不再作为后续工作流。
@@ -153,13 +156,13 @@
 ### P0 规范与成品冲突
 
 - [x] **遗迹是否允许烘焙** → 2026-12-03 决定：**允许烘焙**（拱门/断墙/水池/碎石/树冠可进背景；独立 props 只用于需要 y-sort/交互/复用的物件）。D3 / `battle_map_spec` §3.2 已同步。
-- [ ] **最终背景未拍板**：运行时 = 07h（64 色，val .568 / hues 7 / colors 18,832）；10p 是未接入候选（val .588 / colors 21,905）。D8 写 07h，本清单写 10p。
+- [ ] **最终背景未拍板**：运行时 = a2_12（hues 6/12 FAIL）；a2_12b（hue grade）hues 7 PASS、资源已备未切换；07h/10p 留备选。
 - [ ] **尺寸规范冲突**：D6 写普通单位内容高 96–112；`AGENTS.md` / `workflow_current` 写 112–120。D6.1 实测 93/81/77/126/169，均未归一化。
 - [x] **地砖规范过期** → 2026-12-03 已改：D3 / `battle_map_spec` §3–§4 改为「背景直用 + BoardView 覆盖层」；`board_tiles_128.png` / `board_tileset.tres` 标 legacy（见 `assets/sprites/maps/placeholder/README.md`）。
 
 ### P0 运行时与验收
 
-- [ ] **07h 非 448 布局生成**：泥地中心略偏右、左上角贴树冠；可接受，但不是为新坐标设计。
+- [x] **07h 非 448 布局生成** → A2-12 已按 448 布局生成并接入；07h 仅留备选。
 - [ ] **棋盘可放置区不可见**：运行时无格线/边界，仅 hover/选中；新玩家可读性未验证。
 - [ ] **预览与运行时不一致**：`make_preview_1920.py` 仍加 34 alpha 压暗 + 黄格线；运行时均无，评审会误判。
 - [ ] **质量门槛指标失真**：`colors` 对 480×270 BICUBIC 重采样统计，64 色平涂图报 18,832–21,895；测的是边缘密度，不是色板/细节。

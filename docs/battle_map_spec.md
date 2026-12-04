@@ -31,7 +31,7 @@
 - 背景铺满 1920×1080；UI 区用冷灰蓝 + 纹理与地图区分，**不留纯黑空块**。
 - 代码基准：`CELL 128`、`ORIGIN (448, 242)`（`scripts/scenes/battle.gd` / `scripts/battle/board_view.gd`）。
 - 棋盘与左右栏间距 64px，与 bench 间距 122px。
-- **2026-12-03 切换**：运行时从旧的 `ORIGIN (328,242)` / 左右 240+480 改为居中布局 `448,242`、左右各 360；`battle.tscn` 直接使用 `a2_07h/bg_sharp.png` + DOF。
+- **2026-12-03 切换**：运行时从旧的 `ORIGIN (328,242)` / 左右 240+480 改为居中布局 `448,242`、左右各 360；`battle.tscn` 使用 `a2_12/bg_sharp.png` + DOF（2026-12-03 晚由 07h 换成 a2_12）。
 
 ## 3. 做法：背景直用 + BoardView 覆盖层（原 C 方案）
 
@@ -59,30 +59,42 @@
 ### 3.3 生产流程
 
 ```bash
-# 1) Rika 无描边配方出 2752×1536 背景
-python tools/art/run_a2_07h_flat.py
+# 1) Rika 无描边配方出图
+python tools/art/run_a2_12.py
 
 # 2) 1px / 64 色 / 不额外压暗边缘
 python tools/art/finalize_map.py \
-  docs/rika-test/a2_07h_flat_0.png \
-  docs/rika-test/a2_07h_flat_1px64.png \
+  docs/_local/a2_12_0.png \
+  docs/_local/a2_12_1px64.png \
   --size 1920x1080 --block 1 --colors 64 --outline 0
 
 # 3) 提亮/提饱和
 python tools/art/brighten_flat.py \
-  docs/rika-test/a2_07h_flat_1px64.png \
-  docs/rika-test/a2_07h_flat_1px64_bright.png \
-  --sat 1.06 --val 1.07 --add 3
+  docs/_local/a2_12_1px64.png \
+  docs/_local/a2_12_1px64_bright.png \
+  --sat 1.04 --val 1.06 --add 1
 
-# 4) 平滑景深预览
+# 4) 去背景描边
+python tools/art/deoutline.py \
+  docs/_local/a2_12_1px64_bright.png \
+  docs/_local/a2_12_1px64_bright_deoutline.png 30
+
+# 5) 色相族不足时补青绿（A2-12b）
+python tools/art/hue_shift_band.py \
+  docs/_local/a2_12_1px64_bright_deoutline.png \
+  docs/_local/a2_12b_hue30.png --hue-lo 145 --hue-hi 180 --shift 30
+
+# 6) 硬门槛 + 景深预览
+python tools/art/check_map_quality.py docs/_local/a2_12b_hue30.png
 python tools/art/make_preview_1920.py \
-  --src docs/rika-test/a2_07h_flat_1px64_bright.png \
-  --out docs/rika-test/a2_07h_bright_dof_smooth.png \
-  --dof 6 --dof-sharp-top 0.16 --dof-sharp-bottom 0.80 --dof-feather 0.14
+  --src docs/_local/a2_12b_hue30.png \
+  --out docs/rika-test/a2_12b_preview_360.png \
+  --dof 6 --dof-sharp-top 0.16 --dof-sharp-bottom 0.80 --dof-feather 0.14 --layout 360
 ```
 
 - 正式规格：`docs/no_outline_workflow.md`。
-- 主候选：`docs/rika-test/a2_07h_flat_1px64_bright.png`。
+- 当前运行时：`assets/sprites/maps/a2_12/bg_sharp.png`（a2_12，hues 6/12 FAIL）。
+- 门槛通过候选：`docs/rika-test/a2_12b_hue30.png`（a2_12b，hues 7 PASS；资源已备 `assets/sprites/maps/a2_12b/`，未切换）。
 - 运行时景深：预烘焙 sharp/blur 两张 + shader 按 UV.y 混合；UI/棋盘/单位在后处理之后叠加。
 - 输出放 `docs/_local/` 评审，定稿后再进 `assets/sprites/maps/`。
 
@@ -126,8 +138,9 @@ python tools/art/make_preview_1920.py \
 | `docs/battle_map_1920_seamless_graybox.png` | 无边界草地空地（连续林地） |
 | `docs/battle_map_1920_seamless_dirt_graybox.png` | 无边界泥土地空地（历史） |
 | `docs/battle_map_1920_a2_02_pure_graybox.png` | **当前灰盒**：纯灰阶区域框（无描边流程） |
-| `docs/rika-test/a2_07h_flat_1px64_bright.png` | **当前主候选**：无描边/平涂 07h bright |
-| `docs/rika-test/a2_07h_bright_dof_smooth.png` | **当前预览**：07h bright + 平滑景深 |
+| `docs/rika-test/a2_12b_preview_360.png` | **当前候选预览**：a2_12b（色相补丁版）+ 平滑景深 |
+| `docs/rika-test/a2_12_vs_12b.png` | A2-12 vs A2-12b 对比（hues 6 → 7） |
+| `docs/rika-test/a2_13_preview_360.png` | A2-13 重跑预览（hues 7 / top 47% FAIL，不采用） |
 | `docs/no_outline_workflow.md` | **正式工作流**：无描边/平涂 + 景深 |
 | `docs/rika-test/a2_05_vs_06.png` | A2-05 vs A2-06 对比 |
 | `docs/battle_map_1920_a2_02_pure_graybox.png` | 上一版纯灰阶灰盒（A2-02 pure） |

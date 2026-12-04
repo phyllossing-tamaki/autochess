@@ -95,7 +95,7 @@ def main() -> None:
             d.rectangle((cx, 670, cx + rw, 670 + rh), outline=col, width=2)
             d.text((cx, 924), f"{tag} · 1:1", font=F(15), fill=col)
 
-    d.text((40, 970), "说明：两图均为 1920×1080 1px/64；07h 已接运行时（含 DOF），10p 为未接入候选。",
+    d.text((40, 970), "说明：两图均为 1920×1080 / 1px；具体色数与后处理以各自 run_*.py 为准。",
            font=F(16), fill=C["text"])
     d.text((40, 1000), "判断重点：① 中心是否低对比、可读；② 边缘遗迹/水/树是否成立；③ 棋盘外是否过封闭；④ 色调是否发灰。",
            font=F(16), fill=C["muted"])

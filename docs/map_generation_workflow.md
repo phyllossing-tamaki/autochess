@@ -627,8 +627,39 @@ remap 测试结论：
 
 ### 备选与修复
 
-- 备选：**a2_12** 与 **a2_07h** 并列；a2_12 已接运行时。
+- 备选：**a2_12**（运行时）与 **a2_07h**；**a2_12b** 为门槛通过候选。
 - 修复 3 个资源文件的 UTF-8 BOM（`paladin_sprite_frames.tres` / `paladin_view.tscn` / `unit_view.tscn`），
   否则 Godot 4.7 解析报 `Expected '['`。
 
 *2026-12-03 追加。*
+
+## 12. A2-12b / A2-13 重跑（2026-12-04）
+
+目标：A2-12 差 1 个色相族（hues 6/7）；A2-13 重跑，看能否用远角池塘/灌木补色。
+
+### A2-12b
+
+- Rika 生成尝试：
+  - b1：hues 7 但把灰盒侧墙连成四面围合，不采用；
+  - b2：开放构图但 hues 6/12，且外圈出现大量碎点，不采用。
+- 最终方案：A2-12 成品 + 青绿色相偏移（145–180° → +30°），脚本 `tools/art/hue_shift_band.py`。
+  - 只动青绿阴影，画面与 A2-12 基本一致；不重生成、不加噪点。
+  - 指标：sat .403 / val .649 / hues 7 / top 40% / colors 33,996 → **PASS**。
+- 输出：
+  - `docs/rika-test/a2_12b_hue30.png`
+  - `docs/rika-test/a2_12b_preview_360.png`
+  - 对比 `docs/rika-test/a2_12_vs_12b.png`
+  - 运行时资源 `assets/sprites/maps/a2_12b/bg_sharp.png` + `bg_blur.png`（未切换）
+- 结论：a2_12b 是**门槛通过的替换候选**；运行时仍为 a2_12。
+
+### A2-13 重跑
+
+- 本次成功出图（2816×1536，无 moderation），输出：
+  - `docs/rika-test/a2_13_raw.png`
+  - `docs/rika-test/a2_13_1px64_bright_deoutline.png`
+  - `docs/rika-test/a2_13_preview_360.png`
+- 指标：sat .470 / val .624 / hues 7 / **top 47% FAIL**（黄绿草占比过高）。
+- 构图仍四面围合，池塘只在远角，整体更像花园庭院；**不采用**。
+- 结论：靠烘焙池塘/灌木补色不可行；装饰仍建议独立 sprite。
+
+*2026-12-04 追加。*
