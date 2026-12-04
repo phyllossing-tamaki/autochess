@@ -679,8 +679,15 @@ remap 测试结论：
 - Prompt 抓手：`ruined checkpoint forecourt` / `collapsed stone gate` / `broken ticket booth` /
   `iron railings` / `deep green banners` / `brass plaques` / `red wax seals` / `no text`。
 - 首版：sat .355 / val .546 / hues 7 / top 36% / colors 29,149 → PASS（偏暗）。
-- 提亮版（`--sat 1.06 --val 1.08 --add 2`）：sat .372 / val .595 / hues 7 / top 35% / colors 32,695 → **正式候选**。
+- 提亮版（`--sat 1.06 --val 1.08 --add 2`）：sat .372 / val .595 / hues 7 / top 35% / colors 32,695 → **候选 A**。
 - 输出：`docs/rika-test/a2_14_checkpoint_*` + `assets/sprites/maps/a2_14_checkpoint/`。
+- **A2-14b（07h 式重跑）**：去掉近黑锚点 `#181826`；重复 `no outlines / no dark outlines / no contour around props`；
+  写明 `each object edge is a hard color boundary only`、`booth/railings/arch are flat color silhouettes with no dark outline`。
+  - 首版 sat .385 / val .509（差 0.011）→ 提亮 `1.05/1.08/+2` 后：
+    sat .400 / val .555 / hues 7 / top 32% / colors 24,159 → **PASS**。
+  - 轮廓从 2–3px 压到 **1px 左右**，接近 07h；再叠线状去描边会伤结构，不采用。
+  - 输出：`docs/rika-test/a2_14_checkpoint_b2_*` + `assets/sprites/maps/a2_14_checkpoint_b2/`；
+    对比 `docs/rika-test/a2_14_outline_compare.png`、`a2_14_vs_14b_checkpoint.png`。
 
 ### A2-15 采石场
 
@@ -706,10 +713,11 @@ remap 测试结论：
 
 ### 三联对比
 
-- `docs/rika-test/shallow_terrains_v1.png`：关卡前庭 / 采石场 / 菌菇湿地。
+- `docs/rika-test/shallow_terrains_v2.png`：A2-14b（07h 式）/ 采石场 / 菌菇湿地。
+- `docs/rika-test/shallow_terrains_v1.png`：旧版关卡前庭 / 采石场 / 菌菇湿地（历史）。
 - 复刻要点：先定中心材质与边缘地标；色相族靠边缘水/花/菌补；暗地形用大幅提亮（V×1.4）而不是重生成；
   采石场避免 `ochre`，菌菇避免 `glow/neon`。
 - 去描边复测：`deoutline_lines.py` 只能减少 1px 线；2–3px 道具轮廓仍在（`docs/rika-test/shallow_outline_clean_test.png`），
-  需要改独立 sprite 或手修。
+  需要改独立 sprite 或手修。A2-14b 证明“07h 式强 prompt + 去近黑锚点”可把 2–3px 压到 1px。
 
 *2026-12-04 追加。*

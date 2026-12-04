@@ -51,6 +51,17 @@
 4. **细节尺度**：8–24px 簇、2–4px 碎石、1px 裂缝、4–16px 苔藓；禁止 32px 大平块、per-pixel noise。
 5. **硬负面**：no wall frame / no rectangular enclosure / no central ruin / no tree inside / no platform / no text/UI / no neon / no pure black。
 
+### 2.2.1 强无描边（07h 式，2026-12-04 实测）
+
+普通 `no outlines` 只能把轮廓压到 2–3px；要接近 07h 的 1px 级别，再加：
+
+- **去掉近黑锚点** `#181826`，阴影改深青/深绿。
+- 重复 `absolutely no outlines / no dark outlines / no brown outlines / no contour lines / no 1px or 2px border`。
+- 定义边缘：`each object edge is a hard color boundary only, never a drawn line`。
+- 点名道具：`booth, railings, arch and crates are flat color silhouettes with no dark outline`。
+- 把 `stone walls use...` 改成 `mossy stone uses...`，减少“墙线”暗示。
+- 实测 A2-14b：2–3px → 1px，sat .400 / val .555 / hues 7 / top 32%；再叠线状后处理会伤结构。
+
 ### 2.3 颜色族是“布置”出来的，不是抽出来的
 
 - 16 个锚点覆盖：深绿、草绿、橄榄、奶油、沙、棕、蓝、珊瑚、金、白。

@@ -148,6 +148,18 @@ python tools/art/make_preview_1920.py \
 - 结论：**背景描边要从源头解决**——少烘焙道具、把道具拆独立 sprite；后处理只做 1px 修补。
 - 单位/道具允许保留自身轮廓；背景物件才要求无描边。
 
+### 2.7 强无描边 prompt（2026-12-04 实测）
+
+A2-14b 用 07h 式写法，把 2–3px 轮廓压到 **1px 左右**（`docs/rika-test/a2_14_outline_compare.png`）：
+
+- **去掉近黑锚点** `#181826`，避免 Rika 拿它画轮廓；阴影用深青/深绿代替。
+- 重复否定：`absolutely no outlines / no dark outlines / no brown outlines / no contour lines / no 1px or 2px border`。
+- 定义边缘：`each object edge is a hard color boundary only, never a drawn line`。
+- 点名道具：`booth, railings, arch and crates are flat color silhouettes with no dark outline`。
+- 把 `stone walls use 3-4 tones...` 改成 `mossy stone uses...`，减少“墙线”暗示。
+- 结果：1px 级别，接近 07h；仍不是绝对零描边。再叠 `deoutline_lines.py` 会伤结构，不推荐。
+- 样例：`docs/rika-test/a2_14_checkpoint_b2_final.png`（sat .400 / val .555 / hues 7 / top 32%）。
+
 ---
 
 ## 3. 验收

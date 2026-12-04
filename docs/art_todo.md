@@ -87,6 +87,7 @@
 - [x] A2-13 重跑：成功出图（hues 7）但 top hue 47% FAIL，构图仍围合；不采用，装饰改独立 sprite。
 - [x] 成功配方复盘：`docs/map_success_recipe.md`（07h / A2-12 的灰盒、prompt、后处理、失败模式与复刻 checklist）。
 - [x] A2-14 关卡前庭：苔石广场 + 售票亭/检票栏杆/绿幡/封条；PASS（sat .372 / val .595 / hues 7 / top 35% / colors 32,695），候选未切换。
+- [x] A2-14b 关卡前庭（07h 式强无描边）：去近黑锚点 + 重复 no outlines + 平色块 silhouette；轮廓 2–3px → 1px，PASS（sat .400 / val .555 / hues 7 / top 32% / colors 24,159），候选未切换。
 - [x] A2-15 采石场：浅砾石 + 矿架/铁轨/矿车/岩壁；首版 ochre 导致 top 60% FAIL，修正后 PASS（sat .339 / val .605 / hues 7 / top 21% / colors 36,895），候选未切换。
 - [x] A2-16 菌菇湿地：根结土 + 巨根/菌簇/远角水池；首版过暗 FAIL，提亮后 PASS（sat .390 / val .563 / hues 7 / top 35% / colors 40,835），候选未切换。
 - [x] 浅层三地形对比图：`docs/rika-test/shallow_terrains_v1.png`。
