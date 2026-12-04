@@ -653,6 +653,7 @@ remap 测试结论：
   - 运行时截图 `docs/rika-test/runtime_360_a2_12b.png`
   - 运行时资源 `assets/sprites/maps/a2_12b/bg_sharp.png` + `bg_blur.png`（**已切换**）
 - 结论：a2_12b 为**当前运行时背景**；a2_12 为上一版；07h 为备选。
+- 复盘：`docs/map_success_recipe.md`（07h / A2-12 成功原因、prompt 模板、失败模式）。
 
 ### A2-13 重跑
 

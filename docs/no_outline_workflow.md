@@ -3,6 +3,7 @@
 > 状态：**2026-12-03 定稿，后续战斗地图按本文执行。**
 > 当前运行时：`assets/sprites/maps/a2_12b/`（A2-12 + 青绿色相偏移，hues 7 PASS）。
 > 上一版：`assets/sprites/maps/a2_12/`；07h、10p 为备选。
+> 复刻配方：`docs/map_success_recipe.md`。
 > 总对比：`docs/rika-test/a2_07f_h_i_preview.png`、`docs/rika-test/a2_07h_bright_dof_compare.png`
 
 ![07f / 07h bright / 07i](rika-test/a2_07f_h_i_preview.png)

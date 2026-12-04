@@ -85,6 +85,7 @@
 - [x] A2-12 接入运行时：灰盒空地外扩 40px、破拱上移；`battle.tscn` 换 `a2_12/bg_sharp.png` + `bg_blur.png`。
 - [x] A2-12b：Rika 生成版 b1 围合、b2 6 族且碎点多；改用 `hue_shift_band.py` 对 A2-12 做青绿偏移，PASS（sat .403 / val .649 / hues 7 / top 40% / colors 33,996），**已接入运行时**。
 - [x] A2-13 重跑：成功出图（hues 7）但 top hue 47% FAIL，构图仍围合；不采用，装饰改独立 sprite。
+- [x] 成功配方复盘：`docs/map_success_recipe.md`（07h / A2-12 的灰盒、prompt、后处理、失败模式与复刻 checklist）。
 - [ ] 若 A2-08/A2-09/A2-10 都不采用：回到 ground-only 背景 + 独立墙/遗迹 props；不要移动棋盘或改 128 格。
 - [ ] A2-07j（可选）：07h bright 减少边缘花量/再压一点棋盘对比，做最终候选。
 - [ ] A2-06 精修：保留为有描边美术参考，不再作为后续工作流。
