@@ -649,6 +649,7 @@ remap 测试结论：
   - `docs/rika-test/a2_12b_hue30.png`
   - `docs/rika-test/a2_12b_preview_360.png`
   - 对比 `docs/rika-test/a2_12_vs_12b.png`
+  - 细节对比 `docs/rika-test/a2_12_vs_12b_detail.png`（差异裁切 + 指标 + 色相直方图）
   - 运行时资源 `assets/sprites/maps/a2_12b/bg_sharp.png` + `bg_blur.png`（未切换）
 - 结论：a2_12b 是**门槛通过的替换候选**；运行时仍为 a2_12。
 

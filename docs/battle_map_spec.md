@@ -140,6 +140,7 @@ python tools/art/make_preview_1920.py \
 | `docs/battle_map_1920_a2_02_pure_graybox.png` | **当前灰盒**：纯灰阶区域框（无描边流程） |
 | `docs/rika-test/a2_12b_preview_360.png` | **当前候选预览**：a2_12b（色相补丁版）+ 平滑景深 |
 | `docs/rika-test/a2_12_vs_12b.png` | A2-12 vs A2-12b 对比（hues 6 → 7） |
+| `docs/rika-test/a2_12_vs_12b_detail.png` | 细节对比：差异裁切 + 指标 + 色相直方图 |
 | `docs/rika-test/a2_13_preview_360.png` | A2-13 重跑预览（hues 7 / top 47% FAIL，不采用） |
 | `docs/no_outline_workflow.md` | **正式工作流**：无描边/平涂 + 景深 |
 | `docs/rika-test/a2_05_vs_06.png` | A2-05 vs A2-06 对比 |
