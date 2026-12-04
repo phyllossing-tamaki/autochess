@@ -75,6 +75,21 @@ python tools/art/perfect_pixel_tool.py in.png out.png \
 - 结论：**正式 1px 管线不接入**；保留为 2px 管线、网格诊断、单道具/单角色清理工具。
 - 本地安装：`python -m pip install perfect-pixel==0.1.4`。
 
+## 5.2 直接 raw → 960 原生（2026-12-04）
+
+目标：不经过 1920，直接把 Rika raw 2752 缩到 960×540（2px 原生），再 2× NEAREST 显示。
+
+| 路径 | 结果 |
+|---|---|
+| raw → 960 BOX/64 色 | sat .371 / val .595 / hues 7 / top 33% / colors 30,598；唯一色 64 |
+| raw → PerfectPixel auto 479×268 → 960 | sat .369 / val .593 / hues 7 / top 35% / colors 25,761；唯一色 64 |
+| 1920 → 960 PP（对照） | 二次重采样，边缘更糊 |
+
+- 自动检测：raw 上 479×268（约 6px 源网格），正好落到 960 的 2px。
+- 直接 raw→960 只重采样一次，比 1920→960 的二次采样干净；但仍会丢 1px 细节。
+- 对比：`docs/rika-test/a2_14_raw960_compare.png`。
+- 试跑文件：`a2_14_checkpoint_raw960_box*.png`、`a2_14_checkpoint_raw960_pp*.png`。
+
 ## 6. 结论
 
 PerfectPixel 是一个**网格对齐/去噪工具**，不是“1px 生成器”。
