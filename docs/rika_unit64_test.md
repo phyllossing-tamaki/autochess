@@ -1,0 +1,66 @@
+# Rika 直接生成 64 角色测试（2026-12-04）
+
+> 目标：不用 128 降采样，直接让 Rika 出 64 角色，看看形状/细节是否更好。
+> 结论：形状和细节更好，但原图偏碎；24 色清理后接近可用。
+
+---
+
+## 1. 调用
+
+直接文生图连续 2 次 `output_moderation`：
+
+```bash
+python tools/rika/rika_client.py character \
+  --prompt "pixel art chibi paladin, cream and teal plate armor, round shield, short staff, ..." \
+  --size 64 --style Retro --cutout
+# → failed: output_moderation
+```
+
+改为**用当前 64 帧做参考图**，1 次成功：
+
+```bash
+python tools/rika/rika_client.py character \
+  --image assets/sprites/units/paladin_64/idle/frame_00.png \
+  --prompt "64x64 pixel art character sprite, flat color blocks, no outlines, side view, centered, plain background" \
+  --size 64 --style Retro \
+  --color "#FFF2D8" "#7FE3C4" "#2B3A67" "#C08A4A" \
+  --cutout --out docs/_local --prefix rika_paladin64
+```
+
+- 消耗：1 积分（失败不计）。
+- 输出：`docs/_local/rika_paladin64_0.png`，**128×128**。
+- 128 图内部是 **2px 块**，等价于 **64×64 art**；下采样 2× 得到原生 64。
+
+## 2. 结果
+
+| 版本 | 颜色数 | 孤立像素 |
+|---|---:|---:|
+| 当前 128→64 降采样（52/24） | 14 | 0.3% |
+| Rika 64 原图 | 54 | 33.1% |
+| Rika 64 + 24 色清理 | 16 | 清孤立点 |
+
+![Rika 64 vs 降采样](rika-test/rika_paladin64_compare.png)
+
+- 形状/细节更好：盾牌徽记、脸、长矛、甲片分层更清楚。
+- 原图偏碎：54 色、33% 孤立像素；用同一套 `make_unit_64` 的 24 色 + 清孤立点后明显改善。
+- 轮廓仍偏重：Rika 没完全遵守 `no outlines`；单位允许保留轮廓，暂可接受。
+
+## 3. 文件
+
+- 原图 128：`docs/rika-test/rika_paladin64_raw.png`
+- 64 原生：`docs/rika-test/rika_paladin64_64.png`
+- 24 色清理：`docs/rika-test/rika_paladin64_clean.png`
+- 对比：`docs/rika-test/rika_paladin64_compare.png`
+
+## 4. 结论与下一步
+
+- **Rika 直出 64 是可行方向**，比 128 降采样更有角色感；但必须过“24 色 + 清孤立点”清理。
+- 目前只测了 paladin 单帧；要做完整单位，需要：
+  1. 用同一参考图/提示词生成 3–5 个角色，确认风格一致；
+  2. `animate --size 64x64` 出 idle/walk/attack（6–8 积分/套），再做清理；
+  3. 决定是否替换现有降采样 64 单位。
+- 当前 960 切片仍用降采样 64 单位；Rika 版仅实验。
+
+---
+
+*2026-12-04 建立。*
