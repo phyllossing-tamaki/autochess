@@ -86,10 +86,13 @@
 - [x] A2-12b：Rika 生成版 b1 围合、b2 6 族且碎点多；改用 `hue_shift_band.py` 对 A2-12 做青绿偏移，PASS（sat .403 / val .649 / hues 7 / top 40% / colors 33,996），**已接入运行时**。
 - [x] A2-13 重跑：成功出图（hues 7）但 top hue 47% FAIL，构图仍围合；不采用，装饰改独立 sprite。
 - [x] 成功配方复盘：`docs/map_success_recipe.md`（07h / A2-12 的灰盒、prompt、后处理、失败模式与复刻 checklist）。
-- [x] A2-14 关卡前庭：苔石广场 + 售票亭/检票栏杆/绿幡/封条；PASS（sat .372 / val .595 / hues 7 / top 35% / colors 32,695），候选未切换。
-- [x] A2-14b 关卡前庭（07h 式强无描边）：去近黑锚点 + 重复 no outlines + 平色块 silhouette；轮廓 2–3px → 1px，PASS（sat .400 / val .555 / hues 7 / top 32% / colors 24,159），候选未切换。
-- [x] A2-15 采石场：浅砾石 + 矿架/铁轨/矿车/岩壁；首版 ochre 导致 top 60% FAIL，修正后 PASS（sat .339 / val .605 / hues 7 / top 21% / colors 36,895），候选未切换。
-- [x] A2-16 菌菇湿地：根结土 + 巨根/菌簇/远角水池；首版过暗 FAIL，提亮后 PASS（sat .390 / val .563 / hues 7 / top 35% / colors 40,835），候选未切换。
+- [x] A2-14 关卡前庭：苔石广场 + 售票亭/检票栏杆/绿幡/封条；PASS（sat .372 / val .595 / hues 7 / top 35% / colors 32,695），**选定，保留原版**。
+- [x] A2-14b 关卡前庭（07h 式强无描边）：轮廓 2–3px → 1px，PASS（sat .400 / val .555 / hues 7 / top 32% / colors 24,159）；**实验，不替换原版**。
+- [x] A2-15 采石场：浅砾石 + 矿架/铁轨/矿车/岩壁；首版 ochre 导致 top 60% FAIL，修正后 PASS（sat .339 / val .605 / hues 7 / top 21% / colors 36,895）。
+- [x] A2-15b2 采石场（07h 式）：去近黑锚点 + 平色块 silhouette；色彩保留，PASS（sat .364 / val .619 / hues 7 / top 29% / colors 38,377），**选定**。
+- [x] A2-16 菌菇湿地：根结土 + 巨根/菌簇/远角水池；首版过暗 FAIL，提亮后 PASS（sat .390 / val .563 / hues 7 / top 35% / colors 40,835）。
+- [x] A2-16b2 菌菇（07h 式）：轮廓干净但色彩被压掉（sat .370 / val .477 / hues 5）→ FAIL。
+- [x] A2-16b3 菌菇：补紫/品红/青菌簇 + 放大水池、分两次提亮；PASS（sat .380 / val .564 / hues 7 / top 30% / colors 43,365），**选定**。
 - [x] 浅层三地形对比图：`docs/rika-test/shallow_terrains_v1.png`。
 - [ ] 若 A2-08/A2-09/A2-10 都不采用：回到 ground-only 背景 + 独立墙/遗迹 props；不要移动棋盘或改 128 格。
 - [ ] A2-07j（可选）：07h bright 减少边缘花量/再压一点棋盘对比，做最终候选。
@@ -173,7 +176,7 @@
 - [ ] **预览与运行时不一致**：`make_preview_1920.py` 仍加 34 alpha 压暗 + 黄格线；运行时均无，评审会误判。
 - [ ] **质量门槛指标失真**：`colors` 对 480×270 BICUBIC 重采样统计，64 色平涂图报 18,832–21,895；测的是边缘密度，不是色板/细节。
 - [ ] **`deoutline` 副作用**：旧版 10p 从 64 色变 85 色；新版只对 1px 线有效，2–3px 烘焙轮廓仍保留（见 `no_outline_workflow §2.6`）。继续加强会吃窗洞/阴影。
-- [ ] **道具轮廓源头**：浅层三张的售票亭/矿架/菌柄是 2–3px 深色轮廓；需改独立 sprite 或手修，不能只靠后处理。
+- [x] **道具轮廓源头** → 2026-12-04：07h 式强 prompt + 去近黑锚点可把 2–3px 压到 1px；A2-15b2 / A2-16b3 已验证；关卡前庭保留原版。
 - [ ] **1px 未验证**：Rika 2752×1536 → 1920×1080 非整数缩放；无网格检测。
 
 ### P1 玩法接入

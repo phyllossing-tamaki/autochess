@@ -158,6 +158,8 @@ A2-14b 用 07h 式写法，把 2–3px 轮廓压到 **1px 左右**（`docs/rika-
 - 点名道具：`booth, railings, arch and crates are flat color silhouettes with no dark outline`。
 - 把 `stone walls use 3-4 tones...` 改成 `mossy stone uses...`，减少“墙线”暗示。
 - 结果：1px 级别，接近 07h；仍不是绝对零描边。再叠 `deoutline_lines.py` 会伤结构，不推荐。
+- **色彩保留**：强无描边会顺带压色（A2-16b2 掉到 hues 5）。补紫/品红/青菌簇、放大青水池、分两次提亮后，
+  A2-16b3 回到 sat .380 / val .564 / hues 7；不要同时写 `muted` 和 `no contour`。
 - 样例：`docs/rika-test/a2_14_checkpoint_b2_final.png`（sat .400 / val .555 / hues 7 / top 32%）。
 
 ---

@@ -140,7 +140,7 @@ python tools/art/make_preview_1920.py \
 | `docs/battle_map_1920_a2_02_pure_graybox.png` | **当前灰盒**：纯灰阶区域框（无描边流程） |
 | `docs/rika-test/a2_12b_preview_360.png` | **当前运行时预览**：a2_12b（色相补丁版）+ 平滑景深 |
 | `docs/rika-test/runtime_360_a2_12b.png` | **运行时 1:1 截图**：a2_12b + DOF + BoardView |
-| `docs/rika-test/shallow_terrains_v2.png` | 浅层地形候选：关卡前庭（07h 式）/ 采石场 / 菌菇湿地 |
+| `docs/rika-test/shallow_terrains_v3.png` | 浅层地形候选：关卡前庭（原版）/ 采石场 b2 / 菌菇湿地 b3 |
 | `docs/rika-test/a2_12_vs_12b.png` | A2-12 vs A2-12b 对比（hues 6 → 7） |
 | `docs/rika-test/a2_12_vs_12b_detail.png` | 细节对比：差异裁切 + 指标 + 色相直方图 |
 | `docs/rika-test/a2_13_preview_360.png` | A2-13 重跑预览（hues 7 / top 47% FAIL，不采用） |
