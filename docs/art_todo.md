@@ -129,6 +129,7 @@
 - [x] 960 垂直切片：64 格 / 180 UI 栏 / 960 viewport + 2× NEAREST；64px 画布单位（内容 52 / Boss 88，24/32 色，清孤立点）已重导出；`docs/native_960_slice.md`。
 - [x] Rika 直出 64 角色测试：image-to-image 成功（1 积分），128/2px=64 art；形状/细节更好但 54 色/33% 孤立，24 色清理后 16 色；已放到 960 棋盘确认（`battle_960_rika.tscn`），高度一致、略窄；`docs/rika_unit64_test.md`。
 - [x] 用户 Rika 骑士 64 上棋盘：native 内容 33×35 偏小；fit 52 高度合适、略宽；对比 `knight64_board_compare.png`；场景 `battle_960_knight_fit.tscn`。
+- [x] Rika API vs 网页端 64：API `--size 64` 实际 `output_params.pixel_size=128`（2×2 仅 79–84%），128→64 压缩会碎，**停止用 API 压缩**；网页端 角色→像素尺寸 64 输出真 64。网页法师内容 23×33 → fit 52，场景 `battle_960_mage.tscn`。
 - [x] 道具一致性分析：`docs/prop_pipeline_analysis.md`。推荐“道具总表 + 纯色背景 + 网格拆分”，FrameRonin 做色度键/拆分，不做语义分割。
 - [x] 64/960 示意图：`docs/rika-test/mock_64_960_{native,2x}.png`、`mock_64_vs_128_crop.png`，脚本 `tools/art/make_mock_64_960.py`。
 - [x] `docs/art_scale_guide.md`：道具/角色/Boss 尺度表、棋盘外扩规则、视觉层级与 prompt 尺度词。
