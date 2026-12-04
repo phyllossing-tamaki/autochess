@@ -4,6 +4,9 @@
 用法：
     python tools/art/deoutline.py in.png out.png [threshold]
     threshold 默认 30；越大越保守，越小去得越狠。
+
+注意：本版只处理“孤立暗点”。连续 1px 直线 / 2–3px 轮廓去不掉，
+实验版见 `tools/art/deoutline_lines.py` 与 `docs/no_outline_workflow.md §2.6`。
 """
 
 from __future__ import annotations

@@ -138,6 +138,16 @@ python tools/art/make_preview_1920.py \
 - 大植物/道具独立 sprite + y-sort，不烘进背景。
 - 当前 `Board` 深色占位节点已删除；棋盘视觉完全由背景 + `BoardView` 承担。
 
+### 2.6 去描边的能力边界（2026-12-04）
+
+- 旧 `deoutline.py` 只删“孤立暗点”：连续 1px 直线只有 2 个垂直邻居更亮，去不掉。
+- 新版按**对向邻居成对更亮**删 1px 线：`python tools/art/deoutline_lines.py in.png out.png 24 --passes 2`（实验脚本，不替换正式 `deoutline.py`）。
+- 实测（`docs/rika-test/shallow_outline_clean_test.png`）：
+  - 1px 线状暗边会减少；
+  - **2–3px 的烘焙轮廓**（售票亭/矿架/菌柄/拱石）仍保留；继续加强阈值/半径会吃掉窗洞、阴影和菌盖细节。
+- 结论：**背景描边要从源头解决**——少烘焙道具、把道具拆独立 sprite；后处理只做 1px 修补。
+- 单位/道具允许保留自身轮廓；背景物件才要求无描边。
+
 ---
 
 ## 3. 验收

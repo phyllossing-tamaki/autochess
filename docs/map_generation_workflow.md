@@ -709,5 +709,7 @@ remap 测试结论：
 - `docs/rika-test/shallow_terrains_v1.png`：关卡前庭 / 采石场 / 菌菇湿地。
 - 复刻要点：先定中心材质与边缘地标；色相族靠边缘水/花/菌补；暗地形用大幅提亮（V×1.4）而不是重生成；
   采石场避免 `ochre`，菌菇避免 `glow/neon`。
+- 去描边复测：`deoutline_lines.py` 只能减少 1px 线；2–3px 道具轮廓仍在（`docs/rika-test/shallow_outline_clean_test.png`），
+  需要改独立 sprite 或手修。
 
 *2026-12-04 追加。*

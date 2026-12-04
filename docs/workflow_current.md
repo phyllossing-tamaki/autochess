@@ -32,7 +32,7 @@
 2. Rika `/generate-map`：`tools/art/run_a2_12.py`；开放地景/无描边/平涂/64 色/16 锚点/小尺度细节。
 3. `finalize_map.py --size 1920x1080 --block 1 --colors 64 --outline 0`。
 4. 提亮/提饱和：`python tools/art/brighten_flat.py in.png out.png --sat 1.04 --val 1.06 --add 1`。
-5. 去背景描边：`python tools/art/deoutline.py in_bright.png out_deoutline.png 30`（Rika 的 `no outlines` 不可靠）。
+5. 去背景描边：`python tools/art/deoutline.py in_bright.png out_deoutline.png 30`（只对孤立暗点有效；1px 线实验见 `deoutline_lines.py`，能力边界见 `no_outline_workflow §2.6`）。
 6. **色相族不足时**：`python tools/art/hue_shift_band.py in.png out.png --hue-lo 145 --hue-hi 180 --shift 30`，只偏移青绿阴影补族，不重生成（A2-12b）。
 7. **美术硬门槛**：`python tools/art/check_map_quality.py <deoutline.png>`；要求 `val>=0.52`、色相族 `>=7`、主色相 `<=40%`、采样色数 `>=17,000`，不过不进候选。
 8. 景深：`make_preview_1920.py --dof 6 --dof-sharp-top 0.16 --dof-sharp-bottom 0.80 --dof-feather 0.14`；运行时已接入 `assets/shaders/dof_background.gdshader` + `bg_sharp/bg_blur`。

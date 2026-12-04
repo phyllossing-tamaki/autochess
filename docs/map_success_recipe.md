@@ -159,7 +159,8 @@ no text, no UI, no characters, no neon green, no pure black
 | 迷彩 / 碎点 | 色块过大或 per-pixel noise | 8–24px 簇；no per-pixel noise；no camouflage |
 | 过暗 / 过灰 | 冷灰蓝石太多、阴影太重 | sunlit、val 目标 .60–.65；提亮；减少冷灰石 |
 | 只有 6 族 | 禁水/缺蓝青点缀；top 绿过高 | 远角水池；或青绿 hue shift；或增加边缘蓝紫花 |
-| 1px 黑边 | Rika 忽略 no outlines | `deoutline.py 30`；检查 1:1 裁切 |
+| 1px 线状暗边 | Rika 忽略 no outlines | `deoutline.py 30`；更强实验见 `deoutline_lines.py` |
+| 2–3px 烘焙轮廓 | 售票亭/矿架/菌柄等道具被烘进背景，Retro 风格自带粗轮廓 | 后处理无法干净去除；改独立 sprite 或手修（见 `no_outline_workflow §2.6`） |
 | 墙压棋盘 | 灰盒空地没外扩；拱/墙太低 | 空地 +40px；拱/顶墙上移 |
 
 ---
@@ -178,7 +179,7 @@ no text, no UI, no characters, no neon green, no pure black
 
 - [ ] `check_map_quality.py` 过门槛（val≥.52 / hues≥7 / top≤40% / colors≥17k）。
 - [ ] 构图复查：中心开放、可读、不被墙围死。
-- [ ] 1:1 裁切看：无 1px 黑边、无 per-pixel noise、细节 2–16px。
+- [ ] 1:1 裁切看：无 1px 线状暗边、无 per-pixel noise、细节 2–16px；2–3px 道具轮廓需源头解决。
 - [ ] 360 预览 + DOF 看层次。
 - [ ] 通过后再 `make_dof_layers.py` 出 sharp/blur。
 
