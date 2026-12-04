@@ -41,6 +41,8 @@ def main() -> None:
     ap.add_argument("--min-size", type=float, default=4.0)
     ap.add_argument("--refine", type=float, default=0.25)
     ap.add_argument("--upscale", default="", help="可选：输出后 NEAREST 到 WxH，如 1920x1080")
+    ap.add_argument("--pad-even", action="store_true", help="把奇数宽高复制边缘补到偶数（配合 2× 整数放大）")
+    ap.add_argument("--pad-to", default="", help="把输出补/裁到指定网格尺寸，如 480x270")
     args = ap.parse_args()
 
     im = Image.open(args.src).convert("RGB")
@@ -57,6 +59,26 @@ def main() -> None:
     print(f"grid {w}x{h}  output {out.shape[1]}x{out.shape[0]}")
 
     res = Image.fromarray(out.astype(np.uint8))
+    if args.pad_to:
+        tw, th = parse_size(args.pad_to)
+        arr = np.asarray(res)
+        oh, ow = arr.shape[:2]
+        if ow < tw:
+            arr = np.concatenate([arr, np.repeat(arr[:, -1:, :], tw - ow, axis=1)], axis=1)
+        if oh < th:
+            arr = np.concatenate([arr, np.repeat(arr[-1:, :, :], th - oh, axis=0)], axis=0)
+        arr = arr[:th, :tw, :]
+        res = Image.fromarray(arr)
+        print(f"pad-to {ow}x{oh} -> {res.size[0]}x{res.size[1]}")
+    if args.pad_even:
+        arr = np.asarray(res)
+        ow, oh = res.size
+        if ow % 2:
+            arr = np.concatenate([arr, arr[:, -1:, :]], axis=1)
+        if oh % 2:
+            arr = np.concatenate([arr, arr[-1:, :, :]], axis=0)
+        res = Image.fromarray(arr)
+        print(f"pad-even {ow}x{oh} -> {res.size[0]}x{res.size[1]}")
     if args.upscale:
         tw, th = parse_size(args.upscale)
         res = res.resize((tw, th), Image.Resampling.NEAREST)

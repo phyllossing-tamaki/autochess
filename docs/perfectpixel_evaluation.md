@@ -90,6 +90,31 @@ python tools/art/perfect_pixel_tool.py in.png out.png \
 - 对比：`docs/rika-test/a2_14_raw960_compare.png`。
 - 试跑文件：`a2_14_checkpoint_raw960_box*.png`、`a2_14_checkpoint_raw960_pp*.png`。
 
+## 5.3 能否直接输出 960？（2026-12-04）
+
+**不能精确直接输出。** PerfectPixel 内部会 refine 网格：
+
+| 输入参数 | 实际输出 |
+|---|---|
+| `--grid 960x540` | 958×536 |
+| `--grid 480x270` | 479×268 |
+| `--grid 480x270 --refine 0` | 458×256 |
+
+所以 960 需要 pad：
+
+```bash
+python tools/art/perfect_pixel_tool.py raw.png out960.png \
+  --grid auto --mode median --pad-to 480x270 --upscale 960x540
+```
+
+- `479×268 → pad 480×270 → 整数 2× 960×540`。
+- 2×2 块均匀度 **100%**（对比 auto 直接放大 59.5%）。
+- 指标：sat .370 / val .593 / hues 7 / top 34% / colors 17,811 → PASS。
+- 对比：`docs/rika-test/a2_14_pp_pad_compare.png`。
+- 试跑：`docs/rika-test/a2_14_checkpoint_raw960_pad.png` / `_2x.png`。
+
+> 严格说：960 是 canvas，art grid 是 480×270；不是 1px art @960。
+
 ## 6. 结论
 
 PerfectPixel 是一个**网格对齐/去噪工具**，不是“1px 生成器”。
