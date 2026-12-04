@@ -699,7 +699,7 @@ remap 测试结论：
 - 首版 b：sat .311 / val .547 / hues 7 / top 21% / colors 32,987 → PASS（偏灰）。
 - 提亮版（`--sat 1.10 --val 1.10 --add 2`）：sat .339 / val .605 / hues 7 / top 21% / colors 36,895 → 候选 b。
 - **b2（07h 式强无描边）**：去掉近黑锚点；`headframe/rails/cart/crane/banners are flat color silhouettes with no dark outline`；
-  保留浅砾石/苔藓/青水池；sat .364 / val .619 / hues 7 / top 29% / colors 38,377 → **选定：采石场 b2**。
+  保留浅砾石/苔藓/青水池；sat .364 / val .619 / hues 7 / top 29% / colors 38,377 → 候选 b2（实验，不替换原版）。
 - 输出：`docs/rika-test/a2_15_quarry_*`、`a2_15_quarry_b2_*` + `assets/sprites/maps/a2_15_quarry/`、`a2_15_quarry_b2/`。
 
 ### A2-16 菌菇湿地
@@ -713,12 +713,13 @@ remap 测试结论：
   - 提亮后紫色菌簇进入 bin8，补足第 7 族。
 - **b2（07h 式强无描边）**：轮廓干净，但色彩被压掉（sat .370 / val .477 / hues 5）→ FAIL。
 - **b3**：加紫/品红/青菌簇、放大远角青水池，分两次提亮（`1.10/1.45/+8` → `1.08/1.06/+2`）；
-  sat .380 / val .564 / hues 7 / top 30% / colors 43,365 → **选定：菌菇湿地 b3**。
+  sat .380 / val .564 / hues 7 / top 30% / colors 43,365 → 候选 b3（实验，不替换原版）。
 - 输出：`docs/rika-test/a2_16_fungal_*`、`a2_16_fungal_b3_*` + `assets/sprites/maps/a2_16_fungal/`、`a2_16_fungal_b3/`。
 
 ### 三联对比
 
-- `docs/rika-test/shallow_terrains_v3.png`：关卡前庭（原版）/ 采石场 b2 / 菌菇湿地 b3（当前）。
+- `docs/rika-test/shallow_terrains_v4.png`：关卡前庭 / 采石场 / 菌菇湿地（**选定原版**）。
+- `docs/rika-test/shallow_terrains_v3.png`：A2-14 原版 / 采石场 b2 / 菌菇 b3（强无描边实验，历史）。
 - `docs/rika-test/shallow_terrains_v2.png`：A2-14b（07h 式实验）/ 采石场 / 菌菇湿地（历史）。
 - `docs/rika-test/shallow_terrains_v1.png`：旧版三张（历史）。
 - 复刻要点：先定中心材质与边缘地标；色相族靠边缘水/花/菌补；暗地形用大幅提亮（V×1.4）而不是重生成；

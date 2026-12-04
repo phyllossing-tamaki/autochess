@@ -88,12 +88,12 @@
 - [x] 成功配方复盘：`docs/map_success_recipe.md`（07h / A2-12 的灰盒、prompt、后处理、失败模式与复刻 checklist）。
 - [x] A2-14 关卡前庭：苔石广场 + 售票亭/检票栏杆/绿幡/封条；PASS（sat .372 / val .595 / hues 7 / top 35% / colors 32,695），**选定，保留原版**。
 - [x] A2-14b 关卡前庭（07h 式强无描边）：轮廓 2–3px → 1px，PASS（sat .400 / val .555 / hues 7 / top 32% / colors 24,159）；**实验，不替换原版**。
-- [x] A2-15 采石场：浅砾石 + 矿架/铁轨/矿车/岩壁；首版 ochre 导致 top 60% FAIL，修正后 PASS（sat .339 / val .605 / hues 7 / top 21% / colors 36,895）。
-- [x] A2-15b2 采石场（07h 式）：去近黑锚点 + 平色块 silhouette；色彩保留，PASS（sat .364 / val .619 / hues 7 / top 29% / colors 38,377），**选定**。
-- [x] A2-16 菌菇湿地：根结土 + 巨根/菌簇/远角水池；首版过暗 FAIL，提亮后 PASS（sat .390 / val .563 / hues 7 / top 35% / colors 40,835）。
+- [x] A2-15 采石场：浅砾石 + 矿架/铁轨/矿车/岩壁；首版 ochre 导致 top 60% FAIL，修正后 PASS（sat .339 / val .605 / hues 7 / top 21% / colors 36,895），**选定原版**。
+- [x] A2-15b2 采石场（07h 式）：去近黑锚点 + 平色块 silhouette；色彩保留，PASS（sat .364 / val .619 / hues 7 / top 29% / colors 38,377），**实验，不替换原版**。
+- [x] A2-16 菌菇湿地：根结土 + 巨根/菌簇/远角水池；首版过暗 FAIL，提亮后 PASS（sat .390 / val .563 / hues 7 / top 35% / colors 40,835），**选定原版**。
 - [x] A2-16b2 菌菇（07h 式）：轮廓干净但色彩被压掉（sat .370 / val .477 / hues 5）→ FAIL。
-- [x] A2-16b3 菌菇：补紫/品红/青菌簇 + 放大水池、分两次提亮；PASS（sat .380 / val .564 / hues 7 / top 30% / colors 43,365），**选定**。
-- [x] 浅层三地形对比图：`docs/rika-test/shallow_terrains_v1.png`。
+- [x] A2-16b3 菌菇：补紫/品红/青菌簇 + 放大水池、分两次提亮；PASS（sat .380 / val .564 / hues 7 / top 30% / colors 43,365），**实验，不替换原版**。
+- [x] 浅层三地形对比图：`docs/rika-test/shallow_terrains_v4.png`（选定原版）；v1–v3 为历史/实验。
 - [ ] 若 A2-08/A2-09/A2-10 都不采用：回到 ground-only 背景 + 独立墙/遗迹 props；不要移动棋盘或改 128 格。
 - [ ] A2-07j（可选）：07h bright 减少边缘花量/再压一点棋盘对比，做最终候选。
 - [ ] A2-06 精修：保留为有描边美术参考，不再作为后续工作流。
@@ -125,6 +125,7 @@
 
 - [x] `tools/art/finalize_map.py`：BOX 缩放 + 限色 + 强边缘压暗 + NEAREST 整数放大，解决背景边缘发糊。
 - [x] PerfectPixel 评估：`docs/perfectpixel_evaluation.md`。能清理网格畸变/噪声，自动检测 AI 网格 ≈4px；不能做 1px。
+- [x] PerfectPixel CLI 接入：`tools/art/perfect_pixel_tool.py`；A2-14 实测 2px/4px 对比（`docs/rika-test/perfectpixel_a2_14_compare.png`），正式 1px 管线不接入。
 - [x] 道具一致性分析：`docs/prop_pipeline_analysis.md`。推荐“道具总表 + 纯色背景 + 网格拆分”，FrameRonin 做色度键/拆分，不做语义分割。
 - [x] 64/960 示意图：`docs/rika-test/mock_64_960_{native,2x}.png`、`mock_64_vs_128_crop.png`，脚本 `tools/art/make_mock_64_960.py`。
 - [x] `docs/art_scale_guide.md`：道具/角色/Boss 尺度表、棋盘外扩规则、视觉层级与 prompt 尺度词。

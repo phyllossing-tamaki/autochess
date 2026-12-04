@@ -38,6 +38,8 @@
 8. 景深：`make_preview_1920.py --dof 6 --dof-sharp-top 0.16 --dof-sharp-bottom 0.80 --dof-feather 0.14`；运行时已接入 `assets/shaders/dof_background.gdshader` + `bg_sharp/bg_blur`。
 9. 运行时：先只启用 DOF，不接入 BoardShade；单位/道具保留自身轮廓；UI/棋盘/单位在 DOF 之后叠加。
 
+> 可选：PerfectPixel 只用于 2px/诊断（`tools/art/perfect_pixel_tool.py`），不接入 1px 正式管线。
+
 > 旧 A2-06（有描边/软阴影）保留为美术参考，不再作为后续工作流。新 `pixelize_pro map` 用全局母板会把沙地变粉；母板补 `#EFD9A5` 后再考虑，详见 `docs/a2_06_postprocess_compare.md`。
 
 ### 2.2 单位

@@ -54,6 +54,27 @@
 - 不要用它来把 2752 背景压成 1px；实测自动就是 4px，强制 1920 不可用。
 - 不要指望它替代“拆 props / 手工 1px”。
 
+## 5.1 项目 CLI 接入（2026-12-04）
+
+- 工具：`tools/art/perfect_pixel_tool.py`（依赖 `perfect-pixel==0.1.4`）。
+- 命令：
+
+```bash
+# 强制 2px：输出 960×540，再 NEAREST 回 1920×1080
+python tools/art/perfect_pixel_tool.py in.png out.png \
+  --grid 960x540 --mode median --upscale 1920x1080
+
+# 自动检测（A2-14 实测 476×268，约 4px）
+python tools/art/perfect_pixel_tool.py in.png out.png \
+  --grid auto --mode median --upscale 1920x1080
+```
+
+- 实测 A2-14（`docs/rika-test/perfectpixel_a2_14_compare.png`）：
+  - 2px 版最干净，但整体变粗；4px 版细节丢失。
+  - 三版都过美术门槛（sat .372 / val .595 / hues 7 / top 35%）。
+- 结论：**正式 1px 管线不接入**；保留为 2px 管线、网格诊断、单道具/单角色清理工具。
+- 本地安装：`python -m pip install perfect-pixel==0.1.4`。
+
 ## 6. 结论
 
 PerfectPixel 是一个**网格对齐/去噪工具**，不是“1px 生成器”。
