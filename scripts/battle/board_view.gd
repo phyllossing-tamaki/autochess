@@ -1,15 +1,18 @@
 # -*- coding: utf-8 -*-
 ## 棋盘交互覆盖层：不画 tile，只画 hover / 选中 / 不可放置描边。
 ## 背景图直接作为棋盘视觉；本节点只负责鼠标位置和提示。
+## 默认 1920 布局；960 场景通过导出参数设 cell_size=64、origin=(224,121)。
+class_name BoardView
 extends Node2D
 
 signal cell_hovered(cell: Vector2i)
 signal cell_clicked(cell: Vector2i)
 
-const CELL := 128.0
-const COLS := 8
-const ROWS := 4
-const ORIGIN := Vector2(448.0, 242.0)
+@export var cell_size: float = 128.0
+@export var origin := Vector2(448.0, 242.0)
+@export var cols: int = 8
+@export var rows: int = 4
+@export var line_width: float = 2.0
 
 const HOVER := Color(0.33, 0.65, 0.76, 0.95)
 const HOVER_FILL := Color(0.33, 0.65, 0.76, 0.12)
@@ -55,28 +58,27 @@ func _on_mouse_exited() -> void:
 
 
 func _cell_at(pos: Vector2) -> Vector2i:
-	var local := pos - ORIGIN
+	var local := pos - origin
 	if local.x < 0.0 or local.y < 0.0:
 		return Vector2i(-1, -1)
-	var cell := Vector2i(int(local.x / CELL), int(local.y / CELL))
+	var cell := Vector2i(int(local.x / cell_size), int(local.y / cell_size))
 	return cell if _in_bounds(cell) else Vector2i(-1, -1)
 
 
 func _in_bounds(cell: Vector2i) -> bool:
-	return cell.x >= 0 and cell.y >= 0 and cell.x < COLS and cell.y < ROWS
+	return cell.x >= 0 and cell.y >= 0 and cell.x < cols and cell.y < rows
 
 
 func _cell_rect(cell: Vector2i) -> Rect2:
-	return Rect2(ORIGIN + Vector2(cell) * CELL, Vector2(CELL, CELL))
+	return Rect2(origin + Vector2(cell) * cell_size, Vector2(cell_size, cell_size))
 
 
 func _draw_cell(cell: Vector2i, fill: Color, line: Color) -> void:
 	if not _in_bounds(cell):
 		return
 	var rect := _cell_rect(cell)
-	draw_rect(rect.grow(-1.0), fill, true)
-	# 2px 内描边，避免超出格子边界
-	draw_rect(rect.grow(-2.0), line, false, 2.0)
+	draw_rect(rect.grow(-line_width), fill, true)
+	draw_rect(rect.grow(-line_width), line, false, line_width)
 
 
 func _draw() -> void:

@@ -1,0 +1,28 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/battle/battle_960.tscn" id="1_battle"]
+
+[node name="Battle960Preview" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Container" type="SubViewportContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+texture_filter = 1
+stretch = true
+stretch_shrink = 2
+
+[node name="Viewport" type="SubViewport" parent="Container"]
+size = Vector2i(960, 540)
+render_target_update_mode = 4
+
+[node name="Battle" parent="Container/Viewport" instance=ExtResource("1_battle")]

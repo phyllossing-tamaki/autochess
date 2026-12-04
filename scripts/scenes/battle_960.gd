@@ -1,0 +1,272 @@
+# -*- coding: utf-8 -*-
+## 960×540 原生战斗切片：64 格 / 5 单位 / 180 UI 栏 / 1px 原生线条。
+## 背景与 UI/棋盘都在 960 原生坐标；外部用 2× NEAREST 显示到 1920。
+extends Node2D
+
+const CELL := 64.0
+const COLS := 8
+const ROWS := 4
+const ORIGIN := Vector2(224.0, 121.0)
+const FOOT_Y := 60.0
+const SHADOW_SIZE := Vector2(36, 12)
+const UI_FONT := preload("res://assets/fonts/pixel_ui_font.tres")
+const TICK_SECONDS := 0.1
+
+const HERO_B := "res://assets/sprites/units/hero_sheet2.png"
+const MON_DRAGON := "res://assets/sprites/units/monster_stone_dragon.png"
+const MON_HYDRA := "res://assets/sprites/units/monster_hydra.png"
+const MON_GOLEM := "res://assets/sprites/units/monster_golem.png"
+const PALADIN_VIEW := "res://scenes/battle/unit_view.tscn"
+const HERO_H := 4
+const HERO_V := 5
+const TOTAL_FRAMES := 20
+
+const TOP_RECT := Rect2(12, 12, 936, 48)
+const LEFT_RECT := Rect2(12, 72, 180, 456)
+const RIGHT_RECT := Rect2(768, 72, 180, 456)
+const BENCH_RECT := Rect2(224, 438, 512, 90)
+
+var sim: BattleSim
+var _tick_timer: Timer
+var _restart_timer: Timer
+var _units: Array[BattleUnit] = []
+var _views: Array[Node2D] = []
+var _hero_tex: Array[Texture2D] = []
+var _mon_tex: Array[Texture2D] = []
+var _shadow_tex: Texture2D
+var _anim_frame: int = 0
+var _result_text: String = ""
+var _bbox_cache: Dictionary = {}
+@onready var _board_view: BoardView = $BoardView
+@onready var _units_root: Node2D = $Units
+
+
+func _ready() -> void:
+	_board_view.cell_size = CELL
+	_board_view.origin = ORIGIN
+	_board_view.cell_clicked.connect(_on_board_cell_clicked)
+	_hero_tex = [_load(HERO_B)]
+	_mon_tex = [_load(MON_DRAGON), _load(MON_HYDRA), _load(MON_GOLEM)]
+	_shadow_tex = _load("res://assets/sprites/fx/shadow_ellipse_72x24.png")
+	_tick_timer = Timer.new()
+	_tick_timer.wait_time = TICK_SECONDS
+	_tick_timer.timeout.connect(_on_tick)
+	add_child(_tick_timer)
+	_restart_timer = Timer.new()
+	_restart_timer.wait_time = 2.0
+	_restart_timer.one_shot = true
+	_restart_timer.timeout.connect(_start)
+	add_child(_restart_timer)
+	_start()
+
+
+func _on_board_cell_clicked(cell: Vector2i) -> void:
+	print("[Battle960] board click ", cell)
+
+
+func _load(p: String) -> Texture2D:
+	if ResourceLoader.exists(p):
+		return load(p)
+	push_warning("[Battle960] 缺少: %s" % p)
+	return null
+
+
+func _start() -> void:
+	for v: Node2D in _views:
+		if is_instance_valid(v):
+			v.queue_free()
+	_views.clear()
+	_units.clear()
+	_anim_frame = 0
+	_result_text = ""
+	sim = BattleSim.new(12345)
+	_add_paladin("CH_001", 1, 1, {"hp": 120, "atk": 20, "def": 5, "atk_speed": 8, "range": 1, "mana": 0})
+	_add_hero("CH_002", 0, 2, {"hp": 80, "atk": 14, "def": 2, "atk_speed": 10, "range": 3, "mana": 100}, _hero_tex[0], 2.0)
+	_add_monster("MON_001", 6, 0, {"hp": 180, "atk": 22, "def": 8, "atk_speed": 9, "range": 1, "mana": 0}, _mon_tex[0])
+	_add_monster("MON_002", 7, 2, {"hp": 150, "atk": 18, "def": 5, "atk_speed": 10, "range": 2, "mana": 0}, _mon_tex[1])
+	_add_monster("MON_003", 5, 1, {"hp": 120, "atk": 16, "def": 10, "atk_speed": 8, "range": 1, "mana": 0}, _mon_tex[2])
+	_update_visuals()
+	_tick_timer.start()
+	print("[Battle960] units=%d" % _units.size())
+
+
+func _make_unit(id: String, side: int, x: int, y: int, demo: Dictionary) -> BattleUnit:
+	var row: Dictionary = DataLoader.get_character(id) if side == 0 else DataLoader.get_monster(id)
+	var stats: Dictionary = demo
+	if not row.is_empty() and str(row.get("hp", "")) != "":
+		stats = row
+	var u := BattleUnit.from_row(stats, side, x, y)
+	u.id = id
+	sim.add_unit(u)
+	_units.append(u)
+	return u
+
+
+func _add_hero(id: String, x: int, y: int, demo: Dictionary, tex: Texture2D, offset_y: float) -> void:
+	_make_unit(id, 0, x, y, demo)
+	var spr := Sprite2D.new()
+	spr.texture = tex
+	spr.hframes = HERO_H
+	spr.vframes = HERO_V
+	spr.frame = 0
+	spr.centered = true
+	spr.offset = Vector2(0, offset_y)
+	spr.scale = Vector2(0.5, 0.5)
+	spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	spr.z_index = 1
+	_units_root.add_child(spr)
+	_views.append(spr)
+
+
+func _add_paladin(id: String, x: int, y: int, demo: Dictionary) -> void:
+	var u := _make_unit(id, 0, x, y, demo)
+	var scene := load(PALADIN_VIEW) as PackedScene
+	if scene == null:
+		push_error("[Battle960] 无法加载 " + PALADIN_VIEW)
+		return
+	var view := scene.instantiate() as UnitView
+	view.name = "PaladinView"
+	view.scale = Vector2(0.5, 0.5)
+	view.z_index = 1
+	_units_root.add_child(view)
+	view.bind(u)
+	view.set_facing(1)
+	_views.append(view)
+
+
+func _add_monster(id: String, x: int, y: int, demo: Dictionary, tex: Texture2D) -> void:
+	_make_unit(id, 1, x, y, demo)
+	var spr := Sprite2D.new()
+	spr.texture = tex
+	spr.centered = true
+	spr.flip_h = true
+	spr.scale = Vector2(0.5, 0.5)
+	spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	spr.z_index = 1
+	_units_root.add_child(spr)
+	_views.append(spr)
+
+
+func _content_rect(tex: Texture2D) -> Rect2:
+	var key := tex.get_instance_id()
+	if _bbox_cache.has(key):
+		return _bbox_cache[key]
+	var r := Rect2(Vector2.ZERO, tex.get_size())
+	var img := tex.get_image()
+	if img != null:
+		var used := img.get_used_rect()
+		if used.size != Vector2i.ZERO:
+			r = Rect2(Vector2(used.position), Vector2(used.size))
+	_bbox_cache[key] = r
+	return r
+
+
+## 脚底对齐；按 sprite.scale 换算到 960 坐标。
+func _place_by_content(spr: Sprite2D, foot: Vector2) -> void:
+	var tex := spr.texture
+	if tex == null:
+		return
+	var s := spr.scale.x
+	var ts := tex.get_size()
+	var cr := _content_rect(tex)
+	var cx := cr.position.x + cr.size.x * 0.5
+	if spr.flip_h:
+		cx = ts.x - cx
+	var bottom := cr.position.y + cr.size.y
+	spr.position = Vector2(
+		foot.x - (cx - ts.x * 0.5) * s,
+		foot.y - (bottom - ts.y * 0.5) * s
+	)
+
+
+func _on_tick() -> void:
+	if sim.is_over() or sim.tick >= BattleSim.MAX_TICKS:
+		_tick_timer.stop()
+		var p := 0
+		var e := 0
+		for u: BattleUnit in _units:
+			if u.is_alive():
+				if u.side == 0:
+					p += 1
+				else:
+					e += 1
+		_result_text = "PLAYER WIN" if e == 0 and p > 0 else ("ENEMY WIN" if p == 0 and e > 0 else "DRAW")
+		_update_visuals()
+		_restart_timer.start()
+		return
+	sim.step()
+	_anim_frame = (_anim_frame + 2) % TOTAL_FRAMES
+	_update_visuals()
+
+
+func _update_visuals() -> void:
+	for i in _units.size():
+		var u: BattleUnit = _units[i]
+		var v: Node2D = _views[i]
+		if not is_instance_valid(v):
+			continue
+		var left := ORIGIN + Vector2(u.x * CELL, u.y * CELL)
+		if v is UnitView:
+			var view := v as UnitView
+			view.position = Vector2(left.x + CELL * 0.5, left.y + FOOT_Y)
+			view.set_facing(1 if u.side == 0 else -1)
+			view.sync_from_unit(u)
+			continue
+		var spr := v as Sprite2D
+		spr.visible = u.is_alive()
+		if spr.centered and spr.hframes > 1:
+			spr.frame = _anim_frame
+			spr.position = left + Vector2(CELL * 0.5, CELL * 0.5)
+		else:
+			_place_by_content(spr, left + Vector2(CELL * 0.5, FOOT_Y))
+	queue_redraw()
+
+
+func _draw() -> void:
+	_draw_ui()
+	for i in _units.size():
+		var u: BattleUnit = _units[i]
+		if not u.is_alive() or _views[i] is UnitView:
+			continue
+		var foot := ORIGIN + Vector2(u.x * CELL + CELL * 0.5, u.y * CELL + FOOT_Y)
+		if _shadow_tex:
+			draw_texture_rect(_shadow_tex, Rect2(foot.x - 18, foot.y - 6, SHADOW_SIZE.x, SHADOW_SIZE.y), false)
+	if _result_text != "":
+		draw_string(UI_FONT, ORIGIN + Vector2(0, -10), _result_text,
+			HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color.YELLOW)
+
+
+func _panel(rect: Rect2, label: String) -> void:
+	draw_rect(rect, Color(0.04, 0.06, 0.09, 0.78), true)
+	draw_rect(rect, Color(0.42, 0.52, 0.62, 0.9), false, 1.0)
+	draw_string(UI_FONT, rect.position + Vector2(8, 16), label,
+		HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(0.92, 0.95, 0.98))
+
+
+func _draw_ui() -> void:
+	# 棋盘边界：960 下 1px 原生（显示 2px）
+	draw_rect(Rect2(ORIGIN, Vector2(COLS * CELL, ROWS * CELL)), Color(1, 1, 1, 0.16), false, 1.0)
+
+	_panel(TOP_RECT, "TOP HUD")
+	draw_string(UI_FONT, Vector2(20, 44), "回合 1    生命 100    金币 50",
+		HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(0.92, 0.95, 0.98))
+
+	_panel(LEFT_RECT, "羁绊")
+	draw_string(UI_FONT, Vector2(22, 108), "骑士 2", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(0.85, 0.9, 0.95))
+	draw_string(UI_FONT, Vector2(22, 132), "法师 1", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(0.85, 0.9, 0.95))
+	draw_string(UI_FONT, Vector2(22, 156), "游侠 1", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(0.85, 0.9, 0.95))
+
+	_panel(RIGHT_RECT, "信息")
+	draw_string(UI_FONT, Vector2(778, 108), "攻击 42", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(0.85, 0.9, 0.95))
+	draw_string(UI_FONT, Vector2(778, 132), "护甲 8", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(0.85, 0.9, 0.95))
+	draw_string(UI_FONT, Vector2(778, 156), "攻速 1.2", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(0.85, 0.9, 0.95))
+
+	_panel(BENCH_RECT, "备战席")
+	for i in 8:
+		var x := BENCH_RECT.position.x + 6 + i * 63
+		var y := BENCH_RECT.position.y + 18
+		draw_rect(Rect2(x, y, 56, 56), Color(0.03, 0.05, 0.07, 0.7), true)
+		draw_rect(Rect2(x, y, 56, 56), Color(0.38, 0.48, 0.58, 0.8), false, 1.0)
+
+	draw_string(UI_FONT, Vector2(12, 532), "960x540 native · 2x display · cell 64",
+		HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(0.55, 0.62, 0.7))

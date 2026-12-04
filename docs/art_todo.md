@@ -126,6 +126,7 @@
 - [x] `tools/art/finalize_map.py`：BOX 缩放 + 限色 + 强边缘压暗 + NEAREST 整数放大，解决背景边缘发糊。
 - [x] PerfectPixel 评估：`docs/perfectpixel_evaluation.md`。能清理网格畸变/噪声，自动检测 AI 网格 ≈4px；不能做 1px。
 - [x] PerfectPixel CLI 接入：`tools/art/perfect_pixel_tool.py`；A2-14 实测 2px/4px 对比（`docs/rika-test/perfectpixel_a2_14_compare.png`），正式 1px 管线不接入。
+- [x] 960 垂直切片：64 格 / 180 UI 栏 / 单位 0.5× / 960 viewport + 2× NEAREST；`docs/native_960_slice.md`；中文可读、棋盘 1px 线正常；单位仍需 64px 重导出。
 - [x] 道具一致性分析：`docs/prop_pipeline_analysis.md`。推荐“道具总表 + 纯色背景 + 网格拆分”，FrameRonin 做色度键/拆分，不做语义分割。
 - [x] 64/960 示意图：`docs/rika-test/mock_64_960_{native,2x}.png`、`mock_64_vs_128_crop.png`，脚本 `tools/art/make_mock_64_960.py`。
 - [x] `docs/art_scale_guide.md`：道具/角色/Boss 尺度表、棋盘外扩规则、视觉层级与 prompt 尺度词。
