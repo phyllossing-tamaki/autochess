@@ -129,6 +129,7 @@
 - [x] 960 垂直切片：64 格 / 180 UI 栏 / 960 viewport + 2× NEAREST；64px 画布单位（内容 52 / Boss 88，24/32 色，清孤立点）已重导出；`docs/native_960_slice.md`。
 - [x] Rika 直出 64 角色测试：image-to-image 成功（1 积分），128/2px=64 art；形状/细节更好但 54 色/33% 孤立，24 色清理后 16 色；已放到 960 棋盘确认（`battle_960_rika.tscn`），高度一致、略窄；`docs/rika_unit64_test.md`。
 - [x] 用户 Rika 骑士 64 上棋盘：native 内容 33×35 偏小；fit 52 高度合适、略宽；对比 `knight64_board_compare.png`；场景 `battle_960_knight_fit.tscn`。
+- [x] Rika 128 两接入方式四角色对比：画满→块级2× 稳定 52–54 高 / 15–19 色 / 1px art（`*_fill_64.png`）；小体型 prompt 不可靠（128 内容 63–97，64 后 27–48、2px art 更块）。对比 `docs/rika-test/rika128_batch/compare_128_modes.png`；脚本 `tools/art/compare_128_modes.py`、`tools/rika/batch_compare.py`。
 - [x] Rika API vs 网页端 64：API `--size 64` 实际 `output_params.pixel_size=128`（2×2 仅 79–84%），128→64 压缩会碎，**停止用 API 压缩**；网页端 角色→像素尺寸 64 输出真 64。网页法师内容 23×33 → fit 52，场景 `battle_960_mage.tscn`；90% 约束仅到 37 高（`battle_960_mage2.tscn`）。**Rika 128 本质 2px art**：128 小体型 1:1 = ~26 art 高（太块）；改为“128 画满 → 块级精确 2× 降采样”得 64 画布 23×54 / 1px art / 无放大（`battle_960_magefill.tscn`、`rika_mage_fill_vs_all.png`）。
 - [x] 道具一致性分析：`docs/prop_pipeline_analysis.md`。推荐“道具总表 + 纯色背景 + 网格拆分”，FrameRonin 做色度键/拆分，不做语义分割。
 - [x] 64/960 示意图：`docs/rika-test/mock_64_960_{native,2x}.png`、`mock_64_vs_128_crop.png`，脚本 `tools/art/make_mock_64_960.py`。

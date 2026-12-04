@@ -118,6 +118,26 @@ python tools/rika/rika_client.py character \
 
 **结论：想要“52 高 + 1px art + 不放大”，唯一稳定路径是“128 画满 → 块级精确 2× 降采样”。** 128 小体型 native 会得到 ~26 art 高的块状角色。
 
+### 7.1 四角色批量对比（战士/游侠/盗贼/骷髅兵）
+
+同一 prompt 模板、Retro + Humanoid + Blue-Pink，每角色生成“画满”和“小体型”各一张：
+
+| 角色 | 画满 128 内容 | 块级 2× → 64 | 色数 | 小体型 128 内容 | 小体型 → 64 |
+|---|---:|---:|---:|---:|---:|
+| 战士 | 102×105 | **52×53** | 17 | 65×63 | 32×31 |
+| 游侠 | 69×106 | **35×54** | 16 | 70×97 | 35×48 |
+| 盗贼 | 66×106 | **34×54** | 15 | 55×71 | 27×35 |
+| 骷髅兵 | 93×106 | **47×54** | 19 | 86×72 | 43×36 |
+
+- 对比图：`docs/rika-test/rika128_batch/compare_128_modes.png`（上排画满+块级2×，下排小体型 native，同一 64 画布 4×）。
+- 资产：`assets/sprites/units/{warrior,ranger,rogue,skeleton}_fill_64.png`；原始 128 在 `docs/rika-test/rika128_batch/`。
+- 战士棋盘：`battle_960_warriorfill.tscn` / `battle_960_warriorfill_2x.png`。
+- 观察：
+  - “画满”四角色高度稳定在 52–54，1px art，15–19 色，轮廓干净。
+  - “小体型/40%” prompt **不能可靠缩小**：128 内容仍有 63–97 高；降到 64 后 27–48，仍是 2px art，自然更块。
+  - 战士第一次“画满”被 `output_moderation` 拒（疑似误判），换措辞重试成功。
+- 生成脚本：`tools/rika/batch_compare.py`（5 并发队列、manifest 断点续跑）；对比脚本 `tools/art/compare_128_modes.py`。
+
 ## 8. 其它可选方向（分析）
 
 1. **降低单位规格**：把 960 普通单位内容从 52 降到 ~36–40，网页 64 native（33–37）即可 0 缩放；但需重导全部单位与 Boss 比例。
