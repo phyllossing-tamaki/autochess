@@ -87,7 +87,7 @@ godot --path . scenes/dev/battle_960_preview.tscn
 ## 6. 下一步
 
 - 批量重导出其余单位（64px 普通 / 128 Boss）。
-- Rika 直出 64 测试已做：形状更好但需 24 色清理，见 `docs/rika_unit64_test.md`；未替换现有资产。
+- Rika 直出 64 测试已做：形状更好但需 24 色清理，见 `docs/rika_unit64_test.md`；已放到棋盘确认（`battle_960_rika.tscn`），高度一致、略窄；未替换现有资产。
 - Boss 2×2 footprint + 占位/移动逻辑。
 - 180 宽 UI 面板 + 12px 中文像素字体定稿。
 - 960 项目 viewport 设置（或保留 SubViewportContainer）。

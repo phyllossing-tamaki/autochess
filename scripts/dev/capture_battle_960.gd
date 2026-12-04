@@ -9,6 +9,7 @@ var _frames := 0
 var _vp: SubViewport
 var _out_native := "res://docs/rika-test/battle_960_native.png"
 var _out_2x := "res://docs/rika-test/battle_960_2x.png"
+var _scene_path := "res://scenes/battle/battle_960.tscn"
 
 
 func _initialize() -> void:
@@ -17,15 +18,17 @@ func _initialize() -> void:
 		_out_native = args[0]
 	if args.size() > 1:
 		_out_2x = args[1]
+	if args.size() > 2:
+		_scene_path = args[2]
 
 	_vp = SubViewport.new()
 	_vp.size = Vector2i(W, H)
 	_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	root.add_child(_vp)
 
-	var packed := load("res://scenes/battle/battle_960.tscn") as PackedScene
+	var packed := load(_scene_path) as PackedScene
 	if packed == null:
-		push_error("[capture960] battle_960.tscn 加载失败")
+		push_error("[capture960] %s 加载失败" % _scene_path)
 		quit(1)
 		return
 	var scene := packed.instantiate()

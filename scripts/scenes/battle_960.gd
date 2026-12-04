@@ -26,6 +26,8 @@ const LEFT_RECT := Rect2(12, 72, 180, 456)
 const RIGHT_RECT := Rect2(768, 72, 180, 456)
 const BENCH_RECT := Rect2(224, 438, 512, 90)
 
+@export var paladin_override: Texture2D
+
 var sim: BattleSim
 var _tick_timer: Timer
 var _restart_timer: Timer
@@ -119,6 +121,15 @@ func _add_hero(id: String, x: int, y: int, demo: Dictionary, tex: Texture2D, off
 
 func _add_paladin(id: String, x: int, y: int, demo: Dictionary) -> void:
 	var u := _make_unit(id, 0, x, y, demo)
+	if paladin_override != null:
+		var spr := Sprite2D.new()
+		spr.texture = paladin_override
+		spr.centered = true
+		spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		spr.z_index = 1
+		_units_root.add_child(spr)
+		_views.append(spr)
+		return
 	var scene := load(PALADIN_VIEW) as PackedScene
 	if scene == null:
 		push_error("[Battle960] 无法加载 " + PALADIN_VIEW)

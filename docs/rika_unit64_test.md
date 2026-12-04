@@ -52,10 +52,29 @@ python tools/rika/rika_client.py character \
 - 24 色清理：`docs/rika-test/rika_paladin64_clean.png`
 - 对比：`docs/rika-test/rika_paladin64_compare.png`
 
-## 4. 结论与下一步
+## 4. 棋盘尺寸确认
+
+把 Rika 64 放到 960 棋盘的 (1,1) 格：
+
+- 场景：`scenes/battle/battle_960_rika.tscn`（`paladin_override` 静态贴图）。
+- 截图：`docs/rika-test/battle_960_rika_2x.png`。
+- 对比：`docs/rika-test/rika64_board_compare.png`。
+
+结果：
+
+| 版本 | 内容高 | 内容宽 | 格内表现 |
+|---|---:|---:|---|
+| 当前 64（52/24） | 52 | ~50 | 填满格高，略宽 |
+| Rika 64（清理） | 52 | 44 | 格高一致，略窄 |
+
+结论：**高度一致，Rika 版略窄**；放在 64 格棋盘上大小可接受。  
+若想更大，需要 56 内容（非整数缩放）或重新生成更大尺寸；不建议直接拉伸。
+
+## 5. 结论与下一步
 
 - **Rika 直出 64 是可行方向**，比 128 降采样更有角色感；但必须过“24 色 + 清孤立点”清理。
-- 目前只测了 paladin 单帧；要做完整单位，需要：
+- 已放到棋盘确认：内容高 52/64，高度与当前一致，宽度略窄。
+- 完整单位还需要：
   1. 用同一参考图/提示词生成 3–5 个角色，确认风格一致；
   2. `animate --size 64x64` 出 idle/walk/attack（6–8 积分/套），再做清理；
   3. 决定是否替换现有降采样 64 单位。
