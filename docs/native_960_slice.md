@@ -15,7 +15,7 @@
 | BENCH | `224,438 512×90` |
 | TOP HUD | `12,12 936×48` |
 | LEFT / RIGHT | `12,72 180×456` / `768,72 180×456` |
-| 单位 | 普通 64×64（内容 56，脚底 60）；Boss 128×128（内容 96，脚底 120）；`unit_view_64.tscn` / `_64.png` |
+| 单位 | 普通 64×64（内容 52，脚底 60）；Boss 128×128（内容 88，脚底 120）；`unit_view_64.tscn` / `_64.png` |
 | 显示 | 960×540 SubViewport → 1920×1080（2× NEAREST） |
 
 `scripts/battle/board_view.gd` 已改为导出参数：
@@ -36,16 +36,17 @@
 
 | 单位 | 源 | 目标 |
 |---|---|---|
-| paladin | 128×128 / 80 帧 | 64×64，全局缩放 0.596，NEAREST |
-| hero_sheet2 | 512×640 / 4×5 帧 | 256×320（64/帧） |
-| golem | 128×128 / 内容 75×77 | 64×64，内容 56 |
-| hydra | 256×256 / 内容 119×126 | 128×128，内容 96（Boss） |
-| stone dragon | 256×256 / 内容 195×169 | 128×128，内容 96（Boss） |
+| paladin | 128×128 / 80 帧 | 64×64，缩放 0.553，24 色 |
+| hero_sheet2 | 512×640 / 4×5 帧 | 256×320（64/帧），24 色 |
+| golem | 128×128 / 内容 75×77 | 64×64，内容 52，24 色 |
+| hydra | 256×256 / 内容 119×126 | 128×128，内容 88（Boss），32 色 |
+| stone dragon | 256×256 / 内容 195×169 | 128×128，内容 88（Boss），32 色 |
 | shadow | 72×24 | 36×12 |
 
 - 同单位使用全局缩放，避免逐帧抖动；`NEAREST` 保持硬边。
+- 共享色板 + 二值 alpha + 清孤立点；golem 从 1549 色/96% 孤立点降到 24 色/<1%。
 - paladin 生成 `paladin_64/` + `paladin_view_64.tscn`；`unit_view_64.tscn` 使用 `compact = true` 的 HUD（32×3 血条、3px 星/状态）。
-- 对比：`docs/rika-test/battle_960_units_compare.png`（0.5× 旧 vs 64px 新）。
+- 对比：`docs/rika-test/battle_960_units_compare.png`（0.5× 旧 / 56px 原色 / 52px 24色）。
 
 ## 3. 运行与截图
 
@@ -65,18 +66,19 @@ godot --path . scenes/dev/battle_960_preview.tscn
 
 ## 4. 结果
 
-- 960 原生截图：`docs/rika-test/battle_960_native.png`（64px 单位）
+- 960 原生截图：`docs/rika-test/battle_960_native.png`（52px 内容 / 24–32 色）
 - 2× 显示：`docs/rika-test/battle_960_2x.png`
 - SubViewportContainer 2×：`docs/rika-test/battle_960_preview.png`
 - 0.5× 旧单位对照：`docs/rika-test/battle_960_units05_*.png`
+- 56px 原色（碎）对照：`docs/rika-test/battle_960_units56_*.png`
 - 中文 UI 在 12–14px 原生下可读，2× 后清晰。
 - 棋盘选中/悬停线 1px 原生（2px 显示），不再过粗。
 - 单位位置、HP 条、阴影、BENCH 8 槽都对齐。
-- 64px 单位与 2px 背景同密度：`battle_960_units_compare.png`。
+- 单位颜色/杂色对比：`battle_960_units_compare.png`。
 
 ## 5. 已知差异
 
-1. **Boss 足迹**：Boss 用 128 画布、内容 96，但 `BattleSim` 仍是 1 格；九头蛇在边格会溢出棋盘。需要 2×2 footprint/占位。
+1. **Boss 足迹**：Boss 用 128 画布、内容 88，但 `BattleSim` 仍是 1 格；九头蛇在边格会溢出棋盘。需要 2×2 footprint/占位。
 2. **只迁了 5 个单位**：paladin / hero / golem / hydra / dragon；其余单位尚未批量重导出。
 3. **UI 是切片占位**：只有 TOP/LEFT/RIGHT/BENCH 面板和示例文字，没有商店/羁绊真实数据。
 4. **无 DOF**：切片背景直接用 sharp，未接 960 blur + shader。
