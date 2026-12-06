@@ -87,12 +87,57 @@ godot --path . scenes/dev/battle_960_preview.tscn
 ## 6. 下一步
 
 - 批量重导出其余单位（64px 普通 / 128 Boss）。
-- Rika 角色：API `--size 64` 实际输出 128，压缩会碎；**改网页端 64（真 64）**。网页法师已上棋盘（`battle_960_mage.tscn`），未替换现有资产；详见 `docs/rika_unit64_test.md`。
+- Rika 角色：API `--size 64` 返回 **128 画布、内容 46–51px**（2026-12-06 实测 12 个单位），可 **1:1 放进 64 格**，不需要再缩放；旧的“压缩会碎”只发生在把 128 内容硬缩到 64 的路径。见 §7。
 - Boss 2×2 footprint + 占位/移动逻辑。
 - 180 宽 UI 面板 + 12px 中文像素字体定稿。
 - 960 项目 viewport 设置（或保留 SubViewportContainer）。
 - 商店/备战席交互。
 
+## 7. 2026-12-06：Rika 64 原生 + pixel finish + 描边修正
+
+### 7.1 生成参数
+
+```bash
+python tools/rika/rika_client.py character \
+  --prompt "<...> the character occupies about 52 of 64 pixels in height ... 24-32 colors" \
+  --size 64 --style Retro --color <16 anchors> --cutout --tolerance 14 --out docs/_local/units64
+```
+
+- `--size 64` → **128×128 画布**，内容 46–51px，垂直居中（bbox y≈41–91）。
+- 内容 ≤ 0.8 格，**不用缩放**，直接 1:1 放进 64 格；`--size 128` 会画满 100px，才需要缩。
+- 12 个单位实测内容：knight 38×50、ranger 59×49、mage 33×46、goblin 38×47、warrior 35×47、
+  rogue 47×47、priest 35×50、warlock 47×47、paladin 48×48、skeleton 37×47、wolf 75×50、slime 58×51。
+
+### 7.2 finish 规格（`tools/art/finish_units64.py`）
+
+| 步骤 | 规则 |
+|---|---|
+| alpha | 二值：`A >= 128 → 255`，其余 0 |
+| 限色 | 中位切分 **32 色**（Rika 原始 60–100 色） |
+| 画布 | 64×64，内容**水平居中**、**脚底 y=60**；四足怪若宽于 64，画布自适应加宽（不裁切） |
+| 描边 | **只在剪影内侧压暗第 1 圈**，不向外扩；`k = clamp((edge_lum - 45)/150, 0, 0.5)` |
+| 摆放 | 游戏内按**内容包围盒中心 x** + **内容底边 y** 对齐格子，不按画布中心 |
+
+描边为什么不能外扩：外扩（3×3 膨胀）会把 Rika 自带的 1px 深边变成 2px，并把头顶最上面一行
+从 2–7px 撑到 10–13px，看起来“头顶是平的”。内侧压暗保持剪影尺寸不变：
+
+| 单位 | 旧·外扩 头顶前 4 行 | 新·内侧 |
+|---|---|---|
+| knight | 12 / 15 / 17 / 19 | 6 / 10 / 13 / 15 |
+| mage | 10 / 18 / 22 / 26 | 2 / 8 / 14 / 18 |
+
+### 7.3 试点产出
+
+- `docs/_local/units64_final/*.png` + `manifest.json`（12 个，64 画布）
+- 对照：`docs/_local/units64_final_contact.png`（6×）、`docs/_local/units64_final_960.png`
+- 描边对比：`docs/_local/outline_variants.png`
+- **不占格**：wolf 75 宽，占约 1.2 格；Boss 仍按 128/88。
+
+### 7.4 与 ASF 的关系
+
+ASF 的 pixel finish 思路已落到 `finish_units64.py`；ASF 本身作为生成/动画管线接入 Rika 的补丁与成本见
+`docs/asf_rika_route.md`。
+
 ---
 
-*2026-12-04 建立。*
+*2026-12-04 建立；2026-12-06 补 §7。*
