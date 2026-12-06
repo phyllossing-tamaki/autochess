@@ -86,15 +86,21 @@ class RikaAdapter(Adapter):
 
         # V2 animation: one approved still (+ optional end pose) -> 16/20/24/32 frames.
         side = int((req.size or "128x128").split("x")[0])
-        frames = int(options.pop("output_frames", 16))
+        frames = int(options.pop("output_frames", 24))
         if frames not in (16, 20, 24, 32):
-            raise refuse("Rika V2 renders 16, 20, 24 or 32 frames; --provider-option output_frames=16")
+            raise refuse("Rika V2 renders 16, 20, 24 or 32 frames; --provider-option output_frames=24")
         images = [data_uri(*req.references[0])]
         if req.last_frame is not None:
             images.append(data_uri(*req.last_frame))
+        # 网页版固定发 6 位小 seed；API 省略时服务器会给 19 位大 seed，崩帧率明显更高。
+        seed = options.pop("seed", None)
+        if seed is None:
+            seed = random.randint(100000, 999999)
         params = {"prompt": req.prompt, "pixel_size": {"x": side, "y": side},
+                  "padding": {"left": 0, "right": 0, "top": 0, "bottom": 0},
                   "ai_expand": bool(options.pop("ai_expand", True)),
-                  "output_frames": frames, "color_count": int(options.pop("color_count", 64)),
+                  "seed": int(seed),
+                  "output_frames": frames, "color_count": int(options.pop("color_count", 128)),
                   "use_mid_image": False, "use_end_image": req.last_frame is not None}
         payload = {"image_base64": images, "params": params}
         apply_options(payload, options, self.reserved)
@@ -253,7 +259,9 @@ def main() -> None:
     text = read(p)
     if "class RikaAdapter(Adapter)" not in text:
         if "\nimport os\n" not in text:
-            text = text.replace("import math\nfrom pathlib import Path", "import math\nimport os\nfrom pathlib import Path")
+            text = text.replace("import math\nfrom pathlib import Path", "import math\nimport os\nimport random\nfrom pathlib import Path")
+        elif "\nimport random\n" not in text:
+            text = text.replace("import math\nimport os\n", "import math\nimport os\nimport random\n")
         text = text.replace(
             'ADAPTER_CLASSES = {"openai": OpenAIAdapter, "gemini": GeminiAdapter, "xai": XAIAdapter, "byteplus": BytePlusAdapter,\n'
             '                   "fal": FalAdapter}',

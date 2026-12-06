@@ -124,7 +124,34 @@ python skills/generate2dmedia/scripts/media_providers.py list   # rika: configur
 
 成本：5 次 V2 × 6 积分 = **30 积分（¥6）**；如果第一轮就按待机 + 首尾同帧，3 次 18 积分（¥3.6）就够。
 
-## 7. 还没做的
+## 7. 网页 vs API：为什么网页不崩（2026-12-06 抓包对比）
+
+同一张骑士静帧、同一句提示词、128×128 / 24 帧 / 128 色 / ai_expand=true：
+
+| 输出 | 帧数 | 瑕疵均值 | 最大 | 坏帧(>60) |
+|---|---:|---:|---:|---:|
+| 网页 · 待机 | 24 | 0.8 | 3 | 0 |
+| 网页 · 攻击 | 24 | 0.2 | 2 | 0 |
+| API · 16f / 64 色 / 服务器 seed | 16 | 69.4 | 734 | 3 |
+| API · 24f / 128 色 / 服务器 seed | 24 | 451.7 | 792 | 19 |
+| API · 24f / 128 色 / 6 位小 seed | 24 | 39.1 | 728 | 2 |
+
+抓包结果：
+
+- 网页：`POST https://api.rika-ai.com/v1/generate-v2`，`Authorization: Bearer <session>`；
+  `params` 带 `padding`、`seed`（6 位，如 692102）、`output_frames: 24`，`color_count` 由服务端补 128。
+- API key：只能走 `https://api.rika-ai.com/v1/api/generate-v2`，`X-API-Key`；用 API key 调 `/v1` 直接 **403**。
+- 两个入口的 `animation_version` 都是 2，但输出质量不在一个档：**参数对齐也复现不了网页的画质**。
+- seed 影响很大：API 省略 seed 时服务器给 19 位大整数（1346474404950336375），坏帧率明显更高；
+  改成 6 位小 seed 后从 19 个坏帧降到 2 个。
+- 网页在生成前还有一步服务端「优化提示词」（AI 扩写）；API 的 `ai_expand` 是否走同一个扩写器无法确认。
+
+适配器已改为默认 **24 帧 / 128 色 / 随机 6 位 seed / padding 0**（比原来的 16 帧 / 64 色好很多），
+但**仍然达不到网页入口的画质**。动画要干净，现阶段优先走网页导出序列帧，或向 Rika 确认 `/v1` 能否开放给 API key。
+
+对照页（gitignored）：`docs/_local/rika_web/compare.html`。
+
+## 8. 还没做的
 
 - `rika-item` / `rika-map` 只做了能力记录，没有实跑（item 1 积分、map 2 积分，结构图要求与 character 不同）。
 - ASF 的 `sprite_set.py` 全自动流程还没拿 Rika 跑完整 6 动作（本次只验证了单段 video + 下游入口）。

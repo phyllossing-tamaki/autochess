@@ -169,18 +169,19 @@ index ba0e6a9..1589c1e 100644
  LOCAL_ROUTES = ("codex-cli", "antigravity-cli", "grok-cli", "grok-acp")
  MODEL_ID = re.compile(r"[A-Za-z0-9_.:/-]{1,160}")
 diff --git a/skills/generate2dmedia/scripts/media_providers.py b/skills/generate2dmedia/scripts/media_providers.py
-index 430ae9f..804918d 100644
+index 430ae9f..eeb7c31 100644
 --- a/skills/generate2dmedia/scripts/media_providers.py
 +++ b/skills/generate2dmedia/scripts/media_providers.py
-@@ -32,6 +32,7 @@ from datetime import date
+@@ -32,6 +32,8 @@ from datetime import date
  import io
  import json
  import math
 +import os
++import random
  from pathlib import Path
  import re
  import sys
-@@ -45,7 +46,7 @@ import media_config  # noqa: E402  (sibling in this skill's scripts/)
+@@ -45,7 +47,7 @@ import media_config  # noqa: E402  (sibling in this skill's scripts/)
  
  CAPABILITIES_PATH = HERE.parent / "references" / "capabilities.json"
  CAPABILITIES_SCHEMA = "generate2dmedia.capabilities.v1"
@@ -189,7 +190,7 @@ index 430ae9f..804918d 100644
  KINDS = ("image", "video")
  TIERS = ("draft", "standard", "hero")
  VIDEO_RESOLUTIONS = ("480p", "720p", "1080p")
-@@ -1276,8 +1277,164 @@ class FalAdapter(Adapter):
+@@ -1276,8 +1278,170 @@ class FalAdapter(Adapter):
          return None
  
  
@@ -259,15 +260,21 @@ index 430ae9f..804918d 100644
 +
 +        # V2 animation: one approved still (+ optional end pose) -> 16/20/24/32 frames.
 +        side = int((req.size or "128x128").split("x")[0])
-+        frames = int(options.pop("output_frames", 16))
++        frames = int(options.pop("output_frames", 24))
 +        if frames not in (16, 20, 24, 32):
-+            raise refuse("Rika V2 renders 16, 20, 24 or 32 frames; --provider-option output_frames=16")
++            raise refuse("Rika V2 renders 16, 20, 24 or 32 frames; --provider-option output_frames=24")
 +        images = [data_uri(*req.references[0])]
 +        if req.last_frame is not None:
 +            images.append(data_uri(*req.last_frame))
++        # 网页版固定发 6 位小 seed；API 省略时服务器会给 19 位大 seed，崩帧率明显更高。
++        seed = options.pop("seed", None)
++        if seed is None:
++            seed = random.randint(100000, 999999)
 +        params = {"prompt": req.prompt, "pixel_size": {"x": side, "y": side},
++                  "padding": {"left": 0, "right": 0, "top": 0, "bottom": 0},
 +                  "ai_expand": bool(options.pop("ai_expand", True)),
-+                  "output_frames": frames, "color_count": int(options.pop("color_count", 64)),
++                  "seed": int(seed),
++                  "output_frames": frames, "color_count": int(options.pop("color_count", 128)),
 +                  "use_mid_image": False, "use_end_image": req.last_frame is not None}
 +        payload = {"image_base64": images, "params": params}
 +        apply_options(payload, options, self.reserved)
