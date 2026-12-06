@@ -42,7 +42,7 @@ func _place(spec: Dictionary) -> void:
 	files.sort()
 	var sf := SpriteFrames.new()
 	sf.set_animation_loop("default", spec["loop"])
-	sf.set_animation_speed("default", 24.0)
+	sf.set_animation_speed("default", 16.0)
 	var first: Texture2D = null
 	for f in files:
 		if not str(f).ends_with(".png"):

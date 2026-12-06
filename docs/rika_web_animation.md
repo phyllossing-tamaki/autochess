@@ -90,11 +90,13 @@ python tools/art/add_inner_outline.py --dir assets/sprites/units/anim/ranger_att
   - `scenes/dev/units960_anim.tscn`（a2_14 960 背景）
   - `scenes/dev/units960_anim_webmap.tscn`（网页地图 960，仅预览用）
 - `scripts/dev/units960_anim_preview.gd` 在运行时用 `DirAccess` 读帧、构建 `SpriteFrames`：
-  - **24fps**（24 帧 = 1s）；
+  - **16fps**（24 帧 = 1.5s）；
   - 待机循环；攻击/施法 `loop=false`，播完 0.8s 重播；
   - 位置用第 0 帧内容包围盒的中心 x + 脚底 y。
 - 截图：`scripts/dev/capture_units960_anim.gd` 支持**逐帧模式**（`step=0`）：
   `... <prefix> <scene> 24 0`，停动画、逐帧设 `frame` 再截，**24/24 帧完整**，不抽样。
+- 预览格式：主用 **animated WebP lossless**（62/63ms 交替，24 帧 = 1500ms，约 400KB）；
+  GIF 只作兼容（GIF 时长精度 10ms，只能 60ms/帧 = 1.44s）。
 - DOF：a2_14 预览接 `assets/shaders/dof_background.gdshader`
   （`bg_blur.png` + sharp_top 0.16 / sharp_bottom 0.80 / feather 0.14），和 1920 运行时一致；
   960 切片本身默认没有 DOF。
