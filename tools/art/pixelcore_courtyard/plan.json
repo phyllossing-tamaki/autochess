@@ -1,0 +1,90 @@
+{
+  "version": 1,
+  "size": [960, 540],
+  "scene": [960, 540],
+  "seed": 7,
+  "tones": "local",
+  "source": { "kind": "image", "path": "assets/sprites/maps/a2_12/bg_sharp.png" },
+  "palette": {
+    "colors": [1775637, 3946029, 6445643, 9010793, 11576458, 14076329,
+      660494, 1189144, 1981730, 3103790, 4488508, 6856784,
+      1708558, 3351066, 5387814, 8016435, 10712133,
+      3813153, 6245427, 9138256, 12230775, 3804946, 7414044, 10828330, 13655869,
+      859422, 1850170, 3105368, 5212790, 1645344, 3159100,
+      8006158, 13917975, 16754234, 16770726, 11126475],
+    "ramps": {
+      "stone": [1775637, 3946029, 6445643, 9010793, 11576458, 14076329],
+      "grass": [660494, 1189144, 1981730, 3103790, 4488508, 6856784],
+      "wood": [1708558, 3351066, 5387814, 8016435, 10712133],
+      "sand": [3813153, 6245427, 9138256, 12230775],
+      "red": [3804946, 7414044, 10828330, 13655869],
+      "teal": [859422, 1850170, 3105368, 5212790],
+      "metal": [1645344, 3159100],
+      "flame": [8006158, 13917975, 16754234, 16770726]
+    }
+  },
+  "planes": [
+    { "name": "bg1", "depth": 0.85, "value": [18, 50] },
+    { "name": "play", "depth": 0, "value": [22, 92] }
+  ],
+  "shapes": [
+    { "id": "grass", "plane": "play", "role": "mass", "shape": { "box": [0, 0, 1, 1] },
+      "form": { "kind": "plane", "pitch": 18, "yaw": 9 }, "pattern": { "kind": "grain", "cell": 0.035 },
+      "material": { "ramp": "grass", "body": 4, "cast": "slab" }, "tone": 4488508 },
+    { "id": "court", "plane": "play", "role": "mass", "shape": { "box": [0.148, 0.281, 0.704, 0.667] },
+      "form": { "kind": "plane", "pitch": 25, "yaw": 9 }, "pattern": { "kind": "courses", "cell": 0.06 },
+      "material": { "ramp": "stone", "body": 3, "cast": "slab" }, "tone": 9010793 },
+    { "id": "path", "plane": "play", "role": "mass", "shape": { "outline": [[0.46, 0.28], [0.54, 0.28], [0.60, 1], [0.36, 1]] },
+      "form": { "kind": "plane", "pitch": 25, "yaw": 9 }, "pattern": { "kind": "grain", "cell": 0.03 },
+      "material": { "ramp": "sand", "body": 2, "cast": "slab" }, "tone": 9138256 },
+    { "id": "medallion", "plane": "play", "role": "accent", "shape": { "box": [0.41, 0.51, 0.16, 0.28], "kind": "ellipse" },
+      "form": { "kind": "flat" }, "pattern": "none", "material": { "ramp": "stone", "body": 2 }, "tone": 6445643 },
+    { "id": "wall", "plane": "play", "role": "mass", "shape": { "box": [0.206, 0.133, 0.588, 0.181] },
+      "form": { "kind": "flat" }, "pattern": { "kind": "courses", "cell": 0.045 },
+      "material": { "ramp": "stone", "body": 4, "cast": "form" }, "tone": 9010793 },
+    { "id": "gate", "plane": "play", "role": "mass", "shape": { "box": [0.408, 0.10, 0.183, 0.215] },
+      "form": { "kind": "flat" }, "pattern": { "kind": "courses", "cell": 0.04 },
+      "material": { "ramp": "stone", "body": 4, "cast": "form" }, "tone": 9010793 },
+    { "id": "arch", "plane": "play", "role": "opening", "shape": { "box": [0.452, 0.133, 0.096, 0.185] },
+      "form": { "kind": "flat" }, "pattern": "none", "material": { "ramp": "stone", "body": 1 }, "tone": 1775637 },
+    { "id": "banners", "plane": "play", "role": "accent", "shape": { "box": [0.362, 0.17, 0.278, 0.13] },
+      "form": { "kind": "flat", "ridged": { "along": "v", "period": 0.01, "profile": "round" } },
+      "pattern": { "kind": "streaks", "cell": 0.02 }, "material": { "ramp": "red", "body": 2, "cast": "form" }, "tone": 10828330 },
+    { "id": "trees_bg", "plane": "bg1", "role": "mass", "shape": { "box": [0, 0, 1, 0.2] },
+      "form": { "kind": "relief" }, "pattern": { "kind": "clumps", "cell": 0.05 }, "material": { "ramp": "grass", "body": 1 }, "tone": 1981730 },
+    { "id": "trees_play", "plane": "play", "role": "mass", "shape": { "box": [0, 0, 1, 1] },
+      "form": { "kind": "relief" }, "pattern": { "kind": "clumps", "cell": 0.045 }, "material": { "ramp": "grass", "body": 2, "cast": "form" }, "tone": 3103790 },
+    { "id": "crates", "plane": "play", "role": "mass", "shape": { "box": [0.217, 0.556, 0.055, 0.078] },
+      "form": { "kind": "flat" }, "pattern": { "kind": "boards", "cell": 0.03 }, "material": { "ramp": "wood", "body": 3, "cast": "form" }, "tone": 8016435 },
+    { "id": "braziers", "plane": "play", "role": "light", "shape": { "box": [0.331, 0.270, 0.03, 0.12] },
+      "form": { "kind": "round", "of": "cone" }, "pattern": "none", "material": { "ramp": "metal", "body": 1, "emis": 110 }, "tone": 3159100 },
+    { "id": "columns", "plane": "play", "role": "mass", "shape": { "box": [0.19, 0.55, 0.04, 0.22] },
+      "form": { "kind": "round", "of": "cylinder" }, "pattern": { "kind": "streaks", "cell": 0.02 },
+      "material": { "ramp": "stone", "body": 3, "cast": "form" }, "tone": 9010793 },
+    { "id": "stumps", "plane": "play", "role": "mass", "shape": { "box": [0.398, 0.70, 0.21, 0.17] },
+      "form": { "kind": "round", "of": "cylinder" }, "pattern": { "kind": "streaks", "cell": 0.02 },
+      "material": { "ramp": "stone", "body": 3, "cast": "form" }, "tone": 9010793 },
+    { "id": "rubble", "plane": "play", "role": "mass", "shape": { "box": [0.15, 0.06, 0.72, 0.9] },
+      "form": { "kind": "relief" }, "pattern": { "kind": "grain", "cell": 0.025 }, "material": { "ramp": "stone", "body": 3, "cast": "form" }, "tone": 6445643 },
+    { "id": "flowerbeds", "plane": "play", "role": "accent", "shape": { "box": [0.204, 0.856, 0.394, 0.085] },
+      "form": { "kind": "flat" }, "pattern": { "kind": "clumps", "cell": 0.02 }, "material": { "ramp": "grass", "body": 4 }, "tone": 4488508 }
+  ],
+  "light": {
+    "key": { "azimuth": 122, "elevation": 46, "behind": false, "color": 16770754, "intensity": 1.68 },
+    "fill": { "near": 0.38, "far": 0.48 },
+    "haze": { "color": 4608604, "from": 0.2, "to": 0.3 },
+    "lamps": [
+      { "x": 0.331, "y": 0.270, "radius": 0.19, "color": 16751182, "plane": "play" },
+      { "x": 0.669, "y": 0.270, "radius": 0.19, "color": 16751182, "plane": "play" },
+      { "x": 0.500, "y": 0.811, "radius": 0.19, "color": 16751182, "plane": "play" }
+    ],
+    "mirrors": []
+  },
+  "motion": [],
+  "regions": [
+    { "name": "court", "box": [0.148, 0.281, 0.704, 0.667], "shape": "court" },
+    { "name": "gate", "box": [0.408, 0.10, 0.183, 0.215], "shape": "gate" },
+    { "name": "path", "box": [0.36, 0.28, 0.28, 0.72], "shape": "path" },
+    { "name": "trees", "box": [0, 0, 1, 0.3], "shape": "trees_play" }
+  ]
+}
