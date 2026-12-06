@@ -90,7 +90,7 @@ python tools/art/add_inner_outline.py --dir assets/sprites/units/anim/ranger_att
   - `scenes/dev/units960_anim.tscn`（a2_14 960 背景）
   - `scenes/dev/units960_anim_webmap.tscn`（网页地图 960，仅预览用）
 - `scripts/dev/units960_anim_preview.gd` 在运行时用 `DirAccess` 读帧、构建 `SpriteFrames`：
-  - **16fps**（24 帧 = 1.5s）；
+  - **16fps**（24 帧 = 1.5s）——**2026-12-06 确认固定**，暂不再调；
   - 待机循环；攻击/施法 `loop=false`，播完 0.8s 重播；
   - 位置用第 0 帧内容包围盒的中心 x + 脚底 y。
 - 截图：`scripts/dev/capture_units960_anim.gd` 支持**逐帧模式**（`step=0`）：
