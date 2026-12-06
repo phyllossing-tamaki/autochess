@@ -46,14 +46,19 @@ def finish(im: Image.Image, colors: int = 32) -> tuple[Image.Image, dict]:
     er = a.filter(ImageFilter.MinFilter(3))
     ring = (np.array(a) > 0) & (np.array(er) == 0)
     arr = np.array(rgb).astype(float)
+    # 风格指南禁止纯黑：把 #000000 统一抬到 #0A090F（不新增颜色）
+    black = (arr[:, :, 0] == 0) & (arr[:, :, 1] == 0) & (arr[:, :, 2] == 0)
+    arr[black, 0], arr[black, 1], arr[black, 2] = 10, 9, 15
     lum = 0.299 * arr[:, :, 0] + 0.587 * arr[:, :, 1] + 0.114 * arr[:, :, 2]
     edge_lum = float(lum[ring].mean()) if ring.any() else 255.0
-    # 亮度 45 → 不动；亮度 110 → 0.43 的压暗
-    k = max(0.0, min(0.5, (edge_lum - 45.0) / 150.0))
-    if k > 0.01:
-        arr[:, :, :3][ring] = arr[:, :, :3][ring] * (1 - k) + OUTLINE * k
+
+    # 取调色板里最深的颜色当描边色：不新增颜色（限色仍是 32），也避免“外扩”变粗。
+    visible = np.array(a) > 0
+    palette = [tuple(int(v) for v in c) for c in np.unique(arr[visible][:, :3].astype("uint8"), axis=0)]
+    dark = min(palette, key=lambda c: 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2])
+    arr[ring, 0], arr[ring, 1], arr[ring, 2] = dark[0], dark[1], dark[2]
     out = Image.fromarray(np.clip(arr, 0, 255).astype("uint8"), "RGBA")
-    return out, {"edge_lum": round(edge_lum, 1), "outline_k": round(k, 2)}
+    return out, {"edge_lum": round(edge_lum, 1), "outline": "#%02x%02x%02x" % dark}
 
 
 def to_canvas(im: Image.Image) -> tuple[Image.Image, dict]:
@@ -81,7 +86,7 @@ def main() -> None:
         canvas, box = to_canvas(fin)
         canvas.save(os.path.join(OUT, f"{n}.png"))
         meta[n] = {**box, **info}
-        print(f"  {n:9s} {box['w']}x{box['h']}  edge_lum={info['edge_lum']}  k={info['outline_k']}")
+        print(f"  {n:9s} {box['w']}x{box['h']}  edge_lum={info['edge_lum']}  outline={info['outline']}")
 
     # 对照图（6×，列宽按最宽画布）
     scale = 6
