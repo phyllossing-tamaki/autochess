@@ -80,6 +80,12 @@ python tools/art/add_inner_outline.py --dir assets/sprites/units/anim/ranger_att
 ## 6. 进引擎（2026-12-06 实测）
 
 - 帧已收进 `assets/sprites/units/anim/<name>/frames/`（各 24 张，128 画布，LFS）。
+
+| 动画 | 来源 job | 备注 |
+|---|---|---|
+| knight_idle | `80659578-7f89-4209-9017-86c539c088b9` | 24 帧，默认待机提示词；首尾 IoU 0.992 |
+| ranger_attack | `2ab9c8ef-3c5c-413f-80d9-b15016216296` | 拉弓/放箭 |
+| mage_cast | `93f06d9a-7217-424a-b5f1-8afa72213488` | 举杖/施法 |
 - 预览场景：
   - `scenes/dev/units960_anim.tscn`（a2_14 960 背景）
   - `scenes/dev/units960_anim_webmap.tscn`（网页地图 960，仅预览用）
