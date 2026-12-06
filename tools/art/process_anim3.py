@@ -67,6 +67,15 @@ def key_frame(im: Image.Image) -> Image.Image:
         if abs(r - br[0]) <= TOL and abs(g - br[1]) <= TOL and abs(b - br[2]) <= TOL:
             px[x, y] = (0, 0, 0, 0)
             q.extend(((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)))
+
+    # 视频压缩会在外圈留杂边；角色内容从不贴边（128 画布、内容在 30px 内），清掉 8px 外圈
+    edge = 8
+    for x in range(w):
+        for y in list(range(edge)) + list(range(h - edge, h)):
+            px[x, y] = (0, 0, 0, 0)
+    for y in range(h):
+        for x in list(range(edge)) + list(range(w - edge, w)):
+            px[x, y] = (0, 0, 0, 0)
     return im
 
 

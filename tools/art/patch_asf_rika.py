@@ -92,7 +92,8 @@ class RikaAdapter(Adapter):
         images = [data_uri(*req.references[0])]
         if req.last_frame is not None:
             images.append(data_uri(*req.last_frame))
-        params = {"prompt": req.prompt, "pixel_size": {"x": side, "y": side}, "ai_expand": True,
+        params = {"prompt": req.prompt, "pixel_size": {"x": side, "y": side},
+                  "ai_expand": bool(options.pop("ai_expand", True)),
                   "output_frames": frames, "color_count": int(options.pop("color_count", 64)),
                   "use_mid_image": False, "use_end_image": req.last_frame is not None}
         payload = {"image_base64": images, "params": params}

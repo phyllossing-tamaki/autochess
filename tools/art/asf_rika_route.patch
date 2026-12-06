@@ -169,7 +169,7 @@ index ba0e6a9..1589c1e 100644
  LOCAL_ROUTES = ("codex-cli", "antigravity-cli", "grok-cli", "grok-acp")
  MODEL_ID = re.compile(r"[A-Za-z0-9_.:/-]{1,160}")
 diff --git a/skills/generate2dmedia/scripts/media_providers.py b/skills/generate2dmedia/scripts/media_providers.py
-index 430ae9f..6b659a3 100644
+index 430ae9f..804918d 100644
 --- a/skills/generate2dmedia/scripts/media_providers.py
 +++ b/skills/generate2dmedia/scripts/media_providers.py
 @@ -32,6 +32,7 @@ from datetime import date
@@ -189,7 +189,7 @@ index 430ae9f..6b659a3 100644
  KINDS = ("image", "video")
  TIERS = ("draft", "standard", "hero")
  VIDEO_RESOLUTIONS = ("480p", "720p", "1080p")
-@@ -1276,8 +1277,163 @@ class FalAdapter(Adapter):
+@@ -1276,8 +1277,164 @@ class FalAdapter(Adapter):
          return None
  
  
@@ -265,7 +265,8 @@ index 430ae9f..6b659a3 100644
 +        images = [data_uri(*req.references[0])]
 +        if req.last_frame is not None:
 +            images.append(data_uri(*req.last_frame))
-+        params = {"prompt": req.prompt, "pixel_size": {"x": side, "y": side}, "ai_expand": True,
++        params = {"prompt": req.prompt, "pixel_size": {"x": side, "y": side},
++                  "ai_expand": bool(options.pop("ai_expand", True)),
 +                  "output_frames": frames, "color_count": int(options.pop("color_count", 64)),
 +                  "use_mid_image": False, "use_end_image": req.last_frame is not None}
 +        payload = {"image_base64": images, "params": params}

@@ -100,7 +100,31 @@ python skills/generate2dmedia/scripts/media_providers.py list   # rika: configur
 
 依赖：`ffmpeg`（本机已装 `Gyan.FFmpeg 9.1`，`libx264rgb` 可用）、Pillow、numpy、scipy。
 
-## 6. 还没做的
+## 6. 动画实测（2026-12-06，3 角色）
+
+用已有的 128 画布静帧做 reference，各跑一次 Rika V2 16 帧，再抠底 + QC 选循环。
+
+| 角色 | 第一次（攻击） | 第二次（待机 + 首尾同帧） | 可用循环 |
+|---|---|---|---|
+| knight | 16 帧只有 2 帧干净 | `ai_expand=true` | **12 帧** |
+| ranger | 8 帧白斑 | `ai_expand=false`（补跑） | **10 帧 + ping-pong = 18** |
+| mage | 后半段崩 | `ai_expand=false`（补跑） | **15 帧（丢 1 帧）** |
+
+结论：
+
+- **待机 + `--last-frame` 同帧 = 可用**；**快速攻击动作在 16 帧下不可用**（模型会重画角色/加白斑）。
+- `ai_expand` 要按角色试：游侠/法师关掉才稳，骑士开着反而干净。
+- 抠底后要清 **8px 外圈**（视频压缩杂边），否则包围盒会跳到整张画布。
+- QC 规则：不在第 0 帧调色板 40 距离内的像素数（阈值 60）+ 包围盒四边差 ≤3px；
+  最长循环窗口允许跳过 1 个坏帧；≤10 帧做 ping-pong。
+- 帧尺寸 128 画布、内容 46–50px，和 960/64 单位同一套放置规则，不用缩放。
+
+脚本：`tools/art/gen_anim3.py`、`gen_anim3_idle.py`、`process_anim3.py`、`pick_anim_loop.py`。
+产物（gitignored）：`docs/_local/anim3b/<name>/loop/`（骑士/法师）、`docs/_local/anim3c/<name>/loop/`（游侠/法师）。
+
+成本：5 次 V2 × 6 积分 = **30 积分（¥6）**；如果第一轮就按待机 + 首尾同帧，3 次 18 积分（¥3.6）就够。
+
+## 7. 还没做的
 
 - `rika-item` / `rika-map` 只做了能力记录，没有实跑（item 1 积分、map 2 积分，结构图要求与 character 不同）。
 - ASF 的 `sprite_set.py` 全自动流程还没拿 Rika 跑完整 6 动作（本次只验证了单段 video + 下游入口）。

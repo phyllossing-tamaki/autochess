@@ -12,14 +12,24 @@ import json
 import os
 
 import numpy as np
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 
-def white_count(im: Image.Image) -> int:
+def palette_of(im: Image.Image) -> np.ndarray:
+    a = np.array(im.convert("RGBA"))
+    m = a[:, :, 3] > 0
+    return np.unique(a[m][:, :3], axis=0).astype(float)
+
+
+def foreign_pixels(im: Image.Image, pal: np.ndarray) -> int:
+    """不在参考帧调色板里的像素数：白斑/杂色会很高，合法的浅色皮肤/弓梢为 0。"""
     a = np.array(im.convert("RGBA")).astype(float)
     m = a[:, :, 3] > 0
-    lum = 0.299 * a[:, :, 0] + 0.587 * a[:, :, 1] + 0.114 * a[:, :, 2]
-    return int(((lum > 215) & m).sum())
+    px = a[m][:, :3]
+    if not len(px):
+        return 0
+    d = np.sqrt(((px[:, None, :] - pal[None, :, :]) ** 2).sum(-1)).min(axis=1)
+    return int((d > 40).sum())
 
 
 def area(im: Image.Image) -> int:
@@ -37,6 +47,8 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--base", required=True)
     ap.add_argument("--names", nargs="+", required=True)
+    ap.add_argument("--start", type=int, help="手动指定循环起点（跳过自动 QC）")
+    ap.add_argument("--count", type=int, help="手动指定循环帧数")
     args = ap.parse_args()
 
     font = ImageFont.truetype(r"C:\Windows\Fonts\msyhbd.ttc", 14)
@@ -44,29 +56,53 @@ def main() -> None:
         d = os.path.join(args.base, name, "frames")
         files = sorted(f for f in os.listdir(d) if f.endswith(".png"))
         ims = [Image.open(os.path.join(d, f)).convert("RGBA") for f in files]
-        whites = [white_count(i) for i in ims]
+        pal = palette_of(ims[0])
+        whites = [foreign_pixels(i, pal) for i in ims]
         areas = [area(i) for i in ims]
         ious = [iou(ims[0], i) for i in ims]
         ref_white = whites[0]
         th = max(60, ref_white + 60)
-        clean = [w <= th for w in whites]
+        ref_box = ims[0].getbbox()
+
+        def stable(im: Image.Image) -> bool:
+            b = im.getbbox()
+            return b is not None and all(abs(b[i] - ref_box[i]) <= 3 for i in range(4))
+
+        # 干净 = 近白瑕疵少 + 包围盒不跳（排除整张画布/上下漂移的帧）
+        clean = [w <= th and stable(im) for w, im in zip(whites, ims)]
 
         n = len(ims)
+        # 最长循环窗口，允许跳过 1 个坏帧（坏帧直接丢掉，不参与循环）
         best_s, best_l = 0, 0
         for s in range(n):
             if not clean[s]:
                 continue
+            bad = 0
             l = 0
-            while l < n and clean[(s + l) % n]:
+            while l < n:
+                if not clean[(s + l) % n]:
+                    bad += 1
+                    if bad > 1:
+                        break
                 l += 1
             if l > best_l:
                 best_s, best_l = s, l
         if best_l < 6:
             best_s, best_l = 0, n
 
-        picked = [(best_s + i) % n for i in range(best_l)]
+        if args.start is not None and args.count:
+            picked = [(args.start + i) % n for i in range(args.count)]
+        else:
+            picked = [(best_s + i) % n for i in range(best_l) if clean[(best_s + i) % n]]
+        # 短循环做 ping-pong（吸气→呼气），避免 7 帧循环太快、也避免首尾跳变
+        pingpong = len(picked) <= 10
+        if pingpong:
+            picked = picked + picked[-2:0:-1]
         loop_dir = os.path.join(args.base, name, "loop")
         os.makedirs(loop_dir, exist_ok=True)
+        for old in os.listdir(loop_dir):
+            if old.endswith(".png"):
+                os.remove(os.path.join(loop_dir, old))
         loop = [ims[i] for i in picked]
         for i, im in enumerate(loop):
             im.save(os.path.join(loop_dir, f"frame_{i:02d}.png"))
@@ -101,12 +137,12 @@ def main() -> None:
             bg.paste(im, (0, 0), im)
             x, y = (i % cols) * cell, (i // cols) * (cell + 22) + 4
             contact.paste(bg.resize((cell, cell), Image.NEAREST), (x, y))
-            dc.text((x + 4, y + cell + 2), f"#{i} w={whites[i]}", font=font,
+            dc.text((x + 4, y + cell + 2), f"#{i} bad={whites[i]}", font=font,
                     fill=(143, 224, 168) if clean[i] else (255, 155, 138))
         contact.save(os.path.join(args.base, name, "contact.png"))
 
         qc = {"name": name, "frames": n, "threshold": th, "clean": clean,
-              "picked": picked, "whites": whites, "areas": areas,
+              "picked": picked, "pingpong": pingpong, "foreign": whites, "areas": areas,
               "iou_vs_first": [round(v, 3) for v in ious]}
         json.dump(qc, open(os.path.join(args.base, name, "qc.json"), "w", encoding="utf-8"),
                   ensure_ascii=False, indent=2)
