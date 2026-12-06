@@ -62,7 +62,21 @@ python tools/art/ingest_rika_web.py --sheet <png> --name knight_idle --qc-loop
 - 背景：网页导出已带 alpha；如果拿到的是平底色版本，脚本用 tolerance 16 从边缘抠，再清 8px 外圈。
 - 成本：24 帧一段 **6 积分**（≈¥1.2），无 API 费用。
 
-## 6. 相关文件
+## 6. 进引擎（2026-12-06 实测）
+
+- 帧已收进 `assets/sprites/units/anim/<name>/frames/`（各 24 张，128 画布，LFS）。
+- 预览场景：
+  - `scenes/dev/units960_anim.tscn`（a2_14 960 背景）
+  - `scenes/dev/units960_anim_webmap.tscn`（网页地图 960，仅预览用）
+- `scripts/dev/units960_anim_preview.gd` 在运行时用 `DirAccess` 读帧、构建 `SpriteFrames`：
+  - 待机循环 12fps；
+  - 攻击/施法 `loop=false`，播完 0.8s 重播；
+  - 位置用第 0 帧内容包围盒的中心 x + 脚底 y。
+- 截图：`scripts/dev/capture_units960_anim.gd`（每 10 帧截一张，共 8 张）。
+- 结果：knight / ranger / mage 的脚底漂移都是 **0**；待机无跳变；攻击/施法在 960 下可读，2× 更清楚。
+- 成本：3 段 × 6 积分 = **18 积分**（459 → 441）。
+
+## 7. 相关文件
 
 - `tools/art/ingest_rika_web.py`：入库 + 960 预览
 - `tools/art/pick_anim_loop.py`：`--qc-loop` 用的循环裁剪
