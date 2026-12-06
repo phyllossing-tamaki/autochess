@@ -1,0 +1,70 @@
+# Rika 网页动画管线（2026-12-06 起）
+
+> 决定：**角色动画固定走 Rika 网页**，不再用 API 的 `/v1/api/generate-v2` 做动画。
+> 原因：网页入口 `/v1` 与 API key 入口 `/v1/api` 不是同一套输出；同参数下网页 0 坏帧、API 19/24 坏帧。
+> 详见 `docs/asf_rika_route.md` §7 与 `docs/_local/rika_web/compare.html`。
+
+## 1. 网页生成
+
+1. 登录 https://rika-ai.com/zh/ → 创作 → 动画（`/zh/create/animation/`）。
+2. 模型选 **V2**，上传 128×128 静帧（我们现有的 `docs/_local/units64/<name>_0.png` 就是）。
+3. 参数：
+   - 像素尺寸 **128×128**
+   - 帧数 **24**（V2 可选 16/20/24/32；24 是网页默认，动作最稳）
+   - 动作：V2 没有动作下拉，用提示词；待机建议网页默认句
+     `side-view, 2D game character idle animation, body slightly sways.`
+   - 待机/走路勾 **循环动画**；攻击/施法不勾（one-shot）
+   - 高级选项：**AI 扩写**保持勾选
+4. 生成 **6 积分**，约 2–3 分钟。
+
+## 2. 导出
+
+- 仪表盘 → 点任务 → **预览** → **导出序列帧**：
+  下载 `rika_<jobid>.png`，**4 列 × 6 行 / 512×768**，RGBA（已带透明），24 帧。
+- 任务 URL 里的 `out_0.png` 是 **6×4 / 768×512**，RGB 平底色（需要抠）。
+- 两种格式脚本都能吃（按 128 自动推断网格）。
+
+## 3. 入库
+
+```bash
+# 导出序列帧（推荐，已带 alpha）
+python tools/art/ingest_rika_web.py --sheet docs/_local/rika_web/rika_<jobid>.png --name knight_attack
+
+# 原始 out_0.png（平底色，自动抠）
+python tools/art/ingest_rika_web.py --sheet docs/_local/rika_web/knight_web24.png --name knight_idle
+
+# 待机/走路：再剪一个干净循环
+python tools/art/ingest_rika_web.py --sheet <png> --name knight_idle --qc-loop
+```
+
+输出 `docs/_local/web_anim/<name>/`：
+
+| 文件 | 说明 |
+|---|---|
+| `frames/frame_XX.png` | 128 画布、二值 alpha；内容 46–50px，可直接按 64 格使用 |
+| `sequence_strip.png` | 抽样 8 帧 ×4 |
+| `anim.gif` | 全帧 ×3，12fps |
+| `preview_960.png` | 第 0 帧放进 960 棋盘（内容中心 x / 脚底 y） |
+| `manifest.json` | 帧数、内容包围盒、cx/底边漂移 |
+| `loop/`（可选） | `--qc-loop` 剪出的循环 |
+
+## 4. 放进 Godot / 960
+
+- 帧是 **128×128 画布、内容 46–50px、脚底 y≈91**；和 `assets/sprites/units/units64/` 同一套放置规则：
+  按内容包围盒中心 x、内容底边 y 对齐格子，**不要缩放**。
+- 攻击/施法用 one-shot（播完停或接 idle）；待机/走路循环。
+- 需要 SpriteFrames 时，用 `tools/rika/sprite_frames_builder.gd` 或现有的 `unit_view_64` 流程。
+
+## 5. 注意
+
+- **攻击是 one-shot**：不要套 `--qc-loop` 的循环逻辑；`manifest` 里的 cx 漂移 ~20px 是挥剑，正常。
+- 网页的 seed 是 6 位整数（任务详情里能看到），要复现就记下来；API 不要用 19 位 seed。
+- 背景：网页导出已带 alpha；如果拿到的是平底色版本，脚本用 tolerance 16 从边缘抠，再清 8px 外圈。
+- 成本：24 帧一段 **6 积分**（≈¥1.2），无 API 费用。
+
+## 6. 相关文件
+
+- `tools/art/ingest_rika_web.py`：入库 + 960 预览
+- `tools/art/pick_anim_loop.py`：`--qc-loop` 用的循环裁剪
+- `docs/asf_rika_route.md` §7：网页 vs API 的抓包对比
+- `docs/_local/rika_web/compare.html`：对照页（gitignored）

@@ -151,6 +151,9 @@ python skills/generate2dmedia/scripts/media_providers.py list   # rika: configur
 
 对照页（gitignored）：`docs/_local/rika_web/compare.html`。
 
+**决定（2026-12-06）**：角色动画固定走网页；网页导出 → 入库 → 960 的流程见
+`docs/rika_web_animation.md`（`tools/art/ingest_rika_web.py`）。
+
 ## 8. 还没做的
 
 - `rika-item` / `rika-map` 只做了能力记录，没有实跑（item 1 积分、map 2 积分，结构图要求与 character 不同）。
