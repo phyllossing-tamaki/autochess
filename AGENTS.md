@@ -31,7 +31,7 @@
 ## 开发约定
 - 改动 .gd/.tscn 后建议在 Godot 编辑器内确认无报错再提交
 - 内置浏览器预览 HTML 时，`<img>` **不能跨出页面所在目录**（`../` 会被 `oc-preview://` 代理拦成 `ERR_FAILED`）；把图复制到页面同目录/子目录，或用本地 HTTP 服务打开
-- 美术风格/像素规格/资产验收以 `docs/art_style_guide.md` 为准；**角色动画走 Rika 网页 V2**（入库 `tools/art/ingest_rika_web.py`，流程见 `docs/rika_web_animation.md`）；地图生成走 `docs/map_generation_workflow.md`
+- 美术风格/像素规格/资产验收以 `docs/art_style_guide.md` 为准；**角色动画走 Rika 网页 V2**（入库 `tools/art/ingest_rika_web.py`，流程见 `docs/rika_web_animation.md`）；**地图走 Rika API 结构图**（`tools/rika/rika_client.py map`，流程见 `docs/map_generation_workflow.md`；网页地图仅备选）
 
 ## 双设备同步（重要）
 - 仓库：GitHub 私有仓库 + **Git LFS**
