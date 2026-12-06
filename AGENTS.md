@@ -30,6 +30,7 @@
 
 ## 开发约定
 - 改动 .gd/.tscn 后建议在 Godot 编辑器内确认无报错再提交
+- 内置浏览器预览 HTML 时，`<img>` **不能跨出页面所在目录**（`../` 会被 `oc-preview://` 代理拦成 `ERR_FAILED`）；把图复制到页面同目录/子目录，或用本地 HTTP 服务打开
 - 美术风格/像素规格/资产验收以 `docs/art_style_guide.md` 为准；动画生成统一 V2（`tools/rika/`）；地图生成走 `docs/map_generation_workflow.md`
 
 ## 双设备同步（重要）
