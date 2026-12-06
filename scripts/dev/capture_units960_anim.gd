@@ -42,7 +42,7 @@ func _initialize() -> void:
 
 func _process(_delta: float) -> bool:
 	_frames += 1
-	if _frames < 12:
+	if _frames < 2:
 		return false
 	if (_frames - 12) % _step != 0:
 		return false

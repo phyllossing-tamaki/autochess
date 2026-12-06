@@ -48,6 +48,21 @@ python tools/art/ingest_rika_web.py --sheet <png> --name knight_idle --qc-loop
 | `manifest.json` | 帧数、内容包围盒、cx/底边漂移 |
 | `loop/`（可选） | `--qc-loop` 剪出的循环 |
 
+## 3.1 动画也要补 1px 内侧描边
+
+网页原帧没有静帧 finish 加的那圈深色边。法师原图边缘亮度 **102**（没有深边），
+直接放进浅色地面会粘住；knight/ranger 原图自带深边（40/51），但也比静帧浅。
+
+入库后对 `frames/` 跑一次，颜色取静帧 `assets/sprites/units/units64/<name>.png` 的最深色：
+
+```bash
+python tools/art/add_inner_outline.py --dir assets/sprites/units/anim/mage_cast/frames --color "#171514"
+python tools/art/add_inner_outline.py --dir assets/sprites/units/anim/knight_idle/frames --color "#030508"
+python tools/art/add_inner_outline.py --dir assets/sprites/units/anim/ranger_attack/frames --color "#171218"
+```
+
+只改剪影第 1 圈，不缩放、不改剪影；处理后边缘亮度：knight 4.7 / ranger 20.2 / mage 21.5。
+
 ## 4. 放进 Godot / 960
 
 - 帧是 **128×128 画布、内容 46–50px、脚底 y≈91**；和 `assets/sprites/units/units64/` 同一套放置规则：
@@ -72,7 +87,11 @@ python tools/art/ingest_rika_web.py --sheet <png> --name knight_idle --qc-loop
   - 待机循环 12fps；
   - 攻击/施法 `loop=false`，播完 0.8s 重播；
   - 位置用第 0 帧内容包围盒的中心 x + 脚底 y。
-- 截图：`scripts/dev/capture_units960_anim.gd`（每 10 帧截一张，共 8 张）。
+- 截图：`scripts/dev/capture_units960_anim.gd`（每 10 帧截一张，共 **12 张 = 2s**）。
+  之前截 8 张只覆盖 1.33s，24 帧动画是 2s，所以看起来“只有一半”。
+- DOF：a2_14 预览接 `assets/shaders/dof_background.gdshader`
+  （`bg_blur.png` + sharp_top 0.16 / sharp_bottom 0.80 / feather 0.14），和 1920 运行时一致；
+  960 切片本身默认没有 DOF。
 - 结果：knight / ranger / mage 的脚底漂移都是 **0**；待机无跳变；攻击/施法在 960 下可读，2× 更清楚。
 - 成本：3 段 × 6 积分 = **18 积分**（459 → 441）。
 

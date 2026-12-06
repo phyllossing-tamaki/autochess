@@ -15,6 +15,7 @@ const UNITS := [
 ]
 
 @export var background: Texture2D
+@export var background_material: Material
 @export var show_labels := true
 
 
@@ -24,6 +25,8 @@ func _ready() -> void:
 		bg.texture = background
 		bg.centered = false
 		bg.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		if background_material:
+			bg.material = background_material
 		add_child(bg)
 
 	for spec in UNITS:
