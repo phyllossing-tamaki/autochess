@@ -15,7 +15,7 @@
 - **怪物不降采样**
   - 使用原始 `monster_stone_dragon.png` / `monster_hydra.png` / `monster_golem.png`（128/256）。
   - **Boss 占位（2026-12-07 拍板 2×2）**：`BattleUnit.footprint`（1/2/3）表示 N×N 格；
-    龙 `2×2`、九头蛇 `2×2`、魔像 `1×1`（龙贴图仍 1:1，视觉约 3×2.6 格，会超出 2×2 占位框）。
+    龙 `2×2`、九头蛇 `2×2`、魔像 `1×1`。**碰撞 2×2、贴图 1:1 溢出（不缩放/不降采样）**。
   - 寻路：`BattleSim._choose_step()` 用 **BFS + 8 方向贪心回退**（见 `docs/pathfinding.md`）。
   - 表现：脚底 = 占位底边中点，阴影 `36×12 ×footprint`；`show_footprints=true` 画占位框。
   - 演示场景：`scenes/battle/battle_960_boss.tscn`（`pause_sim=true`，开局静止看占位）。
