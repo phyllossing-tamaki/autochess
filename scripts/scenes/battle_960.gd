@@ -34,6 +34,12 @@ const BENCH_RECT := Rect2(224, 438, 512, 90)
 @export var paladin_override: Texture2D
 ## true 时玩家侧改用网页 V2 动画（knight idle / ranger attack / mage cast）。
 @export var anim_mode: bool = false
+## 打印每次攻击/施法的 speed_scale（调试用）。
+@export var anim_debug: bool = false
+## 演示：两个游侠 1.5s / 1.0s 攻击间隔，验证 speed_scale。
+@export var speed_demo: bool = false
+## UnitView（paladin_view_64）的动画调试输出。
+@export var view_debug: bool = false
 
 var sim: BattleSim
 var _tick_timer: Timer
@@ -94,10 +100,14 @@ func _start() -> void:
 	_result_text = ""
 	sim = BattleSim.new(12345)
 	if anim_mode:
-		_add_anim_unit("CH_001", 1, 1, {"hp": 120, "atk": 20, "def": 5, "atk_speed": 8, "range": 1, "mana": 0}, ANIM_KNIGHT, &"idle", true)
-		_add_anim_unit("CH_002", 0, 2, {"hp": 80, "atk": 14, "def": 2, "atk_speed": 10, "range": 3, "mana": 0}, ANIM_RANGER, &"attack", false)
-		var mage := _add_anim_unit("CH_003", 2, 2, {"hp": 90, "atk": 12, "def": 2, "atk_speed": 12, "range": 3, "mana": 100, "skill_id": "SKL_demo"}, ANIM_MAGE, &"cast", false)
-		mage.cast_time = 15
+		if speed_demo:
+			_add_anim_unit("SLOW_1.5s", 1, 2, {"hp": 500, "atk": 5, "def": 2, "atk_speed": 15, "range": 8, "mana": 0}, ANIM_RANGER, &"attack", false)
+			_add_anim_unit("FAST_1.0s", 3, 2, {"hp": 500, "atk": 5, "def": 2, "atk_speed": 10, "range": 8, "mana": 0}, ANIM_RANGER, &"attack", false)
+		else:
+			_add_anim_unit("CH_001", 1, 1, {"hp": 120, "atk": 20, "def": 5, "atk_speed": 8, "range": 1, "mana": 0}, ANIM_KNIGHT, &"idle", true)
+			_add_anim_unit("CH_002", 0, 2, {"hp": 80, "atk": 14, "def": 2, "atk_speed": 10, "range": 3, "mana": 0}, ANIM_RANGER, &"attack", false)
+			var mage := _add_anim_unit("CH_003", 2, 2, {"hp": 90, "atk": 12, "def": 2, "atk_speed": 12, "range": 3, "mana": 100, "skill_id": "SKL_demo"}, ANIM_MAGE, &"cast", false)
+			mage.cast_time = 15
 	else:
 		_add_paladin("CH_001", 1, 1, {"hp": 120, "atk": 20, "def": 5, "atk_speed": 8, "range": 1, "mana": 0})
 		_add_hero("CH_002", 0, 2, {"hp": 80, "atk": 14, "def": 2, "atk_speed": 10, "range": 3, "mana": 100}, _hero_tex[0], 0.0)
@@ -154,6 +164,7 @@ func _add_paladin(id: String, x: int, y: int, demo: Dictionary) -> void:
 	var view := scene.instantiate() as UnitView
 	view.name = "PaladinView"
 	view.z_index = 1
+	view.debug_anim = view_debug
 	_units_root.add_child(view)
 	view.bind(u)
 	view.set_facing(1)
@@ -254,13 +265,22 @@ func _sync_anim(spr: AnimatedSprite2D, u: BattleUnit, left: Vector2) -> void:
 	var st: Dictionary = _anim_seq[spr]
 	if u.cast_seq != int(st.get("cast", -1)) and sf.has_animation(&"cast"):
 		st["cast"] = u.cast_seq
+		var cast_interval := maxf(1.0, float(u.cast_time)) * TICK_SECONDS
+		spr.speed_scale = AnimTiming.scale_for_interval(sf, &"cast", cast_interval)
+		if anim_debug:
+			print("[anim] %s cast interval=%.2fs speed=%.2f" % [u.id, cast_interval, spr.speed_scale])
 		spr.play(&"cast")
 		return
 	if u.attack_seq != int(st.get("atk", -1)) and sf.has_animation(&"attack"):
 		st["atk"] = u.attack_seq
+		var atk_interval := float(u.atk_speed) * TICK_SECONDS
+		spr.speed_scale = AnimTiming.scale_for_interval(sf, &"attack", atk_interval)
+		if anim_debug:
+			print("[anim] %s attack interval=%.2fs speed=%.2f" % [u.id, atk_interval, spr.speed_scale])
 		spr.play(&"attack")
 		return
 	if (u.state == BattleUnit.State.IDLE or u.state == BattleUnit.State.MOVE) and spr.animation != &"idle":
+		spr.speed_scale = 1.0
 		spr.play(&"idle")
 
 
@@ -354,6 +374,15 @@ func _draw() -> void:
 	if _result_text != "":
 		draw_string(UI_FONT, ORIGIN + Vector2(0, -10), _result_text,
 			HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color.YELLOW)
+	if speed_demo:
+		for i in _units.size():
+			var u: BattleUnit = _units[i]
+			if not u.is_alive():
+				continue
+			var foot := ORIGIN + Vector2(u.x * CELL + CELL * 0.5, u.y * CELL + FOOT_Y)
+			draw_string(UI_FONT, Vector2(foot.x - 30, foot.y + 14),
+				"%s  %.2fs" % [u.id, float(u.atk_speed) * TICK_SECONDS],
+				HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(1.0, 0.93, 0.55))
 
 
 func _panel(rect: Rect2, label: String) -> void:

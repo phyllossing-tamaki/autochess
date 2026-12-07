@@ -18,10 +18,13 @@ extends Node2D
 
 @export var visual_scene: PackedScene
 @export var debug_anim: bool = false
+## 战斗 tick 秒数（battle_960 是 0.1）；用于把 atk_speed 换算成攻击间隔。
+@export var tick_seconds: float = 0.1
 
 var _sprite: AnimatedSprite2D
 var _hud: UnitHud
 var _shadow: Sprite2D
+var _unit: BattleUnit
 var _current: StringName = &""
 var _last_hp: int = -1
 var _last_attack: int = -1
@@ -53,6 +56,7 @@ func _ready() -> void:
 func bind(unit: BattleUnit) -> void:
 	if unit == null:
 		return
+	_unit = unit
 	_last_hp = unit.hp
 	_last_attack = unit.attack_seq
 	_last_move = unit.move_seq
@@ -70,6 +74,7 @@ func set_facing(dir: int) -> void:
 func sync_from_unit(unit: BattleUnit) -> void:
 	if unit == null:
 		return
+	_unit = unit
 	_sync_hud(unit)
 	if _sprite == null:
 		return
@@ -124,9 +129,22 @@ func _play(anim: StringName) -> void:
 		else:
 			return
 	_current = anim
+	_sprite.speed_scale = _speed_scale_for(anim)
 	_sprite.play(anim)
 	if debug_anim:
-		print("[UnitView] %s -> %s" % [name, anim])
+		print("[UnitView] %s -> %s (speed %.2f)" % [name, anim, _sprite.speed_scale])
+
+
+## 攻速 → 动画速度：逻辑（atk_speed/cast_time）主导，动画跟随。
+func _speed_scale_for(anim: StringName) -> float:
+	if _unit == null or _sprite == null:
+		return 1.0
+	var sf := _sprite.sprite_frames
+	if anim == &"attack":
+		return AnimTiming.scale_for_interval(sf, anim, float(_unit.atk_speed) * tick_seconds)
+	if anim == &"cast":
+		return AnimTiming.scale_for_interval(sf, anim, maxf(1.0, float(_unit.cast_time)) * tick_seconds)
+	return 1.0
 
 
 ## 状态图标暂时只有占位数量；等状态系统接入后改成真实 debuff/buff 列表。
