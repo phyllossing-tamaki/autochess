@@ -73,6 +73,9 @@ python tools/art/lock_anim_palette.py --dir <frames> --out <out> \
 实测从 ~125 色降到 24–29 色、逐帧 Jaccard 0.40–0.65 → 0.88–0.97，描边保留；
 QA 指标与对比见 `docs/anim_qa.md`。
 
+跑动帧入库后再接引擎的格间插值：见 `docs/anim_move_integration.md`
+（`battle_960.gd` 每步 0.3s 插值 + 10 帧 @30fps 跑动循环，命中跟随插值脚底）。
+
 ## 4. 放进 Godot / 960
 
 - 帧是 **128×128 画布、内容 46–50px、脚底 y≈91**；和 `assets/sprites/units/units64/` 同一套放置规则：

@@ -1,0 +1,18 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/dev/knight_run_demo.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://assets/sprites/maps/a2_14_checkpoint_960/bg_sharp.png" id="2_bg"]
+[ext_resource type="Shader" path="res://assets/shaders/dof_background.gdshader" id="3_shader"]
+[ext_resource type="Texture2D" path="res://assets/sprites/maps/a2_14_checkpoint_960/bg_blur.png" id="4_blur"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_bg"]
+shader = ExtResource("3_shader")
+shader_parameter/blur_tex = ExtResource("4_blur")
+shader_parameter/sharp_top = 0.16
+shader_parameter/sharp_bottom = 0.8
+shader_parameter/feather = 0.14
+
+[node name="KnightRunDemo" type="Node2D"]
+script = ExtResource("1_script")
+background = ExtResource("2_bg")
+background_material = SubResource("ShaderMaterial_bg")

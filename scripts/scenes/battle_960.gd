@@ -25,7 +25,10 @@ const TOTAL_FRAMES := 20
 const ANIM_KNIGHT := "res://assets/sprites/units/anim/knight_idle/frames"
 const ANIM_RANGER := "res://assets/sprites/units/anim/ranger_attack/frames"
 const ANIM_MAGE := "res://assets/sprites/units/anim/mage_cast/frames"
+## 跑动循环（10 帧 @30fps = 0.33s，与 3 tick/格 = 0.3s 基本对齐）。
+const ANIM_RUN_KNIGHT := "res://assets/sprites/units/anim/knight_run/frames"
 const ANIM_FPS := 16.0
+const RUN_FPS := 30.0
 const CHAR_64 := "res://assets/sprites/units/units64/%s.png"
 const BOSS_NAMES := {
 	"MON_001": "石龙",
@@ -84,6 +87,10 @@ var _result_text: String = ""
 var _bbox_cache: Dictionary = {}
 var _anim_anchor: Dictionary = {}
 var _anim_seq: Dictionary = {}
+## 格间移动插值：BattleUnit -> {from, to, t, dur, dir}
+var _move_anim: Dictionary = {}
+## 跑动动画：BattleUnit -> AnimatedSprite2D（目前只有骑士）
+var _run_views: Dictionary = {}
 var _equip_target: BattleUnit = null
 var _equip_base_speed: float = 15.0
 var _equip_timer: Timer = null
@@ -158,6 +165,11 @@ func _start() -> void:
 		if is_instance_valid(v):
 			v.queue_free()
 	_views.clear()
+	for r: AnimatedSprite2D in _run_views.values():
+		if is_instance_valid(r):
+			r.queue_free()
+	_run_views.clear()
+	_move_anim.clear()
 	_units.clear()
 	_anim_anchor.clear()
 	_anim_seq.clear()
@@ -253,6 +265,21 @@ func _add_char(id: String, unit: String, x: int, y: int, demo: Dictionary) -> vo
 	spr.z_index = 1
 	_units_root.add_child(spr)
 	_views.append(spr)
+	if unit == "knight":
+		_add_run_sprite(_units.back())
+
+
+## 跑动 sprite：只在格间移动时显示，静态 sprite 同时隐藏。
+func _add_run_sprite(u: BattleUnit) -> void:
+	var run := _make_anim_sprite(ANIM_RUN_KNIGHT, &"run", true)
+	if run == null:
+		return
+	run.animation = &"run"
+	run.speed_scale = 1.0
+	run.visible = false
+	run.z_index = 2
+	_units_root.add_child(run)
+	_run_views[u] = run
 
 
 func _add_paladin(id: String, x: int, y: int, demo: Dictionary) -> void:
@@ -316,6 +343,8 @@ func _add_anim_unit(id: String, x: int, y: int, stats: Dictionary, dir: String,
 	_units_root.add_child(spr)
 	_views.append(spr)
 	_anim_seq[spr] = {"atk": u.attack_seq, "cast": u.cast_seq}
+	if dir == ANIM_KNIGHT:
+		_add_run_sprite(u)
 	return u
 
 
@@ -370,7 +399,6 @@ func _make_anim_sprite(dir: String, action: StringName, loop_action: bool) -> An
 
 
 func _sync_anim(spr: AnimatedSprite2D, u: BattleUnit, foot: Vector2) -> void:
-	spr.visible = u.is_alive()
 	var used: Rect2i = _anim_anchor[spr]
 	spr.position = Vector2(
 		roundf(foot.x - (used.position.x + used.size.x * 0.5)),
@@ -453,7 +481,28 @@ func _on_tick() -> void:
 		_update_visuals()
 		_restart_timer.start()
 		return
+	var prev: Dictionary = {}
+	for u: BattleUnit in _units:
+		prev[u] = Vector2i(u.x, u.y)
 	sim.step()
+	for u: BattleUnit in _units:
+		if not u.is_alive():
+			_move_anim.erase(u)
+			continue
+		var p: Vector2i = prev.get(u, Vector2i(u.x, u.y))
+		if p != Vector2i(u.x, u.y):
+			# 起点用旧格（逻辑坐标已更新），若上一段还没走完则从当前插值位置接上
+			var from := _unit_draw_foot(u)
+			if _move_anim.get(u, {}).is_empty():
+				from = _foot_at(p, u.footprint)
+			var to := _foot_point(u)
+			_move_anim[u] = {
+				"from": from,
+				"to": to,
+				"t": 0.0,
+				"dur": maxf(0.05, float(u.move_ticks) * TICK_SECONDS),
+				"dir": signf(to.x - from.x),
+			}
 	_anim_frame = (_anim_frame + 2) % TOTAL_FRAMES
 	_update_visuals()
 	if _info_panel != null and _info_panel.visible:
@@ -468,6 +517,62 @@ func _foot_point(u: BattleUnit) -> Vector2:
 	)
 
 
+func _foot_at(cell: Vector2i, footprint: int) -> Vector2:
+	return ORIGIN + Vector2(
+		cell.x * CELL + footprint * CELL * 0.5,
+		cell.y * CELL + footprint * CELL - (CELL - FOOT_Y)
+	)
+
+
+## 当前显示脚底：格间移动时按 move_ticks × 0.1s 插值，其余时间等于格子脚底。
+func _unit_draw_foot(u: BattleUnit) -> Vector2:
+	var m: Dictionary = _move_anim.get(u, {})
+	if m.is_empty():
+		return _foot_point(u)
+	var k := clampf(float(m["t"]) / float(m["dur"]), 0.0, 1.0)
+	return (m["from"] as Vector2).lerp(m["to"] as Vector2, k)
+
+
+func _process(delta: float) -> void:
+	if _move_anim.is_empty():
+		return
+	for u: BattleUnit in _move_anim.keys():
+		var m: Dictionary = _move_anim[u]
+		m["t"] = float(m["t"]) + delta
+		if float(m["t"]) >= float(m["dur"]):
+			_move_anim.erase(u)
+	_update_visuals()
+
+
+## 跑动动画只在格间移动插值期间显示；静态 sprite 由调用方隐藏。
+func _update_run_sprite(u: BattleUnit, foot: Vector2) -> void:
+	var run: AnimatedSprite2D = _run_views.get(u, null)
+	if run == null or not is_instance_valid(run):
+		return
+	var moving: bool = u.is_alive() and not _move_anim.get(u, {}).is_empty()
+	run.visible = moving
+	if not moving:
+		if run.is_playing():
+			run.stop()
+		run.frame = 0
+		return
+	if not run.is_playing():
+		run.play(&"run")
+	var m: Dictionary = _move_anim.get(u, {})
+	if m.has("dir") and float(m["dir"]) != 0.0:
+		run.flip_h = float(m["dir"]) < 0.0
+	var used: Rect2i = _anim_anchor.get(run, Rect2i())
+	var tex := run.sprite_frames.get_frame_texture(&"run", run.frame)
+	var w := float(tex.get_width()) if tex != null else 0.0
+	var cx := used.position.x + used.size.x * 0.5
+	if run.flip_h and w > 0.0:
+		cx = w - cx
+	run.position = Vector2(
+		roundf(foot.x - cx),
+		roundf(foot.y - (used.position.y + used.size.y))
+	)
+
+
 func _update_visuals() -> void:
 	for i in _units.size():
 		var u: BattleUnit = _units[i]
@@ -475,7 +580,8 @@ func _update_visuals() -> void:
 		if not is_instance_valid(v):
 			continue
 		var left := ORIGIN + Vector2(u.x * CELL, u.y * CELL)
-		var foot := _foot_point(u)
+		var foot := _unit_draw_foot(u)
+		_update_run_sprite(u, foot)
 		if v is UnitView:
 			var view := v as UnitView
 			view.position = foot
@@ -483,10 +589,14 @@ func _update_visuals() -> void:
 			view.sync_from_unit(u)
 			continue
 		if v is AnimatedSprite2D:
-			_sync_anim(v as AnimatedSprite2D, u, foot)
+			var a := v as AnimatedSprite2D
+			var running: bool = _run_views.has(u) and not _move_anim.get(u, {}).is_empty()
+			a.visible = u.is_alive() and not running
+			_sync_anim(a, u, foot)
 			continue
 		var spr := v as Sprite2D
-		spr.visible = u.is_alive()
+		var running: bool = _run_views.has(u) and not _move_anim.get(u, {}).is_empty()
+		spr.visible = u.is_alive() and not running
 		if spr.centered and spr.hframes > 1:
 			spr.frame = _anim_frame
 			spr.position = left + Vector2(CELL * 0.5, CELL * 0.5)
@@ -502,7 +612,7 @@ func _draw() -> void:
 		var u: BattleUnit = _units[i]
 		if not u.is_alive() or _views[i] is UnitView:
 			continue
-		var foot := _foot_point(u)
+		var foot := _unit_draw_foot(u)
 		if _shadow_tex:
 			var sw := SHADOW_SIZE.x * u.footprint
 			var sh := SHADOW_SIZE.y * u.footprint
@@ -524,7 +634,7 @@ func _draw() -> void:
 			var u: BattleUnit = _units[i]
 			if not u.is_alive():
 				continue
-			var foot := _foot_point(u)
+			var foot := _unit_draw_foot(u)
 			var eff := float(u.atk_speed) * TICK_SECONDS
 			var suffix := ""
 			if equip_demo and u == _equip_target and _equip_buffed:
@@ -660,7 +770,7 @@ func _unit_at_screen(pos: Vector2) -> BattleUnit:
 		var foot := _view_foot(i)
 		var w := CELL * 0.62 * u.footprint
 		var h := CELL * 0.82 * u.footprint
-		var body := Rect2(foot.x - w * 0.5, foot.y - h, w, h)
+		var body := Rect2(foot.x - w * 0.5, foot.y - h, w, h).grow(1.0)
 		if body.has_point(pos):
 			var d := pos.distance_squared_to(body.get_center())
 			if d < best_d:
@@ -687,6 +797,10 @@ func _unit_at_cell(pos: Vector2) -> BattleUnit:
 func _view_foot(i: int) -> Vector2:
 	if i < 0 or i >= _views.size():
 		return Vector2.ZERO
+	if i < _units.size():
+		var run: AnimatedSprite2D = _run_views.get(_units[i], null)
+		if run != null and is_instance_valid(run) and run.visible:
+			return _unit_draw_foot(_units[i])
 	var v: Node2D = _views[i]
 	if v is AnimatedSprite2D:
 		var a := v as AnimatedSprite2D

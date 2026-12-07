@@ -28,6 +28,8 @@ func _initialize() -> void:
 		_count = int(args[2])
 	if args.size() > 3:
 		_interval = float(args[3])
+	if args.size() > 4:
+		_warm = int(args[4])
 
 	_vp = SubViewport.new()
 	_vp.size = Vector2i(W, H)
