@@ -82,7 +82,7 @@ godot --path . scenes/dev/battle_960_preview.tscn
 2. **只迁了 5 个单位**：paladin / hero / golem / hydra / dragon；其余单位尚未批量重导出。
 3. **UI 是切片占位**：只有 TOP/LEFT/RIGHT/BENCH 面板和示例文字，没有商店/羁绊真实数据。
 4. **无 DOF**：切片背景直接用 sharp，未接 960 blur + shader。
-5. **1920 仍是运行时**：`battle.tscn` 继续用 a2_12b；960 只是并行切片。
+5. **960 已是正式运行时（2026-12-07）**：`scenes/main.tscn` → `battle_960.tscn`；1920 `battle.tscn` 保留为历史对照。
 
 ## 6. 下一步
 
@@ -233,6 +233,37 @@ python tools/art/perfect_pixel_tool.py <raw>.png <out>.png \
 - A2-12b 从 `a2_12_raw_2752.png` 生成后再做 `hue 145–180 +30°`。
 - 对比：`docs/rika-test/map1516_pipeline_compare.png`（左：1920→480 BOX，右：raw→PP median）。
 - 新四联：`docs/rika-test/maps_960_contact.png`；棋盘：`battle_960_{a2_12b,a2_15,a2_16}_2x.png`。
+
+## 9. 正式运行时切换（2026-12-07）
+
+决定：**正式运行时 = 960×540**，1920 场景降为历史对照。
+
+`project.godot`：
+
+```ini
+[display]
+window/size/viewport_width=960
+window/size/viewport_height=540
+window/size/window_width_override=1920
+window/size/window_height_override=1080
+window/stretch/mode="viewport"
+window/stretch/aspect="keep"
+```
+
+- `viewport` 拉伸：先渲染 **960×540**，再整数 2× 到 1920×1080；
+  `canvas_items` 会在 1920 分辨率下渲染再缩放，不是 960 原生（实测 render=1886×1061）。
+- 主场景：`scenes/main.tscn` 实例化 `scenes/battle/battle_960.tscn`。
+- 纹理过滤：`rendering/textures/canvas_textures/default_texture_filter=0`（Nearest）。
+- 自检：`godot --path . res://scenes/dev/runtime_probe.tscn`
+  → `render=(960, 540)`；截图 `docs/_local/runtime_probe.png`。
+
+后续（待做）：
+
+- Boss 2×2 footprint。
+- 12 单位全量迁入 960 战斗。
+- 商店/备战席/UI 真实数据。
+- 1920 旧资产（hero_sheet2、怪物原图）逐步替换为 64/128 新资产。
+- DOF：960 切片目前没有 DOF；是否在 960 上补需要单独评估。
 
 ---
 

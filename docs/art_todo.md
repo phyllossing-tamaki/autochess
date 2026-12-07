@@ -127,6 +127,7 @@
 - [x] PerfectPixel 评估：`docs/perfectpixel_evaluation.md`。能清理网格畸变/噪声，自动检测 AI 网格 ≈4px；不能做 1px。
 - [x] PerfectPixel CLI 接入：`tools/art/perfect_pixel_tool.py`；A2-14 实测 2px/4px 对比（`docs/rika-test/perfectpixel_a2_14_compare.png`），正式 1px 管线不接入。
 - [x] 960 垂直切片：64 格 / 180 UI 栏 / 960 viewport + 2× NEAREST；64px 画布单位（内容 52 / Boss 88，24/32 色，清孤立点）已重导出；`docs/native_960_slice.md`。
+- [x] **正式运行时定为 960**（2026-12-07）：`project.godot` viewport 960×540 + 窗口 1920、`stretch=viewport/keep`；`scenes/main.tscn` → `battle_960.tscn`；1920 场景降为历史对照。自检 `scenes/dev/runtime_probe.tscn`（render 960×540）；`docs/native_960_slice.md §9`。
 - [x] 地图 960 切片 4 张：a2_12b / a2_14 / a2_15 / a2_16；**固定管线 raw→PerfectPixel median→pad 480×270→64色→2×**（`make_map_960.py`）；a2_12b 追加 hue 145–180 +30；blur LANCZOS。场景 `battle_960_a2_12b/15/16`，四联 `maps_960_contact.png`。
 - [x] 攻速→动画速度：`AnimTiming` + `UnitView`/`battle_960 anim_mode` 设置 `speed_scale = clamp(clip/interval, 0.5, 2.5)`，idle 重置 1.0；演示 `battle_960_speed.tscn`（1.5s→1.00×、1.0s→1.50×）；`docs/anim_speed.md`。
 - [x] `atk_speed`/`atk_cd` 改 float（`atk_cd += atk_speed` 保留小数）；装备 +30% 实时演示 `battle_960_equip.tscn`（1.50s→1.15s，speed 1.00→1.30）。

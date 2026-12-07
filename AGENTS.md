@@ -4,7 +4,8 @@
 - 类型：像素风自走棋（Auto Chess）独立游戏
 - 引擎：**Godot 4.x**，脚本语言 **GDScript**
 - 渲染：`gl_compatibility`（2D 像素，兼容性优先）
-- 逻辑分辨率 1920x1080，`canvas_items` 拉伸 + `keep` 比例，纹理过滤为 **Nearest**；战斗格/地砖 128、角色战斗图 128（1:1）
+- **正式运行时：960×540**（`scenes/main.tscn` → `battle_960.tscn`），窗口 1920×1080（整数 2×），`viewport` 拉伸 + `keep`，纹理过滤 **Nearest**；战斗格/地砖 **64**（8×4，ORIGIN `224,121`），普通单位 **64 画布 / 内容 52**，Boss **128 / 内容 88**
+- 1920 场景（`battle.tscn` / `battle.gd`）保留为历史对照，不再作为正式运行时
 
 ## 目录约定
 - `scenes/`   场景（.tscn）
