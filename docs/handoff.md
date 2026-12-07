@@ -43,7 +43,7 @@ c0b664a feat(battle): Boss 2x2/3x3 footprint + 占位碰撞（原始怪物不降
 
 ## 3. 已知问题 / 待做
 
-1. **Boss HUD**：占位已做（龙 2×2 / 九头蛇 2×2 / 魔像 1×1），但 Boss 血条/名字/状态仍走 `_draw` 阴影层，没有 UnitView 的 HUD。
+1. **Boss HUD**：已完成（棋盘下方/备战席上方面板：名字 / 状态 / 血条 / `hp/max_hp`，仅 footprint ≥2）；剩余 buff/debuff 状态图标（数据未接）。
 2. **寻路**：BFS + 8 方向已实现（2026-12-07），2×2 可绕行；3×3 若使用在 4 行棋盘仍无解（当前 Boss 已改 2×2），见 `docs/pathfinding.md`。
 3. **12 单位全量迁入**：目前正式战斗只有 3 个角色；其余 units64 静帧尚未进战斗。
 4. **商店/备战席/UI 真实数据**：960 面板仍是占位。
@@ -76,6 +76,6 @@ c0b664a feat(battle): Boss 2x2/3x3 footprint + 占位碰撞（原始怪物不降
 
 ```text
 继续 960 正式运行时。先读 docs/handoff.md、docs/native_960_slice.md、docs/art_todo.md。
-Boss 占位（2×2）已完成；下一步做 Boss HUD（血条/名字）或 12 单位全量迁入。
+Boss 占位（2×2）和 Boss HUD（名字/状态/血条）已完成；下一步做 12 单位全量迁入或商店/备战席。
 怪物仍用原始 128/256，不降采样。
 ```

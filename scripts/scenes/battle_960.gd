@@ -27,6 +27,19 @@ const ANIM_RANGER := "res://assets/sprites/units/anim/ranger_attack/frames"
 const ANIM_MAGE := "res://assets/sprites/units/anim/mage_cast/frames"
 const ANIM_FPS := 16.0
 const CHAR_64 := "res://assets/sprites/units/units64/%s.png"
+const BOSS_NAMES := {
+	"MON_001": "石龙",
+	"MON_002": "九头蛇",
+	"MON_003": "石魔像",
+}
+const STATE_NAMES := ["待机", "移动", "攻击", "施法", "死亡"]
+const STATE_COLORS: Array[Color] = [
+	Color(0.62, 0.66, 0.70, 1.0),
+	Color(0.42, 0.70, 0.86, 1.0),
+	Color(0.94, 0.42, 0.34, 1.0),
+	Color(0.78, 0.52, 0.92, 1.0),
+	Color(0.30, 0.30, 0.34, 1.0),
+]
 
 const TOP_RECT := Rect2(12, 12, 936, 48)
 const LEFT_RECT := Rect2(12, 72, 180, 456)
@@ -246,6 +259,10 @@ func _add_monster(id: String, x: int, y: int, demo: Dictionary, tex: Texture2D, 
 	_views.append(spr)
 
 
+func _boss_name(id: String) -> String:
+	return str(BOSS_NAMES.get(id, id))
+
+
 func _make_unit_raw(id: String, side: int, x: int, y: int, stats: Dictionary) -> BattleUnit:
 	var u := BattleUnit.from_row(stats, side, x, y)
 	u.id = id
@@ -443,6 +460,7 @@ func _update_visuals() -> void:
 
 func _draw() -> void:
 	_draw_ui()
+	_draw_boss_panel()
 	for i in _units.size():
 		var u: BattleUnit = _units[i]
 		if not u.is_alive() or _views[i] is UnitView:
@@ -481,6 +499,49 @@ func _draw() -> void:
 		var status := "装备 +30% 攻速：已生效" if _equip_buffed else "装备 +30% 攻速：3s 后生效"
 		draw_string(UI_FONT, Vector2(600, 44), status,
 			HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(1.0, 0.88, 0.42))
+
+
+## Boss 面板：TOP HUD 下方、棋盘上方的两条（最多 3 条）。
+func _draw_boss_panel() -> void:
+	var bosses: Array[BattleUnit] = []
+	for u: BattleUnit in _units:
+		if u.is_alive() and u.footprint >= 2:
+			bosses.append(u)
+	if bosses.is_empty():
+		return
+	var x := ORIGIN.x
+	var w := COLS * CELL
+	# 放在棋盘下方、备战席上方，避免盖住 Boss 贴图/顶部 HUD
+	var y0 := ORIGIN.y + ROWS * CELL + 9.0
+	var row_h := 18.0
+	var gap := 2.0
+	for i in bosses.size():
+		var u := bosses[i]
+		var ry := y0 + i * (row_h + gap)
+		draw_rect(Rect2(x, ry, w, row_h), Color(0.03, 0.04, 0.07, 0.86), true)
+		draw_rect(Rect2(x, ry, w, row_h), Color(0.38, 0.46, 0.55, 0.85), false, 1.0)
+		draw_string(UI_FONT, Vector2(x + 8, ry + 13), _boss_name(u.id),
+			HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(0.96, 0.97, 1.0))
+		var st := clampi(u.state, 0, STATE_NAMES.size() - 1)
+		draw_string(UI_FONT, Vector2(x + 76, ry + 13), STATE_NAMES[st],
+			HORIZONTAL_ALIGNMENT_LEFT, -1, 10, STATE_COLORS[st])
+		var bx := x + 150.0
+		var bw := w - 150.0 - 64.0
+		var by := ry + 6.0
+		var frac := clampf(float(u.hp) / float(maxi(1, u.max_hp)), 0.0, 1.0)
+		draw_rect(Rect2(bx - 1, by - 1, bw + 2, 8), Color(0.02, 0.02, 0.04, 0.95))
+		draw_rect(Rect2(bx, by, bw, 6), Color(0.20, 0.10, 0.14, 0.95))
+		var fill := int(round(bw * frac))
+		var col := Color(0.46, 0.84, 0.45)
+		if frac <= 0.50:
+			col = Color(0.96, 0.78, 0.30)
+		if frac <= 0.25:
+			col = Color(0.92, 0.35, 0.28)
+		if fill > 0:
+			draw_rect(Rect2(bx, by, fill, 6), col)
+			draw_rect(Rect2(bx, by, fill, 1), col.lightened(0.25))
+		draw_string(UI_FONT, Vector2(x + w - 62, ry + 13), "%d/%d" % [u.hp, u.max_hp],
+			HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color(0.85, 0.88, 0.92))
 
 
 func _panel(rect: Rect2, label: String) -> void:

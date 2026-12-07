@@ -296,6 +296,8 @@ window/stretch/aspect="keep"
   1 格与旧版完全一致（32,60）；3 格为 (96,188)。
 - 阴影 = `36×12 × footprint`，不新增贴图。
 - `show_footprints=true`：在棋盘上画每个单位的占位框 + `N×N` 标签（调试/评审）。
+- **Boss HUD 面板**：棋盘下方、备战席上方（y≈386）按行显示存活 Boss（footprint ≥2）：
+  名字 + 状态（待机/移动/攻击/施法）+ 血条 + `hp/max_hp`；1×1 怪物不显示。
 - `pause_sim=true`：开战不推进 tick，便于看初始占位。
 - 演示场景：`scenes/battle/battle_960_boss.tscn`（anim_mode + 占位框 + 暂停）。
 
