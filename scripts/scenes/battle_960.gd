@@ -46,6 +46,15 @@ const LEFT_RECT := Rect2(12, 72, 180, 456)
 const RIGHT_RECT := Rect2(768, 72, 180, 456)
 const BENCH_RECT := Rect2(224, 438, 512, 90)
 
+const UNIT_NAMES := {
+	"CH_001": "骑士",
+	"CH_002": "游侠",
+	"CH_003": "法师",
+}
+const DMG_TAB_TEAM := Rect2(776, 96, 82, 20)
+const DMG_TAB_ENEMY := Rect2(862, 96, 78, 20)
+const INFO_SIZE := Vector2(320, 236)
+
 @export var paladin_override: Texture2D
 ## true 时玩家侧改用网页 V2 动画（knight idle / ranger attack / mage cast）。
 @export var anim_mode: bool = false
@@ -79,6 +88,24 @@ var _equip_target: BattleUnit = null
 var _equip_base_speed: float = 15.0
 var _equip_timer: Timer = null
 var _equip_buffed: bool = false
+
+## 右侧伤害面板：0 = 我方，1 = 怪物。
+var _damage_tab: int = 0
+## 右键单位信息弹窗。
+var _info_unit: BattleUnit = null
+var _info_layer: CanvasLayer
+var _info_panel: Panel
+var _info_portrait: TextureRect
+var _info_name: Label
+var _info_meta: Label
+var _info_stats: Label
+var _info_damage: Label
+var _info_skill: Label
+## 调试/截图用：启动后自动打开某个单位的信息（如 "MON_001"）。
+@export var debug_info_id: String = ""
+## 调试/截图用：启动时选中的伤害页签（0 我方 / 1 怪物）。
+@export var debug_damage_tab: int = 0
+
 @onready var _board_view: BoardView = $BoardView
 @onready var _units_root: Node2D = $Units
 
@@ -99,6 +126,7 @@ func _ready() -> void:
 	_restart_timer.one_shot = true
 	_restart_timer.timeout.connect(_start)
 	add_child(_restart_timer)
+	_build_info_ui()
 	_start()
 
 
@@ -140,6 +168,8 @@ func _start() -> void:
 		_equip_timer = null
 	_anim_frame = 0
 	_result_text = ""
+	_damage_tab = clampi(debug_damage_tab, 0, 1)
+	_close_info()
 	sim = BattleSim.new(12345)
 	sim.bounds = Rect2i(0, 0, COLS, ROWS)
 	if anim_mode:
@@ -172,6 +202,11 @@ func _start() -> void:
 	_add_monster("MON_002", 3, 2, {"hp": 150, "atk": 18, "def": 5, "atk_speed": 10, "range": 2, "mana": 0}, _mon_tex[1], 2)
 	_add_monster("MON_003", 3, 1, {"hp": 120, "atk": 16, "def": 10, "atk_speed": 8, "range": 1, "mana": 0}, _mon_tex[2], 1)
 	_update_visuals()
+	if debug_info_id != "":
+		for u: BattleUnit in _units:
+			if u.id == debug_info_id:
+				_open_info(u)
+				break
 	if not pause_sim:
 		_tick_timer.start()
 	print("[Battle960] units=%d" % _units.size())
@@ -421,6 +456,8 @@ func _on_tick() -> void:
 	sim.step()
 	_anim_frame = (_anim_frame + 2) % TOTAL_FRAMES
 	_update_visuals()
+	if _info_panel != null and _info_panel.visible:
+		_refresh_info()
 
 
 ## 占位底边中点（脚底比格底高 4px）：1 格 = 格内 (32, 60)，3 格 = (96, 188)。
@@ -564,10 +601,7 @@ func _draw_ui() -> void:
 	draw_string(UI_FONT, Vector2(22, 132), "法师 1", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(0.85, 0.9, 0.95))
 	draw_string(UI_FONT, Vector2(22, 156), "游侠 1", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(0.85, 0.9, 0.95))
 
-	_panel(RIGHT_RECT, "信息")
-	draw_string(UI_FONT, Vector2(778, 108), "攻击 42", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(0.85, 0.9, 0.95))
-	draw_string(UI_FONT, Vector2(778, 132), "护甲 8", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(0.85, 0.9, 0.95))
-	draw_string(UI_FONT, Vector2(778, 156), "攻速 1.2", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(0.85, 0.9, 0.95))
+	_draw_damage_panel()
 
 	_panel(BENCH_RECT, "备战席")
 	for i in 8:
@@ -578,3 +612,254 @@ func _draw_ui() -> void:
 
 	draw_string(UI_FONT, Vector2(12, 532), "960x540 native · 2x display · cell 64",
 		HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(0.55, 0.62, 0.7))
+
+
+# ---------------------------------------------------------------------------
+# 输入：右栏页签 + 右键单位信息
+# ---------------------------------------------------------------------------
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not (event is InputEventMouseButton):
+		return
+	var mb := event as InputEventMouseButton
+	if not mb.pressed:
+		return
+	if mb.button_index == MOUSE_BUTTON_LEFT:
+		if DMG_TAB_TEAM.has_point(mb.position):
+			_damage_tab = 0
+			queue_redraw()
+			return
+		if DMG_TAB_ENEMY.has_point(mb.position):
+			_damage_tab = 1
+			queue_redraw()
+			return
+		if _info_panel != null and _info_panel.visible and not _info_panel.get_global_rect().has_point(mb.position):
+			_close_info()
+	elif mb.button_index == MOUSE_BUTTON_RIGHT:
+		if _info_panel != null and _info_panel.visible:
+			_close_info()
+			return
+		var u := _unit_at_screen(mb.position)
+		if u != null:
+			_open_info(u)
+
+
+## 右键命中：按格子（Boss 2×2 的 cell_rect 一并覆盖）。
+func _unit_at_screen(pos: Vector2) -> BattleUnit:
+	var local := pos - ORIGIN
+	if local.x < 0.0 or local.y < 0.0:
+		return null
+	var cell := Vector2i(int(local.x / CELL), int(local.y / CELL))
+	for u: BattleUnit in _units:
+		if u.is_alive() and u.cell_rect().has_point(cell):
+			return u
+	return null
+
+
+# ---------------------------------------------------------------------------
+# 右侧伤害面板
+# ---------------------------------------------------------------------------
+
+func _draw_damage_panel() -> void:
+	_panel(RIGHT_RECT, "伤害统计")
+	_draw_dmg_tab(DMG_TAB_TEAM, "我方", _damage_tab == 0)
+	_draw_dmg_tab(DMG_TAB_ENEMY, "怪物", _damage_tab == 1)
+
+	var side := 0 if _damage_tab == 0 else 1
+	var rows: Array[BattleUnit] = []
+	for u: BattleUnit in _units:
+		if u.side == side:
+			rows.append(u)
+	rows.sort_custom(func(a, b):
+		return a.damage_dealt > b.damage_dealt)
+
+	var total := 0
+	for u: BattleUnit in rows:
+		total += u.damage_dealt
+	var secs := 1.0
+	if sim != null:
+		secs = maxf(0.1, float(sim.tick) * TICK_SECONDS)
+	draw_string(UI_FONT, Vector2(RIGHT_RECT.position.x + 8, 134),
+		"总伤害 %d   DPS %.1f" % [total, float(total) / secs],
+		HORIZONTAL_ALIGNMENT_LEFT, RIGHT_RECT.size.x - 16, 10, Color(0.78, 0.85, 0.92))
+
+	if rows.is_empty():
+		draw_string(UI_FONT, Vector2(RIGHT_RECT.position.x + 8, 170), "暂无数据",
+			HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.58, 0.64, 0.70))
+		return
+
+	var maxd := 1
+	for u: BattleUnit in rows:
+		maxd = maxi(maxd, u.damage_dealt)
+
+	var y := 146.0
+	var bar_w := RIGHT_RECT.size.x - 16.0
+	for u: BattleUnit in rows:
+		if y > RIGHT_RECT.end.y - 24.0:
+			break
+		var col := Color(0.90, 0.93, 0.97) if u.is_alive() else Color(0.55, 0.60, 0.66)
+		draw_string(UI_FONT, Vector2(RIGHT_RECT.position.x + 8, y + 12), _display_name(u),
+			HORIZONTAL_ALIGNMENT_LEFT, 100, 11, col)
+		draw_string(UI_FONT, Vector2(RIGHT_RECT.position.x + 8, y + 12), str(u.damage_dealt),
+			HORIZONTAL_ALIGNMENT_RIGHT, bar_w, 11, col)
+		draw_rect(Rect2(RIGHT_RECT.position.x + 8, y + 16, bar_w, 3),
+			Color(0.12, 0.15, 0.19), true)
+		var frac := clampf(float(u.damage_dealt) / float(maxd), 0.0, 1.0)
+		if frac > 0.0:
+			draw_rect(Rect2(RIGHT_RECT.position.x + 8, y + 16, bar_w * frac, 3),
+				Color(0.42, 0.72, 0.86), true)
+		y += 26.0
+
+
+func _draw_dmg_tab(rect: Rect2, text: String, active: bool) -> void:
+	var bg := Color(0.20, 0.24, 0.30, 0.95) if active else Color(0.07, 0.09, 0.12, 0.90)
+	var border := Color(0.86, 0.72, 0.32, 1.0) if active else Color(0.35, 0.42, 0.50, 0.90)
+	draw_rect(rect, bg, true)
+	draw_rect(rect, border, false, 1.0)
+	draw_string(UI_FONT, rect.position + Vector2(0, 14), text,
+		HORIZONTAL_ALIGNMENT_CENTER, rect.size.x, 10,
+		Color(0.96, 0.97, 1.0) if active else Color(0.72, 0.78, 0.84))
+
+
+# ---------------------------------------------------------------------------
+# 单位信息弹窗（右键）
+# ---------------------------------------------------------------------------
+
+func _build_info_ui() -> void:
+	_info_layer = CanvasLayer.new()
+	_info_layer.layer = 20
+	add_child(_info_layer)
+
+	_info_panel = Panel.new()
+	_info_panel.visible = false
+	_info_panel.size = INFO_SIZE
+	_info_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.035, 0.05, 0.08, 0.97)
+	sb.border_color = Color(0.42, 0.52, 0.62, 1.0)
+	sb.set_border_width_all(2)
+	_info_panel.add_theme_stylebox_override("panel", sb)
+	_info_layer.add_child(_info_panel)
+
+	_info_portrait = TextureRect.new()
+	_info_portrait.position = Vector2(12, 12)
+	_info_portrait.size = Vector2(128, 128)
+	_info_portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_info_portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_info_portrait.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_info_portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_info_panel.add_child(_info_portrait)
+
+	_info_name = _mk_info_label(Vector2(152, 10), Vector2(156, 26), 16, Color(0.96, 0.97, 1.0))
+	_info_meta = _mk_info_label(Vector2(152, 38), Vector2(156, 18), 10, Color(0.68, 0.76, 0.84))
+	_info_stats = _mk_info_label(Vector2(152, 60), Vector2(156, 92), 11, Color(0.86, 0.90, 0.95))
+	_info_damage = _mk_info_label(Vector2(12, 148), Vector2(296, 18), 11, Color(0.92, 0.82, 0.48))
+	_info_skill = _mk_info_label(Vector2(12, 172), Vector2(296, 56), 10, Color(0.72, 0.82, 0.92))
+	_info_skill.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+
+	var close := Button.new()
+	close.text = "×"
+	close.position = Vector2(INFO_SIZE.x - 28, 6)
+	close.size = Vector2(20, 20)
+	close.focus_mode = Control.FOCUS_NONE
+	close.mouse_filter = Control.MOUSE_FILTER_STOP
+	close.pressed.connect(_close_info)
+	_info_panel.add_child(close)
+
+
+func _mk_info_label(pos: Vector2, size: Vector2, font_size: int, color: Color) -> Label:
+	var l := Label.new()
+	l.position = pos
+	l.size = size
+	l.add_theme_font_override("font", UI_FONT)
+	l.add_theme_font_size_override("font_size", font_size)
+	l.add_theme_color_override("font_color", color)
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_info_panel.add_child(l)
+	return l
+
+
+func _open_info(u: BattleUnit) -> void:
+	_info_unit = u
+	_info_panel.visible = true
+	_info_portrait.texture = _unit_texture(u)
+	var p := get_viewport().get_mouse_position()
+	if p == Vector2.ZERO:
+		p = Vector2(320, 90)
+	p.x = clampf(p.x + 14.0, 8.0, 960.0 - INFO_SIZE.x - 8.0)
+	p.y = clampf(p.y + 14.0, 8.0, 540.0 - INFO_SIZE.y - 8.0)
+	_info_panel.position = p
+	_refresh_info()
+
+
+func _close_info() -> void:
+	_info_unit = null
+	if _info_panel != null:
+		_info_panel.visible = false
+
+
+func _refresh_info() -> void:
+	var u := _info_unit
+	if u == null or _info_panel == null or not _info_panel.visible:
+		return
+	_info_portrait.texture = _unit_texture(u)
+	_info_name.text = _display_name(u)
+	_info_meta.text = "%s · %d★ · %s" % [_side_text(u), u.star, u.id]
+	var per_sec := 1.0 / maxf(0.01, u.atk_speed * TICK_SECONDS)
+	_info_stats.text = "HP %d / %d\n攻击 %d\n护甲 %d\n射程 %d\n攻速 %.2f 次/秒" % [
+		u.hp, u.max_hp, u.atk, u.defense, u.attack_range, per_sec]
+	_info_damage.text = "本场伤害：造成 %d    承受 %d" % [u.damage_dealt, u.damage_taken]
+	var skill := u.skill_id if u.skill_id != "" else "—"
+	var desc := "技能数据未接入（空模板）"
+	if u.skill_id != "":
+		var row := DataLoader.get_skill(u.skill_id)
+		if not row.is_empty():
+			var nm := str(row.get("name_zh", ""))
+			if nm != "":
+				skill = "%s（%s）" % [nm, u.skill_id]
+			var d := str(row.get("desc_zh", ""))
+			if d != "":
+				desc = d
+	_info_skill.text = "技能：%s\n%s" % [skill, desc]
+
+
+func _side_text(u: BattleUnit) -> String:
+	return "我方" if u.side == 0 else "敌方"
+
+
+func _display_name(u: BattleUnit) -> String:
+	var row: Dictionary = DataLoader.get_character(u.id) if u.side == 0 else DataLoader.get_monster(u.id)
+	var n := ""
+	if not row.is_empty():
+		n = str(row.get("name_zh", ""))
+	if n == "":
+		n = str(UNIT_NAMES.get(u.id, ""))
+	if n == "" and u.side == 1:
+		n = _boss_name(u.id)
+	if n == "":
+		n = u.id
+	return n
+
+
+## 从当前视图取立绘：Sprite2D / AnimatedSprite2D / UnitView 都兼容。
+func _unit_texture(u: BattleUnit) -> Texture2D:
+	var i := _units.find(u)
+	if i < 0 or i >= _views.size():
+		return null
+	var v: Node2D = _views[i]
+	if v is Sprite2D:
+		return (v as Sprite2D).texture
+	if v is AnimatedSprite2D:
+		var a := v as AnimatedSprite2D
+		if a.sprite_frames != null and a.sprite_frames.has_animation(a.animation):
+			return a.sprite_frames.get_frame_texture(a.animation, 0)
+	if v is UnitView:
+		for c in v.find_children("*", "Sprite2D", true, false):
+			var t := (c as Sprite2D).texture
+			if t != null:
+				return t
+		for c in v.find_children("*", "AnimatedSprite2D", true, false):
+			var a2 := c as AnimatedSprite2D
+			if a2.sprite_frames != null and a2.sprite_frames.has_animation(a2.animation):
+				return a2.sprite_frames.get_frame_texture(a2.animation, 0)
+	return null

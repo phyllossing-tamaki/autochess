@@ -210,7 +210,11 @@ func _attack(attacker: BattleUnit, target: BattleUnit) -> void:
 	attacker.mana = mini(attacker.max_mana, attacker.mana + MANA_ON_ATTACK)
 	target.mana = mini(target.max_mana, target.mana + MANA_ON_HURT)
 	var dmg: int = _compute_damage(attacker, target)
+	var before := target.hp
 	target.hp = maxi(0, target.hp - dmg)
+	var dealt := before - target.hp
+	attacker.damage_dealt += dealt
+	target.damage_taken += dealt
 	attacker.attack_seq += 1
 	if target.hp == 0:
 		target.state = BattleUnit.State.DEAD
@@ -223,7 +227,11 @@ func _resolve_cast(u: BattleUnit) -> void:
 	var target: BattleUnit = select_move_target(u, units)
 	if target != null:
 		var dmg: int = maxi(1, u.atk * 2)
+		var before := target.hp
 		target.hp = maxi(0, target.hp - dmg)
+		var dealt := before - target.hp
+		u.damage_dealt += dealt
+		target.damage_taken += dealt
 		if target.hp == 0:
 			target.state = BattleUnit.State.DEAD
 

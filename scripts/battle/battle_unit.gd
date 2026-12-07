@@ -26,6 +26,10 @@ var cast_time: int = 3       ## 施法前摇 tick
 var cast_cd: int = 0
 var skill_id: String = ""
 
+## 本场战斗统计（右侧伤害面板 / 单位信息用）。
+var damage_dealt: int = 0    ## 造成的总伤害
+var damage_taken: int = 0    ## 承受的总伤害
+
 var x: int = 0
 var y: int = 0
 var state: int = State.IDLE

@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/battle/battle_960.tscn" id="1_battle"]
+
+[node name="Battle960InfoTest" instance=ExtResource("1_battle")]
+debug_info_id = "MON_001"
