@@ -126,6 +126,17 @@ python tools/art/add_inner_outline.py --dir assets/sprites/units/anim/ranger_att
 - 网页地图原生 2730×1536，用 LANCZOS 降到 960 是 0.35×，石墙/草边会带中间色；角色本身不软。
   要判断角色清晰度，用 a2_14 这种原生 960 背景。
 
+## 6.2 跑动动画（2026-12-07 实测）
+
+- 网页 V2 的 **“循环动画”需要上传“结尾图”**，否则报“请上传结尾图”；不勾循环时，
+  模型会把角色在画布内**向前平移**（骑士跑动 bbox x 47→34，首尾 IoU 0.56），不能直接循环。
+- 处理：
+  1. `python tools/art/center_anim_feet.py --dir <frames> --out <centered> --mode upper`
+     按**上半身质心**拉回画布中心、底边对齐（脚底质心会被左右腿交替带偏，跑动用 upper）。
+  2. 在 24 帧里找最相似的一对（骑士：12→22，IoU 0.885），取 12..21 共 **10 帧**循环。
+- 节奏：10 帧 @30fps = **0.33s**，对应一格 0.3s；@24fps = 0.42s。
+- 立绘/描边仍走 `add_inner_outline.py`（knight `#030508`）。
+
 ## 7. 相关文件
 
 - `tools/art/ingest_rika_web.py`：入库 + 960 预览
