@@ -151,7 +151,18 @@ ASF 的 pixel finish 思路已落到 `finish_units64.py`；ASF 本身作为生�
 
 生成：`python tools/art/make_map_960.py --all`
 
-- `bg_sharp.png`：BOX 降到 **480×270** → 量化 **64 色** → NEAREST 2× 回 960，保证色块为 **2×2**。
+**固定管线（2026-12-07 起）**：
+
+```
+raw (2730–2752) → PerfectPixel median auto → pad 480×270
+  → [可选色相带偏移] → 量化 64 色 → NEAREST 2× → 960×540
+bg_blur = 1920 bg_blur → LANCZOS 960
+```
+
+- **从 raw 出发**，不经过 1920 成品，避免二次重采样。
+- PerfectPixel 的 `median` 采样保边，比 PIL `BOX` 平均锐。
+- `a2_12b`：raw 用 `a2_12_raw_2752.png`，PP 后做 `hue 145–180 +30°`。
+- `a2_12_raw` 的 FFT 自动网格会返回 None，工具会自动退回 `--grid 480x270`。
 - `bg_blur.png`：1920 的 `bg_blur.png` 直接 **LANCZOS** 降到 960（与 A2-14 现有文件逐像素一致）。
 - 棋盘/单位/UI 不变：CELL 64、ORIGIN `224,121`。
 
@@ -163,7 +174,10 @@ ASF 的 pixel finish 思路已落到 `finish_units64.py`；ASF 本身作为生�
 
 ### 8.1 为什么 960 背景要“缩小再放大”，以及糊的原因
 
-当前 960 背景链路：
+> 历史背景：A2-14 最初是 `raw → PP median → 480 → 2×`（清晰）；A2-15/16 批量时误用了 `1920 成品 → BOX 480 → 2×`（糊）。
+> 2026-12-07 已统一回 `raw → PP median`，见 §8。
+
+旧链路（已废弃）：
 
 ```
 raw 2752 → 1920 finalize → BOX 480×270 → 量化 64 色 → NEAREST 2× → 960
@@ -171,23 +185,15 @@ raw 2752 → 1920 finalize → BOX 480×270 → 量化 64 色 → NEAREST 2× �
 
 - 960 canvas 最终在 1920 屏上再拉伸 2×，所以 **1 个 480 艺术像素 = 4 个屏幕像素**。
 - 单位是 1px art @960（2 屏幕像素），背景是 2px art @960（4 屏幕像素）→ **背景比单位粗 2 倍**，这是“糊”的主因。
-- 当初缩到 480 的原因：PerfectPixel 检测 AI 地图固有网格约 4–6px（≈480×270 @1920），判断“1px 背景不自然”，并为了得到 **100% 2×2 干净块**。它优化的是“块干净”，不是“细节多”。
-- 批量时又多了一次重采样（raw→1920→480→960）；文档 §5.2 早已注明 **1920→960 会二次重采样、边缘更糊**。
+- 缩到 480 的原因：PerfectPixel 检测 AI 地图固有网格约 4–6px（≈480×270 @1920），判断“1px 背景不自然”，并为了得到 **100% 2×2 干净块**。它优化的是“块干净”，不是“细节多”。
+- **1920→480 是 BOX 平均**，细草/碎石/菌簇被抹平；再叠加一次重采样和重复量化，糊得更明显。
 
 对比：
 
-- `docs/rika-test/map960_booth_compare.png`：售票亭/栏杆 3×，当前 2px 台阶 vs `raw→960` 的 1px 台阶。
+- `docs/rika-test/map960_booth_compare.png`：售票亭/栏杆 3×，480 网格 2px 台阶 vs `raw→960` 的 1px 台阶。
 - `docs/rika-test/map960_sharpness.png`：整图 + 石面 2×。
 
-可选方向：
-
-| 方案 | 艺术网格 | 屏幕像素/艺术像素 | 结果 |
-|---|---|---|---|
-| 当前 | 480×270 | 4 | 块干净、整体糊 |
-| **raw→960** | 960×540 | 2 | 细节 2×，和单位同密度；会露 1px AI 噪点 |
-| 1920 运行时 | 1920 | 1 | 最清晰，但放弃 960 的 1px UI/棋盘 |
-
-**2× NEAREST 本身不糊；丢细节的是前面的 1920→480。** 若要清晰，直接 `raw→960`（一次降采样），不要经过 1920/480。
+**2× NEAREST 本身不糊；丢细节的是前面的 1920→480 BOX。** 固定管线改为 raw→PP median，一次采样、保边。
 
 ### 8.2 为什么 A2-14 清晰，A2-15/16 糊（2026-12-07）
 
@@ -213,7 +219,7 @@ raw 2752 → 1920 finalize → BOX 480×270 → 量化 64 色 → NEAREST 2× �
 
 结论：**A2-14 清晰不是因为它特殊，而是因为它走了“raw + median”**；A2-15/16 走的是“1920 成品 + BOX”，多一次重采样、多一次量化，且 BOX 平均把细节糊掉。
 
-修复：对 A2-15/16 用 A2-14 同款命令：
+修复（已应用 2026-12-07）：对 A2-12b/15/16 用 A2-14 同款命令，并固化进 `tools/art/make_map_960.py`：
 
 ```bash
 python tools/art/perfect_pixel_tool.py <raw>.png <out>.png \
@@ -221,7 +227,10 @@ python tools/art/perfect_pixel_tool.py <raw>.png <out>.png \
 # 再量化到 64 色
 ```
 
-对比：`docs/rika-test/map1516_pipeline_compare.png`（左：1920→480 BOX，右：raw→PP median）。
+- A2-15 p99 62 → **79**；A2-16 p99 71 → **86**。
+- A2-12b 从 `a2_12_raw_2752.png` 生成后再做 `hue 145–180 +30°`。
+- 对比：`docs/rika-test/map1516_pipeline_compare.png`（左：1920→480 BOX，右：raw→PP median）。
+- 新四联：`docs/rika-test/maps_960_contact.png`；棋盘：`battle_960_{a2_12b,a2_15,a2_16}_2x.png`。
 
 ---
 

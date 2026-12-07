@@ -127,7 +127,7 @@
 - [x] PerfectPixel 评估：`docs/perfectpixel_evaluation.md`。能清理网格畸变/噪声，自动检测 AI 网格 ≈4px；不能做 1px。
 - [x] PerfectPixel CLI 接入：`tools/art/perfect_pixel_tool.py`；A2-14 实测 2px/4px 对比（`docs/rika-test/perfectpixel_a2_14_compare.png`），正式 1px 管线不接入。
 - [x] 960 垂直切片：64 格 / 180 UI 栏 / 960 viewport + 2× NEAREST；64px 画布单位（内容 52 / Boss 88，24/32 色，清孤立点）已重导出；`docs/native_960_slice.md`。
-- [x] 地图 960 切片 4 张：a2_12b / a2_14 / a2_15 / a2_16，`tools/art/make_map_960.py`（480×270 限色 64 → 2×；blur LANCZOS）；场景 `battle_960_a2_12b/15/16`，四联 `maps_960_contact.png`。
+- [x] 地图 960 切片 4 张：a2_12b / a2_14 / a2_15 / a2_16；**固定管线 raw→PerfectPixel median→pad 480×270→64色→2×**（`make_map_960.py`）；a2_12b 追加 hue 145–180 +30；blur LANCZOS。场景 `battle_960_a2_12b/15/16`，四联 `maps_960_contact.png`。
 - [x] Rika 直出 64 角色测试：image-to-image 成功（1 积分），128/2px=64 art；形状/细节更好但 54 色/33% 孤立，24 色清理后 16 色；已放到 960 棋盘确认（`battle_960_rika.tscn`），高度一致、略窄；`docs/rika_unit64_test.md`。
 - [x] 用户 Rika 骑士 64 上棋盘：native 内容 33×35 偏小；fit 52 高度合适、略宽；对比 `knight64_board_compare.png`；场景 `battle_960_knight_fit.tscn`。
 - [x] Rika 128 两接入方式四角色对比：画满→块级2× 稳定 52–54 高 / 15–19 色 / 1px art（`*_fill_64.png`）；小体型 prompt 不可靠（128 内容 63–97，64 后 27–48、2px art 更块）。对比 `docs/rika-test/rika128_batch/compare_128_modes.png`；脚本 `tools/art/compare_128_modes.py`、`tools/rika/batch_compare.py`。
