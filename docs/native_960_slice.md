@@ -138,6 +138,29 @@ python tools/rika/rika_client.py character \
 ASF 的 pixel finish 思路已落到 `finish_units64.py`；ASF 本身作为生成/动画管线接入 Rika 的补丁与成本见
 `docs/asf_rika_route.md`。
 
+## 8. 地图 960 切片（2026-12-07）
+
+已确认的 4 张地图都产出 960×540：
+
+| 地图 | 960 目录 |
+|---|---|
+| A2-12b 遗迹庭院 | `assets/sprites/maps/a2_12b_960/` |
+| A2-14 关卡前庭 | `assets/sprites/maps/a2_14_checkpoint_960/`（默认切片背景） |
+| A2-15 采石场 | `assets/sprites/maps/a2_15_quarry_960/` |
+| A2-16 菌菇湿地 | `assets/sprites/maps/a2_16_fungal_960/` |
+
+生成：`python tools/art/make_map_960.py --all`
+
+- `bg_sharp.png`：BOX 降到 **480×270** → 量化 **64 色** → NEAREST 2× 回 960，保证色块为 **2×2**。
+- `bg_blur.png`：1920 的 `bg_blur.png` 直接 **LANCZOS** 降到 960（与 A2-14 现有文件逐像素一致）。
+- 棋盘/单位/UI 不变：CELL 64、ORIGIN `224,121`。
+
+预览场景与截图：
+
+- `scenes/battle/battle_960_a2_12b.tscn` / `battle_960_a2_15.tscn` / `battle_960_a2_16.tscn`（玩家侧带动画，`anim_mode=true`）
+- `docs/rika-test/battle_960_{a2_12b,a2_15,a2_16}_2x.png`
+- 四联：`docs/rika-test/maps_960_contact.png`
+
 ---
 
 *2026-12-04 建立；2026-12-06 补 §7。*
