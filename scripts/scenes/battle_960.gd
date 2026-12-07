@@ -231,10 +231,10 @@ func _add_paladin(id: String, x: int, y: int, demo: Dictionary) -> void:
 	_views.append(view)
 
 
-## 怪物：原始纹理 1:1 摆放，footprint 由内容尺寸推出（ceil(内容/64)，1–3 格）。
-func _add_monster(id: String, x: int, y: int, demo: Dictionary, tex: Texture2D, footprint: int = 0) -> void:
+## 怪物：原始纹理 1:1 摆放；占格由调用方显式给（普通 1 / Boss 2–3），不做尺寸推断。
+func _add_monster(id: String, x: int, y: int, demo: Dictionary, tex: Texture2D, footprint: int = 1) -> void:
 	var u := _make_unit(id, 1, x, y, demo)
-	u.footprint = footprint if footprint > 0 else _footprint_for(tex)
+	u.footprint = maxi(1, footprint)
 	var spr := Sprite2D.new()
 	spr.texture = tex
 	spr.centered = true
@@ -243,16 +243,6 @@ func _add_monster(id: String, x: int, y: int, demo: Dictionary, tex: Texture2D, 
 	spr.z_index = 1
 	_units_root.add_child(spr)
 	_views.append(spr)
-
-
-## 内容像素 → 占格数（未显式指定时的兜底）：119/64→2（九头蛇）、75/64→2（魔像）；
-## 龙 195/64→4 钳到 3。正式落子以 `_start` 里的显式 footprint 为准。
-func _footprint_for(tex: Texture2D) -> int:
-	if tex == null:
-		return 1
-	var cr := _content_rect(tex)
-	var cells := ceili(maxf(cr.size.x, cr.size.y) / CELL)
-	return clampi(cells, 1, 3)
 
 
 func _make_unit_raw(id: String, side: int, x: int, y: int, stats: Dictionary) -> BattleUnit:
