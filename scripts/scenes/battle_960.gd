@@ -156,7 +156,7 @@ func _start() -> void:
 	# 怪物原始 128/256 不降采样，按占位落子：龙 3×3、九头蛇 2×2、魔像 1×1（内容约 1.2 格）
 	_add_monster("MON_001", 5, 0, {"hp": 180, "atk": 22, "def": 8, "atk_speed": 9, "range": 1, "mana": 0}, _mon_tex[0], 3)
 	_add_monster("MON_002", 3, 2, {"hp": 150, "atk": 18, "def": 5, "atk_speed": 10, "range": 2, "mana": 0}, _mon_tex[1], 2)
-	_add_monster("MON_003", 3, 0, {"hp": 120, "atk": 16, "def": 10, "atk_speed": 8, "range": 1, "mana": 0}, _mon_tex[2], 1)
+	_add_monster("MON_003", 3, 1, {"hp": 120, "atk": 16, "def": 10, "atk_speed": 8, "range": 1, "mana": 0}, _mon_tex[2], 1)
 	_update_visuals()
 	if not pause_sim:
 		_tick_timer.start()

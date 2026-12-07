@@ -20,6 +20,8 @@
     （不越界、不与存活单位重叠）、`next_step()`（每 tick 只挪 1 格，主轴被挡换另一轴）。
   - 表现：脚底 = 占位底边中点，阴影 `36×12 ×footprint`；`show_footprints=true` 画占位框。
   - 演示场景：`scenes/battle/battle_960_boss.tscn`（`pause_sim=true`，开局静止看占位）。
+  - 已用本机 Godot **4.7.2** 实跑：`test_battle.gd` 17/17；截图
+    `docs/rika-test/battle_960_boss_native.png` / `_2x.png`。
 - **地图 960（4 张确认）**
   - `a2_12b` / `a2_14_checkpoint` / `a2_15_quarry` / `a2_16_fungal` 的 `*_960/`。
   - 固定管线：raw → PerfectPixel median → pad 480×270 → 量化 64 → NEAREST 2×；
@@ -50,8 +52,8 @@ c0b664a feat(battle): Boss 2x2/3x3 footprint + 占位碰撞（原始怪物不降
 6. **1920 旧资产清理**：hero_sheet2、怪物原图等逐步替换/归档。
 7. **DOF**：960 当前没有；是否补待评估。
 8. **工具外部路径**：`gen_anim3.py` / `plate_all_maps.py` 仍指向另一台机器的 ASF 仓库路径，不是项目根。
-9. **本机未装 Godot**：本轮 Boss 占位只做了静态/合成校验（`docs/_local/boss_footprint_mock.png`），
-   引擎内截图与 `test_battle.gd` 运行需要在有 Godot 的机器上补。
+9. **本机 Godot 4.7.2（WinGet）已实跑**：`test_battle.gd` 17/17 通过；
+   Boss 占位截图 `docs/rika-test/battle_960_boss_{native,2x}.png`；`battle_960.tscn` 连续 8 帧无报错。
 
 ## 4. 关键文件
 

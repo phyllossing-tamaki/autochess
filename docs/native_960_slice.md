@@ -279,7 +279,7 @@ window/stretch/aspect="keep"
 |---|---|---:|---|---|---|
 | 石龙 `MON_001` | 256 | 195×169 | **3×3** | (5,0) | 内容 ≈3.05×2.64 格，3px 横向溢出可接受 |
 | 九头蛇 `MON_002` | 256 | 119×126 | **2×2** | (3,2) | 2 格内 1:1 放下 |
-| 魔像 `MON_003` | 128 | 75×77 | **1×1** | (3,0) | 内容 ≈1.2 格，左右各溢 5–6px |
+| 魔像 `MON_003` | 128 | 75×77 | **1×1** | (3,1) | 内容 ≈1.2 格，左右各溢 5–6px；放第 1 行避免顶出棋盘上沿 |
 
 ### 10.1 数据与移动
 
@@ -299,13 +299,12 @@ window/stretch/aspect="keep"
 - `pause_sim=true`：开战不推进 tick，便于看初始占位。
 - 演示场景：`scenes/battle/battle_960_boss.tscn`（anim_mode + 占位框 + 暂停）。
 
-### 10.3 验证
+### 10.3 验证（2026-12-07 已实跑）
 
-- 单测（需 Godot）：`godot --headless --path . -s res://scripts/dev/test_battle.gd`
-  —— 新增 `_test_footprint_distance` / `_test_footprint_occupancy`。
-- 本机（无 Godot）用 Python 按同一落位公式合成校验图：
-  `docs/_local/boss_footprint_mock.png`（脚本 `docs/_local/preview_boss_footprint.py`，不入库）。
-- 待补：有 Godot 的机器上跑引擎截图：
+- 本机 Godot **4.7.2.stable（WinGet `godot.exe`）**。
+- 单测：`godot --headless --path . -s res://scripts/dev/test_battle.gd` → **17/17 通过**
+  （新增 `_test_footprint_distance` / `_test_footprint_occupancy`）。
+- 引擎截图（`battle_960_boss.tscn`，占位框 + 暂停）：
 
   ```bash
   godot --path . --script res://scripts/dev/capture_battle_960.gd -- \
@@ -313,6 +312,9 @@ window/stretch/aspect="keep"
     res://docs/rika-test/battle_960_boss_2x.png \
     res://scenes/battle/battle_960_boss.tscn
   ```
+
+  产出 `docs/rika-test/battle_960_boss_native.png`（960×540）与 `_2x.png`（1920×1080）。
+- 实跑 `battle_960.tscn` 连续 8 帧（0.5s 间隔）无报错，玩家推进/怪物攻击正常。
 
 ### 10.4 已知限制
 
