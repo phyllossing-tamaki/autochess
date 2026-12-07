@@ -633,6 +633,11 @@ func _unhandled_input(event: InputEvent) -> void:
 			_damage_tab = 1
 			queue_redraw()
 			return
+		for row in _damage_row_layout():
+			var rr: Rect2 = row["rect"]
+			if rr.has_point(mb.position):
+				_open_info(row["unit"] as BattleUnit)
+				return
 		if _info_panel != null and _info_panel.visible and not _info_panel.get_global_rect().has_point(mb.position):
 			_close_info()
 	elif mb.button_index == MOUSE_BUTTON_RIGHT:
@@ -644,8 +649,30 @@ func _unhandled_input(event: InputEvent) -> void:
 			_open_info(u)
 
 
-## 右键命中：按格子（Boss 2×2 的 cell_rect 一并覆盖）。
+## 右键命中：优先命中「视觉身体」，移动插值到两格之间也能选中；兜底才用逻辑格子。
 func _unit_at_screen(pos: Vector2) -> BattleUnit:
+	var best: BattleUnit = null
+	var best_d := INF
+	for i in _units.size():
+		var u: BattleUnit = _units[i]
+		if not u.is_alive():
+			continue
+		var foot := _view_foot(i)
+		var w := CELL * 0.62 * u.footprint
+		var h := CELL * 0.82 * u.footprint
+		var body := Rect2(foot.x - w * 0.5, foot.y - h, w, h)
+		if body.has_point(pos):
+			var d := pos.distance_squared_to(body.get_center())
+			if d < best_d:
+				best_d = d
+				best = u
+	if best != null:
+		return best
+	return _unit_at_cell(pos)
+
+
+## 逻辑格子兜底（Boss 2×2 的 cell_rect 一并覆盖）。
+func _unit_at_cell(pos: Vector2) -> BattleUnit:
 	var local := pos - ORIGIN
 	if local.x < 0.0 or local.y < 0.0:
 		return null
@@ -656,26 +683,78 @@ func _unit_at_screen(pos: Vector2) -> BattleUnit:
 	return null
 
 
+## 当前视觉脚底（跟着 Sprite/AnimatedSprite 的插值位置走）。
+func _view_foot(i: int) -> Vector2:
+	if i < 0 or i >= _views.size():
+		return Vector2.ZERO
+	var v: Node2D = _views[i]
+	if v is AnimatedSprite2D:
+		var a := v as AnimatedSprite2D
+		var used: Rect2i = _anim_anchor.get(a, Rect2i())
+		return a.position + Vector2(
+			(used.position.x + used.size.x * 0.5) * a.scale.x,
+			(used.position.y + used.size.y) * a.scale.y)
+	if v is Sprite2D:
+		var sp := v as Sprite2D
+		if sp.texture == null:
+			return sp.position
+		var cr := _content_rect(sp.texture)
+		var ts := sp.texture.get_size()
+		if sp.centered:
+			var cx := cr.position.x + cr.size.x * 0.5
+			if sp.flip_h:
+				cx = ts.x - cx
+			var top_left := sp.position - Vector2(ts.x * sp.scale.x, ts.y * sp.scale.y) * 0.5
+			return Vector2(
+				top_left.x + cx * sp.scale.x,
+				top_left.y + (cr.position.y + cr.size.y) * sp.scale.y)
+		return sp.position + Vector2(
+			(cr.position.x + cr.size.x * 0.5) * sp.scale.x,
+			(cr.position.y + cr.size.y) * sp.scale.y)
+	if v is UnitView:
+		return v.position
+	return v.position
+
+
 # ---------------------------------------------------------------------------
 # 右侧伤害面板
 # ---------------------------------------------------------------------------
+
+## 伤害列表布局：排序 + 行矩形（绘制和点击共用，不依赖 _draw 时机）。
+func _damage_row_layout() -> Array[Dictionary]:
+	var side := 0 if _damage_tab == 0 else 1
+	var list: Array[BattleUnit] = []
+	for u: BattleUnit in _units:
+		if u.side == side:
+			list.append(u)
+	list.sort_custom(func(a, b):
+		return a.damage_dealt > b.damage_dealt)
+	var out: Array[Dictionary] = []
+	var y := 146.0
+	for u: BattleUnit in list:
+		if y > RIGHT_RECT.end.y - 24.0:
+			break
+		out.append({
+			"unit": u,
+			"y": y,
+			"rect": Rect2(RIGHT_RECT.position.x + 4, y - 2, RIGHT_RECT.size.x - 8, 24),
+		})
+		y += 26.0
+	return out
+
 
 func _draw_damage_panel() -> void:
 	_panel(RIGHT_RECT, "伤害统计")
 	_draw_dmg_tab(DMG_TAB_TEAM, "我方", _damage_tab == 0)
 	_draw_dmg_tab(DMG_TAB_ENEMY, "怪物", _damage_tab == 1)
 
-	var side := 0 if _damage_tab == 0 else 1
-	var rows: Array[BattleUnit] = []
-	for u: BattleUnit in _units:
-		if u.side == side:
-			rows.append(u)
-	rows.sort_custom(func(a, b):
-		return a.damage_dealt > b.damage_dealt)
-
+	var layout := _damage_row_layout()
 	var total := 0
-	for u: BattleUnit in rows:
+	var maxd := 1
+	for row in layout:
+		var u: BattleUnit = row["unit"]
 		total += u.damage_dealt
+		maxd = maxi(maxd, u.damage_dealt)
 	var secs := 1.0
 	if sim != null:
 		secs = maxf(0.1, float(sim.tick) * TICK_SECONDS)
@@ -683,20 +762,15 @@ func _draw_damage_panel() -> void:
 		"总伤害 %d   DPS %.1f" % [total, float(total) / secs],
 		HORIZONTAL_ALIGNMENT_LEFT, RIGHT_RECT.size.x - 16, 10, Color(0.78, 0.85, 0.92))
 
-	if rows.is_empty():
+	if layout.is_empty():
 		draw_string(UI_FONT, Vector2(RIGHT_RECT.position.x + 8, 170), "暂无数据",
 			HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.58, 0.64, 0.70))
 		return
 
-	var maxd := 1
-	for u: BattleUnit in rows:
-		maxd = maxi(maxd, u.damage_dealt)
-
-	var y := 146.0
 	var bar_w := RIGHT_RECT.size.x - 16.0
-	for u: BattleUnit in rows:
-		if y > RIGHT_RECT.end.y - 24.0:
-			break
+	for row in layout:
+		var u: BattleUnit = row["unit"]
+		var y: float = row["y"]
 		var col := Color(0.90, 0.93, 0.97) if u.is_alive() else Color(0.55, 0.60, 0.66)
 		draw_string(UI_FONT, Vector2(RIGHT_RECT.position.x + 8, y + 12), _display_name(u),
 			HORIZONTAL_ALIGNMENT_LEFT, 100, 11, col)
@@ -708,7 +782,6 @@ func _draw_damage_panel() -> void:
 		if frac > 0.0:
 			draw_rect(Rect2(RIGHT_RECT.position.x + 8, y + 16, bar_w * frac, 3),
 				Color(0.42, 0.72, 0.86), true)
-		y += 26.0
 
 
 func _draw_dmg_tab(rect: Rect2, text: String, active: bool) -> void:

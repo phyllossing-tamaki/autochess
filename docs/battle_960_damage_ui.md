@@ -9,7 +9,12 @@
 - 死亡单位保留在列表里，灰显
 
 ### 右键单位信息
-- 战斗阶段、准备阶段都可点；按**格子命中**（Boss 2×2 的 `cell_rect` 一并覆盖）
+- 战斗阶段、准备阶段都可点
+- **优先命中视觉身体**：从当前视图的脚底取身体矩形（宽 0.62 格、高 0.82 格，Boss 按 `footprint` 放大），
+  所以以后做跑动插值、单位停在两格之间也能选中
+- 兜底才用逻辑格子（`cell_rect`，Boss 2×2 一并覆盖）
+- 两个单位重叠/交错时取身体中心最近的
+- **点伤害行也能打开同一个弹窗**（不依赖单位位置）
 - 弹窗内容：立绘、名字、阵营 · 星级 · id、HP/攻击/护甲/射程/攻速（次/秒）、本场造成/承受伤害、技能
 - 关闭：右上角 ×、右键任意处、左键点面板外
 
@@ -34,6 +39,8 @@ var damage_taken: int = 0
 - `@export var debug_info_id: String`：启动后自动打开某个单位的信息（如 `MON_001`）
 - `@export var debug_damage_tab: int`：启动时选中的页签（0 我方 / 1 怪物）
 - 测试场景：`scenes/dev/battle_960_info_test.tscn`、`scenes/dev/battle_960_dmg_test.tscn`
+- 命中测试：`godot --headless --path . --script res://scripts/dev/test_hit_test.gd`
+  （视觉命中 / 两格之间移动后命中 / 格子兜底 / 空白不命中 / 伤害行点击，7/7 通过）
 
 ## 已知 / 待办
 
