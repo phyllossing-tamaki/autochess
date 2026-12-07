@@ -1,0 +1,69 @@
+# 交接（2026-12-07）
+
+> 新会话先读本页 + `docs/native_960_slice.md` + `docs/art_todo.md`。
+
+## 1. 当前状态（已提交）
+
+- **正式运行时 = 960×540**
+  - `project.godot`：viewport `960×540`、窗口 `1920×1080`、`stretch=viewport` + `keep`、Nearest。
+  - `scenes/main.tscn` → `scenes/battle/battle_960.tscn`。
+  - 1920 的 `battle.tscn` / `battle.gd` 保留为历史对照，不再作为入口。
+- **正式战斗阵容**
+  - `battle_960.tscn` 已设 `anim_mode=true`：knight idle / ranger attack / mage cast。
+  - 旧角色 `hero_sheet2_64`、`paladin_64`（UnitView）正式场景不再引用，标记废弃。
+  - `assets/sprites/units/units64/` 的 12 个静帧保留给商店/备战席。
+- **怪物不降采样**
+  - 使用原始 `monster_stone_dragon.png` / `monster_hydra.png` / `monster_golem.png`（128/256）。
+  - 尺寸溢出 64 格（龙约 3×3、九头蛇约 2×2、魔像约 1.2×1.2），会压到 HUD/棋盘边界。
+- **地图 960（4 张确认）**
+  - `a2_12b` / `a2_14_checkpoint` / `a2_15_quarry` / `a2_16_fungal` 的 `*_960/`。
+  - 固定管线：raw → PerfectPixel median → pad 480×270 → 量化 64 → NEAREST 2×；
+    blur = 1920 blur LANCZOS。脚本 `tools/art/make_map_960.py`。
+  - A2-12b 例外：PP 自动网格失败，用 1920 → 2×2 块中值。
+- **攻速系统**
+  - `BattleUnit.atk_speed` / `atk_cd` 为 float；`atk_cd += atk_speed` 保留小数余量。
+  - 动画 `speed_scale = clamp(clip/interval, 0.5, 2.5)`，idle 重置 1.0。
+  - 演示：`battle_960_speed.tscn`（1.5s→1.00×、1.0s→1.50×）、`battle_960_equip.tscn`（+30%→1.30×）。
+
+## 2. 最近提交
+
+```text
+8176e8a feat(battle): 正式场景动画优先 + 怪物原始资产不降采样
+79cffff feat(runtime): 正式运行时切到 960×540（窗口 2×，main→battle_960）
+57fb4f9 feat(battle): atk_speed 改 float + 装备+30%攻速实时演示
+941cdea feat(battle): 攻速驱动动画 speed_scale（clamp + idle 重置）
+```
+
+## 3. 已知问题 / 待做
+
+1. **Boss 占位**：原始怪物在 64 格棋盘溢出，需要 2×2/3×3 footprint、脚底锚点、阴影尺寸。
+2. **12 单位全量迁入**：目前正式战斗只有 3 个角色；其余 units64 静帧尚未进战斗。
+3. **商店/备战席/UI 真实数据**：960 面板仍是占位。
+4. **血条/HUD**：动画角色没有 UnitView 的 HUD；需要单独接。
+5. **1920 旧资产清理**：hero_sheet2、怪物原图等逐步替换/归档。
+6. **DOF**：960 当前没有；是否补待评估。
+7. **工具外部路径**：`gen_anim3.py` / `plate_all_maps.py` 仍指向另一台机器的 ASF 仓库路径，不是项目根。
+
+## 4. 关键文件
+
+- 运行时：`project.godot`、`scenes/main.tscn`、`scenes/battle/battle_960.tscn`
+- 战斗：`scripts/scenes/battle_960.gd`、`scripts/battle/{battle_sim,battle_unit,unit_view,anim_timing}.gd`
+- 文档：`docs/native_960_slice.md`、`docs/anim_speed.md`、`docs/rika_web_animation.md`、`docs/art_todo.md`
+- 地图：`tools/art/make_map_960.py`、`tools/art/perfect_pixel_tool.py`
+- 动画：`tools/art/ingest_rika_web.py`、`assets/sprites/units/anim/`
+
+## 5. 注意：WebP 会让上游 400
+
+- 这个会话里贴过 `.webp`，上游模型（opencode-go / deepseek）报
+  `[400102] The image or video format is not supported`。
+- **不要在对话里 `read` `.webp`**；要发预览先转 PNG：
+  `Image.open("x.webp").convert("RGB").save("x.png")`。
+- 已把 `~/.config/opencode/opencode.json` 的 `media.image.max_base64_bytes` 设为 `500000`，
+  新的读图会尽量重编码成 PNG/JPEG。
+
+## 6. 新会话开场建议
+
+```text
+继续 960 正式运行时。先读 docs/handoff.md、docs/native_960_slice.md、docs/art_todo.md。
+下一步做 Boss 2×2/3×3 占位；怪物用原始 128/256，不降采样。
+```
