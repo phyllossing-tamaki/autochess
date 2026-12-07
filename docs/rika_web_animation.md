@@ -73,6 +73,13 @@ python tools/art/lock_anim_palette.py --dir <frames> --out <out> \
 实测从 ~125 色降到 24–29 色、逐帧 Jaccard 0.40–0.65 → 0.88–0.97，描边保留；
 QA 指标与对比见 `docs/anim_qa.md`。
 
+已对 `knight_idle` / `ranger_attack` / `mage_cast` 三套动画执行并替换入库：
+- knight_idle：125 → **29** 色，Jaccard 0.65 → **0.97**
+- ranger_attack：124 → **27** 色，Jaccard 0.60 → **0.96**
+- mage_cast：125 → **24** 色，Jaccard 0.40 → **0.88**
+
+边缘亮度保持 4.7 / 20.2 / 21.5，深色描边占比 100%；跑动 10 帧循环同样为 29 色 / 0.97。
+
 跑动帧入库后再接引擎的格间插值：见 `docs/anim_move_integration.md`
 （`battle_960.gd` 每步 0.3s 插值 + 10 帧 @30fps 跑动循环，命中跟随插值脚底）。
 
