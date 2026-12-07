@@ -14,10 +14,9 @@
   - `assets/sprites/units/units64/` 的 12 个静帧保留给商店/备战席。
 - **怪物不降采样**
   - 使用原始 `monster_stone_dragon.png` / `monster_hydra.png` / `monster_golem.png`（128/256）。
-  - **Boss 占位（2026-12-07）**：`BattleUnit.footprint`（1/2/3）表示 N×N 格；
-    龙 `3×3`、九头蛇 `2×2`、魔像 `1×1`（内容 ~1.2 格，允许 5–6px 溢出）。
-  - 占位感知：`cell_rect()` / `distance_to()`（矩形边距）、`BattleSim.can_occupy()`
-    （不越界、不与存活单位重叠）、`next_step()`（每 tick 只挪 1 格，主轴被挡换另一轴）。
+  - **Boss 占位（2026-12-07 拍板 2×2）**：`BattleUnit.footprint`（1/2/3）表示 N×N 格；
+    龙 `2×2`、九头蛇 `2×2`、魔像 `1×1`（龙贴图仍 1:1，视觉约 3×2.6 格，会超出 2×2 占位框）。
+  - 寻路：`BattleSim._choose_step()` 用 **BFS + 8 方向贪心回退**（见 `docs/pathfinding.md`）。
   - 表现：脚底 = 占位底边中点，阴影 `36×12 ×footprint`；`show_footprints=true` 画占位框。
   - 演示场景：`scenes/battle/battle_960_boss.tscn`（`pause_sim=true`，开局静止看占位）。
   - 已用本机 Godot **4.7.2** 实跑：`test_battle.gd` 17/17；截图
@@ -44,8 +43,8 @@ c0b664a feat(battle): Boss 2x2/3x3 footprint + 占位碰撞（原始怪物不降
 
 ## 3. 已知问题 / 待做
 
-1. **Boss HUD**：占位已做（龙 3×3 / 九头蛇 2×2 / 魔像 1×1），但 Boss 血条/名字/状态仍走 `_draw` 阴影层，没有 UnitView 的 HUD。
-2. **寻路**：BFS + 8 方向已实现（2026-12-07），2×2 可绕行；**3×3 在 4 行棋盘被 row 1 单位挡住仍无解**（几何），需要 Boss 推挤/加高棋盘/改 2×2，见 `docs/pathfinding.md`。
+1. **Boss HUD**：占位已做（龙 2×2 / 九头蛇 2×2 / 魔像 1×1），但 Boss 血条/名字/状态仍走 `_draw` 阴影层，没有 UnitView 的 HUD。
+2. **寻路**：BFS + 8 方向已实现（2026-12-07），2×2 可绕行；3×3 若使用在 4 行棋盘仍无解（当前 Boss 已改 2×2），见 `docs/pathfinding.md`。
 3. **12 单位全量迁入**：目前正式战斗只有 3 个角色；其余 units64 静帧尚未进战斗。
 4. **商店/备战席/UI 真实数据**：960 面板仍是占位。
 5. **血条/HUD**：动画角色没有 UnitView 的 HUD；需要单独接。
@@ -77,6 +76,6 @@ c0b664a feat(battle): Boss 2x2/3x3 footprint + 占位碰撞（原始怪物不降
 
 ```text
 继续 960 正式运行时。先读 docs/handoff.md、docs/native_960_slice.md、docs/art_todo.md。
-Boss 占位（2×2/3×3）已完成；下一步做 Boss HUD（血条/名字）或 12 单位全量迁入。
+Boss 占位（2×2）已完成；下一步做 Boss HUD（血条/名字）或 12 单位全量迁入。
 怪物仍用原始 128/256，不降采样。
 ```

@@ -130,7 +130,7 @@
 - [x] **正式运行时定为 960**（2026-12-07）：`project.godot` viewport 960×540 + 窗口 1920、`stretch=viewport/keep`；`scenes/main.tscn` → `battle_960.tscn`；1920 场景降为历史对照。自检 `scenes/dev/runtime_probe.tscn`（render 960×540）；`docs/native_960_slice.md §9`。
 - [x] 正式场景角色切到 **units64 新 64 批次**（knight / ranger / mage）；旧 `hero_sheet2_64`、`paladin_64` 废弃。
 - [x] 正式场景 `anim_mode=true`（knight/ranger/mage 动画）；怪物改用**原始** `monster_*.png`（128/256，不降采样）。
-- [x] 怪物原始资产 + Boss 占位：龙 3×3 / 九头蛇 2×2 / 魔像 1×1；`BattleSim.can_occupy` 占位碰撞、`BattleSim.bounds` 边界、占位感知距离/脚底锚点/阴影；`battle_960_boss.tscn` 演示；单测 `test_battle.gd`。
+- [x] 怪物原始资产 + Boss 占位：龙 2×2（拍板）/ 九头蛇 2×2 / 魔像 1×1；`BattleSim.can_occupy` 占位碰撞、`BattleSim.bounds` 边界、占位感知距离/脚底锚点/阴影；`battle_960_boss.tscn` 演示；单测 `test_battle.gd`。
 - [x] Boss 占位引擎验证（Godot 4.7.2）：单测 17/17；截图 `docs/rika-test/battle_960_boss_native.png` / `_2x.png`；`battle_960.tscn` 连续 8 帧无报错。
 - [x] 攻击射程/移动按占位矩形计算；`show_footprints` 占位框 + `pause_sim` 静止演示。
 - [x] 地图 960 切片 4 张：a2_12b / a2_14 / a2_15 / a2_16；**固定管线 raw→PerfectPixel median→pad 480×270→64色→2×**（`make_map_960.py`）；a2_12b 追加 hue 145–180 +30；blur LANCZOS。场景 `battle_960_a2_12b/15/16`，四联 `maps_960_contact.png`。
