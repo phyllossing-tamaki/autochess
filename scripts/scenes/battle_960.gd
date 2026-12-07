@@ -13,9 +13,10 @@ const UI_FONT := preload("res://assets/fonts/pixel_ui_font.tres")
 const TICK_SECONDS := 0.1
 
 const HERO_B := "res://assets/sprites/units/hero_sheet2_64.png"
-const MON_DRAGON := "res://assets/sprites/units/monster_stone_dragon_64.png"
-const MON_HYDRA := "res://assets/sprites/units/monster_hydra_64.png"
-const MON_GOLEM := "res://assets/sprites/units/monster_golem_64.png"
+## 怪物暂不降采样：使用原始 128/256 资产（尺寸会明显大于 64 格，后续再做 Boss 占位/缩放）
+const MON_DRAGON := "res://assets/sprites/units/monster_stone_dragon.png"
+const MON_HYDRA := "res://assets/sprites/units/monster_hydra.png"
+const MON_GOLEM := "res://assets/sprites/units/monster_golem.png"
 const PALADIN_VIEW := "res://scenes/battle/unit_view_64.tscn"
 const HERO_H := 4
 const HERO_V := 5
@@ -25,6 +26,7 @@ const ANIM_KNIGHT := "res://assets/sprites/units/anim/knight_idle/frames"
 const ANIM_RANGER := "res://assets/sprites/units/anim/ranger_attack/frames"
 const ANIM_MAGE := "res://assets/sprites/units/anim/mage_cast/frames"
 const ANIM_FPS := 16.0
+const CHAR_64 := "res://assets/sprites/units/units64/%s.png"
 
 const TOP_RECT := Rect2(12, 12, 936, 48)
 const LEFT_RECT := Rect2(12, 72, 180, 456)
@@ -142,8 +144,10 @@ func _start() -> void:
 			var mage := _add_anim_unit("CH_003", 2, 2, {"hp": 90, "atk": 12, "def": 2, "atk_speed": 12, "range": 3, "mana": 100, "skill_id": "SKL_demo"}, ANIM_MAGE, &"cast", false)
 			mage.cast_time = 15
 	else:
-		_add_paladin("CH_001", 1, 1, {"hp": 120, "atk": 20, "def": 5, "atk_speed": 8, "range": 1, "mana": 0})
-		_add_hero("CH_002", 0, 2, {"hp": 80, "atk": 14, "def": 2, "atk_speed": 10, "range": 3, "mana": 100}, _hero_tex[0], 0.0)
+		# 正式运行时：角色用新的 64 批次（units64），旧角色（hero_sheet2_64 / paladin_64）废弃
+		_add_char("CH_001", "knight", 1, 1, {"hp": 120, "atk": 20, "def": 5, "atk_speed": 8, "range": 1, "mana": 0})
+		_add_char("CH_002", "ranger", 0, 2, {"hp": 80, "atk": 14, "def": 2, "atk_speed": 10, "range": 3, "mana": 0})
+		_add_char("CH_003", "mage", 2, 2, {"hp": 90, "atk": 12, "def": 2, "atk_speed": 12, "range": 3, "mana": 100, "skill_id": "SKL_demo"})
 	_add_monster("MON_001", 6, 0, {"hp": 180, "atk": 22, "def": 8, "atk_speed": 9, "range": 1, "mana": 0}, _mon_tex[0])
 	_add_monster("MON_002", 7, 2, {"hp": 150, "atk": 18, "def": 5, "atk_speed": 10, "range": 2, "mana": 0}, _mon_tex[1])
 	_add_monster("MON_003", 5, 1, {"hp": 120, "atk": 16, "def": 10, "atk_speed": 8, "range": 1, "mana": 0}, _mon_tex[2])
@@ -173,6 +177,22 @@ func _add_hero(id: String, x: int, y: int, demo: Dictionary, tex: Texture2D, off
 	spr.frame = 0
 	spr.centered = true
 	spr.offset = Vector2(0, offset_y)
+	spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	spr.z_index = 1
+	_units_root.add_child(spr)
+	_views.append(spr)
+
+
+## 正式运行时角色：新 64 批次（units64），按内容包围盒居中 + 脚底对齐。
+func _add_char(id: String, unit: String, x: int, y: int, demo: Dictionary) -> void:
+	var tex := _load(CHAR_64 % unit)
+	if tex == null:
+		push_error("[Battle960] 缺少角色 64 资产: %s" % unit)
+		return
+	_make_unit(id, 0, x, y, demo)
+	var spr := Sprite2D.new()
+	spr.texture = tex
+	spr.centered = false
 	spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	spr.z_index = 1
 	_units_root.add_child(spr)
@@ -336,9 +356,16 @@ func _place_by_content(spr: Sprite2D, foot: Vector2) -> void:
 	var tex := spr.texture
 	if tex == null:
 		return
+	var cr := _content_rect(tex)
+	if not spr.centered:
+		# units64 的 64 画布：按内容包围盒中心 x + 底边 y 对齐
+		spr.position = Vector2(
+			roundf(foot.x - (cr.position.x + cr.size.x * 0.5)),
+			roundf(foot.y - (cr.position.y + cr.size.y))
+		)
+		return
 	var s := spr.scale.x
 	var ts := tex.get_size()
-	var cr := _content_rect(tex)
 	var cx := cr.position.x + cr.size.x * 0.5
 	if spr.flip_h:
 		cx = ts.x - cx

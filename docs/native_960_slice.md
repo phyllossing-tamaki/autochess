@@ -259,6 +259,10 @@ window/stretch/aspect="keep"
 
 后续（待做）：
 
+- **正式场景角色阵容（2026-12-07 已切）**：`anim_mode=true`，用 `anim/knight_idle`、`ranger_attack`、`mage_cast` 三套动画（新 64 批次的动画版）；`units64` 静帧留给商店/备战席。
+- **怪物不降采样**：使用原始 `monster_stone_dragon.png` / `monster_hydra.png` / `monster_golem.png`（128/256）；
+  尺寸明显大于 64 格（龙约 3×3、九头蛇约 2×2），会溢出棋盘/压到 HUD，**Boss 占位与缩放待做**。
+- 旧角色 `hero_sheet2_64` / `paladin_64`（UnitView）不再在正式场景引用，标记废弃。
 - Boss 2×2 footprint。
 - 12 单位全量迁入 960 战斗。
 - 商店/备战席/UI 真实数据。
