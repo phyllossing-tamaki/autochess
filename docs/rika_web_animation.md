@@ -63,6 +63,16 @@ python tools/art/add_inner_outline.py --dir assets/sprites/units/anim/ranger_att
 
 只改剪影第 1 圈，不缩放、不改剪影；处理后边缘亮度：knight 4.7 / ranger 20.2 / mage 21.5。
 
+**再锁一次调色板**（减少逐帧颜色闪烁）：用静帧 `units64/<name>.png` 的调色板做目标：
+
+```bash
+python tools/art/lock_anim_palette.py --dir <frames> --out <out> \
+  --palette-from assets/sprites/units/units64/<name>.png
+```
+
+实测从 ~125 色降到 24–29 色、逐帧 Jaccard 0.40–0.65 → 0.88–0.97，描边保留；
+QA 指标与对比见 `docs/anim_qa.md`。
+
 ## 4. 放进 Godot / 960
 
 - 帧是 **128×128 画布、内容 46–50px、脚底 y≈91**；和 `assets/sprites/units/units64/` 同一套放置规则：
