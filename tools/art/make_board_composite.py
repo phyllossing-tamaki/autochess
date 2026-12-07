@@ -9,13 +9,14 @@
 
 from __future__ import annotations
 
+from pathlib import Path
 import os
 import random
 
 import numpy as np
 from PIL import Image, ImageDraw
 
-ROOT = r"D:\download\迷宫探索有限公司"
+ROOT = str(Path(__file__).resolve().parents[2])
 PLATE = os.path.join(ROOT, "docs", "_local", "map_ab", "asf960_a2_14_checkpoint", "plate.png")
 OUT = os.path.join(ROOT, "assets", "sprites", "maps", "a2_14_checkpoint_960", "bg_plate_tiles.png")
 

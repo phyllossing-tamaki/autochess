@@ -13,13 +13,14 @@
 
 from __future__ import annotations
 
+from pathlib import Path
 import json
 import os
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
-ROOT = r"D:\download\迷宫探索有限公司"
+ROOT = str(Path(__file__).resolve().parents[2])
 D = os.path.join(ROOT, "docs", "_local")
 SRC = os.path.join(D, "units64")
 OUT = os.path.join(D, "units64_final")

@@ -3,13 +3,14 @@
 
 from __future__ import annotations
 
+from pathlib import Path
 import base64
 import json
 import os
 import time
 import urllib.request
 
-ROOT = r"D:\download\迷宫探索有限公司"
+ROOT = str(Path(__file__).resolve().parents[2])
 BASE = "https://api.rika-ai.com/v1/api"
 REF = os.path.join(ROOT, "docs", "_local", "units64", "knight_0.png")
 OUT = os.path.join(ROOT, "docs", "_local", "rika_web", "api_seed995041_knight_24.png")

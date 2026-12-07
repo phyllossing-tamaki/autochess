@@ -3,11 +3,12 @@
 
 from __future__ import annotations
 
+from pathlib import Path
 import os
 import subprocess
 import sys
 
-ROOT = r"D:\download\迷宫探索有限公司"
+ROOT = str(Path(__file__).resolve().parents[2])
 ASF = r"C:\Users\phyll\AppData\Local\Temp\opencode\asf"
 ROUTE = os.path.join(ASF, "skills", "generate2dmedia", "scripts", "route_media.py")
 SRC = os.path.join(ROOT, "docs", "_local", "units64")

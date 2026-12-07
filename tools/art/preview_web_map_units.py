@@ -3,12 +3,13 @@
 
 from __future__ import annotations
 
+from pathlib import Path
 import os
 
 import numpy as np
 from PIL import Image, ImageFilter
 
-ROOT = r"D:\download\迷宫探索有限公司"
+ROOT = str(Path(__file__).resolve().parents[2])
 BG = os.path.join(ROOT, "docs", "_local", "rika_web", "map_web_960.png")
 OUT = os.path.join(ROOT, "docs", "_local", "rika_web", "map_web_960_units.png")
 UNIT = os.path.join(ROOT, "assets", "sprites", "units", "units64")

@@ -3,12 +3,13 @@
 
 from __future__ import annotations
 
+from pathlib import Path
 import json
 import os
 import subprocess
 import sys
 
-ROOT = r"D:\download\迷宫探索有限公司"
+ROOT = str(Path(__file__).resolve().parents[2])
 ASF = r"C:\Users\phyll\AppData\Local\Temp\opencode\asf"
 SCRIPT = os.path.join(ASF, "skills", "generate2dmap", "scripts", "hibit_plate.py")
 MAPS = ["a2_07h", "a2_12", "a2_14_checkpoint", "a2_15_quarry", "a2_16_fungal"]

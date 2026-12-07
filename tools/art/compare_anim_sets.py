@@ -6,6 +6,7 @@
 
 from __future__ import annotations
 
+from pathlib import Path
 import json
 import os
 from collections import deque
@@ -13,7 +14,7 @@ from collections import deque
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
-ROOT = r"D:\download\迷宫探索有限公司"
+ROOT = str(Path(__file__).resolve().parents[2])
 WEB = os.path.join(ROOT, "docs", "_local", "rika_web")
 
 

@@ -3,11 +3,12 @@
 
 from __future__ import annotations
 
+from pathlib import Path
 import os
 
 from PIL import Image, ImageDraw, ImageFont
 
-ROOT = r"D:\download\迷宫探索有限公司"
+ROOT = str(Path(__file__).resolve().parents[2])
 SRC = os.path.join(ROOT, "docs", "_local", "units64", "mage_0.png")
 OUT = os.path.join(ROOT, "docs", "_local", "mage_edge_test.png")
 

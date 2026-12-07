@@ -8,6 +8,7 @@
 
 from __future__ import annotations
 
+from pathlib import Path
 import argparse
 import json
 import os
@@ -18,7 +19,7 @@ from collections import deque
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
-ROOT = r"D:\download\迷宫探索有限公司"
+ROOT = str(Path(__file__).resolve().parents[2])
 BASE = os.path.join(ROOT, "docs", "_local", "anim3")
 NAMES = ["knight", "ranger", "mage"]
 FPS = 12

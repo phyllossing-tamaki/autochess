@@ -9,11 +9,12 @@
 
 from __future__ import annotations
 
+from pathlib import Path
 import os
 
 from PIL import Image, ImageDraw, ImageFont
 
-ROOT = r"D:\download\迷宫探索有限公司"
+ROOT = str(Path(__file__).resolve().parents[2])
 D = os.path.join(ROOT, "docs", "_local")
 U = os.path.join(D, "units64")
 BG = os.path.join(ROOT, "assets", "sprites", "maps", "a2_14_checkpoint_960", "bg_sharp.png")
