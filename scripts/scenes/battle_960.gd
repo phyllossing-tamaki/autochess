@@ -21,12 +21,19 @@ const HERO_H := 4
 const HERO_V := 5
 const TOTAL_FRAMES := 20
 
+const ANIM_KNIGHT := "res://assets/sprites/units/anim/knight_idle/frames"
+const ANIM_RANGER := "res://assets/sprites/units/anim/ranger_attack/frames"
+const ANIM_MAGE := "res://assets/sprites/units/anim/mage_cast/frames"
+const ANIM_FPS := 16.0
+
 const TOP_RECT := Rect2(12, 12, 936, 48)
 const LEFT_RECT := Rect2(12, 72, 180, 456)
 const RIGHT_RECT := Rect2(768, 72, 180, 456)
 const BENCH_RECT := Rect2(224, 438, 512, 90)
 
 @export var paladin_override: Texture2D
+## true 时玩家侧改用网页 V2 动画（knight idle / ranger attack / mage cast）。
+@export var anim_mode: bool = false
 
 var sim: BattleSim
 var _tick_timer: Timer
@@ -39,6 +46,8 @@ var _shadow_tex: Texture2D
 var _anim_frame: int = 0
 var _result_text: String = ""
 var _bbox_cache: Dictionary = {}
+var _anim_anchor: Dictionary = {}
+var _anim_seq: Dictionary = {}
 @onready var _board_view: BoardView = $BoardView
 @onready var _units_root: Node2D = $Units
 
@@ -79,11 +88,19 @@ func _start() -> void:
 			v.queue_free()
 	_views.clear()
 	_units.clear()
+	_anim_anchor.clear()
+	_anim_seq.clear()
 	_anim_frame = 0
 	_result_text = ""
 	sim = BattleSim.new(12345)
-	_add_paladin("CH_001", 1, 1, {"hp": 120, "atk": 20, "def": 5, "atk_speed": 8, "range": 1, "mana": 0})
-	_add_hero("CH_002", 0, 2, {"hp": 80, "atk": 14, "def": 2, "atk_speed": 10, "range": 3, "mana": 100}, _hero_tex[0], 0.0)
+	if anim_mode:
+		_add_anim_unit("CH_001", 1, 1, {"hp": 120, "atk": 20, "def": 5, "atk_speed": 8, "range": 1, "mana": 0}, ANIM_KNIGHT, &"idle", true)
+		_add_anim_unit("CH_002", 0, 2, {"hp": 80, "atk": 14, "def": 2, "atk_speed": 10, "range": 3, "mana": 0}, ANIM_RANGER, &"attack", false)
+		var mage := _add_anim_unit("CH_003", 2, 2, {"hp": 90, "atk": 12, "def": 2, "atk_speed": 12, "range": 3, "mana": 100, "skill_id": "SKL_demo"}, ANIM_MAGE, &"cast", false)
+		mage.cast_time = 15
+	else:
+		_add_paladin("CH_001", 1, 1, {"hp": 120, "atk": 20, "def": 5, "atk_speed": 8, "range": 1, "mana": 0})
+		_add_hero("CH_002", 0, 2, {"hp": 80, "atk": 14, "def": 2, "atk_speed": 10, "range": 3, "mana": 100}, _hero_tex[0], 0.0)
 	_add_monster("MON_001", 6, 0, {"hp": 180, "atk": 22, "def": 8, "atk_speed": 9, "range": 1, "mana": 0}, _mon_tex[0])
 	_add_monster("MON_002", 7, 2, {"hp": 150, "atk": 18, "def": 5, "atk_speed": 10, "range": 2, "mana": 0}, _mon_tex[1])
 	_add_monster("MON_003", 5, 1, {"hp": 120, "atk": 16, "def": 10, "atk_speed": 8, "range": 1, "mana": 0}, _mon_tex[2])
@@ -155,6 +172,98 @@ func _add_monster(id: String, x: int, y: int, demo: Dictionary, tex: Texture2D) 
 	_views.append(spr)
 
 
+func _make_unit_raw(id: String, side: int, x: int, y: int, stats: Dictionary) -> BattleUnit:
+	var u := BattleUnit.from_row(stats, side, x, y)
+	u.id = id
+	sim.add_unit(u)
+	_units.append(u)
+	return u
+
+
+func _add_anim_unit(id: String, x: int, y: int, stats: Dictionary, dir: String,
+		action: StringName, loop_action: bool) -> BattleUnit:
+	var u := _make_unit_raw(id, 0, x, y, stats)
+	var spr := _make_anim_sprite(dir, action, loop_action)
+	if spr == null:
+		push_error("[Battle960] 动画帧缺失: %s" % dir)
+		return u
+	_units_root.add_child(spr)
+	_views.append(spr)
+	_anim_seq[spr] = {"atk": u.attack_seq, "cast": u.cast_seq}
+	return u
+
+
+func _load_frames(dir: String) -> Array[Texture2D]:
+	var out: Array[Texture2D] = []
+	if not DirAccess.dir_exists_absolute(dir):
+		return out
+	var files := Array(DirAccess.get_files_at(dir))
+	files.sort()
+	for f in files:
+		var n := str(f)
+		if not n.ends_with(".png"):
+			continue
+		var tex := load(dir + "/" + n) as Texture2D
+		if tex != null:
+			out.append(tex)
+	return out
+
+
+## idle 播全帧（循环）；其它动作把首帧当 idle、全帧当指定动作（一次性）。
+func _make_anim_sprite(dir: String, action: StringName, loop_action: bool) -> AnimatedSprite2D:
+	var texs := _load_frames(dir)
+	if texs.is_empty():
+		return null
+	var sf := SpriteFrames.new()
+	sf.remove_animation(&"default")
+	sf.add_animation(&"idle")
+	sf.set_animation_speed(&"idle", ANIM_FPS)
+	sf.set_animation_loop(&"idle", true)
+	if action == &"idle":
+		for t in texs:
+			sf.add_frame(&"idle", t)
+	else:
+		sf.add_frame(&"idle", texs[0])
+		sf.add_animation(action)
+		sf.set_animation_speed(action, ANIM_FPS)
+		sf.set_animation_loop(action, loop_action)
+		for t in texs:
+			sf.add_frame(action, t)
+
+	var spr := AnimatedSprite2D.new()
+	spr.sprite_frames = sf
+	spr.animation = &"idle"
+	spr.centered = false
+	spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	spr.z_index = 1
+	var img := texs[0].get_image()
+	var used := img.get_used_rect() if img != null else Rect2i(Vector2i.ZERO, Vector2i(texs[0].get_size()))
+	_anim_anchor[spr] = used
+	spr.play(&"idle")
+	return spr
+
+
+func _sync_anim(spr: AnimatedSprite2D, u: BattleUnit, left: Vector2) -> void:
+	spr.visible = u.is_alive()
+	var used: Rect2i = _anim_anchor[spr]
+	spr.position = Vector2(
+		roundf(left.x + CELL * 0.5 - (used.position.x + used.size.x * 0.5)),
+		roundf(left.y + FOOT_Y - (used.position.y + used.size.y))
+	)
+	var sf := spr.sprite_frames
+	var st: Dictionary = _anim_seq[spr]
+	if u.cast_seq != int(st.get("cast", -1)) and sf.has_animation(&"cast"):
+		st["cast"] = u.cast_seq
+		spr.play(&"cast")
+		return
+	if u.attack_seq != int(st.get("atk", -1)) and sf.has_animation(&"attack"):
+		st["atk"] = u.attack_seq
+		spr.play(&"attack")
+		return
+	if (u.state == BattleUnit.State.IDLE or u.state == BattleUnit.State.MOVE) and spr.animation != &"idle":
+		spr.play(&"idle")
+
+
 func _content_rect(tex: Texture2D) -> Rect2:
 	var key := tex.get_instance_id()
 	if _bbox_cache.has(key):
@@ -219,6 +328,9 @@ func _update_visuals() -> void:
 			view.position = Vector2(left.x + CELL * 0.5, left.y + FOOT_Y)
 			view.set_facing(1 if u.side == 0 else -1)
 			view.sync_from_unit(u)
+			continue
+		if v is AnimatedSprite2D:
+			_sync_anim(v as AnimatedSprite2D, u, left)
 			continue
 		var spr := v as Sprite2D
 		spr.visible = u.is_alive()

@@ -1,0 +1,25 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/scenes/battle_960.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://assets/sprites/maps/a2_14_checkpoint_960/bg_sharp.png" id="2_bg"]
+[ext_resource type="Script" path="res://scripts/battle/board_view.gd" id="3_board"]
+
+[node name="Battle960Anim" type="Node2D"]
+script = ExtResource("1_script")
+anim_mode = true
+
+[node name="Background" type="Sprite2D" parent="."]
+z_index = -20
+texture_filter = 1
+centered = false
+texture = ExtResource("2_bg")
+
+[node name="BoardView" type="Node2D" parent="."]
+z_index = 1
+script = ExtResource("3_board")
+cell_size = 64.0
+origin = Vector2(224, 121)
+line_width = 1.0
+
+[node name="Units" type="Node2D" parent="."]
+z_index = 2

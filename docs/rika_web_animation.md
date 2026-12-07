@@ -103,6 +103,22 @@ python tools/art/add_inner_outline.py --dir assets/sprites/units/anim/ranger_att
 - 结果：knight / ranger / mage 的脚底漂移都是 **0**；待机无跳变；攻击/施法在 960 下可读，2× 更清楚。
 - 成本：3 段 × 6 积分 = **18 积分**（459 → 441）。
 
+### 6.1 接入正式战斗场景（2026-12-07）
+
+- `scripts/scenes/battle_960.gd` 新增 `@export var anim_mode`；默认 false，正式切片行为不变。
+- `anim_mode = true` 时玩家侧改为网页动画运行时 `SpriteFrames`：
+  - `CH_001` → `knight_idle`（idle 循环，24 帧）
+  - `CH_002` → `ranger_attack`（idle=首帧，attack=24 帧，一次性）
+  - `CH_003`（新增法师）→ `mage_cast`（idle=首帧，cast=24 帧，`cast_time=15` 让 1.5s 播完）
+- 触发：按 `BattleUnit` 的 `attack_seq` / `cast_seq` 变化播放；IDLE/MOVE 回 idle。
+- 场景：`scenes/battle/battle_960_anim.tscn`（同一脚本/棋盘/UI，仅 `anim_mode=true`）。
+- 连续截图：`scripts/dev/capture_battle_960_run.gd`（每 100ms 一帧）。
+- 预览：
+  - `docs/rika-test/anim_engine/battle_960_anim_run.webp`（960×540，24 帧 × 100ms）
+  - `docs/rika-test/anim_engine/battle_960_anim_run_2x.webp`（2× 局部）
+  - `docs/rika-test/anim_engine/battle_960_anim_contact.png`
+- 结果：knight 待机摆动、ranger 拉弓/放箭、mage 举杖施法，均在 960 棋盘上按战斗状态触发；无脚本报错。
+
 **预览注意（2026-12-06）**：
 
 - 预览 GIF / 截图必须用 **960 原生**；不要为了文件小降到 480——单位内容会从 46–50px 掉到 23–25px，
