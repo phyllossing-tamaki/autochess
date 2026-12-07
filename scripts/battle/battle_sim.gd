@@ -26,6 +26,12 @@ var rng: RandomNumberGenerator
 ## 棋盘格范围（960 / 1920 都是 8×4）；Boss 3×3 移动/占位不能越界。
 var bounds := Rect2i(0, 0, 8, 4)
 
+## 8 方向候选（BFS 邻居 + 贪心回退共用）。
+const DIRS8 := [
+	Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1),
+	Vector2i(1, 1), Vector2i(1, -1), Vector2i(-1, 1), Vector2i(-1, -1),
+]
+
 
 func _init(p_seed: int = 0) -> void:
 	rng = RandomNumberGenerator.new()
@@ -52,15 +58,82 @@ func can_occupy(u: BattleUnit, nx: int, ny: int) -> bool:
 	return true
 
 
-## 选一个可站立的移动落点：优先沿主轴，被占位挡住再试另一轴。
+## 选一个可站立的移动落点：BFS 找绕行最短路；无路时用 8 方向贪心尽量靠近。
 func _choose_step(u: BattleUnit, target: BattleUnit) -> Vector2i:
-	for y_first: bool in [false, true]:
-		var n := u.next_step(target, bounds, y_first)
-		if n == Vector2i(u.x, u.y):
+	var step := _bfs_step(u, target)
+	if step != Vector2i(u.x, u.y):
+		return step
+	return _greedy_step_8(u, target)
+
+
+## 在 8×4 网格上按 footprint 做 BFS，返回最短路的第一步；无路返回原地。
+func _bfs_step(u: BattleUnit, target: BattleUnit) -> Vector2i:
+	var start := Vector2i(u.x, u.y)
+	var fp := u.footprint
+	var goal := target.cell_rect()
+	var reach := maxi(1, u.attack_range)
+	var dirs := _ordered_dirs(u, target)
+	var queue: Array[Vector2i] = [start]
+	var head := 0
+	var parent: Dictionary = {start: start}
+	while head < queue.size():
+		var cur: Vector2i = queue[head]
+		head += 1
+		if cur != start and BattleUnit.rect_distance(Rect2i(cur.x, cur.y, fp, fp), goal) <= reach:
+			return _first_step(parent, start, cur)
+		for d: Vector2i in dirs:
+			var nxt := cur + d
+			if parent.has(nxt):
+				continue
+			if not can_occupy(u, nxt.x, nxt.y):
+				continue
+			parent[nxt] = cur
+			queue.append(nxt)
+	return start
+
+
+## 从 BFS 的 parent 链回溯出 start 之后的第一步。
+func _first_step(parent: Dictionary, start: Vector2i, goal: Vector2i) -> Vector2i:
+	var cur := goal
+	while parent[cur] != start:
+		cur = parent[cur]
+	return cur
+
+
+## 邻居按“朝向目标”排序，保证多条等长路径时优先走直线、且结果确定。
+func _ordered_dirs(u: BattleUnit, target: BattleUnit) -> Array[Vector2i]:
+	var uc := Vector2(u.x + u.footprint * 0.5, u.y + u.footprint * 0.5)
+	var tc := Vector2(target.x + target.footprint * 0.5, target.y + target.footprint * 0.5)
+	var dx := signi(int(tc.x - uc.x))
+	var dy := signi(int(tc.y - uc.y))
+	var out: Array[Vector2i] = []
+	for d: Vector2i in DIRS8:
+		out.append(d)
+	out.sort_custom(func(a: Vector2i, b: Vector2i) -> bool:
+		var sa := a.x * dx + a.y * dy
+		var sb := b.x * dx + b.y * dy
+		if sa != sb:
+			return sa > sb
+		return DIRS8.find(a) < DIRS8.find(b)
+	)
+	return out
+
+
+## 无完整路径时的 8 方向贪心：选离目标最近的空格（走不过去时至少贴近）。
+func _greedy_step_8(u: BattleUnit, target: BattleUnit) -> Vector2i:
+	var best := Vector2i(u.x, u.y)
+	var best_d := BattleUnit.rect_distance(
+		Rect2i(u.x, u.y, u.footprint, u.footprint), target.cell_rect())
+	for d: Vector2i in DIRS8:
+		var n := Vector2i(u.x + d.x, u.y + d.y)
+		if not can_occupy(u, n.x, n.y):
 			continue
-		if can_occupy(u, n.x, n.y):
-			return n
-	return Vector2i(u.x, u.y)
+		var dist := BattleUnit.rect_distance(
+			Rect2i(n.x, n.y, u.footprint, u.footprint), target.cell_rect())
+		if dist < best_d:
+			best_d = dist
+			best = n
+	return best
 
 
 func side_alive(side: int) -> int:

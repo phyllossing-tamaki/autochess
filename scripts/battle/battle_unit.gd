@@ -72,12 +72,14 @@ func cell_rect() -> Rect2i:
 
 
 ## 占位感知的切比雪夫距离：两块占地之间的格数（相邻 = 1，重叠 = 0）。
-func distance_to(other: BattleUnit) -> int:
-	var a := cell_rect()
-	var b := other.cell_rect()
+static func rect_distance(a: Rect2i, b: Rect2i) -> int:
 	var dx := maxi(a.position.x - b.end.x, b.position.x - a.end.x)
 	var dy := maxi(a.position.y - b.end.y, b.position.y - a.end.y)
 	return maxi(0, 1 + maxi(dx, dy))
+
+
+func distance_to(other: BattleUnit) -> int:
+	return rect_distance(cell_rect(), other.cell_rect())
 
 
 ## 朝目标移动一格的落点（不修改自身）；bounds 尺寸非 0 时限制在棋盘内。

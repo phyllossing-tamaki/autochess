@@ -199,7 +199,7 @@
 - [ ] `battle.gd` 仍是硬编码 5 单位 demo + 2s 自动重开；未接 DataLoader/阵容。
 - [ ] `main.tscn` 只有 Label，`prepare` / `meta` 只有骨架；battle 无正常入口。
 - [ ] `BoardView` 点击只 print；`set_blocked()` 无调用；无上阵/交换/禁用格。
-- [ ] `BattleSim` 无寻路：只有直线贪心 + 占位碰撞（Boss 2×2/3×3 占位已实现），被挡住会原地等。
+- [x] `BattleSim` 寻路：BFS（8 方向、footprint、8×4）+ 8 方向贪心回退；2×2 可绕行；3×3 在 4 行棋盘遇到 row 1 blocker 仍无解（几何），见 `docs/pathfinding.md`。
 - [ ] BENCH / 商店 / 左右 UI 只有坐标，无节点/脚本。
 
 ### P2 残留与工具
@@ -213,7 +213,7 @@
 ## 先别做（避免返工）
 
 - 不要重写 LFS 历史（S12，等量产前再评估）。
-- Boss 2×2 占位逻辑已在 2026-12-07 实现（`footprint` + 矩形距离 + 占位碰撞）；后续只加绕路寻路，不要重复造占位。
+- Boss 2×2 占位逻辑已在 2026-12-07 实现（`footprint` + 矩形距离 + 占位碰撞）；绕路寻路（BFS + 8 方向）也已实现；3×3 的 4 行棋盘死角待 Boss 规则（推挤/加高/改 2×2），见 `docs/pathfinding.md`。
 - 不要现在给 76 个单位铺动画（等 S5 黄金路径跑通）。
 - 不要在分辨率未定时重画任何 96 资产。
 

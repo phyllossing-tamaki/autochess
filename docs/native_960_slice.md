@@ -286,7 +286,7 @@ window/stretch/aspect="keep"
 - `BattleUnit.footprint: int = 1`：N×N 格，`(x, y)` 是**左上格**；`from_row` 支持可选 `footprint` 字段。
 - `cell_rect() -> Rect2i`：占位矩形。
 - `distance_to()`：矩形边距的切比雪夫距离（贴边 = 1，重叠 = 0）；普通单位结果与旧版一致。
-- `next_step(target, bounds, y_first)`：每 tick 只走 1 格；主轴被挡时可换另一轴；`bounds` 非空时钳在棋盘内。
+- `next_step(target, bounds, y_first)`：单步原始候选（保留给测试/特殊逻辑）；实际移动由 `BattleSim._choose_step()` 决定：**BFS + 8 方向贪心回退**，见 `docs/pathfinding.md`。
 - `BattleSim.bounds = Rect2i(0,0,8,4)`；`can_occupy()` 拒绝越界与和其它存活单位重叠的落点。
 - 攻击射程仍按占位边缘算：3×3 龙 range 1 能打到贴边单位。
 
@@ -304,6 +304,8 @@ window/stretch/aspect="keep"
 - 本机 Godot **4.7.2.stable（WinGet `godot.exe`）**。
 - 单测：`godot --headless --path . -s res://scripts/dev/test_battle.gd` → **17/17 通过**
   （新增 `_test_footprint_distance` / `_test_footprint_occupancy`）。
+- 寻路单测：`godot --headless --path . -s res://scripts/dev/test_pathfinding.gd` → **6/6 通过**
+  （2×2 绕行、确定性、3×3 无路）。
 - 引擎截图（`battle_960_boss.tscn`，占位框 + 暂停）：
 
   ```bash
@@ -319,7 +321,7 @@ window/stretch/aspect="keep"
 ### 10.4 已知限制
 
 - **魔像 1×1 是拍板结果**：与「Boss 2×2/3×3」区分开；2×2 会让 75×77 的小怪白占 4 格。要完全包住它只能改 2×2 或缩放。
-- 无绕路寻路：直线被友军/边界挡住时原地等待，可能拖到 300 tick 平局。
+- **寻路**：BFS + 8 方向已实现（2026-12-07）；2×2 可绕行；**3×3 在 4 行棋盘被 row 1 单位挡住仍无解**（几何），见 `docs/pathfinding.md`。
 - Boss 没有独立血条/名字 HUD（沿用 `_draw` 的阴影层）。
 - 多单位重叠时绘制顺序仍按添加顺序，未做 y-sort。
 
