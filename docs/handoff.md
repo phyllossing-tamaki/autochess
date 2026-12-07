@@ -33,7 +33,7 @@
 ## 2. 最近提交
 
 ```text
-f9b1594 feat(battle): Boss 2x2/3x3 footprint + 占位碰撞（原始怪物不降采样）
+c0b664a feat(battle): Boss 2x2/3x3 footprint + 占位碰撞（原始怪物不降采样）
 8176e8a feat(battle): 正式场景动画优先 + 怪物原始资产不降采样
 79cffff feat(runtime): 正式运行时切到 960×540（窗口 2×，main→battle_960）
 57fb4f9 feat(battle): atk_speed 改 float + 装备+30%攻速实时演示
