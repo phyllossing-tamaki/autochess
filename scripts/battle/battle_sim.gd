@@ -72,8 +72,8 @@ func _update_unit(u: BattleUnit) -> void:
 			_resolve_cast(u)
 		return
 
-	if u.atk_cd > 0:
-		u.atk_cd -= 1
+	if u.atk_cd > 0.0:
+		u.atk_cd -= 1.0
 	if u.move_cd > 0:
 		u.move_cd -= 1
 
@@ -85,11 +85,14 @@ func _update_unit(u: BattleUnit) -> void:
 
 	var target: BattleUnit = select_attack_target(u, units)
 	if target != null:
-		if u.atk_cd <= 0:
+		if u.atk_cd <= 0.0:
 			_attack(u, target)
-			u.atk_cd = u.atk_speed
+			# 用 += 保留小数余量：7.7 tick 的攻速会平均落在 7/8 tick 上
+			u.atk_cd += maxf(u.atk_speed, 0.1)
 		u.state = BattleUnit.State.ATTACK
 	else:
+		# 没有目标时不积攒负冷却，避免重新进入射程后连续爆发
+		u.atk_cd = maxf(u.atk_cd, 0.0)
 		var mover: BattleUnit = select_move_target(u, units)
 		if mover != null and u.move_cd <= 0:
 			u.step_toward(mover)

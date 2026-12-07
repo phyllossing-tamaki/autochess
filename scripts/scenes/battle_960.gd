@@ -38,6 +38,8 @@ const BENCH_RECT := Rect2(224, 438, 512, 90)
 @export var anim_debug: bool = false
 ## 演示：两个游侠 1.5s / 1.0s 攻击间隔，验证 speed_scale。
 @export var speed_demo: bool = false
+## 演示：3 秒时给右侧游侠 +30% 攻速，验证间隔与动画实时变化。
+@export var equip_demo: bool = false
 ## UnitView（paladin_view_64）的动画调试输出。
 @export var view_debug: bool = false
 
@@ -54,6 +56,10 @@ var _result_text: String = ""
 var _bbox_cache: Dictionary = {}
 var _anim_anchor: Dictionary = {}
 var _anim_seq: Dictionary = {}
+var _equip_target: BattleUnit = null
+var _equip_base_speed: float = 15.0
+var _equip_timer: Timer = null
+var _equip_buffed: bool = false
 @onready var _board_view: BoardView = $BoardView
 @onready var _units_root: Node2D = $Units
 
@@ -81,6 +87,18 @@ func _on_board_cell_clicked(cell: Vector2i) -> void:
 	print("[Battle960] board click ", cell)
 
 
+## 装备演示：+30% 攻速 = 每秒攻击次数 ×1.3，所以间隔 ÷1.3。
+func _apply_equip_buff() -> void:
+	if _equip_target == null or not _equip_target.is_alive():
+		return
+	var before := _equip_target.atk_speed
+	_equip_target.atk_speed = _equip_base_speed / 1.3
+	_equip_buffed = true
+	print("[equip] %s +30%% AS: %.3f -> %.3f tick (%.3fs -> %.3fs)" % [
+		_equip_target.id, before, _equip_target.atk_speed,
+		before * TICK_SECONDS, _equip_target.atk_speed * TICK_SECONDS])
+
+
 func _load(p: String) -> Texture2D:
 	if ResourceLoader.exists(p):
 		return load(p)
@@ -96,6 +114,11 @@ func _start() -> void:
 	_units.clear()
 	_anim_anchor.clear()
 	_anim_seq.clear()
+	_equip_target = null
+	_equip_buffed = false
+	if _equip_timer != null and is_instance_valid(_equip_timer):
+		_equip_timer.queue_free()
+		_equip_timer = null
 	_anim_frame = 0
 	_result_text = ""
 	sim = BattleSim.new(12345)
@@ -103,6 +126,16 @@ func _start() -> void:
 		if speed_demo:
 			_add_anim_unit("SLOW_1.5s", 1, 2, {"hp": 500, "atk": 5, "def": 2, "atk_speed": 15, "range": 8, "mana": 0}, ANIM_RANGER, &"attack", false)
 			_add_anim_unit("FAST_1.0s", 3, 2, {"hp": 500, "atk": 5, "def": 2, "atk_speed": 10, "range": 8, "mana": 0}, ANIM_RANGER, &"attack", false)
+		elif equip_demo:
+			_equip_base_speed = 15.0
+			_add_anim_unit("BASE", 1, 2, {"hp": 500, "atk": 5, "def": 2, "atk_speed": _equip_base_speed, "range": 8, "mana": 0}, ANIM_RANGER, &"attack", false)
+			_equip_target = _add_anim_unit("AS+30%", 3, 2, {"hp": 500, "atk": 5, "def": 2, "atk_speed": _equip_base_speed, "range": 8, "mana": 0}, ANIM_RANGER, &"attack", false)
+			_equip_timer = Timer.new()
+			_equip_timer.wait_time = 3.0
+			_equip_timer.one_shot = true
+			_equip_timer.timeout.connect(_apply_equip_buff)
+			add_child(_equip_timer)
+			_equip_timer.start()
 		else:
 			_add_anim_unit("CH_001", 1, 1, {"hp": 120, "atk": 20, "def": 5, "atk_speed": 8, "range": 1, "mana": 0}, ANIM_KNIGHT, &"idle", true)
 			_add_anim_unit("CH_002", 0, 2, {"hp": 80, "atk": 14, "def": 2, "atk_speed": 10, "range": 3, "mana": 0}, ANIM_RANGER, &"attack", false)
@@ -374,15 +407,23 @@ func _draw() -> void:
 	if _result_text != "":
 		draw_string(UI_FONT, ORIGIN + Vector2(0, -10), _result_text,
 			HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color.YELLOW)
-	if speed_demo:
+	if speed_demo or equip_demo:
 		for i in _units.size():
 			var u: BattleUnit = _units[i]
 			if not u.is_alive():
 				continue
 			var foot := ORIGIN + Vector2(u.x * CELL + CELL * 0.5, u.y * CELL + FOOT_Y)
+			var eff := float(u.atk_speed) * TICK_SECONDS
+			var suffix := ""
+			if equip_demo and u == _equip_target and _equip_buffed:
+				suffix = " (+30%)"
 			draw_string(UI_FONT, Vector2(foot.x - 30, foot.y + 14),
-				"%s  %.2fs" % [u.id, float(u.atk_speed) * TICK_SECONDS],
+				"%s %.2fs%s" % [u.id, eff, suffix],
 				HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(1.0, 0.93, 0.55))
+	if equip_demo:
+		var status := "装备 +30% 攻速：已生效" if _equip_buffed else "装备 +30% 攻速：3s 后生效"
+		draw_string(UI_FONT, Vector2(600, 44), status,
+			HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(1.0, 0.88, 0.42))
 
 
 func _panel(rect: Rect2, label: String) -> void:

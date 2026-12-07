@@ -16,7 +16,7 @@ var atk: int = 0
 var defense: int = 0
 var amp_mult: float = 1.0    ## 增伤乘区（默认 1.0）
 
-var atk_speed: int = 10      ## 每 N tick 攻击一次
+var atk_speed: float = 10.0   ## 每 N tick 攻击一次（支持小数，如 +7% 攻速）
 var attack_range: int = 1    ## 射程（格，切比雪夫）
 var move_ticks: int = 3      ## 每 N tick 走一格
 
@@ -29,7 +29,7 @@ var skill_id: String = ""
 var x: int = 0
 var y: int = 0
 var state: int = State.IDLE
-var atk_cd: int = 0
+var atk_cd: float = 0.0
 var move_cd: int = 0
 
 ## 表现层用：每次真正攻击/移动/施法时 +1，避免状态持续时动画只播一次。
@@ -50,7 +50,7 @@ static func from_row(row: Dictionary, p_side: int, px: int, py: int) -> BattleUn
 	u.hp = u.max_hp
 	u.atk = int(row.get("atk", 0))
 	u.defense = int(row.get("def", 0))
-	u.atk_speed = int(row.get("atk_speed", 10))
+	u.atk_speed = float(row.get("atk_speed", 10))
 	u.attack_range = int(row.get("range", 1))
 	u.max_mana = int(row.get("mana", 0))
 	u.skill_id = str(row.get("skill_id", ""))

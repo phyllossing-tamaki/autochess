@@ -53,18 +53,32 @@ speed_scale = clamp(clip / interval, 0.5, 2.5)
 - `UnitView` 路径验证：`scenes/dev/battle_960_viewdebug.tscn`
   （paladin `atk_speed=8` → 0.8s 间隔、0.8s clip → `speed=1.00`）。
 
-## 5. 装备/羁绊改攻速
+## 5. 装备/羁绊改攻速（已支持小数）
 
-- 动画侧只读**最终** `atk_speed`，不关心来源；装备/羁绊在属性聚合层算完后写回 `BattleUnit.atk_speed` 即可。
+- `BattleUnit.atk_speed` / `atk_cd` 已改为 **float**；`atk_cd += atk_speed` 保留余量，
+  7.7 tick 这种会平均落在 7/8 tick 上，不会取整丢失。
+- 动画侧只读**最终** `atk_speed`，不关心来源；装备/羁绊在属性聚合层算完后写回即可。
 - 百分比攻速按“每秒攻击次数”算，不是直接乘间隔：
 
 ```text
 aps = base_aps * (1 + bonus_as)
-interval = 1 / aps
+interval = 1 / aps          # 等价于 base_interval / (1 + bonus_as)
 ```
 
-- 当前 `atk_speed` 是 **int tick**，只能做 0.1s 粒度（+7% 这类会取整）。
-  要更细，需要把 `BattleUnit.atk_speed/atk_cd` 改成 float，或在 sim 里用 0.05s tick；动画侧不受影响。
+### 5.1 +30% 攻速实时演示
+
+场景：`scenes/battle/battle_960_equip.tscn`
+
+- 两个游侠同款 24 帧攻击（1.5s），`atk_speed=15`；
+- 第 3 秒给右侧 `AS+30%` 施加强化：
+
+```text
+[equip] AS+30% +30% AS: 15.000 -> 11.538 tick (1.500s -> 1.154s)
+[anim] AS+30% attack interval=1.15s speed=1.30
+```
+
+- 左侧 `BASE` 保持 `1.50s / speed 1.00`；右侧变成 `1.15s / speed 1.30`。
+- 截图/动图：`docs/rika-test/anim_equip_contact.png`、`anim_equip_1.3x.webp`。
 
 ## 6. 边界
 
