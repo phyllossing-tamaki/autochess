@@ -18,7 +18,7 @@
 - [x] `scenes/dev/map_layer_test.tscn`：同上。
 - [x] `scripts/scenes/battle.gd`：删除 `_paint_board()` / 占位 TileMap；新增 `scripts/battle/board_view.gd` 覆盖层，只画 hover/选中/不可放置描边，不画 tile 图片。
 - [x] `scripts/scenes/battle.gd`：UnitView 单位的阴影改由 `UnitHud` 画 72×24 定量椭圆；`battle.gd` 跳过 UnitView，避免双阴影。旧 Sprite2D 怪物仍用原 `draw_circle`（待统一）。
-- [ ] `scripts/battle/battle_unit.gd`：加 `footprint: int = 1`（默认 1 格，为 Boss 2×2 预留；暂不实现占位逻辑）。
+- [x] `scripts/battle/battle_unit.gd`：`footprint: int = 1`（N×N 格，Boss 2/3）；矩形距离、边界内移动、占位碰撞（2026-12-07）。
 
 ## B. 代码：表现层缺口（与美术直接相关） `[T]`
 
@@ -128,8 +128,10 @@
 - [x] PerfectPixel CLI 接入：`tools/art/perfect_pixel_tool.py`；A2-14 实测 2px/4px 对比（`docs/rika-test/perfectpixel_a2_14_compare.png`），正式 1px 管线不接入。
 - [x] 960 垂直切片：64 格 / 180 UI 栏 / 960 viewport + 2× NEAREST；64px 画布单位（内容 52 / Boss 88，24/32 色，清孤立点）已重导出；`docs/native_960_slice.md`。
 - [x] **正式运行时定为 960**（2026-12-07）：`project.godot` viewport 960×540 + 窗口 1920、`stretch=viewport/keep`；`scenes/main.tscn` → `battle_960.tscn`；1920 场景降为历史对照。自检 `scenes/dev/runtime_probe.tscn`（render 960×540）；`docs/native_960_slice.md §9`。
-- [x] 正式场景角色切到 **units64 新 64 批次**（knight / ranger / mage）；旧 `hero_sheet2_64`、`paladin_64` 废弃；怪物沿用 `monster_*_64`，暂不重新降采样。
-- [x] 修正：正式场景 `anim_mode=true`（knight/ranger/mage 动画）；怪物改用**原始** `monster_*.png`（不降采样，尺寸溢出待 Boss 占位）。
+- [x] 正式场景角色切到 **units64 新 64 批次**（knight / ranger / mage）；旧 `hero_sheet2_64`、`paladin_64` 废弃。
+- [x] 正式场景 `anim_mode=true`（knight/ranger/mage 动画）；怪物改用**原始** `monster_*.png`（128/256，不降采样）。
+- [x] 怪物原始资产 + Boss 占位：龙 3×3 / 九头蛇 2×2 / 魔像 1×1；`BattleSim.can_occupy` 占位碰撞、`BattleSim.bounds` 边界、占位感知距离/脚底锚点/阴影；`battle_960_boss.tscn` 演示；单测 `test_battle.gd`。
+- [x] 攻击射程/移动按占位矩形计算；`show_footprints` 占位框 + `pause_sim` 静止演示。
 - [x] 地图 960 切片 4 张：a2_12b / a2_14 / a2_15 / a2_16；**固定管线 raw→PerfectPixel median→pad 480×270→64色→2×**（`make_map_960.py`）；a2_12b 追加 hue 145–180 +30；blur LANCZOS。场景 `battle_960_a2_12b/15/16`，四联 `maps_960_contact.png`。
 - [x] 攻速→动画速度：`AnimTiming` + `UnitView`/`battle_960 anim_mode` 设置 `speed_scale = clamp(clip/interval, 0.5, 2.5)`，idle 重置 1.0；演示 `battle_960_speed.tscn`（1.5s→1.00×、1.0s→1.50×）；`docs/anim_speed.md`。
 - [x] `atk_speed`/`atk_cd` 改 float（`atk_cd += atk_speed` 保留小数）；装备 +30% 实时演示 `battle_960_equip.tscn`（1.50s→1.15s，speed 1.00→1.30）。
@@ -196,7 +198,7 @@
 - [ ] `battle.gd` 仍是硬编码 5 单位 demo + 2s 自动重开；未接 DataLoader/阵容。
 - [ ] `main.tscn` 只有 Label，`prepare` / `meta` 只有骨架；battle 无正常入口。
 - [ ] `BoardView` 点击只 print；`set_blocked()` 无调用；无上阵/交换/禁用格。
-- [ ] `BattleSim` 无占位/碰撞/寻路；Boss 2×2 `footprint` 未实现。
+- [ ] `BattleSim` 无寻路：只有直线贪心 + 占位碰撞（Boss 2×2/3×3 占位已实现），被挡住会原地等。
 - [ ] BENCH / 商店 / 左右 UI 只有坐标，无节点/脚本。
 
 ### P2 残留与工具
@@ -210,7 +212,7 @@
 ## 先别做（避免返工）
 
 - 不要重写 LFS 历史（S12，等量产前再评估）。
-- 不要提前实现 Boss 2×2 占位逻辑（先留 `footprint` 字段）。
+- Boss 2×2 占位逻辑已在 2026-12-07 实现（`footprint` + 矩形距离 + 占位碰撞）；后续只加绕路寻路，不要重复造占位。
 - 不要现在给 76 个单位铺动画（等 S5 黄金路径跑通）。
 - 不要在分辨率未定时重画任何 96 资产。
 

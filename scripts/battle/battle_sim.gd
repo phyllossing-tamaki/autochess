@@ -23,6 +23,8 @@ const MANA_ON_HURT := 5
 var units: Array[BattleUnit] = []
 var tick: int = 0
 var rng: RandomNumberGenerator
+## 棋盘格范围（960 / 1920 都是 8×4）；Boss 3×3 移动/占位不能越界。
+var bounds := Rect2i(0, 0, 8, 4)
 
 
 func _init(p_seed: int = 0) -> void:
@@ -32,6 +34,33 @@ func _init(p_seed: int = 0) -> void:
 
 func add_unit(u: BattleUnit) -> void:
 	units.append(u)
+
+
+## (nx, ny) 作为 u 的左上角是否可站：不越界、不与其它存活单位占位重叠。
+func can_occupy(u: BattleUnit, nx: int, ny: int) -> bool:
+	if bounds.size != Vector2i.ZERO:
+		if nx < bounds.position.x or ny < bounds.position.y:
+			return false
+		if nx + u.footprint > bounds.end.x or ny + u.footprint > bounds.end.y:
+			return false
+	var r := Rect2i(nx, ny, u.footprint, u.footprint)
+	for o: BattleUnit in units:
+		if o == u or not o.is_alive():
+			continue
+		if r.intersects(o.cell_rect()):
+			return false
+	return true
+
+
+## 选一个可站立的移动落点：优先沿主轴，被占位挡住再试另一轴。
+func _choose_step(u: BattleUnit, target: BattleUnit) -> Vector2i:
+	for y_first: bool in [false, true]:
+		var n := u.next_step(target, bounds, y_first)
+		if n == Vector2i(u.x, u.y):
+			continue
+		if can_occupy(u, n.x, n.y):
+			return n
+	return Vector2i(u.x, u.y)
 
 
 func side_alive(side: int) -> int:
@@ -95,10 +124,13 @@ func _update_unit(u: BattleUnit) -> void:
 		u.atk_cd = maxf(u.atk_cd, 0.0)
 		var mover: BattleUnit = select_move_target(u, units)
 		if mover != null and u.move_cd <= 0:
-			u.step_toward(mover)
-			u.move_cd = u.move_ticks
-			u.state = BattleUnit.State.MOVE
-			u.move_seq += 1
+			var n := _choose_step(u, mover)
+			if n != Vector2i(u.x, u.y):
+				u.x = n.x
+				u.y = n.y
+				u.move_cd = u.move_ticks
+				u.state = BattleUnit.State.MOVE
+				u.move_seq += 1
 
 
 func _attack(attacker: BattleUnit, target: BattleUnit) -> void:

@@ -14,7 +14,12 @@
   - `assets/sprites/units/units64/` 的 12 个静帧保留给商店/备战席。
 - **怪物不降采样**
   - 使用原始 `monster_stone_dragon.png` / `monster_hydra.png` / `monster_golem.png`（128/256）。
-  - 尺寸溢出 64 格（龙约 3×3、九头蛇约 2×2、魔像约 1.2×1.2），会压到 HUD/棋盘边界。
+  - **Boss 占位（2026-12-07）**：`BattleUnit.footprint`（1/2/3）表示 N×N 格；
+    龙 `3×3`、九头蛇 `2×2`、魔像 `1×1`（内容 ~1.2 格，允许 5–6px 溢出）。
+  - 占位感知：`cell_rect()` / `distance_to()`（矩形边距）、`BattleSim.can_occupy()`
+    （不越界、不与存活单位重叠）、`next_step()`（每 tick 只挪 1 格，主轴被挡换另一轴）。
+  - 表现：脚底 = 占位底边中点，阴影 `36×12 ×footprint`；`show_footprints=true` 画占位框。
+  - 演示场景：`scenes/battle/battle_960_boss.tscn`（`pause_sim=true`，开局静止看占位）。
 - **地图 960（4 张确认）**
   - `a2_12b` / `a2_14_checkpoint` / `a2_15_quarry` / `a2_16_fungal` 的 `*_960/`。
   - 固定管线：raw → PerfectPixel median → pad 480×270 → 量化 64 → NEAREST 2×；
@@ -28,6 +33,7 @@
 ## 2. 最近提交
 
 ```text
+f9b1594 feat(battle): Boss 2x2/3x3 footprint + 占位碰撞（原始怪物不降采样）
 8176e8a feat(battle): 正式场景动画优先 + 怪物原始资产不降采样
 79cffff feat(runtime): 正式运行时切到 960×540（窗口 2×，main→battle_960）
 57fb4f9 feat(battle): atk_speed 改 float + 装备+30%攻速实时演示
@@ -36,18 +42,22 @@
 
 ## 3. 已知问题 / 待做
 
-1. **Boss 占位**：原始怪物在 64 格棋盘溢出，需要 2×2/3×3 footprint、脚底锚点、阴影尺寸。
-2. **12 单位全量迁入**：目前正式战斗只有 3 个角色；其余 units64 静帧尚未进战斗。
-3. **商店/备战席/UI 真实数据**：960 面板仍是占位。
-4. **血条/HUD**：动画角色没有 UnitView 的 HUD；需要单独接。
-5. **1920 旧资产清理**：hero_sheet2、怪物原图等逐步替换/归档。
-6. **DOF**：960 当前没有；是否补待评估。
-7. **工具外部路径**：`gen_anim3.py` / `plate_all_maps.py` 仍指向另一台机器的 ASF 仓库路径，不是项目根。
+1. **Boss HUD**：占位已做（龙 3×3 / 九头蛇 2×2 / 魔像 1×1），但 Boss 血条/名字/状态仍走 `_draw` 阴影层，没有 UnitView 的 HUD。
+2. **寻路**：`BattleSim` 只有直线贪心 + 占位碰撞，被友军/边界挡住会原地等（可能拖到 300 tick 平局），没有绕路。
+3. **12 单位全量迁入**：目前正式战斗只有 3 个角色；其余 units64 静帧尚未进战斗。
+4. **商店/备战席/UI 真实数据**：960 面板仍是占位。
+5. **血条/HUD**：动画角色没有 UnitView 的 HUD；需要单独接。
+6. **1920 旧资产清理**：hero_sheet2、怪物原图等逐步替换/归档。
+7. **DOF**：960 当前没有；是否补待评估。
+8. **工具外部路径**：`gen_anim3.py` / `plate_all_maps.py` 仍指向另一台机器的 ASF 仓库路径，不是项目根。
+9. **本机未装 Godot**：本轮 Boss 占位只做了静态/合成校验（`docs/_local/boss_footprint_mock.png`），
+   引擎内截图与 `test_battle.gd` 运行需要在有 Godot 的机器上补。
 
 ## 4. 关键文件
 
-- 运行时：`project.godot`、`scenes/main.tscn`、`scenes/battle/battle_960.tscn`
+- 运行时：`project.godot`、`scenes/main.tscn`、`scenes/battle/battle_960.tscn`、`scenes/battle/battle_960_boss.tscn`
 - 战斗：`scripts/scenes/battle_960.gd`、`scripts/battle/{battle_sim,battle_unit,unit_view,anim_timing}.gd`
+- 测试：`scripts/dev/test_battle.gd`（含 footprint/占位用例）
 - 文档：`docs/native_960_slice.md`、`docs/anim_speed.md`、`docs/rika_web_animation.md`、`docs/art_todo.md`
 - 地图：`tools/art/make_map_960.py`、`tools/art/perfect_pixel_tool.py`
 - 动画：`tools/art/ingest_rika_web.py`、`assets/sprites/units/anim/`
@@ -65,5 +75,6 @@
 
 ```text
 继续 960 正式运行时。先读 docs/handoff.md、docs/native_960_slice.md、docs/art_todo.md。
-下一步做 Boss 2×2/3×3 占位；怪物用原始 128/256，不降采样。
+Boss 占位（2×2/3×3）已完成；下一步做 Boss HUD（血条/名字）或 12 单位全量迁入。
+怪物仍用原始 128/256，不降采样。
 ```

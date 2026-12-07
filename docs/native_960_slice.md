@@ -78,7 +78,7 @@ godot --path . scenes/dev/battle_960_preview.tscn
 
 ## 5. 已知差异
 
-1. **Boss 足迹**：Boss 用 128 画布、内容 88，但 `BattleSim` 仍是 1 格；九头蛇在边格会溢出棋盘。需要 2×2 footprint/占位。
+1. **Boss 足迹**：已改为 2×2/3×3 占位（见 §10），`BattleSim` 做矩形距离 + 占位碰撞；仍无绕路寻路。
 2. **只迁了 5 个单位**：paladin / hero / golem / hydra / dragon；其余单位尚未批量重导出。
 3. **UI 是切片占位**：只有 TOP/LEFT/RIGHT/BENCH 面板和示例文字，没有商店/羁绊真实数据。
 4. **无 DOF**：切片背景直接用 sharp，未接 960 blur + shader。
@@ -88,7 +88,7 @@ godot --path . scenes/dev/battle_960_preview.tscn
 
 - 批量重导出其余单位（64px 普通 / 128 Boss）。
 - Rika 角色：API `--size 64` 返回 **128 画布、内容 46–51px**（2026-12-06 实测 12 个单位），可 **1:1 放进 64 格**，不需要再缩放；旧的“压缩会碎”只发生在把 128 内容硬缩到 64 的路径。见 §7。
-- Boss 2×2 footprint + 占位/移动逻辑。
+- Boss 2×2 footprint + 占位/移动逻辑（2026-12-07 已完成，见 §10）。
 - 180 宽 UI 面板 + 12px 中文像素字体定稿。
 - 960 项目 viewport 设置（或保留 SubViewportContainer）。
 - 商店/备战席交互。
@@ -271,4 +271,55 @@ window/stretch/aspect="keep"
 
 ---
 
-*2026-12-04 建立；2026-12-06 补 §7。*
+## 10. Boss 2×2 / 3×3 占位（2026-12-07）
+
+怪物继续用**原始 128/256 资产 1:1 摆放**，不降采样；用占格数解决溢出。
+
+| 怪物 | 原始画布 | 内容 bbox | 占格 | 落点（左上） | 说明 |
+|---|---|---:|---|---|---|
+| 石龙 `MON_001` | 256 | 195×169 | **3×3** | (5,0) | 内容 ≈3.05×2.64 格，3px 横向溢出可接受 |
+| 九头蛇 `MON_002` | 256 | 119×126 | **2×2** | (3,2) | 2 格内 1:1 放下 |
+| 魔像 `MON_003` | 128 | 75×77 | **1×1** | (3,0) | 内容 ≈1.2 格，左右各溢 5–6px |
+
+### 10.1 数据与移动
+
+- `BattleUnit.footprint: int = 1`：N×N 格，`(x, y)` 是**左上格**；`from_row` 支持可选 `footprint` 字段。
+- `cell_rect() -> Rect2i`：占位矩形。
+- `distance_to()`：矩形边距的切比雪夫距离（贴边 = 1，重叠 = 0）；普通单位结果与旧版一致。
+- `next_step(target, bounds, y_first)`：每 tick 只走 1 格；主轴被挡时可换另一轴；`bounds` 非空时钳在棋盘内。
+- `BattleSim.bounds = Rect2i(0,0,8,4)`；`can_occupy()` 拒绝越界与和其它存活单位重叠的落点。
+- 攻击射程仍按占位边缘算：3×3 龙 range 1 能打到贴边单位。
+
+### 10.2 表现
+
+- 脚底锚点 = 占位矩形**底边中点**：`ORIGIN + (x·64 + f·32, y·64 + f·64 − 4)`。
+  1 格与旧版完全一致（32,60）；3 格为 (96,188)。
+- 阴影 = `36×12 × footprint`，不新增贴图。
+- `show_footprints=true`：在棋盘上画每个单位的占位框 + `N×N` 标签（调试/评审）。
+- `pause_sim=true`：开战不推进 tick，便于看初始占位。
+- 演示场景：`scenes/battle/battle_960_boss.tscn`（anim_mode + 占位框 + 暂停）。
+
+### 10.3 验证
+
+- 单测（需 Godot）：`godot --headless --path . -s res://scripts/dev/test_battle.gd`
+  —— 新增 `_test_footprint_distance` / `_test_footprint_occupancy`。
+- 本机（无 Godot）用 Python 按同一落位公式合成校验图：
+  `docs/_local/boss_footprint_mock.png`（脚本 `docs/_local/preview_boss_footprint.py`，不入库）。
+- 待补：有 Godot 的机器上跑引擎截图：
+
+  ```bash
+  godot --path . --script res://scripts/dev/capture_battle_960.gd -- \
+    res://docs/rika-test/battle_960_boss_native.png \
+    res://docs/rika-test/battle_960_boss_2x.png \
+    res://scenes/battle/battle_960_boss.tscn
+  ```
+
+### 10.4 已知限制
+
+- 无绕路寻路：直线被友军/边界挡住时原地等待，可能拖到 300 tick 平局。
+- Boss 没有独立血条/名字 HUD（沿用 `_draw` 的阴影层）。
+- 多单位重叠时绘制顺序仍按添加顺序，未做 y-sort。
+
+---
+
+*2026-12-04 建立；2026-12-06 补 §7；2026-12-07 补 §8–§10。*

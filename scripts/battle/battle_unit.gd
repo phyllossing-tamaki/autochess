@@ -31,6 +31,8 @@ var y: int = 0
 var state: int = State.IDLE
 var atk_cd: float = 0.0
 var move_cd: int = 0
+## 占地 N×N 格：(x, y) 是左上格。普通单位 1；Boss 2 或 3（原始 128/256 怪物不降采样）。
+var footprint: int = 1
 
 ## 表现层用：每次真正攻击/移动/施法时 +1，避免状态持续时动画只播一次。
 var attack_seq: int = 0
@@ -56,6 +58,7 @@ static func from_row(row: Dictionary, p_side: int, px: int, py: int) -> BattleUn
 	u.skill_id = str(row.get("skill_id", ""))
 	u.x = px
 	u.y = py
+	u.footprint = maxi(1, int(row.get("footprint", 1)))
 	return u
 
 
@@ -63,13 +66,58 @@ func is_alive() -> bool:
 	return hp > 0
 
 
+## 占用的格子范围（(x, y) 为左上格）。
+func cell_rect() -> Rect2i:
+	return Rect2i(x, y, footprint, footprint)
+
+
+## 占位感知的切比雪夫距离：两块占地之间的格数（相邻 = 1，重叠 = 0）。
 func distance_to(other: BattleUnit) -> int:
-	return maxi(absi(x - other.x), absi(y - other.y))
+	var a := cell_rect()
+	var b := other.cell_rect()
+	var dx := maxi(a.position.x - b.end.x, b.position.x - a.end.x)
+	var dy := maxi(a.position.y - b.end.y, b.position.y - a.end.y)
+	return maxi(0, 1 + maxi(dx, dy))
 
 
-## 朝目标移动一格（贪心：先缩 x，再缩 y），整数网格。
-func step_toward(target: BattleUnit) -> void:
-	if x != target.x:
-		x += signi(target.x - x)
-	elif y != target.y:
-		y += signi(target.y - y)
+## 朝目标移动一格的落点（不修改自身）；bounds 尺寸非 0 时限制在棋盘内。
+## 默认先 x 后 y（y_first 反过来），多格 Boss 也只挪 1 格。
+func next_step(target: BattleUnit, bounds: Rect2i = Rect2i(), y_first: bool = false) -> Vector2i:
+	var a := cell_rect()
+	var b := target.cell_rect()
+	var nx := x
+	var ny := y
+	var dx := 0
+	var dy := 0
+	if a.end.x <= b.position.x:
+		dx = 1
+	elif a.position.x >= b.end.x:
+		dx = -1
+	if a.end.y <= b.position.y:
+		dy = 1
+	elif a.position.y >= b.end.y:
+		dy = -1
+	if y_first:
+		if dy != 0:
+			ny += dy
+		elif dx != 0:
+			nx += dx
+	else:
+		if dx != 0:
+			nx += dx
+		elif dy != 0:
+			ny += dy
+	if bounds.size != Vector2i.ZERO:
+		nx = clampi(nx, bounds.position.x, bounds.end.x - footprint)
+		ny = clampi(ny, bounds.position.y, bounds.end.y - footprint)
+	return Vector2i(nx, ny)
+
+
+## 朝目标移动一格；返回是否真的移动（被棋盘边界卡住时返回 false）。
+func step_toward(target: BattleUnit, bounds: Rect2i = Rect2i()) -> bool:
+	var n := next_step(target, bounds)
+	if n == Vector2i(x, y):
+		return false
+	x = n.x
+	y = n.y
+	return true

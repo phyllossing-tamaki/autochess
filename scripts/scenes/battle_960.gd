@@ -44,6 +44,10 @@ const BENCH_RECT := Rect2(224, 438, 512, 90)
 @export var equip_demo: bool = false
 ## UnitView（paladin_view_64）的动画调试输出。
 @export var view_debug: bool = false
+## 打开后绘制每个单位的占位框（Boss 2×2/3×3 校验用）。
+@export var show_footprints: bool = false
+## 演示用：开战后不推进 tick，便于看清初始占位。
+@export var pause_sim: bool = false
 
 var sim: BattleSim
 var _tick_timer: Timer
@@ -124,6 +128,7 @@ func _start() -> void:
 	_anim_frame = 0
 	_result_text = ""
 	sim = BattleSim.new(12345)
+	sim.bounds = Rect2i(0, 0, COLS, ROWS)
 	if anim_mode:
 		if speed_demo:
 			_add_anim_unit("SLOW_1.5s", 1, 2, {"hp": 500, "atk": 5, "def": 2, "atk_speed": 15, "range": 8, "mana": 0}, ANIM_RANGER, &"attack", false)
@@ -148,11 +153,13 @@ func _start() -> void:
 		_add_char("CH_001", "knight", 1, 1, {"hp": 120, "atk": 20, "def": 5, "atk_speed": 8, "range": 1, "mana": 0})
 		_add_char("CH_002", "ranger", 0, 2, {"hp": 80, "atk": 14, "def": 2, "atk_speed": 10, "range": 3, "mana": 0})
 		_add_char("CH_003", "mage", 2, 2, {"hp": 90, "atk": 12, "def": 2, "atk_speed": 12, "range": 3, "mana": 100, "skill_id": "SKL_demo"})
-	_add_monster("MON_001", 6, 0, {"hp": 180, "atk": 22, "def": 8, "atk_speed": 9, "range": 1, "mana": 0}, _mon_tex[0])
-	_add_monster("MON_002", 7, 2, {"hp": 150, "atk": 18, "def": 5, "atk_speed": 10, "range": 2, "mana": 0}, _mon_tex[1])
-	_add_monster("MON_003", 5, 1, {"hp": 120, "atk": 16, "def": 10, "atk_speed": 8, "range": 1, "mana": 0}, _mon_tex[2])
+	# 怪物原始 128/256 不降采样，按占位落子：龙 3×3、九头蛇 2×2、魔像 1×1（内容约 1.2 格）
+	_add_monster("MON_001", 5, 0, {"hp": 180, "atk": 22, "def": 8, "atk_speed": 9, "range": 1, "mana": 0}, _mon_tex[0], 3)
+	_add_monster("MON_002", 3, 2, {"hp": 150, "atk": 18, "def": 5, "atk_speed": 10, "range": 2, "mana": 0}, _mon_tex[1], 2)
+	_add_monster("MON_003", 3, 0, {"hp": 120, "atk": 16, "def": 10, "atk_speed": 8, "range": 1, "mana": 0}, _mon_tex[2], 1)
 	_update_visuals()
-	_tick_timer.start()
+	if not pause_sim:
+		_tick_timer.start()
 	print("[Battle960] units=%d" % _units.size())
 
 
@@ -224,8 +231,10 @@ func _add_paladin(id: String, x: int, y: int, demo: Dictionary) -> void:
 	_views.append(view)
 
 
-func _add_monster(id: String, x: int, y: int, demo: Dictionary, tex: Texture2D) -> void:
-	_make_unit(id, 1, x, y, demo)
+## 怪物：原始纹理 1:1 摆放，footprint 由内容尺寸推出（ceil(内容/64)，1–3 格）。
+func _add_monster(id: String, x: int, y: int, demo: Dictionary, tex: Texture2D, footprint: int = 0) -> void:
+	var u := _make_unit(id, 1, x, y, demo)
+	u.footprint = footprint if footprint > 0 else _footprint_for(tex)
 	var spr := Sprite2D.new()
 	spr.texture = tex
 	spr.centered = true
@@ -234,6 +243,16 @@ func _add_monster(id: String, x: int, y: int, demo: Dictionary, tex: Texture2D) 
 	spr.z_index = 1
 	_units_root.add_child(spr)
 	_views.append(spr)
+
+
+## 内容像素 → 占格数（未显式指定时的兜底）：119/64→2（九头蛇）、75/64→2（魔像）；
+## 龙 195/64→4 钳到 3。正式落子以 `_start` 里的显式 footprint 为准。
+func _footprint_for(tex: Texture2D) -> int:
+	if tex == null:
+		return 1
+	var cr := _content_rect(tex)
+	var cells := ceili(maxf(cr.size.x, cr.size.y) / CELL)
+	return clampi(cells, 1, 3)
 
 
 func _make_unit_raw(id: String, side: int, x: int, y: int, stats: Dictionary) -> BattleUnit:
@@ -307,12 +326,12 @@ func _make_anim_sprite(dir: String, action: StringName, loop_action: bool) -> An
 	return spr
 
 
-func _sync_anim(spr: AnimatedSprite2D, u: BattleUnit, left: Vector2) -> void:
+func _sync_anim(spr: AnimatedSprite2D, u: BattleUnit, foot: Vector2) -> void:
 	spr.visible = u.is_alive()
 	var used: Rect2i = _anim_anchor[spr]
 	spr.position = Vector2(
-		roundf(left.x + CELL * 0.5 - (used.position.x + used.size.x * 0.5)),
-		roundf(left.y + FOOT_Y - (used.position.y + used.size.y))
+		roundf(foot.x - (used.position.x + used.size.x * 0.5)),
+		roundf(foot.y - (used.position.y + used.size.y))
 	)
 	var sf := spr.sprite_frames
 	var st: Dictionary = _anim_seq[spr]
@@ -371,8 +390,8 @@ func _place_by_content(spr: Sprite2D, foot: Vector2) -> void:
 		cx = ts.x - cx
 	var bottom := cr.position.y + cr.size.y
 	spr.position = Vector2(
-		foot.x - (cx - ts.x * 0.5) * s,
-		foot.y - (bottom - ts.y * 0.5) * s
+		roundf(foot.x - (cx - ts.x * 0.5) * s),
+		roundf(foot.y - (bottom - ts.y * 0.5) * s)
 	)
 
 
@@ -396,6 +415,14 @@ func _on_tick() -> void:
 	_update_visuals()
 
 
+## 占位底边中点（脚底比格底高 4px）：1 格 = 格内 (32, 60)，3 格 = (96, 188)。
+func _foot_point(u: BattleUnit) -> Vector2:
+	return ORIGIN + Vector2(
+		u.x * CELL + u.footprint * CELL * 0.5,
+		u.y * CELL + u.footprint * CELL - (CELL - FOOT_Y)
+	)
+
+
 func _update_visuals() -> void:
 	for i in _units.size():
 		var u: BattleUnit = _units[i]
@@ -403,14 +430,15 @@ func _update_visuals() -> void:
 		if not is_instance_valid(v):
 			continue
 		var left := ORIGIN + Vector2(u.x * CELL, u.y * CELL)
+		var foot := _foot_point(u)
 		if v is UnitView:
 			var view := v as UnitView
-			view.position = Vector2(left.x + CELL * 0.5, left.y + FOOT_Y)
+			view.position = foot
 			view.set_facing(1 if u.side == 0 else -1)
 			view.sync_from_unit(u)
 			continue
 		if v is AnimatedSprite2D:
-			_sync_anim(v as AnimatedSprite2D, u, left)
+			_sync_anim(v as AnimatedSprite2D, u, foot)
 			continue
 		var spr := v as Sprite2D
 		spr.visible = u.is_alive()
@@ -418,7 +446,7 @@ func _update_visuals() -> void:
 			spr.frame = _anim_frame
 			spr.position = left + Vector2(CELL * 0.5, CELL * 0.5)
 		else:
-			_place_by_content(spr, left + Vector2(CELL * 0.5, FOOT_Y))
+			_place_by_content(spr, foot)
 	queue_redraw()
 
 
@@ -428,9 +456,20 @@ func _draw() -> void:
 		var u: BattleUnit = _units[i]
 		if not u.is_alive() or _views[i] is UnitView:
 			continue
-		var foot := ORIGIN + Vector2(u.x * CELL + CELL * 0.5, u.y * CELL + FOOT_Y)
+		var foot := _foot_point(u)
 		if _shadow_tex:
-			draw_texture_rect(_shadow_tex, Rect2(foot.x - 18, foot.y - 6, SHADOW_SIZE.x, SHADOW_SIZE.y), false)
+			var sw := SHADOW_SIZE.x * u.footprint
+			var sh := SHADOW_SIZE.y * u.footprint
+			draw_texture_rect(_shadow_tex, Rect2(foot.x - sw * 0.5, foot.y - sh * 0.5, sw, sh), false)
+	if show_footprints:
+		for u: BattleUnit in _units:
+			if not u.is_alive():
+				continue
+			var r := Rect2(ORIGIN + Vector2(u.x, u.y) * CELL, Vector2(u.footprint, u.footprint) * CELL)
+			draw_rect(r, Color(0.32, 0.86, 1.0, 0.85), false, 1.0)
+			draw_string(UI_FONT, r.position + Vector2(2, 11),
+				"%d×%d" % [u.footprint, u.footprint],
+				HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(0.55, 0.95, 1.0))
 	if _result_text != "":
 		draw_string(UI_FONT, ORIGIN + Vector2(0, -10), _result_text,
 			HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color.YELLOW)
@@ -439,7 +478,7 @@ func _draw() -> void:
 			var u: BattleUnit = _units[i]
 			if not u.is_alive():
 				continue
-			var foot := ORIGIN + Vector2(u.x * CELL + CELL * 0.5, u.y * CELL + FOOT_Y)
+			var foot := _foot_point(u)
 			var eff := float(u.atk_speed) * TICK_SECONDS
 			var suffix := ""
 			if equip_demo and u == _equip_target and _equip_buffed:

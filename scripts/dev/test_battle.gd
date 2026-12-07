@@ -14,6 +14,8 @@ func _initialize() -> void:
 	_test_move_target_nearest()
 	_test_strong_side_wins()
 	_test_determinism()
+	_test_footprint_distance()
+	_test_footprint_occupancy()
 
 	if _fail == 0:
 		print("战斗单测通过：%d/%d" % [_pass, _pass + _fail])
@@ -97,3 +99,36 @@ func _test_determinism() -> void:
 
 	var same := a.tick == b.tick and a.units[0].hp == b.units[0].hp and a.units[1].hp == b.units[1].hp
 	_assert(same, "同 seed 应得到完全相同的结果（确定性）")
+
+
+func _test_footprint_distance() -> void:
+	var a := _make("a", 0, 0, 0, 50, 10, 0, 1, 10, 3)
+	var b := _make("b", 1, 1, 0, 50, 10, 0, 1, 10, 3)
+	_assert(a.distance_to(b) == 1, "1×1 相邻格距离应为 1")
+	b.x = 0
+	_assert(a.distance_to(b) == 0, "同一格距离应为 0")
+	var boss := _make("boss", 1, 0, 0, 50, 10, 0, 1, 10, 3)
+	boss.footprint = 3
+	b.x = 3
+	_assert(boss.distance_to(b) == 1, "3×3 与贴边单位距离应为 1")
+	b.x = 5
+	_assert(boss.distance_to(b) == 3, "3×3 与隔 2 格单位距离应为 3")
+	b.x = 2
+	_assert(boss.distance_to(b) == 0, "与 3×3 占位重叠距离应为 0")
+
+
+func _test_footprint_occupancy() -> void:
+	var sim := BattleSim.new(5)
+	sim.bounds = Rect2i(0, 0, 8, 4)
+	var boss := _make("boss", 1, 5, 0, 100, 10, 0, 1, 10, 3)
+	boss.footprint = 3
+	var hero := _make("hero", 0, 1, 1, 100, 10, 0, 1, 10, 3)
+	sim.add_unit(boss)
+	sim.add_unit(hero)
+	_assert(not sim.can_occupy(boss, 6, 0), "3×3 超出棋盘右边界不可站立")
+	_assert(sim.can_occupy(boss, 4, 0), "3×3 空格可站立")
+	var n := boss.next_step(hero, sim.bounds)
+	_assert(n == Vector2i(4, 0), "Boss 应朝玩家水平挪 1 格")
+	var blocker := _make("hero2", 0, 4, 2, 100, 10, 0, 1, 10, 3)
+	sim.add_unit(blocker)
+	_assert(not sim.can_occupy(boss, 4, 0), "与其它单位占位重叠不可站立")
