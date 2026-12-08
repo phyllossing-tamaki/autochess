@@ -195,6 +195,13 @@
 - 内容裁切后 NEAREST 放大到 64×64，再走 PerfectPixel 固定 `64×64 / median`；处理结果可见像素无变化。
 - 全屏预览：`docs/rika-test/ui_shop_c_22DC6696_pp_full.png`；沿用无 v4 石台、角色上移的布局。
 
+### 6.11 Rika 90AA9647 暖色石板（PerfectPixel）
+
+- 素材：job `90AA9647`，原图 64×64 RGBA，透明内容 **38×38**。
+- 裁出内容后 NEAREST 放大到 64×64，再走 PerfectPixel 固定 `64×64 / median`；可见像素无变化。
+- 全屏预览：`docs/rika-test/ui_shop_c_90AA9647_pp_full.png`。
+- 色调比 22DC6696 的蓝石更贴近暖土地面；围栏横线明显，适合作为后几层备选风格继续评估。
+
 ## 7. 待定
 
 1. 石板颜色：暖棕（当前，和地图一致）还是冷灰（更像 UI 槽位）？
