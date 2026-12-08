@@ -39,6 +39,7 @@ var damage_taken: int = 0
 - `@export var debug_info_id: String`：启动后自动打开某个单位的信息（如 `MON_001`）
 - `@export var debug_damage_tab: int`：启动时选中的页签（0 我方 / 1 怪物）
 - 测试场景：`scenes/dev/battle_960_info_test.tscn`、`scenes/dev/battle_960_dmg_test.tscn`
+- 实跑截图：`docs/rika-test/battle_960_info_test_native.png` / `_2x.png`（伤害面板 + 石龙弹窗）
 - 命中测试：`godot --headless --path . --script res://scripts/dev/test_hit_test.gd`
   （视觉命中 / 两格之间移动后命中 / 格子兜底 / 空白不命中 / 伤害行点击，7/7 通过）
 
