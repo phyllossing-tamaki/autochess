@@ -208,6 +208,7 @@
 - 原图都是透明 64×64 画布；对原画布跑 PerfectPixel `64×64 / median`，5 个素材的可见像素均无变化。
 - 原画布预览：`docs/rika-test/ui_shop_c_mixed_rika_jobs_full.png`，锐利但石块实际只占 36–38px。
 - 整数放大版：内容 NEAREST ×2 后裁到 64×64，避免 36–38→64 非整数缩放；左右端按围栏方向锚定，保留外侧栏杆，但会裁去部分下边/内侧细节。预览 `docs/rika-test/ui_shop_c_mixed_rika_jobs_2x_full.png`。
+- 整数放大版整体下移 8 个预览像素（4 个逻辑像素），角色与悬停框同步移动；石块底边与商店上沿贴合，无空隙。
 
 ## 7. 待定
 
