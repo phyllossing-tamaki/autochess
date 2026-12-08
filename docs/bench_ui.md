@@ -185,6 +185,10 @@
 - 对比：`docs/rika-test/bench_rika_240D3BA3_perfectpixel.png`
 - 全屏：64 网格 `docs/rika-test/ui_shop_c_240D3BA3_pp_full.png`；32 网格备选 `docs/rika-test/ui_shop_c_240D3BA3_pp32_full.png`。
 
+### 6.9 备战席角色上移
+
+- 两版全屏预览中的备战席单位（含悬停幽灵）统一上移 **4 个逻辑像素**（1920 预览中 8px）；石块、悬停框和商店位置不变。
+
 ## 7. 待定
 
 1. 石板颜色：暖棕（当前，和地图一致）还是冷灰（更像 UI 槽位）？
