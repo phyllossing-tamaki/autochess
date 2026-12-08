@@ -54,7 +54,34 @@
 2. **Aseprite 手绘**：质量最高，但每版 20–40 分钟；
 3. **Rika 道具/地砖**：不推荐做 64×64 重复槽位，描边/一致性难控。
 
-## 5. 待定
+## 5. 外部免费素材调研（2026-12-08）
+
+可访问的来源（OpenGameArt / Spritefetch）与判断：
+
+| 素材 | 授权 | 规格 | 判断 |
+|---|---|---|---|
+| [Cobblestone Tileset](https://opengameart.org/content/cobblestone-tileset) | CC-BY 3.0 | 64/128，灰色鹅卵石 | 风格偏冷、细节碎；需重上色/简化 |
+| [Flagstone Floor Tiles](https://opengameart.org/content/flagstone-floor-tiles) | CC-BY 3.0 | 32×32，暖棕菱形石板 | **色板最接近 A2-14**，但是菱形/32px，不是 64 方槽 |
+| [Pavement/Stone Tiles](https://opengameart.org/content/pavementstone-tiles-40x40px) | CC-BY 3.0 | 40×40，灰色铺石 | 偏灰，需重上色 |
+| [Gravel Ground Tile](https://spritefetch.com/assets/asset_waqg8c3y5g9v/v/1) | CC0 | 64×64，砾石 | 1px 噪点太碎，不像石板 |
+| itch.io（Cainos / Desert Ruins 等） | 多为免费/CC0 | 32×32 | 当前环境无法访问 itch.io，未核验 |
+
+结论：**没有“64×64、暖棕、1px、方形槽位”的即用免费素材**；最接近的是 Flagstone（CC-BY，需署名，且是 32×32 菱形）。
+
+## 6. 从自己地图裁（当前最搭）
+
+直接从 `a2_14_checkpoint_960/bg_sharp.png` 的石板广场裁 **64×64**：
+
+- 取 `(388,258)` / `(452,258)` / `(580,258)` 三块大石板（自然裂纹/接缝/苔藓/小石子）。
+- 只加 1px 深色外框，统一槽位边界；内部保留地图原纹理。
+- 优点：**色板/笔触与背景 100% 一致**，无授权问题。
+- 缺点：地图本身是 **2px art**（480→960），石板比 1px 单位略粗；但和背景同一密度。
+
+预览：`docs/rika-test/bench_slabs_mapcrop.png`（3 变体 + 8 槽）。
+
+建议：**优先用“地图裁切 + 1px 外框”**；如果要 1px 精度，再用这三块做参考手绘 64×64（Aseprite），而不是程序化随机石斑。
+
+## 7. 待定
 
 1. 石板颜色：暖棕（当前，和地图一致）还是冷灰（更像 UI 槽位）？
 2. 细节量：当前石斑是否太多/太碎？
