@@ -177,6 +177,14 @@
 - 备战席不再绘制 v4 连续石台、前沿、投影、刻槽或端头装饰；恢复地图地面作为底，只在 8 个站位上放 Rika 素材。
 - Rika 抠底后的 45×45 内容按原尺寸显示，水平居中、底部对齐 64×64 站位；单位、悬停幽灵与 v4 商店布局保留。
 
+### 6.8 Rika 240D3BA3 放大到 64 + PerfectPixel
+
+- 先裁出抠底后的 45×45 石块内容，以 NEAREST 放大到 64×64。
+- 单道具固定 `--grid 64x64 --mode median`：输出 64×64，**可见像素 0 变化**，与直接放大结果完全相同。
+- 另测 `--grid 32x32 --mode median` 再 2× 放大：可见像素变化 2632/4028；纹理更统一，但明显变软、细节减少。
+- 对比：`docs/rika-test/bench_rika_240D3BA3_perfectpixel.png`
+- 全屏：64 网格 `docs/rika-test/ui_shop_c_240D3BA3_pp_full.png`；32 网格备选 `docs/rika-test/ui_shop_c_240D3BA3_pp32_full.png`。
+
 ## 7. 待定
 
 1. 石板颜色：暖棕（当前，和地图一致）还是冷灰（更像 UI 槽位）？
