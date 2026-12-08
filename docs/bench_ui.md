@@ -202,6 +202,13 @@
 - 全屏预览：`docs/rika-test/ui_shop_c_90AA9647_pp_full.png`。
 - 色调比 22DC6696 的蓝石更贴近暖土地面；围栏横线明显，适合作为后几层备选风格继续评估。
 
+### 6.12 多 JOB 混排（6EEDDBE3 / 2EAC311A / 88E4CEE9 / F113E75C）
+
+- 8 槽：`6EEDDBE3, 90AA9647, 88E4CEE9, F113E75C, 90AA9647, 88E4CEE9, F113E75C, 2EAC311A`。
+- 原图都是透明 64×64 画布；对原画布跑 PerfectPixel `64×64 / median`，5 个素材的可见像素均无变化。
+- 原画布预览：`docs/rika-test/ui_shop_c_mixed_rika_jobs_full.png`，锐利但石块实际只占 36–38px。
+- 整数放大版：内容 NEAREST ×2 后裁到 64×64，避免 36–38→64 非整数缩放；左右端按围栏方向锚定，保留外侧栏杆，但会裁去部分下边/内侧细节。预览 `docs/rika-test/ui_shop_c_mixed_rika_jobs_2x_full.png`。
+
 ## 7. 待定
 
 1. 石板颜色：暖棕（当前，和地图一致）还是冷灰（更像 UI 槽位）？
