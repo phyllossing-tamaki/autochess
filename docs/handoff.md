@@ -1,6 +1,6 @@
 # 交接（2026-12-07）
 
-> **2026-12-09 更新**：`RunState`（`scripts/run/run_state.gd`）与 `DragController`（`scripts/ui/drag_controller.gd`）已从 `battle_960.gd` 抽出；金币/等级/经验/血量/回合/连胜/备战席/商店卡集中在 `RunState`，按下/拖动/取消状态机在 `DragController`。半年执行排期见 `docs/schedule_2026h2.md`（旧 `docs/schedule.md` 仅作策划参考）。
+> **2026-12-09 更新**：`RunState`（`scripts/run/run_state.gd`）与 `DragController`（`scripts/ui/drag_controller.gd`）已从 `battle_960.gd` 抽出；金币/等级/经验/血量/回合/连胜/备战席/商店卡集中在 `RunState`，按下/拖动/取消状态机在 `DragController`。1.0 全量排期见 `docs/schedule_1_0_full.md`（2027-12-09 发布，不裁内容）；经济口径冲突见 `docs/economy_values.md`。
 
 > 新会话先读本页 + `docs/native_960_slice.md` + `docs/art_todo.md`。
 
