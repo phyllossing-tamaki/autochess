@@ -1,5 +1,9 @@
 # 经济数值口径对照（2026-12-09）
 
+> **可编辑飞书表**：https://my.feishu.cn/sheets/P6ZHsz7krhS7W2tHnkZczvxvn9b
+> **本地快照**：`docs/economy_values_table.md`（由 `docs/economy_table.json` 生成）
+> 重新发布：`node tools/feishu/publish_economy.mjs`；只生成本地 Markdown：`node tools/feishu/publish_economy.mjs --md`
+>
 > 目的：把当前代码里的三套数值来源摆在一起，说明它们为什么不能直接混用，以及 1.0 前必须先定哪些常量。
 > 结论：**仓库里同时存在“小数值 demo 口径”和“策划 100~3000 口径”，且 `GOLD_PER_ROUND=3` 与后者明显不兼容。必须先向策划/飞书数值表确认最终口径，不能边做边混。**
 
