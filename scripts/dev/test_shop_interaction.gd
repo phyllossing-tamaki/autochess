@@ -1,0 +1,147 @@
+# -*- coding: utf-8 -*-
+## 商店购买 / 拖动 / 出售交互测试（直接派发输入事件，不依赖真实鼠标）。
+## godot --headless --path . -s res://scripts/dev/test_shop_interaction.gd
+extends SceneTree
+
+var _fail := 0
+var _pass := 0
+var _frames := 0
+var _scene: Node
+
+
+func _initialize() -> void:
+	var packed := load("res://scenes/battle/battle_960.tscn") as PackedScene
+	if packed == null:
+		push_error("battle_960.tscn 加载失败")
+		quit(1)
+		return
+	_scene = packed.instantiate()
+	_scene.pause_sim = true
+	root.add_child(_scene)
+
+
+func _check(ok: bool, label: String) -> void:
+	if ok:
+		_pass += 1
+		print("PASS ", label)
+	else:
+		_fail += 1
+		print("FAIL ", label)
+
+
+func _mouse(pos: Vector2, pressed: bool, button: int = MOUSE_BUTTON_LEFT) -> void:
+	var ev := InputEventMouseButton.new()
+	ev.button_index = button
+	ev.pressed = pressed
+	ev.position = pos
+	_scene._unhandled_input(ev)
+
+
+func _motion(pos: Vector2) -> void:
+	var ev := InputEventMouseMotion.new()
+	ev.position = pos
+	_scene._unhandled_input(ev)
+
+
+func _click(pos: Vector2) -> void:
+	_mouse(pos, true)
+	_mouse(pos, false)
+
+
+func _drag(from: Vector2, to: Vector2) -> void:
+	_mouse(from, true)
+	_motion(from + Vector2(12, 0))
+	_motion(to)
+	_mouse(to, false)
+
+
+func _process(_delta: float) -> bool:
+	_frames += 1
+	if _frames < 5:
+		return false
+
+	var bench: Array = _scene._bench
+	var units: Array = _scene._units
+	_check(bench.size() == 8, "bench has 8 slots")
+	_check(_scene._gold == 50, "start gold 50")
+
+	# 1) 点击购买：扣钱 + 进最左侧空备战席
+	var gold0: int = _scene._gold
+	var card0: Dictionary = _scene._shop_cards[0]
+	_click(_scene._shop_card_rect(0).get_center())
+	_check(bench[0] != null, "click buy puts unit in bench 0")
+	_check(_scene._gold == gold0 - int(card0["cost"]), "click buy deducts gold")
+	_check(bool(_scene._shop_cards[0].get("sold", false)), "bought card marked sold")
+
+	# 已售卡再点不应重复购买
+	var gold1: int = _scene._gold
+	_click(_scene._shop_card_rect(0).get_center())
+	_check(_scene._gold == gold1, "sold card cannot be bought again")
+
+	# 2) 拖动商店卡到棋盘：直接购买并上阵
+	var gold2: int = _scene._gold
+	var card1: Dictionary = _scene._shop_cards[1]
+	var n0: int = units.size()
+	var cell := Vector2i(6, 0)
+	var cell_pos: Vector2 = Vector2(224, 121) + (Vector2(cell) + Vector2(0.5, 0.5)) * 64.0
+	_drag(_scene._shop_card_rect(1).get_center(), cell_pos)
+	_check(_scene._gold == gold2 - int(card1["cost"]), "drag buy deducts gold")
+	_check(units.size() == n0 + 1, "drag buy spawns board unit")
+	var found := false
+	for u in units:
+		if u.x == cell.x and u.y == cell.y:
+			found = true
+			break
+	_check(found, "drag buy places unit on target cell")
+
+	# 3) 备战席 -> 棋盘
+	var bench_unit = bench[0]["unit"]
+	var target := Vector2i(7, 0)
+	var target_pos: Vector2 = Vector2(224, 121) + (Vector2(target) + Vector2(0.5, 0.5)) * 64.0
+	_drag(Vector2(224 + 32, 384 + 32), target_pos)
+	_check(bench[0] == null, "bench slot cleared after deploy")
+	_check(units.has(bench_unit), "bench unit joins board")
+
+	# 3b) 棋盘 -> 备战席 -> 回棋盘（双向互拖）
+	_drag(target_pos, Vector2(224 + 64 + 32, 384 + 32))
+	_check(bench[1] != null and not units.has(bench_unit), "board unit drops back to bench")
+	_drag(Vector2(224 + 64 + 32, 384 + 32), target_pos)
+	_check(bench[1] == null and units.has(bench_unit), "bench unit redeploys to board")
+
+	# 4) 棋盘单位拖到商店 = 出售
+	var gold3: int = _scene._gold
+	var n1: int = units.size()
+	var shop_center: Vector2 = _scene.SHOP_RECT.get_center()
+	_drag(target_pos, shop_center)
+	_check(_scene._gold == gold3 + 1, "drag to shop refunds cost")
+	_check(units.size() == n1 - 1, "sold unit removed from board")
+
+	# 5) 备战席单位拖到商店 = 出售
+	_click(_scene._shop_card_rect(2).get_center())
+	_check(bench[0] != null, "second click buy lands in bench 0")
+	var gold4: int = _scene._gold
+	var bench_cost: int = int(bench[0]["cost"])
+	_drag(Vector2(224 + 32, 384 + 32), shop_center)
+	_check(bench[0] == null, "bench unit sold by dragging to shop")
+	_check(_scene._gold == gold4 + bench_cost, "bench sell refunds cost")
+
+	# 6) 拖动中右键取消：不扣钱、单位留在原位
+	_click(_scene._shop_card_rect(3).get_center())
+	var keep = bench[0]
+	var gold5: int = _scene._gold
+	_mouse(Vector2(224 + 32, 384 + 32), true)
+	_motion(Vector2(300, 500))
+	_mouse(Vector2(300, 500), true, MOUSE_BUTTON_RIGHT)
+	_check(bench[0] == keep, "right click cancels drag")
+	_check(_scene._gold == gold5, "cancel does not change gold")
+	_check(_scene._press_kind == "", "cancel clears drag state")
+
+	# 7) E 键出售（直接调用命中处，headless 无真实鼠标）
+	var gold6: int = _scene._gold
+	_scene._sell_at(Vector2(224 + 32, 384 + 32))
+	_check(bench[0] == null, "E sell clears bench unit")
+	_check(_scene._gold == gold6 + int(keep["cost"]), "E sell refunds cost")
+
+	print("shop interaction: %d passed, %d failed" % [_pass, _fail])
+	quit(0 if _fail == 0 else 1)
+	return true

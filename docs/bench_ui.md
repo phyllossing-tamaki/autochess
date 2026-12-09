@@ -247,7 +247,21 @@
 - 右侧栏改为「信息 / 伤害」双页签：信息页显示当前悬停/选中单位的名称、血条、攻击、护甲、攻速、射程、星级；伤害页保留原伤害统计（我方/怪物）。
 - 所有 UI 贴图走皮肤资源 `BattleUiSkin`（`scripts/ui/battle_ui_skin.gd` + `assets/ui/battle_ui_skin.tres`），字段留空即退回代码绘制，支持逐块换图；说明见 `docs/ui_skin.md`。
 - 运行时截图：`docs/rika-test/battle_960_bench_info_2x.png`（960 原生 ×2）。
-- 尚未做：备战席格子内实际放置单位（当前单位都在棋盘上）、商店的经济/抽卡/上阵逻辑、信息页的羁绊/技能明细。
+- 尚未做（部分已由 6.17 补上）：信息页的羁绊/技能明细；商店仍为演示卡池，抽卡概率与经验/人口未接。
+
+### 6.17 购买 / 拖动 / 出售接入（2026-12-09）
+
+- 金币成为真实状态：`_gold` 初始 50，TOP HUD 的“金币”改为实时显示；购买扣费、出售退款都改这个变量。
+- 点击商店卡：扣费后进入**最左侧空备战席**；备战席满或金币不足时只提示，不扣费、不售卡。
+- 拖动商店卡到棋盘格 / 备战席槽：松手才扣费并放置（直接上阵的单位会加入 `sim` 与 `_units/_views`）；目标被占用则不扣费。
+- 拖动已购单位：按住移动超过 6px 才算拖拽（避免和点击冲突），拖动期间暂停战斗 tick；右键取消，单位留在原位。
+- 出售：鼠标悬停单位按 `E`，或把已购单位拖到商店区域（`SHOP_RECT`）松手；按卡面费用全额退款。
+- 拖动已购单位时，商店整块变红并显示“拖动到此处解约”；棋盘格 / 备战席槽会按可放与否显示绿/红高亮，另有半透明幽灵跟随。
+- 备战席状态：`_bench` 为 8 槽数组（空槽 `null` 或 `{unit,id,name,cost,tex}`）；棋盘与备战席互拖时单位会从 `sim` / 视图中移除或重新加入。
+- 代码入口：`scripts/scenes/battle_960.gd` 的 `_buy_card_to_bench/_buy_card_to_slot/_buy_card_to_board`、`_bench_to_board/_board_to_bench`、`_drop_shop/_drop_bench/_drop_board`、`_sell_bench/_sell_board/_sell_at`。
+- 说明：商店仍是演示卡池 + 固定费用，刷新/锁定只影响卡面；抽卡概率、升级经验、人口上限尚未接入。
+- 交互单测：`scripts/dev/test_shop_interaction.gd`（21 项，覆盖点击购买、拖买上阵、备战席/棋盘互拖、拖商店出售、右键取消、E 出售）。
+- 抓图脚本：`scripts/dev/capture_shop_960.gd`；截图 `docs/rika-test/battle_960_shop_purchase_2x.png`、`battle_960_shop_sell_2x.png`。
 
 ## 7. 待定
 

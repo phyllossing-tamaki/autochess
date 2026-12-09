@@ -57,13 +57,18 @@ const SHOP_START_BTN := Rect2(642, 495, 84, 43)
 const SHOP_CARD_ORIGIN := Vector2(315, 452)
 const SHOP_CARD_SIZE := Vector2(60, 88)
 const SHOP_CARD_GAP := 4.0
-## 商店演示卡（真实商店/经济逻辑尚未接入）。
+## 商店卡池：购买后按 id 生成单位（数据表未填数值时用这里的演示 stats）。
 const SHOP_POOL := [
-	{"tex": "knight", "name": "骑士", "cost": 1, "syn": "骑士 / 人类"},
-	{"tex": "ranger", "name": "游侠", "cost": 1, "syn": "游侠 / 精灵"},
-	{"tex": "mage", "name": "法师", "cost": 2, "syn": "法师 / 人类"},
-	{"tex": "rogue", "name": "盗贼", "cost": 2, "syn": "盗贼 / 兽人"},
-	{"tex": "warrior", "name": "战士", "cost": 3, "syn": "战士 / 矮人"},
+	{"id": "CH_001", "tex": "knight", "name": "骑士", "cost": 1, "syn": "骑士 / 人类",
+		"stats": {"hp": 120, "atk": 20, "def": 5, "atk_speed": 8, "range": 1, "mana": 0}},
+	{"id": "CH_002", "tex": "ranger", "name": "游侠", "cost": 1, "syn": "游侠 / 精灵",
+		"stats": {"hp": 80, "atk": 14, "def": 2, "atk_speed": 10, "range": 3, "mana": 0}},
+	{"id": "CH_003", "tex": "mage", "name": "法师", "cost": 2, "syn": "法师 / 人类",
+		"stats": {"hp": 90, "atk": 12, "def": 2, "atk_speed": 12, "range": 3, "mana": 100, "skill_id": "SKL_demo"}},
+	{"id": "CH_004", "tex": "rogue", "name": "盗贼", "cost": 2, "syn": "盗贼 / 兽人",
+		"stats": {"hp": 90, "atk": 18, "def": 3, "atk_speed": 8, "range": 1, "mana": 0}},
+	{"id": "CH_005", "tex": "warrior", "name": "战士", "cost": 3, "syn": "战士 / 矮人",
+		"stats": {"hp": 150, "atk": 16, "def": 8, "atk_speed": 12, "range": 1, "mana": 0}},
 ]
 const COST_COLORS := {
 	1: Color(0.47, 0.44, 0.39),
@@ -103,6 +108,8 @@ const UNIT_NAMES := {
 	"CH_001": "骑士",
 	"CH_002": "游侠",
 	"CH_003": "法师",
+	"CH_004": "盗贼",
+	"CH_005": "战士",
 }
 const DMG_TAB_TEAM := Rect2(776, 112, 84, 18)
 const DMG_TAB_ENEMY := Rect2(862, 112, 76, 18)
@@ -159,6 +166,23 @@ var _shop_cards: Array = []
 var _shop_textures: Dictionary = {}
 var _shop_roll: int = 0
 var _shop_locked: bool = false
+## 经济与备战席：金币是真实状态；备战席 8 槽，空槽为 null。
+var _gold: int = 50
+var _bench: Array = []
+## id -> 商店卡（购买/出售时按 id 找回贴图与价格）。
+var _card_by_id: Dictionary = {}
+## 拖动状态：按下先记 pending，移动超过阈值才真正开始拖，避免和点击冲突。
+const DRAG_THRESHOLD := 6.0
+var _press_kind: String = ""   ## "" / "shop" / "bench" / "board"
+var _press_index: int = -1     ## 商店卡下标 / 备战席槽位
+var _press_unit: BattleUnit = null
+var _press_pos := Vector2.ZERO
+var _drag_active: bool = false
+var _drag_tex: Texture2D = null
+var _drag_name: String = ""
+var _drag_sim_was_running: bool = false
+## 抓图/调试用：拖动幽灵的绘制位置；ZERO 时跟随鼠标。
+var debug_drag_pos := Vector2.ZERO
 ## 左侧羁绊与背包演示分页。
 var _synergy_page: int = 0
 var _inventory_page: int = 0
@@ -198,6 +222,10 @@ func _ready() -> void:
 	for card: Dictionary in SHOP_POOL:
 		var key := String(card["tex"])
 		_shop_textures[key] = _load(CHAR_64 % key)
+		_card_by_id[String(card["id"])] = card
+	_bench.clear()
+	for i in BENCH_SLOTS:
+		_bench.append(null)
 	_roll_shop()
 	_shadow_tex = _load("res://assets/sprites/fx/shadow_ellipse_72x24.png")
 	_tick_timer = Timer.new()
@@ -268,6 +296,7 @@ func _start() -> void:
 	_inventory_page = 0
 	_inventory_tab = 0
 	_close_info()
+	_reset_press()
 	sim = BattleSim.new(12345)
 	sim.bounds = Rect2i(0, 0, COLS, ROWS)
 	if anim_mode:
@@ -344,15 +373,20 @@ func _add_char(id: String, unit: String, x: int, y: int, demo: Dictionary) -> vo
 		push_error("[Battle960] 缺少角色 64 资产: %s" % unit)
 		return
 	_make_unit(id, 0, x, y, demo)
+	var spr := _new_char_sprite(tex)
+	_units_root.add_child(spr)
+	_views.append(spr)
+	if unit == "knight":
+		_add_run_sprite(_units.back())
+
+
+func _new_char_sprite(tex: Texture2D) -> Sprite2D:
 	var spr := Sprite2D.new()
 	spr.texture = tex
 	spr.centered = false
 	spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	spr.z_index = 1
-	_units_root.add_child(spr)
-	_views.append(spr)
-	if unit == "knight":
-		_add_run_sprite(_units.back())
+	return spr
 
 
 ## 跑动 sprite：只在格间移动时显示，静态 sprite 同时隐藏。
@@ -665,6 +699,9 @@ func _update_visuals() -> void:
 		var v: Node2D = _views[i]
 		if not is_instance_valid(v):
 			continue
+		if _drag_active and _press_unit != null and u == _press_unit:
+			v.visible = false
+			continue
 		var left := ORIGIN + Vector2(u.x * CELL, u.y * CELL)
 		var foot := _unit_draw_foot(u)
 		_update_run_sprite(u, foot)
@@ -732,6 +769,45 @@ func _draw() -> void:
 		var status := "装备 +30% 攻速：已生效" if _equip_buffed else "装备 +30% 攻速：3s 后生效"
 		draw_string(UI_FONT, Vector2(600, 44), status,
 			HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(1.0, 0.88, 0.42))
+	_draw_drag_feedback()
+
+
+## 拖动幽灵位置：调试可覆盖，默认跟随鼠标。
+func _drag_point() -> Vector2:
+	return debug_drag_pos if debug_drag_pos != Vector2.ZERO else get_local_mouse_position()
+
+
+## 拖动反馈：落点高亮 + 跟随鼠标的半透明幽灵。
+func _draw_drag_feedback() -> void:
+	if not _drag_active:
+		return
+	var p := _drag_point()
+	var slot := _bench_slot_at(p)
+	var cell := _board_cell_at(p)
+	if slot >= 0:
+		var ok := _press_kind != "shop" or _bench[slot] == null
+		if _press_kind == "shop" and _bench[slot] != null:
+			ok = _first_empty_bench() >= 0
+		var r := Rect2(BENCH_RECT.position + Vector2(slot * BENCH_SLOT_SIZE.x, 0.0), BENCH_SLOT_SIZE)
+		draw_rect(r, Color(0.35, 0.85, 0.45, 0.28) if ok else Color(0.85, 0.30, 0.25, 0.28), true)
+		draw_rect(r, Color(0.45, 0.95, 0.55, 0.9) if ok else Color(0.95, 0.40, 0.32, 0.9), false, 1.0)
+	elif cell.x >= 0:
+		var ok := _cell_free_for(cell, _press_unit)
+		draw_rect(Rect2(ORIGIN + Vector2(cell) * CELL, Vector2(CELL, CELL)),
+			Color(0.35, 0.85, 0.45, 0.22) if ok else Color(0.85, 0.30, 0.25, 0.22), true)
+		draw_rect(Rect2(ORIGIN + Vector2(cell) * CELL, Vector2(CELL, CELL)),
+			Color(0.45, 0.95, 0.55, 0.85) if ok else Color(0.95, 0.40, 0.32, 0.85), false, 1.0)
+	if _drag_tex != null:
+		draw_texture_rect(_drag_tex, Rect2(p - Vector2(32.0, 44.0), Vector2(64.0, 64.0)), false,
+			Color(1, 1, 1, 0.88))
+	if _drag_name != "":
+		draw_string(UI_FONT, p + Vector2(-34, 36), _drag_name,
+			HORIZONTAL_ALIGNMENT_LEFT, 68, 10, Color(1.0, 0.95, 0.82))
+	if SHOP_RECT.has_point(p) and (_press_kind == "bench" or _press_kind == "board"):
+		_draw_outlined_text(
+			SHOP_RECT.position + Vector2(0, SHOP_RECT.size.y * 0.5 + 6),
+			"拖动到此处解约", 16, Color(1.0, 0.94, 0.90),
+			SHOP_RECT.size.x, HORIZONTAL_ALIGNMENT_CENTER)
 
 
 ## Boss 面板：TOP HUD 右上角（与设计稿一致，避免占用棋盘下方）。
@@ -790,14 +866,30 @@ func _draw_bench() -> void:
 		Vector2(BENCH_SLOT_SIZE.x * BENCH_SLOTS, BENCH_SLOT_SIZE.y))
 	if strip != null:
 		draw_texture_rect(strip, art, false)
-		return
-	# 没有贴图时退回占位格；换皮只需给 ui_skin.bench_strip 赋值。
-	_panel(BENCH_RECT, "备战席")
+	else:
+		# 没有贴图时退回占位格；换皮只需给 ui_skin.bench_strip 赋值。
+		_panel(BENCH_RECT, "备战席")
+		for i in BENCH_SLOTS:
+			var slot := Rect2(Vector2(BENCH_RECT.position.x + i * BENCH_SLOT_SIZE.x, BENCH_RECT.position.y),
+				BENCH_SLOT_SIZE - Vector2(6, 6)).grow(0.0)
+			draw_rect(slot, Color(0.03, 0.05, 0.07, 0.7), true)
+			draw_rect(slot, Color(0.38, 0.48, 0.58, 0.8), false, 1.0)
+	_draw_bench_units()
+
+
+## 备战席单位：每槽一张 64 立绘；拖动中的槽暂时不画（由幽灵跟随鼠标）。
+func _draw_bench_units() -> void:
 	for i in BENCH_SLOTS:
-		var slot := Rect2(Vector2(BENCH_RECT.position.x + i * BENCH_SLOT_SIZE.x, BENCH_RECT.position.y),
-			BENCH_SLOT_SIZE - Vector2(6, 6)).grow(0.0)
-		draw_rect(slot, Color(0.03, 0.05, 0.07, 0.7), true)
-		draw_rect(slot, Color(0.38, 0.48, 0.58, 0.8), false, 1.0)
+		var entry: Variant = _bench[i]
+		if entry == null:
+			continue
+		if _drag_active and _press_kind == "bench" and _press_index == i:
+			continue
+		var tex: Texture2D = entry.get("tex", null)
+		if tex == null:
+			continue
+		draw_texture_rect(tex, Rect2(
+			BENCH_RECT.position + Vector2(i * BENCH_SLOT_SIZE.x, 0.0), BENCH_SLOT_SIZE), false)
 
 
 ## 商店面板：布局对齐设计稿，目前是演示卡与演示按钮（无经济/抽卡逻辑）。
@@ -810,6 +902,11 @@ func _draw_shop() -> void:
 		var card: Dictionary = _shop_cards[i]
 		var pos := SHOP_CARD_ORIGIN + Vector2(i * (SHOP_CARD_SIZE.x + SHOP_CARD_GAP), 0)
 		var rect := Rect2(pos, SHOP_CARD_SIZE)
+		if bool(card.get("sold", false)):
+			# 已售出：留空槽，避免卡片平移导致误点。
+			draw_rect(rect, Color(0.07, 0.065, 0.055, 1.0), true)
+			draw_rect(rect, Color(0.20, 0.17, 0.13, 1.0), false, 1.0)
+			continue
 		var col: Color = COST_COLORS.get(int(card["cost"]), COST_COLORS[1])
 		draw_rect(rect, Color(0.10, 0.09, 0.08, 1.0), true)
 		draw_rect(rect, col, false, 1.0)
@@ -829,6 +926,13 @@ func _draw_shop() -> void:
 
 	_draw_shop_button(SHOP_LOCK_BTN, "锁定", "", _shop_locked)
 	_draw_shop_button(SHOP_START_BTN, "开战", "", false, true)
+
+	# 拖动已购买角色时，商店变成“解约/出售”落点（文字在幽灵之后绘制，保证可读）。
+	if _drag_active and (_press_kind == "bench" or _press_kind == "board"):
+		var over := SHOP_RECT.has_point(_drag_point())
+		draw_rect(SHOP_RECT, Color(0.52, 0.10, 0.08, 0.88) if over
+			else Color(0.40, 0.08, 0.06, 0.70), true)
+		draw_rect(SHOP_RECT, Color(0.96, 0.58, 0.46, 1.0), false, 1.0)
 
 
 func _draw_shop_button(rect: Rect2, label: String, cost: String, active: bool, hot := false) -> void:
@@ -859,7 +963,418 @@ func _roll_shop() -> void:
 		return
 	_shop_cards.clear()
 	for i in 5:
-		_shop_cards.append(SHOP_POOL[(_shop_roll + i) % SHOP_POOL.size()])
+		var card: Dictionary = (SHOP_POOL[(_shop_roll + i) % SHOP_POOL.size()] as Dictionary).duplicate(true)
+		card["sold"] = false
+		_shop_cards.append(card)
+
+
+# ---------------------------------------------------------------------------
+# 商店购买 / 备战席 / 拖动 / 出售
+# ---------------------------------------------------------------------------
+
+func _shop_card_rect(i: int) -> Rect2:
+	return Rect2(SHOP_CARD_ORIGIN + Vector2(i * (SHOP_CARD_SIZE.x + SHOP_CARD_GAP), 0.0),
+		SHOP_CARD_SIZE)
+
+
+func _shop_card_at(pos: Vector2) -> int:
+	for i in _shop_cards.size():
+		if _shop_card_rect(i).has_point(pos):
+			return i
+	return -1
+
+
+func _bench_slot_at(pos: Vector2) -> int:
+	if not BENCH_RECT.has_point(pos):
+		return -1
+	var i := int((pos.x - BENCH_RECT.position.x) / BENCH_SLOT_SIZE.x)
+	return clampi(i, 0, BENCH_SLOTS - 1)
+
+
+func _board_cell_at(pos: Vector2) -> Vector2i:
+	var local := pos - ORIGIN
+	if local.x < 0.0 or local.y < 0.0:
+		return Vector2i(-1, -1)
+	var cell := Vector2i(int(local.x / CELL), int(local.y / CELL))
+	if cell.x >= COLS or cell.y >= ROWS:
+		return Vector2i(-1, -1)
+	return cell
+
+
+func _first_empty_bench() -> int:
+	for i in BENCH_SLOTS:
+		if _bench[i] == null:
+			return i
+	return -1
+
+
+## 棋盘格是否可放（忽略 ignore；拖动落点与购买校验共用）。
+func _cell_free_for(cell: Vector2i, ignore: BattleUnit = null) -> bool:
+	for u: BattleUnit in _units:
+		if u == ignore or not u.is_alive():
+			continue
+		if u.cell_rect().has_point(cell):
+			return false
+	return true
+
+
+## 商店卡 -> 单位（先不加入 sim，等上阵/出售）。
+func _new_shop_unit(card: Dictionary) -> BattleUnit:
+	var u := BattleUnit.from_row(card.get("stats", {}), 0, 0, 0)
+	u.id = String(card["id"])
+	return u
+
+
+func _bench_entry(card: Dictionary, u: BattleUnit) -> Dictionary:
+	return {
+		"unit": u,
+		"id": String(card["id"]),
+		"name": String(card["name"]),
+		"cost": int(card["cost"]),
+		"tex": _shop_textures.get(String(card["tex"]), null),
+	}
+
+
+func _card_cost(id: String) -> int:
+	var card: Dictionary = _card_by_id.get(id, {})
+	return maxi(1, int(card.get("cost", 1)))
+
+
+func _unit_cost(u: BattleUnit) -> int:
+	return _card_cost(u.id) if u != null else 1
+
+
+func _card_at(index: int) -> Dictionary:
+	if index < 0 or index >= _shop_cards.size():
+		return {}
+	var card: Dictionary = _shop_cards[index]
+	if bool(card.get("sold", false)):
+		return {}
+	return card
+
+
+## 点击购买：扣钱 -> 最左侧空备战席。
+func _buy_card_to_bench(index: int) -> void:
+	var slot := _first_empty_bench()
+	if slot < 0:
+		print("[shop] 备战席已满，无法购买")
+		return
+	_buy_card_to_slot(index, slot)
+
+
+func _buy_card_to_slot(index: int, slot: int) -> bool:
+	var card := _card_at(index)
+	if card.is_empty():
+		return false
+	var cost := int(card["cost"])
+	if _gold < cost:
+		print("[shop] 金币不足：需要 %d，当前 %d" % [cost, _gold])
+		return false
+	if slot < 0 or slot >= BENCH_SLOTS:
+		return false
+	_gold -= cost
+	_shop_cards[index]["sold"] = true
+	_bench[slot] = _bench_entry(card, _new_shop_unit(card))
+	print("[shop] 购买 %s（-%d 金币，剩余 %d）：备战席 %d" % [card["name"], cost, _gold, slot])
+	queue_redraw()
+	return true
+
+
+## 拖动购买到棋盘：直接生成到该格并加入战斗。
+func _buy_card_to_board(index: int, cell: Vector2i) -> bool:
+	var card := _card_at(index)
+	if card.is_empty():
+		return false
+	if not _cell_free_for(cell):
+		print("[shop] 目标格已被占用")
+		return false
+	var cost := int(card["cost"])
+	if _gold < cost:
+		print("[shop] 金币不足：需要 %d，当前 %d" % [cost, _gold])
+		return false
+	_gold -= cost
+	_shop_cards[index]["sold"] = true
+	_add_char(String(card["id"]), String(card["tex"]), cell.x, cell.y, card.get("stats", {}))
+	print("[shop] 购买 %s（-%d 金币，剩余 %d）：上阵 %s" % [card["name"], cost, _gold, cell])
+	_update_visuals()
+	return true
+
+
+func _bench_to_board(slot: int, cell: Vector2i) -> bool:
+	var entry: Variant = _bench[slot]
+	if entry == null or not (entry is Dictionary) or entry.is_empty():
+		return false
+	if not _cell_free_for(cell):
+		return false
+	var u: BattleUnit = entry["unit"]
+	_bench[slot] = null
+	_place_unit_on_board(u, entry.get("tex", null), cell)
+	print("[bench] %s 上阵 %s" % [entry["name"], cell])
+	return true
+
+
+## 把已有单位实体放上棋盘（备战席 -> 棋盘）。
+func _place_unit_on_board(u: BattleUnit, tex: Texture2D, cell: Vector2i) -> void:
+	u.x = cell.x
+	u.y = cell.y
+	u.hp = maxi(1, u.hp)
+	u.state = BattleUnit.State.IDLE
+	u.atk_cd = 0.0
+	u.move_cd = 0
+	sim.add_unit(u)
+	_units.append(u)
+	var spr := _new_char_sprite(tex)
+	_units_root.add_child(spr)
+	_views.append(spr)
+	var card: Dictionary = _card_by_id.get(u.id, {})
+	if String(card.get("tex", "")) == "knight":
+		_add_run_sprite(u)
+	_update_visuals()
+
+
+func _move_board_unit(u: BattleUnit, cell: Vector2i) -> void:
+	u.x = cell.x
+	u.y = cell.y
+	_move_anim.erase(u)
+	print("[drag] %s 移动到 %s" % [_display_name(u), cell])
+	_update_visuals()
+
+
+func _board_to_bench(u: BattleUnit, slot: int) -> void:
+	if slot < 0 or slot >= BENCH_SLOTS or _bench[slot] != null:
+		return
+	var card: Dictionary = _card_by_id.get(u.id, {})
+	var entry := {
+		"unit": u,
+		"id": u.id,
+		"name": _display_name(u),
+		"cost": _unit_cost(u),
+		"tex": _shop_textures.get(String(card.get("tex", "")), null),
+	}
+	_remove_board_unit(u)
+	_bench[slot] = entry
+	print("[drag] %s 放入备战席 %d" % [entry["name"], slot])
+	_update_visuals()
+
+
+## 把棋盘单位从 sim / 视图里彻底移除（上阵到备战席或出售）。
+func _remove_board_unit(u: BattleUnit) -> void:
+	var i := _units.find(u)
+	if i >= 0:
+		if i < _views.size():
+			var v: Node2D = _views[i]
+			if is_instance_valid(v):
+				v.queue_free()
+			_views.remove_at(i)
+		_units.remove_at(i)
+	if sim != null:
+		sim.units.erase(u)
+	var run: AnimatedSprite2D = _run_views.get(u, null)
+	if run != null and is_instance_valid(run):
+		run.queue_free()
+	_run_views.erase(u)
+	_move_anim.erase(u)
+	_anim_seq.erase(u)
+	_anim_anchor.erase(u)
+
+
+func _sell_bench(slot: int) -> void:
+	var entry: Variant = _bench[slot]
+	if entry == null or not (entry is Dictionary) or entry.is_empty():
+		return
+	_bench[slot] = null
+	_gold += int(entry["cost"])
+	print("[shop] 出售 %s（+%d 金币，剩余 %d）" % [entry["name"], int(entry["cost"]), _gold])
+	queue_redraw()
+
+
+func _sell_board(u: BattleUnit) -> void:
+	if u == null or u.side != 0:
+		return
+	var refund := _unit_cost(u)
+	var name := _display_name(u)
+	_remove_board_unit(u)
+	_gold += refund
+	print("[shop] 出售 %s（+%d 金币，剩余 %d）" % [name, refund, _gold])
+	_update_visuals()
+
+
+## E 键出售：优先鼠标下的备战席单位，其次鼠标下的棋盘单位。
+func _sell_at(pos: Vector2) -> void:
+	var slot := _bench_slot_at(pos)
+	if slot >= 0 and _bench[slot] != null:
+		_sell_bench(slot)
+		return
+	var u := _unit_at_screen(pos)
+	if u != null and u.side == 0:
+		_sell_board(u)
+		return
+	print("[shop] 鼠标下没有可出售的我方单位")
+
+
+# ---------------------------------------------------------------------------
+# 拖动输入：按下记 pending，移动超阈值进入拖拽，松手落点结算
+# ---------------------------------------------------------------------------
+
+func _begin_press(kind: String, index: int, unit: BattleUnit, pos: Vector2) -> void:
+	_press_kind = kind
+	_press_index = index
+	_press_unit = unit
+	_press_pos = pos
+	_drag_active = false
+	_drag_tex = null
+	_drag_name = ""
+
+
+func _reset_press() -> void:
+	_press_kind = ""
+	_press_index = -1
+	_press_unit = null
+	_drag_active = false
+	_drag_tex = null
+	_drag_name = ""
+	_drag_sim_was_running = false
+
+
+func _update_press(pos: Vector2) -> void:
+	if _press_kind == "":
+		return
+	if not _drag_active:
+		if pos.distance_to(_press_pos) < DRAG_THRESHOLD:
+			return
+		_drag_active = true
+		_prepare_drag()
+	queue_redraw()
+
+
+func _prepare_drag() -> void:
+	match _press_kind:
+		"shop":
+			var card := _card_at(_press_index)
+			if card.is_empty():
+				return
+			_drag_tex = _shop_textures.get(String(card["tex"]), null)
+			_drag_name = String(card["name"])
+		"bench":
+			var entry: Variant = _bench[_press_index]
+			if entry == null:
+				return
+			_drag_tex = entry.get("tex", null)
+			_drag_name = String(entry.get("name", ""))
+		"board":
+			if _press_unit == null:
+				return
+			_drag_tex = _unit_texture(_press_unit)
+			_drag_name = _display_name(_press_unit)
+			# 拖动期间暂停战斗，避免目标格被单位走动占用。
+			_drag_sim_was_running = not _tick_timer.is_stopped()
+			_tick_timer.stop()
+
+
+## 结束一次拖拽/点击：恢复 sim（若因拖动暂停）并清状态。
+func _finish_drag_state() -> void:
+	var was_board := _press_kind == "board"
+	var resume := _drag_sim_was_running
+	_reset_press()
+	_drag_sim_was_running = false
+	if was_board and resume and sim != null and not sim.is_over() and not pause_sim:
+		_tick_timer.start()
+	# 卖光我方单位后 sim 已结束，但 timer 不会再 tick：这里补一次结算，触发重开。
+	if sim != null and sim.is_over() and _tick_timer.is_stopped() \
+			and _restart_timer != null and _restart_timer.is_stopped():
+		_on_tick()
+	_update_visuals()
+	queue_redraw()
+
+
+func _cancel_drag() -> void:
+	if _press_kind == "":
+		return
+	_finish_drag_state()
+
+
+func _on_left_press(pos: Vector2) -> bool:
+	var card := _shop_card_at(pos)
+	if card >= 0 and not _card_at(card).is_empty():
+		_begin_press("shop", card, null, pos)
+		return true
+	var slot := _bench_slot_at(pos)
+	if slot >= 0 and _bench[slot] != null:
+		_begin_press("bench", slot, null, pos)
+		return true
+	var u := _unit_at_screen(pos)
+	if u != null and u.side == 0:
+		_begin_press("board", -1, u, pos)
+		return true
+	return false
+
+
+func _on_left_release(pos: Vector2) -> void:
+	if _press_kind == "":
+		return
+	if _drag_active:
+		match _press_kind:
+			"shop":
+				_drop_shop(pos)
+			"bench":
+				_drop_bench(pos)
+			"board":
+				_drop_board(pos)
+	elif _press_kind == "shop":
+		_buy_card_to_bench(_press_index)
+	_finish_drag_state()
+
+
+func _drop_shop(pos: Vector2) -> void:
+	var slot := _bench_slot_at(pos)
+	if slot >= 0:
+		if _bench[slot] != null:
+			slot = _first_empty_bench()
+		if slot >= 0:
+			_buy_card_to_slot(_press_index, slot)
+		else:
+			print("[shop] 备战席已满，取消购买")
+		return
+	var cell := _board_cell_at(pos)
+	if cell.x >= 0:
+		_buy_card_to_board(_press_index, cell)
+
+
+func _drop_bench(pos: Vector2) -> void:
+	var entry: Variant = _bench[_press_index]
+	if entry == null:
+		return
+	if SHOP_RECT.has_point(pos):
+		_sell_bench(_press_index)
+		return
+	var slot := _bench_slot_at(pos)
+	if slot >= 0:
+		if slot != _press_index:
+			var other: Variant = _bench[slot]
+			_bench[slot] = entry
+			_bench[_press_index] = other
+			queue_redraw()
+		return
+	var cell := _board_cell_at(pos)
+	if cell.x >= 0:
+		_bench_to_board(_press_index, cell)
+
+
+func _drop_board(pos: Vector2) -> void:
+	var u := _press_unit
+	if u == null or not u.is_alive():
+		return
+	if SHOP_RECT.has_point(pos):
+		_sell_board(u)
+		return
+	var slot := _bench_slot_at(pos)
+	if slot >= 0:
+		if _bench[slot] == null:
+			_board_to_bench(u, slot)
+		return
+	var cell := _board_cell_at(pos)
+	if cell.x >= 0 and _cell_free_for(cell, u):
+		_move_board_unit(u, cell)
 
 
 func _draw_ui() -> void:
@@ -867,7 +1382,7 @@ func _draw_ui() -> void:
 	draw_rect(Rect2(ORIGIN, Vector2(COLS * CELL, ROWS * CELL)), Color(1, 1, 1, 0.16), false, 1.0)
 
 	_panel(TOP_RECT, "TOP HUD")
-	draw_string(UI_FONT, Vector2(20, 44), "回合 1    生命 100    金币 50",
+	draw_string(UI_FONT, Vector2(20, 44), "回合 1    生命 100    金币 %d" % _gold,
 		HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(0.92, 0.95, 0.98))
 
 	_draw_synergy_panel()
@@ -1107,12 +1622,37 @@ func _draw_inventory_icon(cell: Rect2, icon_type: int) -> void:
 # ---------------------------------------------------------------------------
 
 func _unhandled_input(event: InputEvent) -> void:
+	# E 键：出售鼠标下的我方单位（悬停即选中，无需先点选）。
+	if event is InputEventKey:
+		var key := event as InputEventKey
+		if key.pressed and not key.echo and key.keycode == KEY_E:
+			if _press_kind != "":
+				_cancel_drag()
+			_sell_at(get_viewport().get_mouse_position())
+		return
+	# 拖动跟随：超过阈值才真正进入拖拽，避免点击被误判。
+	if event is InputEventMouseMotion:
+		if _press_kind != "":
+			_update_press((event as InputEventMouseMotion).position)
+		return
 	if not (event is InputEventMouseButton):
 		return
 	var mb := event as InputEventMouseButton
+	# 拖动中右键 = 取消，角色回原位。
+	if _press_kind != "" and mb.button_index == MOUSE_BUTTON_RIGHT and mb.pressed:
+		_cancel_drag()
+		return
+	if mb.button_index == MOUSE_BUTTON_LEFT and not mb.pressed:
+		_on_left_release(mb.position)
+		return
 	if not mb.pressed:
 		return
 	if mb.button_index == MOUSE_BUTTON_LEFT:
+		if _info_panel != null and _info_panel.visible and not _info_panel.get_global_rect().has_point(mb.position):
+			_close_info()
+		# 商店卡 / 备战席单位 / 棋盘单位：按下先记 pending，抬起时再分点击或拖拽。
+		if _on_left_press(mb.position):
+			return
 		if SYNERGY_PAGE_PREV_RECT.has_point(mb.position):
 			_synergy_page = maxi(0, _synergy_page - 1)
 			queue_redraw()
