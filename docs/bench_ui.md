@@ -228,6 +228,15 @@
 - 全屏预览：`ui_shop_c_bench_identical_full.png`、`ui_shop_c_bench_unified_full.png`、`ui_shop_c_bench_palette_full.png`（均在 `docs/rika-test/`）。
 - 生成脚本：`tools/art/make_bench_style_variants.py`（读取本地整数 2× 裁切图，输出以上资源）。
 
+### 6.15 采用：保留混排地面 + 统一上方栏杆
+
+- 结论：保留当前 5 种混排地面，只把每格上方栏杆换成基准 `90AA9647` 的样式（粗立柱 + 木板横栏）。
+- 做法：复制基准图 **0–17 行**（完整栏杆 + 2 行台基）到其余 4 个素材，`18` 行以下保留各自地面；原始 Rika PNG 不动。
+- Aseprite 执行：`docs/rika-test/align_bench_rail.lua`，`--script-param band_height=18`；产物在 `docs/_local/bench_unified/*_rail18.png`。
+- 512×64 整条素材：`docs/rika-test/bench_strip_mixed_rail.png`；全屏预览：`docs/rika-test/ui_shop_c_bench_mixed_rail_full.png`；四种方案对比：`docs/rika-test/bench_style_compare.png`。
+- 脚本 `tools/art/make_bench_style_variants.py` 会优先读取 Aseprite 产出的 `*_rail18.png`，没有时按同样规则在 Python 内复制栏杆带。
+- 已知：右端 `2EAC311A` 自带深色描边和落地立柱，属其地面部分，未改动，作为备战席右端收口。
+
 ## 7. 待定
 
 1. 石板颜色：暖棕（当前，和地图一致）还是冷灰（更像 UI 槽位）？

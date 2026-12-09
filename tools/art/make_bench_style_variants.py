@@ -24,6 +24,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
 SRC = Path("docs/_local/mixed_rika_pp")
+AUTHORED = Path("docs/_local/bench_unified")
 OUT = Path("docs/rika-test")
 MASTER = "90AA9647"
 CODES = ("6EEDDBE3", "2EAC311A", "88E4CEE9", "F113E75C", "90AA9647")
@@ -32,6 +33,9 @@ SLOTS = ("6EEDDBE3", "90AA9647", "88E4CEE9", "F113E75C",
 
 TILE = 64
 RAIL_ROWS = 8
+# The shared railing is the master's complete fence plus two rows of its stone
+# top, so every slot keeps the same ledge before its own floor starts.
+RAIL_BAND = 18
 FLOOR_TOP = 19
 FLOOR_LEFT = 2
 FLOOR_RIGHT = 62
@@ -96,16 +100,34 @@ def unified_tile(floor_source, master, palette):
 	return out
 
 
+def rail_only(tile, master):
+	"""Keep this tile's floor, but use the master's railing band on top."""
+	out = tile.copy()
+	out.paste(master.crop((0, 0, TILE, RAIL_BAND)), (0, 0))
+	return out
+
+
+def authored_rail_tile(code, fallback):
+	"""Prefer the tile produced by docs/rika-test/align_bench_rail.lua in Aseprite."""
+	path = AUTHORED / f"{code}_rail18.png"
+	if path.exists():
+		tile = Image.open(path).convert("RGBA")
+		if tile.size == (TILE, TILE):
+			return tile
+	return fallback
+
+
 def build_variants():
 	master = load(MASTER)
 	palette = palette_of(master)
 	floors = {code: load(code) for code in CODES}
-	variants = {"identical": {}, "palette": {}, "unified": {}}
+	variants = {"identical": {}, "palette": {}, "unified": {}, "mixed_rail": {}}
 	for code in CODES:
 		tile = floors[code]
 		variants["identical"][code] = master
 		variants["palette"][code] = recolor(copy_rail(tile, master), palette)
 		variants["unified"][code] = unified_tile(floors[FLOOR_DONOR.get(code, code)], master, palette)
+		variants["mixed_rail"][code] = authored_rail_tile(code, rail_only(tile, master))
 	return variants
 
 
@@ -121,9 +143,9 @@ def strip(tiles, scale=SCALE):
 
 def save_compare(variants, original):
 	rows = [
-		("当前混排（5 种素材）", original),
+		("原始混排（5 种素材）", original),
+		("本次采用：保留混排地面 + 统一上方栏杆", [variants["mixed_rail"][c] for c in SLOTS]),
 		("A 完全一致（同一张图 ×8）", [variants["identical"][c] for c in SLOTS]),
-		("B 只统一配色", [variants["palette"][c] for c in SLOTS]),
 		("C 统一栏杆/边框/配色 + 各自地面", [variants["unified"][c] for c in SLOTS]),
 	]
 	strips = [strip(tiles) for _, tiles in rows]
