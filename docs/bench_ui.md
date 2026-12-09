@@ -218,6 +218,16 @@
 - 批处理脚本：`docs/rika-test/align_bench_rail.lua`；更新后的全屏预览：`docs/rika-test/ui_shop_c_mixed_rika_jobs_2x_full.png`。
 - 这只是备战席预览素材试验，尚未接入正式游戏场景。
 
+### 6.14 统一风格 / 完全一致试验
+
+- 现状问题：5 个素材分别生成，配色完全不共享（29–56 色），栏杆结构、外框和石块描边各不相同，拼在一起像“不同作者画的”。
+- 方案 A「完全一致」：8 格都用基准 `90AA9647`（栏杆已对齐）。最统一，但石纹每格重复；相邻格边界会出现两根栏杆立柱并排。
+- 方案 B「只统一配色」：把每格像素按 Lab 最近色映射到基准调色板，保留各自石纹。实测只改动 9% 的像素，差异很轻微。
+- 方案 C「统一栏杆/边框/配色 + 各自地面」（推荐）：以基准图的栏杆、外框、配色为统一骨架，只把地面纹理换成各自的地面；`2EAC311A` 自带深色描边，改用无边框的 `88E4CEE9` 地面。
+- 8 槽竖版对比：`docs/rika-test/bench_style_compare.png`；可直接使用的 512×64 整条备战席：`docs/rika-test/bench_strip_identical.png`、`bench_strip_unified.png`（`bench_strip_palette.png` 为方案 B）。
+- 全屏预览：`ui_shop_c_bench_identical_full.png`、`ui_shop_c_bench_unified_full.png`、`ui_shop_c_bench_palette_full.png`（均在 `docs/rika-test/`）。
+- 生成脚本：`tools/art/make_bench_style_variants.py`（读取本地整数 2× 裁切图，输出以上资源）。
+
 ## 7. 待定
 
 1. 石板颜色：暖棕（当前，和地图一致）还是冷灰（更像 UI 槽位）？
