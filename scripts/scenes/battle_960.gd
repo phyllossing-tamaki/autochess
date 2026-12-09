@@ -49,15 +49,15 @@ const RIGHT_RECT := Rect2(768, 72, 180, 456)
 const BENCH_RECT := Rect2(224, 438, 512, 90)
 const SYNERGY_PAGE_PREV_RECT := Rect2(138, 78, 14, 18)
 const SYNERGY_PAGE_NEXT_RECT := Rect2(174, 78, 14, 18)
-const INVENTORY_RECT := Rect2(12, 250, 180, 278)
-const INVENTORY_ITEM_TAB_RECT := Rect2(18, 260, 78, 20)
-const INVENTORY_EQUIP_TAB_RECT := Rect2(102, 260, 84, 20)
-const INVENTORY_GRID_ORIGIN := Vector2(18, 284)
-const INVENTORY_CELL_SIZE := 24.0
-const INVENTORY_COLUMNS := 7
-const INVENTORY_ROWS := 8
-const INVENTORY_PAGE_PREV_RECT := Rect2(54, 486, 22, 20)
-const INVENTORY_PAGE_NEXT_RECT := Rect2(132, 486, 22, 20)
+const INVENTORY_RECT := Rect2(12, 286, 180, 242)
+const INVENTORY_ITEM_TAB_RECT := Rect2(18, 296, 78, 20)
+const INVENTORY_EQUIP_TAB_RECT := Rect2(102, 296, 84, 20)
+const INVENTORY_GRID_ORIGIN := Vector2(22, 324)
+const INVENTORY_CELL_SIZE := 32.0
+const INVENTORY_COLUMNS := 5
+const INVENTORY_ROWS := 5
+const INVENTORY_PAGE_PREV_RECT := Rect2(54, 492, 22, 20)
+const INVENTORY_PAGE_NEXT_RECT := Rect2(132, 492, 22, 20)
 const SYNERGY_PAGE_NAMES := [
 	["骑士", "法师", "游侠", "人类", "兽人"],
 	["守护", "秘术", "迅捷", "暗影"],
@@ -748,15 +748,12 @@ func _draw_ui() -> void:
 
 
 func _draw_synergy_panel() -> void:
-	# 羁绊区直接叠在场景上，不铺不透明底；文字用轻阴影保证可读。
-	draw_string(UI_FONT, Vector2(21, 94), "羁绊",
-		HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(0.06, 0.07, 0.08, 0.92))
-	draw_string(UI_FONT, Vector2(20, 93), "羁绊",
-		HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(0.94, 0.92, 0.86))
+	# 羁绊区直接叠在场景上，不铺不透明底；文字加近黑描边保证可读。
+	_draw_outlined_text(Vector2(20, 94), "羁绊", 16, Color(0.96, 0.93, 0.86))
 	_draw_page_arrow(SYNERGY_PAGE_PREV_RECT, true, _synergy_page > 0, false)
 	_draw_page_arrow(SYNERGY_PAGE_NEXT_RECT, false, _synergy_page < 1, false)
-	draw_string(UI_FONT, Vector2(153, 93), "%d/2" % (_synergy_page + 1),
-		HORIZONTAL_ALIGNMENT_CENTER, 20, 9, Color(0.9, 0.88, 0.8))
+	_draw_outlined_text(Vector2(153, 93), "%d/2" % (_synergy_page + 1), 9,
+		Color(0.9, 0.88, 0.8), 20, HORIZONTAL_ALIGNMENT_CENTER)
 
 	var page_names: Array = SYNERGY_PAGE_NAMES[_synergy_page]
 	var page_counts: Array = SYNERGY_PAGE_COUNTS[_synergy_page]
@@ -773,12 +770,27 @@ func _draw_synergy_panel() -> void:
 		draw_rect(Rect2(20, row_y - 9, 8, 8), marker.darkened(0.38), true)
 		draw_rect(Rect2(22, row_y - 7, 4, 4), marker, true)
 		var label := String(page_names[i])
-		draw_string(UI_FONT, Vector2(34, row_y + 1), label,
-			HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(0.05, 0.06, 0.07, 0.92))
-		draw_string(UI_FONT, Vector2(33, row_y), label,
-			HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(0.92, 0.92, 0.88))
-		draw_string(UI_FONT, Vector2(166, row_y), str(page_counts[i]),
-			HORIZONTAL_ALIGNMENT_RIGHT, 18, 11, Color(0.96, 0.79, 0.4))
+		_draw_outlined_text(Vector2(33, row_y), label, 15, Color(0.95, 0.94, 0.88))
+		_draw_outlined_text(Vector2(166, row_y), str(page_counts[i]), 13,
+			Color(0.98, 0.80, 0.39), 18, HORIZONTAL_ALIGNMENT_RIGHT)
+
+
+func _draw_outlined_text(
+	position: Vector2,
+	text: String,
+	font_size: int,
+	color: Color,
+	width: float = -1.0,
+	alignment: int = HORIZONTAL_ALIGNMENT_LEFT
+) -> void:
+	var outline := Color(0.035, 0.03, 0.025, 1.0)
+	for ox in range(-1, 2):
+		for oy in range(-1, 2):
+			if ox == 0 and oy == 0:
+				continue
+			draw_string(UI_FONT, position + Vector2(ox, oy), text,
+				alignment, width, font_size, outline)
+	draw_string(UI_FONT, position, text, alignment, width, font_size, color)
 
 
 func _draw_inventory_panel() -> void:
@@ -804,14 +816,14 @@ func _draw_inventory_panel() -> void:
 		if occupied:
 			_draw_inventory_icon(cell, (i + _inventory_page * 3 + _inventory_tab * 4) % 8)
 			if _inventory_tab == 0 and i % 9 == 0:
-				draw_string(UI_FONT, cell.position + Vector2(16, 22), "2",
+				draw_string(UI_FONT, cell.position + Vector2(24, 30), "2",
 					HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Color(1.0, 0.91, 0.66))
 		if i == 0 and occupied:
 			draw_rect(cell.grow(-1), Color(0.94, 0.72, 0.32), false, 1.0)
 
 	_draw_page_arrow(INVENTORY_PAGE_PREV_RECT, true, _inventory_page > 0, true)
 	_draw_page_arrow(INVENTORY_PAGE_NEXT_RECT, false, _inventory_page < 2, true)
-	draw_string(UI_FONT, Vector2(78, 500), "%d / 3" % (_inventory_page + 1),
+	draw_string(UI_FONT, Vector2(78, 506), "%d / 3" % (_inventory_page + 1),
 		HORIZONTAL_ALIGNMENT_CENTER, 48, 10, Color(0.9, 0.87, 0.8))
 
 
@@ -852,23 +864,24 @@ func _inventory_item_count() -> int:
 	if _inventory_tab == 0:
 		match _inventory_page:
 			0:
-				return 32
-			1:
 				return 19
+			1:
+				return 12
 			_:
-				return 8
+				return 6
 	match _inventory_page:
 		0:
-			return 24
-		1:
 			return 14
+		1:
+			return 8
 		_:
-			return 6
+			return 4
 
 
 func _draw_inventory_icon(cell: Rect2, icon_type: int) -> void:
-	var x := cell.position.x
-	var y := cell.position.y
+	# Keep the icon art at 24px, centered in a larger 32px inventory slot.
+	var x := cell.position.x + (cell.size.x - 24.0) * 0.5
+	var y := cell.position.y + (cell.size.y - 24.0) * 0.5
 	match icon_type:
 		0: # 短剑
 			draw_colored_polygon(PackedVector2Array([
