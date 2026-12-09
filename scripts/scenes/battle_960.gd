@@ -46,9 +46,37 @@ const STATE_COLORS: Array[Color] = [
 
 const TOP_RECT := Rect2(12, 12, 936, 48)
 const RIGHT_RECT := Rect2(768, 72, 180, 456)
-const BENCH_RECT := Rect2(224, 438, 512, 90)
+const BENCH_RECT := Rect2(224, 384, 512, 64)
 const BENCH_SLOTS := 8
 const BENCH_SLOT_SIZE := Vector2(64, 64)
+const SHOP_RECT := Rect2(224, 448, 512, 92)
+const SHOP_XP_BTN := Rect2(231, 454, 76, 34)
+const SHOP_REFRESH_BTN := Rect2(231, 495, 76, 34)
+const SHOP_LOCK_BTN := Rect2(642, 454, 84, 29)
+const SHOP_START_BTN := Rect2(642, 495, 84, 43)
+const SHOP_CARD_ORIGIN := Vector2(315, 452)
+const SHOP_CARD_SIZE := Vector2(60, 88)
+const SHOP_CARD_GAP := 4.0
+## 商店演示卡（真实商店/经济逻辑尚未接入）。
+const SHOP_POOL := [
+	{"tex": "knight", "name": "骑士", "cost": 1, "syn": "骑士 / 人类"},
+	{"tex": "ranger", "name": "游侠", "cost": 1, "syn": "游侠 / 精灵"},
+	{"tex": "mage", "name": "法师", "cost": 2, "syn": "法师 / 人类"},
+	{"tex": "rogue", "name": "盗贼", "cost": 2, "syn": "盗贼 / 兽人"},
+	{"tex": "warrior", "name": "战士", "cost": 3, "syn": "战士 / 矮人"},
+]
+const COST_COLORS := {
+	1: Color(0.47, 0.44, 0.39),
+	2: Color(0.33, 0.50, 0.36),
+	3: Color(0.31, 0.43, 0.58),
+	4: Color(0.49, 0.36, 0.57),
+	5: Color(0.65, 0.53, 0.30),
+}
+const BOSS_PANEL_X := 800.0
+const BOSS_PANEL_W := 148.0
+const BOSS_PANEL_Y := 14.0
+const BOSS_ROW_H := 14.0
+const BOSS_ROW_GAP := 2.0
 ## 皮肤资源；留空时用本文件里的代码绘制样式。
 const DEFAULT_UI_SKIN := "res://assets/ui/battle_ui_skin.tres"
 const SYNERGY_PAGE_PREV_RECT := Rect2(138, 78, 14, 18)
@@ -126,6 +154,11 @@ var _equip_buffed: bool = false
 var _right_tab: int = 0
 ## 右侧伤害面板：0 = 我方，1 = 怪物。
 var _damage_tab: int = 0
+## 商店演示状态（刷新/锁定只改 UI，未接经济逻辑）。
+var _shop_cards: Array = []
+var _shop_textures: Dictionary = {}
+var _shop_roll: int = 0
+var _shop_locked: bool = false
 ## 左侧羁绊与背包演示分页。
 var _synergy_page: int = 0
 var _inventory_page: int = 0
@@ -162,6 +195,10 @@ func _ready() -> void:
 	_board_view.cell_hovered.connect(_on_board_cell_hovered)
 	_hero_tex = [_load(HERO_B)]
 	_mon_tex = [_load(MON_DRAGON), _load(MON_HYDRA), _load(MON_GOLEM)]
+	for card: Dictionary in SHOP_POOL:
+		var key := String(card["tex"])
+		_shop_textures[key] = _load(CHAR_64 % key)
+	_roll_shop()
 	_shadow_tex = _load("res://assets/sprites/fx/shadow_ellipse_72x24.png")
 	_tick_timer = Timer.new()
 	_tick_timer.wait_time = TICK_SECONDS
@@ -697,7 +734,7 @@ func _draw() -> void:
 			HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(1.0, 0.88, 0.42))
 
 
-## Boss 面板：TOP HUD 下方、棋盘上方的两条（最多 3 条）。
+## Boss 面板：TOP HUD 右上角（与设计稿一致，避免占用棋盘下方）。
 func _draw_boss_panel() -> void:
 	var bosses: Array[BattleUnit] = []
 	for u: BattleUnit in _units:
@@ -705,28 +742,24 @@ func _draw_boss_panel() -> void:
 			bosses.append(u)
 	if bosses.is_empty():
 		return
-	var x := ORIGIN.x
-	var w := COLS * CELL
-	# 放在棋盘下方、备战席上方，避免盖住 Boss 贴图/顶部 HUD
-	var y0 := ORIGIN.y + ROWS * CELL + 9.0
-	var row_h := 18.0
-	var gap := 2.0
+	var x := BOSS_PANEL_X
+	var w := BOSS_PANEL_W
 	for i in bosses.size():
 		var u := bosses[i]
-		var ry := y0 + i * (row_h + gap)
-		draw_rect(Rect2(x, ry, w, row_h), Color(0.03, 0.04, 0.07, 0.86), true)
-		draw_rect(Rect2(x, ry, w, row_h), Color(0.38, 0.46, 0.55, 0.85), false, 1.0)
-		draw_string(UI_FONT, Vector2(x + 8, ry + 13), _boss_name(u.id),
-			HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(0.96, 0.97, 1.0))
+		var ry := BOSS_PANEL_Y + i * (BOSS_ROW_H + BOSS_ROW_GAP)
+		draw_rect(Rect2(x, ry, w, BOSS_ROW_H), Color(0.03, 0.04, 0.07, 0.90), true)
+		draw_rect(Rect2(x, ry, w, BOSS_ROW_H), Color(0.38, 0.46, 0.55, 0.85), false, 1.0)
+		draw_string(UI_FONT, Vector2(x + 5, ry + 10), _boss_name(u.id),
+			HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color(0.96, 0.97, 1.0))
 		var st := clampi(u.state, 0, STATE_NAMES.size() - 1)
-		draw_string(UI_FONT, Vector2(x + 76, ry + 13), STATE_NAMES[st],
-			HORIZONTAL_ALIGNMENT_LEFT, -1, 10, STATE_COLORS[st])
-		var bx := x + 150.0
-		var bw := w - 150.0 - 64.0
-		var by := ry + 6.0
+		draw_string(UI_FONT, Vector2(x + 34, ry + 10), STATE_NAMES[st],
+			HORIZONTAL_ALIGNMENT_LEFT, -1, 8, STATE_COLORS[st])
+		var bx := x + 62.0
+		var bw := w - 62.0 - 34.0
+		var by := ry + 5.0
 		var frac := clampf(float(u.hp) / float(maxi(1, u.max_hp)), 0.0, 1.0)
-		draw_rect(Rect2(bx - 1, by - 1, bw + 2, 8), Color(0.02, 0.02, 0.04, 0.95))
-		draw_rect(Rect2(bx, by, bw, 6), Color(0.20, 0.10, 0.14, 0.95))
+		draw_rect(Rect2(bx - 1, by - 1, bw + 2, 6), Color(0.02, 0.02, 0.04, 0.95))
+		draw_rect(Rect2(bx, by, bw, 4), Color(0.20, 0.10, 0.14, 0.95))
 		var fill := int(round(bw * frac))
 		var col := Color(0.46, 0.84, 0.45)
 		if frac <= 0.50:
@@ -734,10 +767,9 @@ func _draw_boss_panel() -> void:
 		if frac <= 0.25:
 			col = Color(0.92, 0.35, 0.28)
 		if fill > 0:
-			draw_rect(Rect2(bx, by, fill, 6), col)
-			draw_rect(Rect2(bx, by, fill, 1), col.lightened(0.25))
-		draw_string(UI_FONT, Vector2(x + w - 62, ry + 13), "%d/%d" % [u.hp, u.max_hp],
-			HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color(0.85, 0.88, 0.92))
+			draw_rect(Rect2(bx, by, fill, 4), col)
+		draw_string(UI_FONT, Vector2(x + w - 33, ry + 10), "%d/%d" % [u.hp, u.max_hp],
+			HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Color(0.85, 0.88, 0.92))
 
 
 func _panel(rect: Rect2, label: String, fill := Color(0.04, 0.06, 0.09, 0.78)) -> void:
@@ -754,8 +786,7 @@ func _panel(rect: Rect2, label: String, fill := Color(0.04, 0.06, 0.09, 0.78)) -
 
 func _draw_bench() -> void:
 	var strip: Texture2D = _skin.bench_strip if _skin != null else null
-	var art_y := BENCH_RECT.end.y - BENCH_SLOT_SIZE.y
-	var art := Rect2(Vector2(BENCH_RECT.position.x, art_y),
+	var art := Rect2(BENCH_RECT.position,
 		Vector2(BENCH_SLOT_SIZE.x * BENCH_SLOTS, BENCH_SLOT_SIZE.y))
 	if strip != null:
 		draw_texture_rect(strip, art, false)
@@ -763,12 +794,72 @@ func _draw_bench() -> void:
 	# 没有贴图时退回占位格；换皮只需给 ui_skin.bench_strip 赋值。
 	_panel(BENCH_RECT, "备战席")
 	for i in BENCH_SLOTS:
-		var slot := Rect2(
-			BENCH_RECT.position + Vector2(i * BENCH_SLOT_SIZE.x + 6, 18),
-			BENCH_SLOT_SIZE - Vector2(8, 8)
-		)
+		var slot := Rect2(Vector2(BENCH_RECT.position.x + i * BENCH_SLOT_SIZE.x, BENCH_RECT.position.y),
+			BENCH_SLOT_SIZE - Vector2(6, 6)).grow(0.0)
 		draw_rect(slot, Color(0.03, 0.05, 0.07, 0.7), true)
 		draw_rect(slot, Color(0.38, 0.48, 0.58, 0.8), false, 1.0)
+
+
+## 商店面板：布局对齐设计稿，目前是演示卡与演示按钮（无经济/抽卡逻辑）。
+func _draw_shop() -> void:
+	_panel(SHOP_RECT, "", Color(0.055, 0.045, 0.038, 0.98))
+	_draw_shop_button(SHOP_XP_BTN, "购买经验", "4", false)
+	_draw_shop_button(SHOP_REFRESH_BTN, "刷新", "2", false)
+
+	for i in _shop_cards.size():
+		var card: Dictionary = _shop_cards[i]
+		var pos := SHOP_CARD_ORIGIN + Vector2(i * (SHOP_CARD_SIZE.x + SHOP_CARD_GAP), 0)
+		var rect := Rect2(pos, SHOP_CARD_SIZE)
+		var col: Color = COST_COLORS.get(int(card["cost"]), COST_COLORS[1])
+		draw_rect(rect, Color(0.10, 0.09, 0.08, 1.0), true)
+		draw_rect(rect, col, false, 1.0)
+		var tex: Texture2D = _shop_textures.get(String(card["tex"]), null)
+		if tex != null:
+			# 立绘按 64 原生尺寸绘制并对齐卡片中心，保持像素锐利。
+			draw_texture_rect(tex, Rect2(pos.x - 2, pos.y, 64, 64), false)
+		draw_string(UI_FONT, Vector2(pos.x + 3, pos.y + 68), String(card["name"]),
+			HORIZONTAL_ALIGNMENT_LEFT, SHOP_CARD_SIZE.x - 6, 10, Color(0.93, 0.91, 0.88))
+		draw_string(UI_FONT, Vector2(pos.x + 3, pos.y + 81), String(card["syn"]),
+			HORIZONTAL_ALIGNMENT_LEFT, SHOP_CARD_SIZE.x - 6, 8, Color(0.70, 0.68, 0.63))
+		var badge := Rect2(pos.x + SHOP_CARD_SIZE.x - 16, pos.y + 2, 14, 14)
+		draw_rect(badge, Color(0.04, 0.035, 0.03, 1.0), true)
+		draw_rect(badge, col, false, 1.0)
+		draw_string(UI_FONT, badge.position + Vector2(0, 11), str(card["cost"]),
+			HORIZONTAL_ALIGNMENT_CENTER, badge.size.x, 9, Color(0.96, 0.84, 0.55))
+
+	_draw_shop_button(SHOP_LOCK_BTN, "锁定", "", _shop_locked)
+	_draw_shop_button(SHOP_START_BTN, "开战", "", false, true)
+
+
+func _draw_shop_button(rect: Rect2, label: String, cost: String, active: bool, hot := false) -> void:
+	var fill := Color(0.16, 0.13, 0.11, 1.0)
+	var edge := Color(0.45, 0.37, 0.28, 1.0)
+	if hot:
+		fill = Color(0.44, 0.19, 0.14, 1.0)
+		edge = Color(0.81, 0.49, 0.36, 1.0)
+	if active:
+		fill = Color(0.30, 0.23, 0.15, 1.0)
+		edge = Color(0.88, 0.68, 0.33, 1.0)
+	draw_rect(rect, fill, true)
+	draw_rect(rect, edge, false, 1.0)
+	if cost == "":
+		draw_string(UI_FONT, rect.position + Vector2(0, rect.size.y * 0.5 + 4), label,
+			HORIZONTAL_ALIGNMENT_CENTER, rect.size.x, 11,
+			Color(0.97, 0.92, 0.84) if hot else Color(0.90, 0.86, 0.79))
+	else:
+		draw_string(UI_FONT, rect.position + Vector2(8, 14), label,
+			HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(0.90, 0.87, 0.80))
+		draw_string(UI_FONT, rect.position + Vector2(8, 28), cost,
+			HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.96, 0.82, 0.52))
+
+
+## 演示用抽卡：只在本地的 5 张演示卡里轮换，不做经济结算。
+func _roll_shop() -> void:
+	if _shop_locked:
+		return
+	_shop_cards.clear()
+	for i in 5:
+		_shop_cards.append(SHOP_POOL[(_shop_roll + i) % SHOP_POOL.size()])
 
 
 func _draw_ui() -> void:
@@ -784,9 +875,7 @@ func _draw_ui() -> void:
 
 	_draw_right_panel()
 	_draw_bench()
-
-	draw_string(UI_FONT, Vector2(12, 532), "960x540 native · 2x display · cell 64",
-		HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(0.55, 0.62, 0.7))
+	_draw_shop()
 
 
 func _draw_synergy_panel() -> void:
@@ -1048,6 +1137,15 @@ func _unhandled_input(event: InputEvent) -> void:
 			return
 		if INVENTORY_PAGE_NEXT_RECT.has_point(mb.position):
 			_inventory_page = mini(2, _inventory_page + 1)
+			queue_redraw()
+			return
+		if SHOP_REFRESH_BTN.has_point(mb.position):
+			_shop_roll += 1
+			_roll_shop()
+			queue_redraw()
+			return
+		if SHOP_LOCK_BTN.has_point(mb.position):
+			_shop_locked = not _shop_locked
 			queue_redraw()
 			return
 		if RP_TAB_INFO.has_point(mb.position):
