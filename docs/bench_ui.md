@@ -209,6 +209,7 @@
 - 原画布预览：`docs/rika-test/ui_shop_c_mixed_rika_jobs_full.png`，锐利但石块实际只占 36–38px。
 - 整数放大版：内容 NEAREST ×2 后裁到 64×64，避免 36–38→64 非整数缩放；左右端按围栏方向锚定，保留外侧栏杆，但会裁去部分下边/内侧细节。预览 `docs/rika-test/ui_shop_c_mixed_rika_jobs_2x_full.png`。
 - 整数放大版整体下移 8 个预览像素（4 个逻辑像素），角色与悬停框同步移动；石块底边与商店上沿贴合，无空隙。
+- 注：栏杆现已在 6.15 统一定稿，当前备战席以 `docs/rika-test/ui_shop_c_bench_mixed_rail_full.png` 为准；本节的 `ui_shop_c_mixed_rika_jobs_2x_full.png` 为统一栏杆前的对照。
 
 ### 6.13 Aseprite 栏杆对齐试验
 
@@ -228,13 +229,14 @@
 - 全屏预览：`ui_shop_c_bench_identical_full.png`、`ui_shop_c_bench_unified_full.png`、`ui_shop_c_bench_palette_full.png`（均在 `docs/rika-test/`）。
 - 生成脚本：`tools/art/make_bench_style_variants.py`（读取本地整数 2× 裁切图，输出以上资源）。
 
-### 6.15 采用：保留混排地面 + 统一上方栏杆
+### 6.15 定稿：保留混排地面 + 统一上方栏杆
 
-- 结论：保留当前 5 种混排地面，只把每格上方栏杆换成基准 `90AA9647` 的样式（粗立柱 + 木板横栏）。
+- **本版为备战席定稿（2026-12-09）**：保留当前 5 种混排地面，只把每格上方栏杆换成基准 `90AA9647` 的样式（粗立柱 + 木板横栏）。
+- 标准素材：`docs/rika-test/bench_strip_mixed_rail.png`（512×64，8 槽 ×64，可直接铺到 960 视口的 `x=224..736`）；标准预览：`docs/rika-test/ui_shop_c_bench_mixed_rail_full.png`。
 - 做法：复制基准图 **0–17 行**（完整栏杆 + 2 行台基）到其余 4 个素材，`18` 行以下保留各自地面；原始 Rika PNG 不动。
 - Aseprite 执行：`docs/rika-test/align_bench_rail.lua`，`--script-param band_height=18`；产物在 `docs/_local/bench_unified/*_rail18.png`。
-- 512×64 整条素材：`docs/rika-test/bench_strip_mixed_rail.png`；全屏预览：`docs/rika-test/ui_shop_c_bench_mixed_rail_full.png`；四种方案对比：`docs/rika-test/bench_style_compare.png`。
-- 脚本 `tools/art/make_bench_style_variants.py` 会优先读取 Aseprite 产出的 `*_rail18.png`，没有时按同样规则在 Python 内复制栏杆带。
+- 生成脚本：`tools/art/make_bench_style_variants.py`，优先读取 Aseprite 产出的 `*_rail18.png`；缺该文件时按同样规则在 Python 内复制栏杆带。
+- 6.14 的 A / B / C 方案仅作对照留存，**未采用**。
 - 已知：右端 `2EAC311A` 自带深色描边和落地立柱，属其地面部分，未改动，作为备战席右端收口。
 
 ## 7. 待定
