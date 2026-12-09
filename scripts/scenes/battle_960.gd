@@ -47,6 +47,10 @@ const STATE_COLORS: Array[Color] = [
 const TOP_RECT := Rect2(12, 12, 936, 48)
 const RIGHT_RECT := Rect2(768, 72, 180, 456)
 const BENCH_RECT := Rect2(224, 438, 512, 90)
+const BENCH_SLOTS := 8
+const BENCH_SLOT_SIZE := Vector2(64, 64)
+## 皮肤资源；留空时用本文件里的代码绘制样式。
+const DEFAULT_UI_SKIN := "res://assets/ui/battle_ui_skin.tres"
 const SYNERGY_PAGE_PREV_RECT := Rect2(138, 78, 14, 18)
 const SYNERGY_PAGE_NEXT_RECT := Rect2(174, 78, 14, 18)
 const INVENTORY_RECT := Rect2(12, 286, 180, 242)
@@ -72,11 +76,15 @@ const UNIT_NAMES := {
 	"CH_002": "游侠",
 	"CH_003": "法师",
 }
-const DMG_TAB_TEAM := Rect2(776, 96, 82, 20)
-const DMG_TAB_ENEMY := Rect2(862, 96, 78, 20)
+const DMG_TAB_TEAM := Rect2(776, 112, 84, 18)
+const DMG_TAB_ENEMY := Rect2(862, 112, 76, 18)
+const RP_TAB_INFO := Rect2(776, 84, 84, 22)
+const RP_TAB_DMG := Rect2(862, 84, 76, 22)
 const INFO_SIZE := Vector2(320, 236)
 
 @export var paladin_override: Texture2D
+## 界面皮肤：贴图/九宫格样式集中在这里，换皮改资源即可。
+@export var ui_skin: BattleUiSkin
 ## true 时玩家侧改用网页 V2 动画（knight idle / ranger attack / mage cast）。
 @export var anim_mode: bool = false
 ## 打印每次攻击/施法的 speed_scale（调试用）。
@@ -114,6 +122,8 @@ var _equip_base_speed: float = 15.0
 var _equip_timer: Timer = null
 var _equip_buffed: bool = false
 
+## 右侧面板：0 = 信息，1 = 伤害。
+var _right_tab: int = 0
 ## 右侧伤害面板：0 = 我方，1 = 怪物。
 var _damage_tab: int = 0
 ## 左侧羁绊与背包演示分页。
@@ -134,15 +144,22 @@ var _info_skill: Label
 @export var debug_info_id: String = ""
 ## 调试/截图用：启动时选中的伤害页签（0 我方 / 1 怪物）。
 @export var debug_damage_tab: int = 0
+## 调试/截图用：启动时选中右栏页签（0 信息 / 1 伤害）。
+@export var debug_right_tab: int = 0
 
 @onready var _board_view: BoardView = $BoardView
 @onready var _units_root: Node2D = $Units
+var _skin: BattleUiSkin
 
 
 func _ready() -> void:
+	_skin = ui_skin
+	if _skin == null:
+		_skin = load(DEFAULT_UI_SKIN) as BattleUiSkin
 	_board_view.cell_size = CELL
 	_board_view.origin = ORIGIN
 	_board_view.cell_clicked.connect(_on_board_cell_clicked)
+	_board_view.cell_hovered.connect(_on_board_cell_hovered)
 	_hero_tex = [_load(HERO_B)]
 	_mon_tex = [_load(MON_DRAGON), _load(MON_HYDRA), _load(MON_GOLEM)]
 	_shadow_tex = _load("res://assets/sprites/fx/shadow_ellipse_72x24.png")
@@ -161,6 +178,12 @@ func _ready() -> void:
 
 func _on_board_cell_clicked(cell: Vector2i) -> void:
 	print("[Battle960] board click ", cell)
+
+
+## 悬停切格时刷新右侧信息面板（只在该页签可见时重绘）。
+func _on_board_cell_hovered(_cell: Vector2i) -> void:
+	if _right_tab == 0:
+		queue_redraw()
 
 
 ## 装备演示：+30% 攻速 = 每秒攻击次数 ×1.3，所以间隔 ÷1.3。
@@ -203,6 +226,7 @@ func _start() -> void:
 	_anim_frame = 0
 	_result_text = ""
 	_damage_tab = clampi(debug_damage_tab, 0, 1)
+	_right_tab = clampi(debug_right_tab, 0, 1)
 	_synergy_page = 0
 	_inventory_page = 0
 	_inventory_tab = 0
@@ -716,11 +740,35 @@ func _draw_boss_panel() -> void:
 			HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color(0.85, 0.88, 0.92))
 
 
-func _panel(rect: Rect2, label: String) -> void:
-	draw_rect(rect, Color(0.04, 0.06, 0.09, 0.78), true)
-	draw_rect(rect, Color(0.42, 0.52, 0.62, 0.9), false, 1.0)
-	draw_string(UI_FONT, rect.position + Vector2(8, 16), label,
-		HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(0.92, 0.95, 0.98))
+func _panel(rect: Rect2, label: String, fill := Color(0.04, 0.06, 0.09, 0.78)) -> void:
+	var style: StyleBoxTexture = _skin.panel_style if _skin != null else null
+	if style != null:
+		draw_style_box(style, rect)
+	else:
+		draw_rect(rect, fill, true)
+		draw_rect(rect, Color(0.42, 0.52, 0.62, 0.9), false, 1.0)
+	if label != "":
+		draw_string(UI_FONT, rect.position + Vector2(8, 16), label,
+			HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(0.92, 0.95, 0.98))
+
+
+func _draw_bench() -> void:
+	var strip: Texture2D = _skin.bench_strip if _skin != null else null
+	var art_y := BENCH_RECT.end.y - BENCH_SLOT_SIZE.y
+	var art := Rect2(Vector2(BENCH_RECT.position.x, art_y),
+		Vector2(BENCH_SLOT_SIZE.x * BENCH_SLOTS, BENCH_SLOT_SIZE.y))
+	if strip != null:
+		draw_texture_rect(strip, art, false)
+		return
+	# 没有贴图时退回占位格；换皮只需给 ui_skin.bench_strip 赋值。
+	_panel(BENCH_RECT, "备战席")
+	for i in BENCH_SLOTS:
+		var slot := Rect2(
+			BENCH_RECT.position + Vector2(i * BENCH_SLOT_SIZE.x + 6, 18),
+			BENCH_SLOT_SIZE - Vector2(8, 8)
+		)
+		draw_rect(slot, Color(0.03, 0.05, 0.07, 0.7), true)
+		draw_rect(slot, Color(0.38, 0.48, 0.58, 0.8), false, 1.0)
 
 
 func _draw_ui() -> void:
@@ -734,14 +782,8 @@ func _draw_ui() -> void:
 	_draw_synergy_panel()
 	_draw_inventory_panel()
 
-	_draw_damage_panel()
-
-	_panel(BENCH_RECT, "备战席")
-	for i in 8:
-		var x := BENCH_RECT.position.x + 6 + i * 63
-		var y := BENCH_RECT.position.y + 18
-		draw_rect(Rect2(x, y, 56, 56), Color(0.03, 0.05, 0.07, 0.7), true)
-		draw_rect(Rect2(x, y, 56, 56), Color(0.38, 0.48, 0.58, 0.8), false, 1.0)
+	_draw_right_panel()
+	_draw_bench()
 
 	draw_string(UI_FONT, Vector2(12, 532), "960x540 native · 2x display · cell 64",
 		HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(0.55, 0.62, 0.7))
@@ -794,13 +836,18 @@ func _draw_outlined_text(
 
 
 func _draw_inventory_panel() -> void:
-	# 背包是独立不透明底；格子 24×24 紧贴成阵列。
-	draw_rect(INVENTORY_RECT, Color(0.085, 0.068, 0.052, 1.0), true)
-	draw_rect(INVENTORY_RECT, Color(0.52, 0.42, 0.30, 1.0), false, 1.0)
-	_draw_inventory_tab(INVENTORY_ITEM_TAB_RECT, "道具", _inventory_tab == 0)
-	_draw_inventory_tab(INVENTORY_EQUIP_TAB_RECT, "装备", _inventory_tab == 1)
+	# 背包是独立不透明底；格子 32×32 紧贴成阵列。
+	var panel_style: StyleBoxTexture = _skin.panel_style if _skin != null else null
+	if panel_style != null:
+		draw_style_box(panel_style, INVENTORY_RECT)
+	else:
+		draw_rect(INVENTORY_RECT, Color(0.085, 0.068, 0.052, 1.0), true)
+		draw_rect(INVENTORY_RECT, Color(0.52, 0.42, 0.30, 1.0), false, 1.0)
+	_draw_tab(INVENTORY_ITEM_TAB_RECT, "道具", _inventory_tab == 0)
+	_draw_tab(INVENTORY_EQUIP_TAB_RECT, "装备", _inventory_tab == 1)
 
 	var item_count := _inventory_item_count()
+	var slot_style: StyleBoxTexture = _skin.slot_style if _skin != null else null
 	for i in INVENTORY_COLUMNS * INVENTORY_ROWS:
 		var col := i % INVENTORY_COLUMNS
 		var row := i / INVENTORY_COLUMNS
@@ -809,10 +856,13 @@ func _draw_inventory_panel() -> void:
 			Vector2(INVENTORY_CELL_SIZE, INVENTORY_CELL_SIZE)
 		)
 		var occupied := i < item_count
-		var fill := Color(0.17, 0.14, 0.11, 1.0) if occupied else Color(0.105, 0.09, 0.075, 1.0)
-		draw_rect(cell, fill, true)
-		var edge := Color(0.36, 0.31, 0.24, 1.0) if occupied else Color(0.24, 0.21, 0.18, 1.0)
-		draw_rect(cell, edge, false, 1.0)
+		if slot_style != null:
+			draw_style_box(slot_style, cell)
+		else:
+			var fill := Color(0.17, 0.14, 0.11, 1.0) if occupied else Color(0.105, 0.09, 0.075, 1.0)
+			draw_rect(cell, fill, true)
+			var edge := Color(0.36, 0.31, 0.24, 1.0) if occupied else Color(0.24, 0.21, 0.18, 1.0)
+			draw_rect(cell, edge, false, 1.0)
 		if occupied:
 			_draw_inventory_icon(cell, (i + _inventory_page * 3 + _inventory_tab * 4) % 8)
 			if _inventory_tab == 0 and i % 9 == 0:
@@ -827,23 +877,40 @@ func _draw_inventory_panel() -> void:
 		HORIZONTAL_ALIGNMENT_CENTER, 48, 10, Color(0.9, 0.87, 0.8))
 
 
-func _draw_inventory_tab(rect: Rect2, label: String, active: bool) -> void:
-	var fill := Color(0.30, 0.23, 0.15, 1.0) if active else Color(0.09, 0.10, 0.11, 1.0)
-	var edge := Color(0.88, 0.68, 0.33, 1.0) if active else Color(0.32, 0.34, 0.35, 1.0)
-	draw_rect(rect, fill, true)
-	draw_rect(rect, edge, false, 1.0)
-	draw_string(UI_FONT, rect.position + Vector2(0, 14), label,
+func _draw_tab(rect: Rect2, label: String, active: bool) -> void:
+	var style: StyleBoxTexture = null
+	if _skin != null:
+		style = _skin.tab_active_style if active else _skin.tab_style
+	if style != null:
+		draw_style_box(style, rect)
+	else:
+		var fill := Color(0.30, 0.23, 0.15, 1.0) if active else Color(0.09, 0.10, 0.11, 1.0)
+		var edge := Color(0.88, 0.68, 0.33, 1.0) if active else Color(0.32, 0.34, 0.35, 1.0)
+		draw_rect(rect, fill, true)
+		draw_rect(rect, edge, false, 1.0)
+	draw_string(UI_FONT, rect.position + Vector2(0, 15), label,
 		HORIZONTAL_ALIGNMENT_CENTER, rect.size.x, 10,
 		Color(0.97, 0.92, 0.82) if active else Color(0.68, 0.69, 0.68))
 
 
 func _draw_page_arrow(rect: Rect2, points_left: bool, enabled: bool, button_bg: bool) -> void:
 	if button_bg:
-		draw_rect(rect, Color(0.09, 0.10, 0.11, 1.0), true)
-		draw_rect(rect, Color(0.36, 0.34, 0.30, 1.0), false, 1.0)
+		var button_style: StyleBoxTexture = _skin.tab_style if _skin != null else null
+		if button_style != null:
+			draw_style_box(button_style, rect)
+		else:
+			draw_rect(rect, Color(0.09, 0.10, 0.11, 1.0), true)
+			draw_rect(rect, Color(0.36, 0.34, 0.30, 1.0), false, 1.0)
+	var arrow_tex: Texture2D = null
+	if _skin != null:
+		arrow_tex = _skin.arrow_left if points_left else _skin.arrow_right
+	var color := Color(1, 1, 1, 1) if enabled else Color(0.42, 0.42, 0.42, 1)
+	if arrow_tex != null:
+		draw_texture_rect(arrow_tex, rect.grow(-2.0), false, color)
+		return
+	color = Color(0.91, 0.82, 0.62) if enabled else Color(0.38, 0.39, 0.39)
 	var cx := rect.position.x + rect.size.x * 0.5
 	var cy := rect.position.y + rect.size.y * 0.5
-	var color := Color(0.91, 0.82, 0.62) if enabled else Color(0.38, 0.39, 0.39)
 	var points := PackedVector2Array()
 	if points_left:
 		points = PackedVector2Array([
@@ -882,6 +949,10 @@ func _draw_inventory_icon(cell: Rect2, icon_type: int) -> void:
 	# Keep the icon art at 24px, centered in a larger 32px inventory slot.
 	var x := cell.position.x + (cell.size.x - 24.0) * 0.5
 	var y := cell.position.y + (cell.size.y - 24.0) * 0.5
+	if _skin != null and _skin.item_icon_atlas != null:
+		draw_texture_rect_region(_skin.item_icon_atlas, Rect2(x, y, 24, 24),
+			Rect2(icon_type * 24, 0, 24, 24))
+		return
 	match icon_type:
 		0: # 短剑
 			draw_colored_polygon(PackedVector2Array([
@@ -979,19 +1050,28 @@ func _unhandled_input(event: InputEvent) -> void:
 			_inventory_page = mini(2, _inventory_page + 1)
 			queue_redraw()
 			return
-		if DMG_TAB_TEAM.has_point(mb.position):
+		if RP_TAB_INFO.has_point(mb.position):
+			_right_tab = 0
+			queue_redraw()
+			return
+		if RP_TAB_DMG.has_point(mb.position):
+			_right_tab = 1
+			queue_redraw()
+			return
+		if _right_tab == 1 and DMG_TAB_TEAM.has_point(mb.position):
 			_damage_tab = 0
 			queue_redraw()
 			return
-		if DMG_TAB_ENEMY.has_point(mb.position):
+		if _right_tab == 1 and DMG_TAB_ENEMY.has_point(mb.position):
 			_damage_tab = 1
 			queue_redraw()
 			return
-		for row in _damage_row_layout():
-			var rr: Rect2 = row["rect"]
-			if rr.has_point(mb.position):
-				_open_info(row["unit"] as BattleUnit)
-				return
+		if _right_tab == 1:
+			for row in _damage_row_layout():
+				var rr: Rect2 = row["rect"]
+				if rr.has_point(mb.position):
+					_open_info(row["unit"] as BattleUnit)
+					return
 		if _info_panel != null and _info_panel.visible and not _info_panel.get_global_rect().has_point(mb.position):
 			_close_info()
 	elif mb.button_index == MOUSE_BUTTON_RIGHT:
@@ -1075,7 +1155,7 @@ func _view_foot(i: int) -> Vector2:
 
 
 # ---------------------------------------------------------------------------
-# 右侧伤害面板
+# 右侧面板：信息（默认）/ 伤害
 # ---------------------------------------------------------------------------
 
 ## 伤害列表布局：排序 + 行矩形（绘制和点击共用，不依赖 _draw 时机）。
@@ -1088,7 +1168,7 @@ func _damage_row_layout() -> Array[Dictionary]:
 	list.sort_custom(func(a, b):
 		return a.damage_dealt > b.damage_dealt)
 	var out: Array[Dictionary] = []
-	var y := 146.0
+	var y := 164.0
 	for u: BattleUnit in list:
 		if y > RIGHT_RECT.end.y - 24.0:
 			break
@@ -1101,10 +1181,81 @@ func _damage_row_layout() -> Array[Dictionary]:
 	return out
 
 
-func _draw_damage_panel() -> void:
-	_panel(RIGHT_RECT, "伤害统计")
-	_draw_dmg_tab(DMG_TAB_TEAM, "我方", _damage_tab == 0)
-	_draw_dmg_tab(DMG_TAB_ENEMY, "怪物", _damage_tab == 1)
+func _draw_right_panel() -> void:
+	_panel(RIGHT_RECT, "", Color(0.03, 0.045, 0.06, 0.94))
+	_draw_tab(RP_TAB_INFO, "信息", _right_tab == 0)
+	_draw_tab(RP_TAB_DMG, "伤害", _right_tab == 1)
+	if _right_tab == 1:
+		_draw_right_damage()
+	else:
+		_draw_right_info()
+
+
+## 信息面板显示谁：信息弹窗单位 > 棋盘悬停单位 > 选中单位 > 第一个玩家单位。
+func _stat_unit() -> BattleUnit:
+	if _info_unit != null and _info_unit.is_alive():
+		return _info_unit
+	var hv := _board_view.hover_cell
+	if hv.x >= 0 and hv.y >= 0:
+		for u: BattleUnit in _units:
+			if u.is_alive() and u.cell_rect().has_point(hv):
+				return u
+	var sel := _board_view.selected_cell
+	if sel.x >= 0 and sel.y >= 0:
+		for u: BattleUnit in _units:
+			if u.is_alive() and u.cell_rect().has_point(sel):
+				return u
+	for u: BattleUnit in _units:
+		if u.is_alive() and u.side == 0:
+			return u
+	for u: BattleUnit in _units:
+		if u.is_alive():
+			return u
+	return null
+
+
+func _draw_right_info() -> void:
+	var x0 := RIGHT_RECT.position.x + 10.0
+	var w := RIGHT_RECT.size.x - 26.0
+	var u := _stat_unit()
+	if u == null:
+		draw_string(UI_FONT, Vector2(x0, 140), "无单位",
+			HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.58, 0.64, 0.70))
+		return
+
+	_draw_outlined_text(Vector2(x0, 136), _display_name(u), 15, Color(0.96, 0.92, 0.84))
+
+	var frac := clampf(float(u.hp) / float(maxi(1, u.max_hp)), 0.0, 1.0)
+	var bar := Rect2(x0, 146, w, 6)
+	draw_rect(bar, Color(0.10, 0.10, 0.12, 1.0), true)
+	draw_rect(Rect2(bar.position, Vector2(bar.size.x * frac, bar.size.y)),
+		Color(0.46, 0.80, 0.44), true)
+	draw_rect(bar, Color(0.32, 0.34, 0.36, 1.0), false, 1.0)
+	draw_string(UI_FONT, Vector2(x0, 168), "生命 %d / %d" % [u.hp, u.max_hp],
+		HORIZONTAL_ALIGNMENT_LEFT, w, 10, Color(0.82, 0.86, 0.90))
+
+	var rows := [
+		["攻击", str(u.atk)],
+		["护甲", str(u.defense)],
+		["攻速", "%.1f" % (10.0 / maxf(0.1, u.atk_speed))],
+		["射程", str(u.attack_range)],
+		["星级", "%d ★" % u.star],
+	]
+	var y := 196.0
+	for row in rows:
+		draw_string(UI_FONT, Vector2(x0, y), String(row[0]),
+			HORIZONTAL_ALIGNMENT_LEFT, w - 44, 12, Color(0.76, 0.81, 0.86))
+		draw_string(UI_FONT, Vector2(x0, y), String(row[1]),
+			HORIZONTAL_ALIGNMENT_RIGHT, w, 12, Color(0.97, 0.85, 0.55))
+		y += 24.0
+
+	draw_string(UI_FONT, Vector2(x0, RIGHT_RECT.end.y - 14), "右键单位查看详情",
+		HORIZONTAL_ALIGNMENT_LEFT, w, 9, Color(0.52, 0.57, 0.62))
+
+
+func _draw_right_damage() -> void:
+	_draw_tab(DMG_TAB_TEAM, "我方", _damage_tab == 0)
+	_draw_tab(DMG_TAB_ENEMY, "怪物", _damage_tab == 1)
 
 	var layout := _damage_row_layout()
 	var total := 0
@@ -1116,12 +1267,12 @@ func _draw_damage_panel() -> void:
 	var secs := 1.0
 	if sim != null:
 		secs = maxf(0.1, float(sim.tick) * TICK_SECONDS)
-	draw_string(UI_FONT, Vector2(RIGHT_RECT.position.x + 8, 134),
+	draw_string(UI_FONT, Vector2(RIGHT_RECT.position.x + 8, 152),
 		"总伤害 %d   DPS %.1f" % [total, float(total) / secs],
 		HORIZONTAL_ALIGNMENT_LEFT, RIGHT_RECT.size.x - 16, 10, Color(0.78, 0.85, 0.92))
 
 	if layout.is_empty():
-		draw_string(UI_FONT, Vector2(RIGHT_RECT.position.x + 8, 170), "暂无数据",
+		draw_string(UI_FONT, Vector2(RIGHT_RECT.position.x + 8, 188), "暂无数据",
 			HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.58, 0.64, 0.70))
 		return
 
@@ -1140,16 +1291,6 @@ func _draw_damage_panel() -> void:
 		if frac > 0.0:
 			draw_rect(Rect2(RIGHT_RECT.position.x + 8, y + 16, bar_w * frac, 3),
 				Color(0.42, 0.72, 0.86), true)
-
-
-func _draw_dmg_tab(rect: Rect2, text: String, active: bool) -> void:
-	var bg := Color(0.20, 0.24, 0.30, 0.95) if active else Color(0.07, 0.09, 0.12, 0.90)
-	var border := Color(0.86, 0.72, 0.32, 1.0) if active else Color(0.35, 0.42, 0.50, 0.90)
-	draw_rect(rect, bg, true)
-	draw_rect(rect, border, false, 1.0)
-	draw_string(UI_FONT, rect.position + Vector2(0, 14), text,
-		HORIZONTAL_ALIGNMENT_CENTER, rect.size.x, 10,
-		Color(0.96, 0.97, 1.0) if active else Color(0.72, 0.78, 0.84))
 
 
 # ---------------------------------------------------------------------------

@@ -32,6 +32,10 @@ func _initialize() -> void:
 		quit(1)
 		return
 	var scene := packed.instantiate()
+	if args.size() > 3:
+		scene.set("debug_right_tab", int(args[3]))
+	if args.size() > 4:
+		scene.set("debug_damage_tab", int(args[4]))
 	_vp.add_child(scene)
 
 	var board_view = scene.get_node_or_null("BoardView")

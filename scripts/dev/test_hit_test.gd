@@ -57,7 +57,8 @@ func _process(_delta: float) -> bool:
 	# 远处空白不应命中
 	_check(_scene._unit_at_screen(Vector2(20, 520)) == null, "empty space")
 
-	# 伤害行点击：点第一行应打开该单位的信息
+	# 伤害行点击：切到伤害页签后，点第一行应打开该单位的信息
+	_scene._right_tab = 1
 	var layout: Array = _scene._damage_row_layout()
 	_check(layout.size() > 0, "damage rows exist")
 	if layout.size() > 0:

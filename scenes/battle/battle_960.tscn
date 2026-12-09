@@ -1,12 +1,14 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://scripts/scenes/battle_960.gd" id="1_script"]
 [ext_resource type="Texture2D" path="res://assets/sprites/maps/a2_14_checkpoint_960/bg_sharp.png" id="2_bg"]
 [ext_resource type="Script" path="res://scripts/battle/board_view.gd" id="3_board"]
+[ext_resource type="Resource" path="res://assets/ui/battle_ui_skin.tres" id="4_skin"]
 
 [node name="Battle960" type="Node2D"]
 script = ExtResource("1_script")
 anim_mode = true
+ui_skin = ExtResource("4_skin")
 
 [node name="Background" type="Sprite2D" parent="."]
 z_index = -20
