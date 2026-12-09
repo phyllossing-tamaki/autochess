@@ -45,9 +45,27 @@ const STATE_COLORS: Array[Color] = [
 ]
 
 const TOP_RECT := Rect2(12, 12, 936, 48)
-const LEFT_RECT := Rect2(12, 72, 180, 456)
 const RIGHT_RECT := Rect2(768, 72, 180, 456)
 const BENCH_RECT := Rect2(224, 438, 512, 90)
+const SYNERGY_PAGE_PREV_RECT := Rect2(138, 78, 14, 18)
+const SYNERGY_PAGE_NEXT_RECT := Rect2(174, 78, 14, 18)
+const INVENTORY_RECT := Rect2(12, 250, 180, 278)
+const INVENTORY_ITEM_TAB_RECT := Rect2(18, 260, 78, 20)
+const INVENTORY_EQUIP_TAB_RECT := Rect2(102, 260, 84, 20)
+const INVENTORY_GRID_ORIGIN := Vector2(18, 284)
+const INVENTORY_CELL_SIZE := 24.0
+const INVENTORY_COLUMNS := 7
+const INVENTORY_ROWS := 8
+const INVENTORY_PAGE_PREV_RECT := Rect2(54, 486, 22, 20)
+const INVENTORY_PAGE_NEXT_RECT := Rect2(132, 486, 22, 20)
+const SYNERGY_PAGE_NAMES := [
+	["骑士", "法师", "游侠", "人类", "兽人"],
+	["守护", "秘术", "迅捷", "暗影"],
+]
+const SYNERGY_PAGE_COUNTS := [
+	[2, 1, 1, 2, 1],
+	[2, 1, 1, 1],
+]
 
 const UNIT_NAMES := {
 	"CH_001": "骑士",
@@ -98,6 +116,10 @@ var _equip_buffed: bool = false
 
 ## 右侧伤害面板：0 = 我方，1 = 怪物。
 var _damage_tab: int = 0
+## 左侧羁绊与背包演示分页。
+var _synergy_page: int = 0
+var _inventory_page: int = 0
+var _inventory_tab: int = 0
 ## 右键单位信息弹窗。
 var _info_unit: BattleUnit = null
 var _info_layer: CanvasLayer
@@ -181,6 +203,9 @@ func _start() -> void:
 	_anim_frame = 0
 	_result_text = ""
 	_damage_tab = clampi(debug_damage_tab, 0, 1)
+	_synergy_page = 0
+	_inventory_page = 0
+	_inventory_tab = 0
 	_close_info()
 	sim = BattleSim.new(12345)
 	sim.bounds = Rect2i(0, 0, COLS, ROWS)
@@ -706,10 +731,8 @@ func _draw_ui() -> void:
 	draw_string(UI_FONT, Vector2(20, 44), "回合 1    生命 100    金币 50",
 		HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(0.92, 0.95, 0.98))
 
-	_panel(LEFT_RECT, "羁绊")
-	draw_string(UI_FONT, Vector2(22, 108), "骑士 2", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(0.85, 0.9, 0.95))
-	draw_string(UI_FONT, Vector2(22, 132), "法师 1", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(0.85, 0.9, 0.95))
-	draw_string(UI_FONT, Vector2(22, 156), "游侠 1", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(0.85, 0.9, 0.95))
+	_draw_synergy_panel()
+	_draw_inventory_panel()
 
 	_draw_damage_panel()
 
@@ -724,8 +747,190 @@ func _draw_ui() -> void:
 		HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(0.55, 0.62, 0.7))
 
 
+func _draw_synergy_panel() -> void:
+	# 羁绊区直接叠在场景上，不铺不透明底；文字用轻阴影保证可读。
+	draw_string(UI_FONT, Vector2(21, 94), "羁绊",
+		HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(0.06, 0.07, 0.08, 0.92))
+	draw_string(UI_FONT, Vector2(20, 93), "羁绊",
+		HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(0.94, 0.92, 0.86))
+	_draw_page_arrow(SYNERGY_PAGE_PREV_RECT, true, _synergy_page > 0, false)
+	_draw_page_arrow(SYNERGY_PAGE_NEXT_RECT, false, _synergy_page < 1, false)
+	draw_string(UI_FONT, Vector2(153, 93), "%d/2" % (_synergy_page + 1),
+		HORIZONTAL_ALIGNMENT_CENTER, 20, 9, Color(0.9, 0.88, 0.8))
+
+	var page_names: Array = SYNERGY_PAGE_NAMES[_synergy_page]
+	var page_counts: Array = SYNERGY_PAGE_COUNTS[_synergy_page]
+	var marker_colors: Array[Color] = [
+		Color(0.83, 0.64, 0.30),
+		Color(0.48, 0.67, 0.85),
+		Color(0.57, 0.76, 0.48),
+		Color(0.76, 0.64, 0.84),
+		Color(0.78, 0.54, 0.39),
+	]
+	for i in page_names.size():
+		var row_y := 119.0 + i * 24.0
+		var marker := marker_colors[i % marker_colors.size()]
+		draw_rect(Rect2(20, row_y - 9, 8, 8), marker.darkened(0.38), true)
+		draw_rect(Rect2(22, row_y - 7, 4, 4), marker, true)
+		var label := String(page_names[i])
+		draw_string(UI_FONT, Vector2(34, row_y + 1), label,
+			HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(0.05, 0.06, 0.07, 0.92))
+		draw_string(UI_FONT, Vector2(33, row_y), label,
+			HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(0.92, 0.92, 0.88))
+		draw_string(UI_FONT, Vector2(166, row_y), str(page_counts[i]),
+			HORIZONTAL_ALIGNMENT_RIGHT, 18, 11, Color(0.96, 0.79, 0.4))
+
+
+func _draw_inventory_panel() -> void:
+	# 背包是独立不透明底；格子 24×24 紧贴成阵列。
+	draw_rect(INVENTORY_RECT, Color(0.085, 0.068, 0.052, 1.0), true)
+	draw_rect(INVENTORY_RECT, Color(0.52, 0.42, 0.30, 1.0), false, 1.0)
+	_draw_inventory_tab(INVENTORY_ITEM_TAB_RECT, "道具", _inventory_tab == 0)
+	_draw_inventory_tab(INVENTORY_EQUIP_TAB_RECT, "装备", _inventory_tab == 1)
+
+	var item_count := _inventory_item_count()
+	for i in INVENTORY_COLUMNS * INVENTORY_ROWS:
+		var col := i % INVENTORY_COLUMNS
+		var row := i / INVENTORY_COLUMNS
+		var cell := Rect2(
+			INVENTORY_GRID_ORIGIN + Vector2(col, row) * INVENTORY_CELL_SIZE,
+			Vector2(INVENTORY_CELL_SIZE, INVENTORY_CELL_SIZE)
+		)
+		var occupied := i < item_count
+		var fill := Color(0.17, 0.14, 0.11, 1.0) if occupied else Color(0.105, 0.09, 0.075, 1.0)
+		draw_rect(cell, fill, true)
+		var edge := Color(0.36, 0.31, 0.24, 1.0) if occupied else Color(0.24, 0.21, 0.18, 1.0)
+		draw_rect(cell, edge, false, 1.0)
+		if occupied:
+			_draw_inventory_icon(cell, (i + _inventory_page * 3 + _inventory_tab * 4) % 8)
+			if _inventory_tab == 0 and i % 9 == 0:
+				draw_string(UI_FONT, cell.position + Vector2(16, 22), "2",
+					HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Color(1.0, 0.91, 0.66))
+		if i == 0 and occupied:
+			draw_rect(cell.grow(-1), Color(0.94, 0.72, 0.32), false, 1.0)
+
+	_draw_page_arrow(INVENTORY_PAGE_PREV_RECT, true, _inventory_page > 0, true)
+	_draw_page_arrow(INVENTORY_PAGE_NEXT_RECT, false, _inventory_page < 2, true)
+	draw_string(UI_FONT, Vector2(78, 500), "%d / 3" % (_inventory_page + 1),
+		HORIZONTAL_ALIGNMENT_CENTER, 48, 10, Color(0.9, 0.87, 0.8))
+
+
+func _draw_inventory_tab(rect: Rect2, label: String, active: bool) -> void:
+	var fill := Color(0.30, 0.23, 0.15, 1.0) if active else Color(0.09, 0.10, 0.11, 1.0)
+	var edge := Color(0.88, 0.68, 0.33, 1.0) if active else Color(0.32, 0.34, 0.35, 1.0)
+	draw_rect(rect, fill, true)
+	draw_rect(rect, edge, false, 1.0)
+	draw_string(UI_FONT, rect.position + Vector2(0, 14), label,
+		HORIZONTAL_ALIGNMENT_CENTER, rect.size.x, 10,
+		Color(0.97, 0.92, 0.82) if active else Color(0.68, 0.69, 0.68))
+
+
+func _draw_page_arrow(rect: Rect2, points_left: bool, enabled: bool, button_bg: bool) -> void:
+	if button_bg:
+		draw_rect(rect, Color(0.09, 0.10, 0.11, 1.0), true)
+		draw_rect(rect, Color(0.36, 0.34, 0.30, 1.0), false, 1.0)
+	var cx := rect.position.x + rect.size.x * 0.5
+	var cy := rect.position.y + rect.size.y * 0.5
+	var color := Color(0.91, 0.82, 0.62) if enabled else Color(0.38, 0.39, 0.39)
+	var points := PackedVector2Array()
+	if points_left:
+		points = PackedVector2Array([
+			Vector2(cx + 2, cy - 4),
+			Vector2(cx - 2, cy),
+			Vector2(cx + 2, cy + 4),
+		])
+	else:
+		points = PackedVector2Array([
+			Vector2(cx - 2, cy - 4),
+			Vector2(cx + 2, cy),
+			Vector2(cx - 2, cy + 4),
+		])
+	draw_colored_polygon(points, color)
+
+
+func _inventory_item_count() -> int:
+	if _inventory_tab == 0:
+		match _inventory_page:
+			0:
+				return 32
+			1:
+				return 19
+			_:
+				return 8
+	match _inventory_page:
+		0:
+			return 24
+		1:
+			return 14
+		_:
+			return 6
+
+
+func _draw_inventory_icon(cell: Rect2, icon_type: int) -> void:
+	var x := cell.position.x
+	var y := cell.position.y
+	match icon_type:
+		0: # 短剑
+			draw_colored_polygon(PackedVector2Array([
+				Vector2(x + 14, y + 3), Vector2(x + 18, y + 7),
+				Vector2(x + 10, y + 16), Vector2(x + 7, y + 13),
+			]), Color(0.78, 0.84, 0.88))
+			draw_rect(Rect2(x + 5, y + 13, 9, 2), Color(0.91, 0.68, 0.31), true)
+			draw_rect(Rect2(x + 9, y + 15, 3, 5), Color(0.48, 0.27, 0.16), true)
+		1: # 护盾
+			draw_colored_polygon(PackedVector2Array([
+				Vector2(x + 5, y + 4), Vector2(x + 19, y + 4),
+				Vector2(x + 18, y + 14), Vector2(x + 12, y + 20),
+				Vector2(x + 6, y + 14),
+			]), Color(0.50, 0.65, 0.72))
+			draw_colored_polygon(PackedVector2Array([
+				Vector2(x + 10, y + 6), Vector2(x + 14, y + 6),
+				Vector2(x + 14, y + 15), Vector2(x + 12, y + 17),
+				Vector2(x + 10, y + 15),
+			]), Color(0.88, 0.68, 0.32))
+		2: # 药水
+			draw_rect(Rect2(x + 9, y + 3, 6, 3), Color(0.83, 0.72, 0.47), true)
+			draw_rect(Rect2(x + 10, y + 6, 4, 3), Color(0.70, 0.31, 0.25), true)
+			draw_rect(Rect2(x + 7, y + 9, 10, 10), Color(0.64, 0.20, 0.19), true)
+			draw_rect(Rect2(x + 8, y + 10, 3, 6), Color(0.92, 0.48, 0.34), true)
+			draw_rect(Rect2(x + 8, y + 19, 8, 2), Color(0.40, 0.19, 0.16), true)
+		3: # 戒指
+			draw_rect(Rect2(x + 6, y + 8, 12, 10), Color(0.82, 0.65, 0.32), false, 2.0)
+			draw_rect(Rect2(x + 10, y + 11, 4, 4), Color(0.12, 0.14, 0.15), true)
+			draw_rect(Rect2(x + 10, y + 4, 4, 4), Color(0.49, 0.77, 0.84), true)
+		4: # 卷轴
+			draw_rect(Rect2(x + 6, y + 5, 12, 14), Color(0.70, 0.54, 0.32), true)
+			draw_rect(Rect2(x + 8, y + 7, 8, 10), Color(0.86, 0.76, 0.56), true)
+			draw_rect(Rect2(x + 9, y + 9, 6, 1), Color(0.44, 0.34, 0.24), true)
+			draw_rect(Rect2(x + 9, y + 12, 5, 1), Color(0.44, 0.34, 0.24), true)
+			draw_rect(Rect2(x + 9, y + 15, 6, 1), Color(0.44, 0.34, 0.24), true)
+		5: # 水晶
+			draw_colored_polygon(PackedVector2Array([
+				Vector2(x + 12, y + 3), Vector2(x + 18, y + 9),
+				Vector2(x + 15, y + 18), Vector2(x + 9, y + 18),
+				Vector2(x + 6, y + 9),
+			]), Color(0.40, 0.69, 0.81))
+			draw_colored_polygon(PackedVector2Array([
+				Vector2(x + 12, y + 4), Vector2(x + 12, y + 16),
+				Vector2(x + 8, y + 9),
+			]), Color(0.77, 0.91, 0.92))
+			draw_rect(Rect2(x + 9, y + 19, 7, 2), Color(0.36, 0.45, 0.54), true)
+		6: # 齿轮
+			draw_rect(Rect2(x + 9, y + 3, 6, 18), Color(0.70, 0.55, 0.35), true)
+			draw_rect(Rect2(x + 3, y + 9, 18, 6), Color(0.70, 0.55, 0.35), true)
+			draw_rect(Rect2(x + 6, y + 6, 12, 12), Color(0.80, 0.67, 0.46), true)
+			draw_rect(Rect2(x + 10, y + 10, 4, 4), Color(0.16, 0.17, 0.17), true)
+		_: # 护符
+			draw_rect(Rect2(x + 10, y + 3, 4, 3), Color(0.89, 0.73, 0.39), true)
+			draw_colored_polygon(PackedVector2Array([
+				Vector2(x + 12, y + 6), Vector2(x + 18, y + 12),
+				Vector2(x + 12, y + 20), Vector2(x + 6, y + 12),
+			]), Color(0.62, 0.46, 0.73))
+			draw_rect(Rect2(x + 11, y + 10, 3, 5), Color(0.90, 0.78, 0.49), true)
+
+
 # ---------------------------------------------------------------------------
-# 输入：右栏页签 + 右键单位信息
+# 输入：左栏页签/翻页、右栏页签 + 右键单位信息
 # ---------------------------------------------------------------------------
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -735,6 +940,32 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not mb.pressed:
 		return
 	if mb.button_index == MOUSE_BUTTON_LEFT:
+		if SYNERGY_PAGE_PREV_RECT.has_point(mb.position):
+			_synergy_page = maxi(0, _synergy_page - 1)
+			queue_redraw()
+			return
+		if SYNERGY_PAGE_NEXT_RECT.has_point(mb.position):
+			_synergy_page = mini(1, _synergy_page + 1)
+			queue_redraw()
+			return
+		if INVENTORY_ITEM_TAB_RECT.has_point(mb.position):
+			_inventory_tab = 0
+			_inventory_page = 0
+			queue_redraw()
+			return
+		if INVENTORY_EQUIP_TAB_RECT.has_point(mb.position):
+			_inventory_tab = 1
+			_inventory_page = 0
+			queue_redraw()
+			return
+		if INVENTORY_PAGE_PREV_RECT.has_point(mb.position):
+			_inventory_page = maxi(0, _inventory_page - 1)
+			queue_redraw()
+			return
+		if INVENTORY_PAGE_NEXT_RECT.has_point(mb.position):
+			_inventory_page = mini(2, _inventory_page + 1)
+			queue_redraw()
+			return
 		if DMG_TAB_TEAM.has_point(mb.position):
 			_damage_tab = 0
 			queue_redraw()

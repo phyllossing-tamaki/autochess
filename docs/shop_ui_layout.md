@@ -50,3 +50,11 @@
 - 预览：`docs/rika-test/ui_shop_c_v4_mockup.png`
 - 对比：`docs/rika-test/bench_v3_vs_v4.png`
 - 生成脚本（临时）：`docs/_local/make_shop_c_v4.py`
+
+## 6. 左侧羁绊 / 道具装备栏（2026-12-09）
+
+- 视口仍为 960×540，左栏使用原来的 `x=12..192`、宽 180px。
+- 上方羁绊区透明底、单列显示；页码与左右箭头放在标题行，共 2 页示例。
+- 左下背包使用完全不透明底，分「道具 / 装备」两个页签；7×8 格、每格紧贴 **24×24**，最多 3 页。
+- 代码预览已接入 `scripts/scenes/battle_960.gd`；当前图标/羁绊内容为静态展示，页签和翻页可点击切换，尚未绑定真实背包数据。
+- 完整画面：`docs/rika-test/left_ui_inventory_preview.png`。
