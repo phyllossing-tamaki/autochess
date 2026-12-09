@@ -210,6 +210,14 @@
 - 整数放大版：内容 NEAREST ×2 后裁到 64×64，避免 36–38→64 非整数缩放；左右端按围栏方向锚定，保留外侧栏杆，但会裁去部分下边/内侧细节。预览 `docs/rika-test/ui_shop_c_mixed_rika_jobs_2x_full.png`。
 - 整数放大版整体下移 8 个预览像素（4 个逻辑像素），角色与悬停框同步移动；石块底边与商店上沿贴合，无空隙。
 
+### 6.13 Aseprite 栏杆对齐试验
+
+- 对比整数 2× 裁切后的 64×64 素材：其余栏杆上横木顶边在 `y=4`，右端 `2EAC311A` 的上横木顶边在 `y=2`。
+- 在 Aseprite 中把基准 `90AA9647` 的顶端 8px 像素带复制到右端派生图；原始 Rika PNG 未覆盖。
+- 对齐结果：`docs/rika-test/bench_2EAC311A_rail_aligned.png`；可编辑 Aseprite 文件：`docs/rika-test/bench_2EAC311A_rail_aligned.aseprite`。
+- 批处理脚本：`docs/rika-test/align_bench_rail.lua`；更新后的全屏预览：`docs/rika-test/ui_shop_c_mixed_rika_jobs_2x_full.png`。
+- 这只是备战席预览素材试验，尚未接入正式游戏场景。
+
 ## 7. 待定
 
 1. 石板颜色：暖棕（当前，和地图一致）还是冷灰（更像 UI 槽位）？
