@@ -50,12 +50,12 @@ func _setup() -> void:
 	_scene._buy_card_to_bench(3)
 	_scene._buy_card_to_board(2, Vector2i(4, 0))
 	# 拖动演示：备战席 1 号单位拖到商店上方，显示“拖动到此处解约”。
-	if _mode == "drag" and _scene._bench[1] != null:
-		_scene._press_kind = "bench"
-		_scene._press_index = 1
-		_scene._drag_active = true
-		_scene._drag_tex = _scene._bench[1].get("tex", null)
-		_scene._drag_name = String(_scene._bench[1].get("name", ""))
+	if _mode == "drag" and _scene._run.bench[1] != null:
+		_scene._drag.begin(DragController.Source.BENCH, 1, null, _scene.SHOP_RECT.get_center())
+		_scene._drag.active = true
+		_scene._drag_tex = _scene._shop_textures.get(
+			String(_scene._run.bench[1].get("tex_key", "")), null)
+		_scene._drag_name = String(_scene._run.bench[1].get("name", ""))
 		_scene.debug_drag_pos = _scene.SHOP_RECT.get_center()
 	_scene._update_visuals()
 	_scene.queue_redraw()

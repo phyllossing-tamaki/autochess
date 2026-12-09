@@ -251,17 +251,24 @@
 
 ### 6.17 购买 / 拖动 / 出售接入（2026-12-09）
 
-- 金币成为真实状态：`_gold` 初始 50，TOP HUD 的“金币”改为实时显示；购买扣费、出售退款都改这个变量。
+- 金币成为真实状态：`_run.gold` 初始 50，TOP HUD 的“金币”改为实时显示；购买扣费、出售退款都改这个变量。
 - 点击商店卡：扣费后进入**最左侧空备战席**；备战席满或金币不足时只提示，不扣费、不售卡。
 - 拖动商店卡到棋盘格 / 备战席槽：松手才扣费并放置（直接上阵的单位会加入 `sim` 与 `_units/_views`）；目标被占用则不扣费。
 - 拖动已购单位：按住移动超过 6px 才算拖拽（避免和点击冲突），拖动期间暂停战斗 tick；右键取消，单位留在原位。
 - 出售：鼠标悬停单位按 `E`，或把已购单位拖到商店区域（`SHOP_RECT`）松手；按卡面费用全额退款。
 - 拖动已购单位时，商店整块变红并显示“拖动到此处解约”；棋盘格 / 备战席槽会按可放与否显示绿/红高亮，另有半透明幽灵跟随。
-- 备战席状态：`_bench` 为 8 槽数组（空槽 `null` 或 `{unit,id,name,cost,tex}`）；棋盘与备战席互拖时单位会从 `sim` / 视图中移除或重新加入。
+- 备战席状态在 `_run.bench`：8 槽数组（空槽 `null` 或 `{unit,id,name,cost,tex_key}`）；棋盘与备战席互拖时单位会从 `sim` / 视图中移除或重新加入。
 - 代码入口：`scripts/scenes/battle_960.gd` 的 `_buy_card_to_bench/_buy_card_to_slot/_buy_card_to_board`、`_bench_to_board/_board_to_bench`、`_drop_shop/_drop_bench/_drop_board`、`_sell_bench/_sell_board/_sell_at`。
 - 说明：商店仍是演示卡池 + 固定费用，刷新/锁定只影响卡面；抽卡概率、升级经验、人口上限尚未接入。
-- 交互单测：`scripts/dev/test_shop_interaction.gd`（21 项，覆盖点击购买、拖买上阵、备战席/棋盘互拖、拖商店出售、右键取消、E 出售）。
+- 交互单测：`scripts/dev/test_shop_interaction.gd`（23 项，覆盖点击购买、拖买上阵、备战席/棋盘互拖、拖商店出售、右键取消、E 出售）。
 - 抓图脚本：`scripts/dev/capture_shop_960.gd`；截图 `docs/rika-test/battle_960_shop_purchase_2x.png`、`battle_960_shop_sell_2x.png`。
+
+### 6.18 状态与拖拽抽取（2026-12-09）
+
+- `scripts/run/run_state.gd`（`class_name RunState`）：金币、等级、经验、血量、回合、连胜/连败、备战席、商店卡、锁定/刷新计数；含人口上限、升级、买卖金、备战席增删换位、商店抽卡等纯规则。后续回合/经济直接读写这里。
+- `scripts/ui/drag_controller.gd`（`class_name DragController`）：按下 → 超阈值进入拖拽 → 松手/取消的状态机；只保存指针状态，落点业务仍在场景。
+- `battle_960.gd` 不再直接持有金币/备战席/商店卡与按下状态；绘制和落点结算通过 `_run` / `_drag` 访问，行数从 2002 降到约 1940，职责更清晰。
+- 新增纯逻辑单测 `scripts/dev/test_run_state.gd`（33 项：RunState + DragController）；`test_shop_interaction.gd` 更新到 23 项，全部通过。
 
 ## 7. 待定
 

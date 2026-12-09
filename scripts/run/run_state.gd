@@ -1,0 +1,224 @@
+# -*- coding: utf-8 -*-
+## 一局内的可持久化状态：经济、等级、血量、回合、连胜/连败、备战席、商店。
+## 只放数据与纯规则；贴图、战斗 sim、输入/拖拽留在场景层。
+## 这样后续回合/经济系统可以直接读写 RunState，也方便存档与单测。
+class_name RunState
+extends RefCounted
+
+const BENCH_SLOTS := 8
+const SHOP_SLOTS := 5
+const START_GOLD := 50
+const START_HP := 100
+const START_LEVEL := 1
+
+var gold: int = START_GOLD
+var level: int = START_LEVEL
+var exp: int = 0
+var hp: int = START_HP
+var round_num: int = 1
+var win_streak: int = 0
+var loss_streak: int = 0
+
+## 备战席：8 槽，空槽为 null；占用槽为 {id, tex_key, name, cost, unit: BattleUnit}。
+var bench: Array = []
+## 商店：5 张卡（卡池字典副本 + sold 标记）。
+var shop: Array = []
+var shop_locked: bool = false
+var shop_roll: int = 0
+
+
+func _init() -> void:
+	reset()
+
+
+func reset() -> void:
+	gold = START_GOLD
+	level = START_LEVEL
+	exp = 0
+	hp = START_HP
+	round_num = 1
+	win_streak = 0
+	loss_streak = 0
+	bench.clear()
+	for i in BENCH_SLOTS:
+		bench.append(null)
+	shop.clear()
+	shop_locked = false
+	shop_roll = 0
+
+
+## 人口上限：暂定 1 级 1 人口，后续按数值表调整。
+func population_cap() -> int:
+	return clampi(level, 1, Economy.LEVEL_MAX)
+
+
+## 当前等级升下一级需要的经验；满级返回 -1。
+func xp_to_next_level() -> int:
+	if level >= Economy.LEVEL_MAX:
+		return -1
+	return Economy.LEVEL_UP_COST[clampi(level - 1, 0, Economy.LEVEL_UP_COST.size() - 1)]
+
+
+## 加经验并自动升级（支持一次跨多级）。
+func add_exp(amount: int) -> int:
+	if amount <= 0:
+		return 0
+	exp += amount
+	var levels := 0
+	while level < Economy.LEVEL_MAX:
+		var need := xp_to_next_level()
+		if need < 0 or exp < need:
+			break
+		exp -= need
+		level += 1
+		levels += 1
+	return levels
+
+
+# ---------------------------------------------------------------------------
+# 战斗结算 / 经济
+# ---------------------------------------------------------------------------
+
+func can_afford(cost: int) -> bool:
+	return cost >= 0 and gold >= cost
+
+
+func spend(cost: int) -> bool:
+	if not can_afford(cost):
+		return false
+	gold -= cost
+	return true
+
+
+func gain(amount: int) -> void:
+	gold = maxi(0, gold + amount)
+
+
+func record_round(win: bool) -> void:
+	round_num += 1
+	if win:
+		win_streak += 1
+		loss_streak = 0
+	else:
+		loss_streak += 1
+		win_streak = 0
+
+
+# ---------------------------------------------------------------------------
+# 备战席
+# ---------------------------------------------------------------------------
+
+func bench_count() -> int:
+	var n := 0
+	for entry: Variant in bench:
+		if entry != null:
+			n += 1
+	return n
+
+
+func first_empty_bench() -> int:
+	for i in bench.size():
+		if bench[i] == null:
+			return i
+	return -1
+
+
+func bench_at(slot: int) -> Variant:
+	if slot < 0 or slot >= bench.size():
+		return null
+	return bench[slot]
+
+
+## 从槽里取出单位（槽清空）；返回 entry 或 null。
+func take_bench(slot: int) -> Variant:
+	var entry: Variant = bench_at(slot)
+	if entry == null:
+		return null
+	bench[slot] = null
+	return entry
+
+
+func put_bench(slot: int, entry: Dictionary) -> bool:
+	if slot < 0 or slot >= bench.size():
+		return false
+	bench[slot] = entry
+	return true
+
+
+## 放入最左侧空槽；返回槽位，满则 -1。
+func place_first_empty(entry: Dictionary) -> int:
+	var slot := first_empty_bench()
+	if slot < 0:
+		return -1
+	bench[slot] = entry
+	return slot
+
+
+func swap_bench(a: int, b: int) -> void:
+	if a < 0 or b < 0 or a >= bench.size() or b >= bench.size():
+		return
+	var tmp: Variant = bench[a]
+	bench[a] = bench[b]
+	bench[b] = tmp
+
+
+func bench_index_of(unit: BattleUnit) -> int:
+	if unit == null:
+		return -1
+	for i in bench.size():
+		var entry: Variant = bench[i]
+		if entry != null and entry.get("unit", null) == unit:
+			return i
+	return -1
+
+
+## 商店卡 -> 备战席 entry；单位已创建但不加入 sim，等上阵/出售。
+func new_bench_entry(card: Dictionary) -> Dictionary:
+	var u := BattleUnit.from_row(card.get("stats", {}), 0, 0, 0)
+	u.id = String(card.get("id", "CH_000"))
+	return {
+		"id": u.id,
+		"tex_key": String(card.get("tex", "")),
+		"name": String(card.get("name", u.id)),
+		"cost": maxi(1, int(card.get("cost", 1))),
+		"unit": u,
+	}
+
+
+# ---------------------------------------------------------------------------
+# 商店
+# ---------------------------------------------------------------------------
+
+## 取可购买的商店卡；已售/越界返回空字典。
+func shop_card(index: int) -> Dictionary:
+	if index < 0 or index >= shop.size():
+		return {}
+	var card: Dictionary = shop[index]
+	if bool(card.get("sold", false)):
+		return {}
+	return card
+
+
+func mark_sold(index: int) -> void:
+	if index >= 0 and index < shop.size():
+		shop[index]["sold"] = true
+
+
+## 刷新商店；锁定时不刷新（force=true 可强制，测试用）。
+func roll_shop(pool: Array, force: bool = false) -> void:
+	if shop_locked and not force:
+		return
+	if pool.is_empty():
+		shop.clear()
+		return
+	shop.clear()
+	for i in SHOP_SLOTS:
+		var card: Dictionary = (pool[(shop_roll + i) % pool.size()] as Dictionary).duplicate(true)
+		card["sold"] = false
+		shop.append(card)
+
+
+## 刷新按钮：轮换卡池并重掷（锁定状态下 shop_roll 仍递增，与旧行为一致）。
+func reroll(pool: Array) -> void:
+	shop_roll += 1
+	roll_shop(pool)
