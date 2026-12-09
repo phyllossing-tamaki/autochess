@@ -136,6 +136,17 @@ async function ensureSheets(t, ssToken, names) {
 	return ids;
 }
 
+async function ensureTenantEditable(t, ssToken) {
+	try {
+		await call(t, "PATCH", `/drive/v1/permissions/${ssToken}/public?type=sheet`, {
+			link_share_entity: "tenant_editable",
+		});
+		console.log("已设置链接权限：tenant_editable（组织内可编辑）");
+	} catch (e) {
+		console.warn(`设置链接权限失败（可手动改）：${e.message}`);
+	}
+}
+
 async function writeGrid(t, ssToken, sheetId, rows) {
 	const padded = padRows(rows);
 	await call(t, "PUT", `/sheets/v2/spreadsheets/${ssToken}/values`, {
@@ -186,6 +197,7 @@ async function main() {
 		console.log(`更新表格：${ssToken}`);
 	}
 
+	await ensureTenantEditable(t, ssToken);
 	const ids = await ensureSheets(t, ssToken, data.sheets.map((s) => s.name));
 	for (const sheet of data.sheets) {
 		await writeGrid(t, ssToken, ids[sheet.name], sheet.rows);
@@ -205,6 +217,7 @@ async function main() {
 			console.log(`已挂到 wiki：${wikiUrl || "ok"}`);
 		} catch (e) {
 			console.warn(`挂 wiki 失败（表格本身已创建）：${e.message}`);
+			console.warn("如需挂到知识库：在 wiki 空间设置里把应用加为可编辑成员，或手动把表格拖进 wiki。");
 		}
 	}
 
