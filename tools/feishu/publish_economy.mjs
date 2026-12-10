@@ -24,6 +24,7 @@ const META_PATH = path.join(ROOT, "docs", ".feishu_economy.json");
 const WIKI_SPACE = "7567229295170519043";
 const FOLDER_TOKEN = "nodcnKrRmeIdE8sDJ4rYHlCRSjh";
 const MAX_COLS = 26;
+const DEFAULT_SS = "P6ZHsz7krhS7W2tHnkZczvxvn9b";
 
 function parseEnv(file) {
 	const out = {};
@@ -80,10 +81,7 @@ function mdCell(v) {
 }
 
 function writeMarkdown(data) {
-	let meta = {};
-	if (fs.existsSync(META_PATH)) {
-		try { meta = JSON.parse(fs.readFileSync(META_PATH, "utf8")); } catch { /* ignore */ }
-	}
+	const meta = loadMeta();
 	const lines = [];
 	lines.push(`# ${data.title}`);
 	lines.push("");
@@ -158,13 +156,82 @@ async function writeGrid(t, ssToken, sheetId, rows) {
 	});
 }
 
+
+function loadMeta() {
+	if (!fs.existsSync(META_PATH)) return {};
+	try { return JSON.parse(fs.readFileSync(META_PATH, "utf8")); } catch { return {}; }
+}
+
+function cellText(v) {
+	if (v === null || v === undefined) return "";
+	if (Array.isArray(v)) return v.map((e) => (e && e.text) || "").join("");
+	if (typeof v === "object") return v.text ?? "";
+	return v;
+}
+
+async function fetchAllSheets(t, ssToken) {
+	const meta = await call(t, "GET", `/sheets/v3/spreadsheets/${ssToken}/sheets/query`);
+	const sheets = [];
+	for (const s of meta.sheets) {
+		const d = await call(t, "GET", `/sheets/v2/spreadsheets/${ssToken}/values/${s.sheet_id}!A1:Z200`);
+		const rows = [];
+		for (const raw of (d.valueRange && d.valueRange.values) || []) {
+			const row = raw.map(cellText);
+			while (row.length && (row[row.length - 1] === "" || row[row.length - 1] === null)) row.pop();
+			if (row.some((c) => String(c).trim() !== "")) rows.push(row);
+		}
+		sheets.push({ name: s.title, rows });
+	}
+	return {
+		title: "AutoChess · 经济数值表（定版）",
+		source: `https://my.feishu.cn/sheets/${ssToken}`,
+		updated: new Date().toISOString().slice(0, 10),
+		sheets,
+	};
+}
+
+function writeDataJson(data) {
+	const lines = [];
+	lines.push("{");
+	lines.push(`  "title": ${JSON.stringify(data.title)},`);
+	if (data.source) lines.push(`  "source": ${JSON.stringify(data.source)},`);
+	if (data.updated) lines.push(`  "updated": ${JSON.stringify(data.updated)},`);
+	lines.push('  "sheets": [');
+	data.sheets.forEach((sheet, si) => {
+		lines.push("    {");
+		lines.push(`      "name": ${JSON.stringify(sheet.name)},`);
+		lines.push('      "rows": [');
+		sheet.rows.forEach((row, ri) => {
+			lines.push(`        [${row.map((c) => JSON.stringify(c)).join(", ")}]${ri === sheet.rows.length - 1 ? "" : ","}`);
+		});
+		lines.push("      ]");
+		lines.push(`    }${si === data.sheets.length - 1 ? "" : ","}`);
+	});
+	lines.push("  ]");
+	lines.push("}");
+	fs.writeFileSync(DATA_PATH, lines.join("\n") + "\n", "utf8");
+}
+
 async function main() {
 	const args = process.argv.slice(2);
 	const dry = args.includes("--dry");
 	const withWiki = args.includes("--wiki");
 	const mdOnly = args.includes("--md");
+	const pull = args.includes("--pull");
 	const tokenArg = args.find((a) => a.startsWith("--token="));
 	const updateToken = tokenArg ? tokenArg.slice("--token=".length) : null;
+
+	if (pull) {
+		const t = await token();
+		const meta = loadMeta();
+		const ssToken = updateToken || meta.ssToken || DEFAULT_SS;
+		const data = await fetchAllSheets(t, ssToken);
+		writeDataJson(data);
+		fs.writeFileSync(META_PATH, JSON.stringify({ ssToken, url: `https://my.feishu.cn/sheets/${ssToken}`, wikiUrl: meta.wikiUrl || "" }, null, 2), "utf8");
+		writeMarkdown(data);
+		console.log(`已从飞书拉取：${data.sheets.length} 个工作表 -> docs/economy_table.json`);
+		return;
+	}
 
 	const data = loadData();
 

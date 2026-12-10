@@ -1,0 +1,5 @@
+﻿policy,runs,survival,avg_final_gold,p10_final_gold,p50_final_gold,p90_final_gold,avg_level,avg_insurance,avg_death_node,avg_interest,avg_comp,avg_xp_spend,avg_reroll_spend,avg_buy_spend,avg_sell_income,avg_shop_buys,avg_three_star
+level,2000,0.0,20.0,20.0,20.0,20.0,5.0005,0.0,12.807,20.0,3500.0,4621.45,0.0,0.0,0.0,0.0,0.0
+econ,2000,0.0,524.24,500.0,520.0,540.0,5.036,0.0,12.865,622.815,3500.0,4714.775,0.0,8.75,0.0,0.038,0.0
+balanced,2000,0.0,302.4975,215.0,280.0,395.0,5.0,0.0,12.8095,278.235,3500.0,2900.0,11.2375,1683.75,0.0,5.386,0.0015
+reroll,2000,0.0,192.035,110.0,165.0,290.0,4.0,0.0,12.9565,163.335,3500.0,1300.0,112.5,3187.55,0.2,11.4955,0.048

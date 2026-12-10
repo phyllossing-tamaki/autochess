@@ -19,8 +19,8 @@ const START_INSURANCE: int = 3
 
 ## 经济：每回合基础金币。
 const GOLD_PER_ROUND: int = 100
-## 利息：每 10 金 +10，上限 50。
-const INTEREST_PER_GOLD: int = 10
+## 利息：每 100 金 +10，上限 50。
+const INTEREST_PER_GOLD: int = 100
 const INTEREST_STEP: int = 10
 const INTEREST_CAP: int = 50
 ## 失去第 1 / 2 / 3 份保险时的赔付（掉 1 点保险给玩家的补偿）。
