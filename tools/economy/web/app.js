@@ -253,18 +253,18 @@ function renderResult(data) {
   drawGold($("goldChart"), data.curves, band);
   drawSeries($("survivalChart"), data.curves, "survival", "存活率", (v) => (v * 100).toFixed(0) + "%");
   drawSeries($("levelChart"), data.curves, "level_mean", "等级", (v) => v.toFixed(0));
+  drawBoard($("boardChart"), data.curves);
 }
 
 function renderCards(data) {
   const rows = data.summary;
   const best = rows.reduce((a, b) => (a.clear_rate >= b.clear_rate ? a : b));
-  const richest = rows.reduce((a, b) => (a.avg_board_value_surv >= b.avg_board_value_surv ? a : b));
   const box = $("cards");
   box.innerHTML = "";
   const cards = [
     [`最高通关率 · ${POLICY_NAMES[best.policy] || best.policy}`, pct(best.clear_rate), "small"],
-    [`最高场值 · ${POLICY_NAMES[richest.policy] || richest.policy}`, fmt(richest.avg_board_value_surv), ""],
-    [`平均已获取 · ${POLICY_NAMES[best.policy] || best.policy}`, fmt(best.avg_gold_earned), ""],
+    [`通关场值 · ${POLICY_NAMES[best.policy] || best.policy}`, fmt(best.avg_board_value_clear), ""],
+    [`通关单位数 · ${POLICY_NAMES[best.policy] || best.policy}`, fmt(best.avg_board_units_clear, 1), ""],
     [`平均花费 · ${POLICY_NAMES[best.policy] || best.policy}`, fmt(best.avg_gold_spent), ""],
   ];
   for (const [k, v, cls] of cards) {
@@ -282,7 +282,8 @@ function renderSummary(data) {
   const tr = document.createElement("tr");
   for (const [label, cls] of [
     ["策略", ""], ["存活率", "num"], ["通关率", "num"], ["已获取", "num"], ["卖卡", "num"], ["花费", "num"],
-    ["平均金币", "num"], ["通关局金币", "num"], ["等级", "num"], ["损失", "num"], ["场值", "num"],
+    ["平均金币", "num"], ["通关局金币", "num"], ["等级", "num"], ["损失", "num"],
+    ["场值(存活)", "num"], ["通关场值", "num"], ["通关单位", "num"],
   ]) {
     const th = el("th", cls, label);
     tr.appendChild(th);
@@ -304,6 +305,8 @@ function renderSummary(data) {
       [fmt(r.avg_level, 2), "num"],
       [fmt(r.avg_losses, 2), "num"],
       [fmt(r.avg_board_value_surv), "num"],
+      [fmt(r.avg_board_value_clear), "num"],
+      [fmt(r.avg_board_units_clear, 1), "num"],
     ];
     for (const [text, cls] of cells) {
       const td = el("td", cls, text);
@@ -465,6 +468,45 @@ function drawGold(canvas, curves, showBand) {
   }
   for (const p of policies) {
     drawLine(ctx, nodes, curves.policies[p].gold_mean, frame, COLORS[p], 2);
+  }
+  legend(canvas, policies);
+}
+
+function drawBoard(canvas, curves) {
+  const nodes = curves.nodes;
+  const policies = Object.keys(curves.policies);
+  const gate = Number(curves.clear_board_value || 0);
+  let max = gate;
+  for (const p of policies) {
+    const d = curves.policies[p];
+    for (const v of d.board_p90 || []) if (v !== null && v > max) max = v;
+    for (const v of d.board_mean || []) if (v !== null && v > max) max = v;
+  }
+  max = Math.ceil((max || 1) / 100) * 100;
+  const { ctx, w, h } = prepCanvas(canvas, 280);
+  const frame = chartFrame(ctx, w, h, max, (v) => String(Math.round(v)), "节点", nodes);
+  for (const p of policies) {
+    const d = curves.policies[p];
+    if (d.board_p10 && d.board_p90) {
+      drawBand(ctx, nodes, d.board_p10, d.board_p90, frame, COLORS[p]);
+    }
+  }
+  for (const p of policies) {
+    drawLine(ctx, nodes, curves.policies[p].board_mean, frame, COLORS[p], 2);
+  }
+  if (gate > 0) {
+    const y = frame.y(gate);
+    ctx.save();
+    ctx.strokeStyle = "#d9534f";
+    ctx.lineWidth = 1.2;
+    ctx.setLineDash([6, 4]);
+    ctx.beginPath();
+    ctx.moveTo(frame.m.l, y);
+    ctx.lineTo(frame.m.l + frame.pw, y);
+    ctx.stroke();
+    ctx.restore();
+    ctx.fillStyle = "#d9534f";
+    ctx.fillText("通关 " + gate, frame.m.l + 4, y - 4);
   }
   legend(canvas, policies);
 }

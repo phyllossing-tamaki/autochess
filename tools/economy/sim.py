@@ -17,6 +17,7 @@
     gold_curves.png             金币曲线（p10/p50/p90）
     level_curves.png            等级曲线
     survival.png                保险存活率
+    board_value_curves.png      场上单位总价值曲线（含 800 通关线）
     policy_compare.png          策略终局对比
 """
 
@@ -226,6 +227,7 @@ class RunResult:
     gold_earned: int = 0       ## 基础+利息+赔付+事件，不含卖卡返还
     gold_spent: int = 0
     board_value: int = 0
+    board_units: int = 0
     xp_spend: int = 0
     reroll_spend: int = 0
     buy_spend: int = 0
@@ -606,6 +608,7 @@ class Run:
         self.result.final_insurance = self.insurance
         self.result.defeated = self.defeated
         self.result.board_value = self._board_value()
+        self.result.board_units = len(self.board)
         self.result.cleared = (not self.defeated and self.result.board_value >= self.cfg.clear_board_value)
         if self.defeated:
             self.result.death_node = self.node_index
@@ -646,6 +649,8 @@ def summary_row(results):
     surv_gold = [r.final_gold for r in survivors] or [0]
     surv_level = [r.final_level for r in survivors] or [0]
     surv_board = [r.board_value for r in survivors] or [0]
+    clear_board = [r.board_value for r in cleared] or [0]
+    clear_units = [r.board_units for r in cleared] or [0]
     return {
         "runs": n,
         "survival": len(survivors) / n,
@@ -665,6 +670,12 @@ def summary_row(results):
         "avg_gold_spent": float(np.mean([r.gold_spent for r in results])),
         "avg_board_value": float(np.mean([r.board_value for r in results])),
         "avg_board_value_surv": float(np.mean(surv_board)),
+        "avg_board_value_clear": float(np.mean(clear_board)),
+        "p10_board_value_clear": float(np.percentile(clear_board, 10)),
+        "p50_board_value_clear": float(np.percentile(clear_board, 50)),
+        "p90_board_value_clear": float(np.percentile(clear_board, 90)),
+        "max_board_value_clear": float(np.max(clear_board)),
+        "avg_board_units_clear": float(np.mean(clear_units)),
         "avg_interest": float(np.mean([r.interest_total for r in results])),
         "avg_comp": float(np.mean([r.comp_total for r in results])),
         "avg_xp_spend": float(np.mean([r.xp_spend for r in results])),
@@ -706,12 +717,13 @@ def _matrix(results, field, max_nodes):
     return vals
 
 
-def curves_data(all_results):
+def curves_data(all_results, cfg=None):
     max_nodes = max(len(r.trace) for results in all_results.values() for r in results)
     out = {"nodes": list(range(1, max_nodes + 1)), "policies": {}}
     for policy, results in all_results.items():
         gold = _matrix(results, "gold_end", max_nodes)
         level = _matrix(results, "level", max_nodes)
+        board = _matrix(results, "board_value", max_nodes)
         survival = []
         for j in range(max_nodes):
             alive = 0
@@ -724,8 +736,13 @@ def curves_data(all_results):
             "gold_p10": _clean_series(np.nanpercentile(gold, 10, axis=0)),
             "gold_p90": _clean_series(np.nanpercentile(gold, 90, axis=0)),
             "level_mean": _clean_series(np.nanmean(level, axis=0)),
+            "board_mean": _clean_series(np.nanmean(board, axis=0)),
+            "board_p10": _clean_series(np.nanpercentile(board, 10, axis=0)),
+            "board_p90": _clean_series(np.nanpercentile(board, 90, axis=0)),
             "survival": [round(x, 4) for x in survival],
         }
+    if cfg is not None:
+        out["clear_board_value"] = cfg.clear_board_value
     return out
 
 
@@ -816,6 +833,26 @@ def write_outputs(cfg, all_results, out_dir):
     plt.savefig(out_dir / "survival.png", dpi=150)
     plt.close()
 
+    plt.figure(figsize=(10, 5))
+    for policy, results in all_results.items():
+        vals = curve(results, "board_value")
+        mean = np.nanmean(vals, axis=0)
+        p10 = np.nanpercentile(vals, 10, axis=0)
+        p90 = np.nanpercentile(vals, 90, axis=0)
+        xs = np.arange(1, len(mean) + 1)
+        plt.plot(xs, mean, label=f"{policy} mean")
+        plt.fill_between(xs, p10, p90, alpha=0.10)
+    plt.axhline(cfg.clear_board_value, color="#d9534f", linestyle="--", linewidth=1.2,
+                label=f"clear gate {cfg.clear_board_value}")
+    plt.xlabel("node")
+    plt.ylabel("board value (gold)")
+    plt.title("Board value curve (1x/3x/9x cost, mean p10-p90)")
+    plt.grid(alpha=0.25)
+    plt.legend()
+    plt.tight_layout()
+    plt.savefig(out_dir / "board_value_curves.png", dpi=150)
+    plt.close()
+
     # policy compare bars
     plt.figure(figsize=(8, 4))
     names = [r["policy"] for r in rows]
@@ -854,6 +891,9 @@ def main():
         print(
             f"{policy:8s} runs={row['runs']:5d} "
             f"survive={row['survival']:.1%} "
+            f"clear={row['clear_rate']:.1%} "
+            f"clear_board={row['avg_board_value_clear']:.0f} "
+            f"(p10={row['p10_board_value_clear']:.0f}, p50={row['p50_board_value_clear']:.0f}, p90={row['p90_board_value_clear']:.0f}, units={row['avg_board_units_clear']:.1f}) "
             f"gold={row['avg_final_gold']:.0f} (p10={row['p10_final_gold']:.0f}, p90={row['p90_final_gold']:.0f}) "
             f"win_gold={row['avg_final_gold_surv']:.0f} "
             f"lv={row['avg_level']:.2f}/{row['avg_level_surv']:.2f} "

@@ -167,7 +167,7 @@ def simulate_payload(body):
         "policies": policies,
         "unit_count": len(cfg.unit_total),
         "summary": sim.summary_rows(all_results),
-        "curves": sim.curves_data(all_results),
+        "curves": sim.curves_data(all_results, cfg),
     }
 
 
