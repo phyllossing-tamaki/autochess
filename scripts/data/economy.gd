@@ -11,14 +11,14 @@ const UNIT_RARITY_COST: Array[int] = [10, 20, 30, 50, 100, 200]
 const LEVEL_MAX: int = 6
 const LEVEL_MAX_EASTER: int = 7
 ## 升级经验（1→2 ... 5→6）。
-const LEVEL_UP_COST: Array[int] = [200, 400, 800, 1600, 3200]
+const LEVEL_UP_COST: Array[int] = [200, 400, 800, 1600, 2800]
 
 ## 起始金币 / 保险单（保险单 = 血量）。
 const START_GOLD: int = 50
 const START_INSURANCE: int = 3
 
 ## 经济：每回合基础金币。
-const GOLD_PER_ROUND: int = 50
+const GOLD_PER_ROUND: int = 100
 ## 利息：每 100 金 +10，上限 50。
 const INTEREST_PER_GOLD: int = 100
 const INTEREST_STEP: int = 10
