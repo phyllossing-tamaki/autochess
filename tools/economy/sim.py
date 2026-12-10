@@ -111,7 +111,7 @@ class Config:
     probabilities: dict = field(default_factory=dict)
     rarity_cost: dict = field(default_factory=dict)
     sell_mult: list = field(default_factory=lambda: [1.0, 2.9, 8.9])
-    win_rates: list = field(default_factory=lambda: [0.70, 0.60, 0.50])
+    win_rates: list = field(default_factory=lambda: [0.85, 0.80, 0.75])
     unit_rarity: dict = field(default_factory=dict)
     unit_cost: dict = field(default_factory=dict)
     unit_total: dict = field(default_factory=dict)
@@ -523,19 +523,27 @@ def run_one(cfg, policy, seed):
 
 def summary_row(results):
     n = len(results)
+    survivors = [r for r in results if r.final_insurance > 0]
     final_gold = [r.final_gold for r in results]
     final_level = [r.final_level for r in results]
     final_ins = [r.final_insurance for r in results]
     deaths = [r.death_node for r in results if r.death_node >= 0]
+    losses = [sum(1 for row in r.trace if row.get("win") == 0) for r in results]
+    surv_gold = [r.final_gold for r in survivors] or [0]
+    surv_level = [r.final_level for r in survivors] or [0]
     return {
         "runs": n,
-        "survival": sum(1 for r in results if r.final_insurance > 0) / n,
+        "survival": len(survivors) / n,
         "avg_final_gold": float(np.mean(final_gold)),
         "p10_final_gold": float(np.percentile(final_gold, 10)),
         "p50_final_gold": float(np.percentile(final_gold, 50)),
         "p90_final_gold": float(np.percentile(final_gold, 90)),
+        "avg_final_gold_surv": float(np.mean(surv_gold)),
+        "p50_final_gold_surv": float(np.percentile(surv_gold, 50)),
         "avg_level": float(np.mean(final_level)),
+        "avg_level_surv": float(np.mean(surv_level)),
         "avg_insurance": float(np.mean(final_ins)),
+        "avg_losses": float(np.mean(losses)),
         "avg_death_node": float(np.mean(deaths)) if deaths else -1.0,
         "avg_interest": float(np.mean([r.interest_total for r in results])),
         "avg_comp": float(np.mean([r.comp_total for r in results])),
@@ -672,7 +680,9 @@ def main():
             f"{policy:8s} runs={row['runs']:5d} "
             f"survive={row['survival']:.1%} "
             f"gold={row['avg_final_gold']:.0f} (p10={row['p10_final_gold']:.0f}, p90={row['p90_final_gold']:.0f}) "
-            f"lv={row['avg_level']:.2f} "
+            f"win_gold={row['avg_final_gold_surv']:.0f} "
+            f"lv={row['avg_level']:.2f}/{row['avg_level_surv']:.2f} "
+            f"loss={row['avg_losses']:.2f} "
             f"death={row['avg_death_node']:.1f} "
             f"interest={row['avg_interest']:.0f} "
             f"comp={row['avg_comp']:.0f} "
