@@ -1,20 +1,21 @@
 # -*- coding: utf-8 -*-
-## 一局内的可持久化状态：经济、等级、血量、回合、连胜/连败、备战席、商店。
+## 一局内的可持久化状态：经济、等级、保险单、回合、连胜/连败、备战席、商店。
 ## 只放数据与纯规则；贴图、战斗 sim、输入/拖拽留在场景层。
 ## 这样后续回合/经济系统可以直接读写 RunState，也方便存档与单测。
 class_name RunState
 extends RefCounted
 
 const BENCH_SLOTS := 8
-const SHOP_SLOTS := 5
-const START_GOLD := 50
-const START_HP := 100
+const SHOP_SLOTS := Economy.SHOP_SLOTS
+const START_GOLD := Economy.START_GOLD
+const START_INSURANCE := Economy.START_INSURANCE
 const START_LEVEL := 1
 
 var gold: int = START_GOLD
 var level: int = START_LEVEL
 var exp: int = 0
-var hp: int = START_HP
+## 保险单 = 血量；基础 3 份，失败 -1。没有独立的基础生命值。
+var insurance: int = START_INSURANCE
 var round_num: int = 1
 var win_streak: int = 0
 var loss_streak: int = 0
@@ -35,7 +36,7 @@ func reset() -> void:
 	gold = START_GOLD
 	level = START_LEVEL
 	exp = 0
-	hp = START_HP
+	insurance = START_INSURANCE
 	round_num = 1
 	win_streak = 0
 	loss_streak = 0
@@ -47,9 +48,9 @@ func reset() -> void:
 	shop_roll = 0
 
 
-## 人口上限：暂定 1 级 1 人口，后续按数值表调整。
+## 人口上限：人口 = 等级；彩蛋等级 7 也保留人口。
 func population_cap() -> int:
-	return clampi(level, 1, Economy.LEVEL_MAX)
+	return clampi(level, 1, Economy.LEVEL_MAX_EASTER)
 
 
 ## 当前等级升下一级需要的经验；满级返回 -1。
@@ -94,14 +95,33 @@ func gain(amount: int) -> void:
 	gold = maxi(0, gold + amount)
 
 
-func record_round(win: bool) -> void:
+## 记录一回合结果；失败扣 1 份保险并按失去第 N 份保险给补偿。
+## 返回本回合获得的保险赔付（胜利为 0）。
+func record_round(win: bool) -> int:
 	round_num += 1
 	if win:
 		win_streak += 1
 		loss_streak = 0
-	else:
-		loss_streak += 1
-		win_streak = 0
+		return 0
+	loss_streak += 1
+	win_streak = 0
+	if insurance <= 0:
+		return 0
+	var lost_index := START_INSURANCE - insurance
+	insurance = maxi(0, insurance - 1)
+	var comp := 0
+	if lost_index >= 0 and lost_index < Economy.INSURANCE_LOSS_COMPENSATION.size():
+		comp = Economy.INSURANCE_LOSS_COMPENSATION[lost_index]
+		gold += comp
+	return comp
+
+
+func is_defeated() -> bool:
+	return insurance <= 0
+
+
+func insurance_lost() -> int:
+	return START_INSURANCE - insurance
 
 
 # ---------------------------------------------------------------------------
@@ -180,7 +200,7 @@ func new_bench_entry(card: Dictionary) -> Dictionary:
 		"id": u.id,
 		"tex_key": String(card.get("tex", "")),
 		"name": String(card.get("name", u.id)),
-		"cost": maxi(1, int(card.get("cost", 1))),
+		"cost": maxi(1, int(card.get("cost", Economy.UNIT_RARITY_COST[0]))),
 		"unit": u,
 	}
 

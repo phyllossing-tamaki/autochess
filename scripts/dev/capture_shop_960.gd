@@ -45,10 +45,12 @@ func _initialize() -> void:
 
 func _setup() -> void:
 	# 3 张卡进备战席，1 张直接拖上棋盘（不经过备战席）。
+	_scene._run.gold = 10000
 	_scene._buy_card_to_bench(0)
 	_scene._buy_card_to_bench(1)
 	_scene._buy_card_to_bench(3)
 	_scene._buy_card_to_board(2, Vector2i(4, 0))
+	_scene._run.gold = 200
 	# 拖动演示：备战席 1 号单位拖到商店上方，显示“拖动到此处解约”。
 	if _mode == "drag" and _scene._run.bench[1] != null:
 		_scene._drag.begin(DragController.Source.BENCH, 1, null, _scene.SHOP_RECT.get_center())

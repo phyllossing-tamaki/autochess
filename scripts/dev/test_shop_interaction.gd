@@ -63,7 +63,9 @@ func _process(_delta: float) -> bool:
 	var bench: Array = _scene._run.bench
 	var units: Array = _scene._units
 	_check(bench.size() == 8, "bench has 8 slots")
-	_check(_scene._run.gold == 50, "start gold 50")
+	_check(_scene._run.gold == 200, "start gold 200")
+	# 后续交互测试不关心经济限制，直接给足金币
+	_scene._run.gold = 10000
 
 	# 1) 点击购买：扣钱 + 进最左侧空备战席
 	var gold0: int = _scene._run.gold
@@ -112,8 +114,9 @@ func _process(_delta: float) -> bool:
 	var gold3: int = _scene._run.gold
 	var n1: int = units.size()
 	var shop_center: Vector2 = _scene.SHOP_RECT.get_center()
+	var sold_refund: int = Economy.sell_refund(_scene._unit_cost(bench_unit), maxi(1, bench_unit.star))
 	_drag(target_pos, shop_center)
-	_check(_scene._run.gold == gold3 + 1, "drag to shop refunds cost")
+	_check(_scene._run.gold == gold3 + sold_refund, "drag to shop refunds cost")
 	_check(units.size() == n1 - 1, "sold unit removed from board")
 
 	# 5) 备战席单位拖到商店 = 出售
@@ -121,9 +124,10 @@ func _process(_delta: float) -> bool:
 	_check(bench[0] != null, "second click buy lands in bench 0")
 	var gold4: int = _scene._run.gold
 	var bench_cost: int = int(bench[0]["cost"])
+	var bench_refund: int = Economy.sell_refund(bench_cost, maxi(1, bench[0]["unit"].star))
 	_drag(Vector2(224 + 32, 384 + 32), shop_center)
 	_check(bench[0] == null, "bench unit sold by dragging to shop")
-	_check(_scene._run.gold == gold4 + bench_cost, "bench sell refunds cost")
+	_check(_scene._run.gold == gold4 + bench_refund, "bench sell refunds cost")
 
 	# 6) 拖动中右键取消：不扣钱、单位留在原位
 	_click(_scene._shop_card_rect(3).get_center())
@@ -138,9 +142,10 @@ func _process(_delta: float) -> bool:
 
 	# 7) E 键出售（直接调用命中处，headless 无真实鼠标）
 	var gold6: int = _scene._run.gold
+	var keep_refund: int = Economy.sell_refund(int(keep["cost"]), maxi(1, keep["unit"].star))
 	_scene._sell_at(Vector2(224 + 32, 384 + 32))
 	_check(bench[0] == null, "E sell clears bench unit")
-	_check(_scene._run.gold == gold6 + int(keep["cost"]), "E sell refunds cost")
+	_check(_scene._run.gold == gold6 + keep_refund, "E sell refunds cost")
 
 	print("shop interaction: %d passed, %d failed" % [_pass, _fail])
 	quit(0 if _fail == 0 else 1)

@@ -28,7 +28,7 @@ func _pool() -> Array:
 func _initialize() -> void:
 	var st := RunState.new()
 	_check(st.bench.size() == RunState.BENCH_SLOTS, "bench has 8 slots")
-	_check(st.gold == 50 and st.hp == 100 and st.level == 1, "start values")
+	_check(st.gold == 200 and st.insurance == 3 and st.level == 1, "start values")
 	_check(st.first_empty_bench() == 0, "first empty bench is 0")
 
 	# 商店
@@ -51,10 +51,10 @@ func _initialize() -> void:
 	st.shop_locked = false
 
 	# 经济
-	_check(st.spend(20) and st.gold == 30, "spend deducts")
-	_check(not st.spend(999), "cannot overspend")
+	_check(st.spend(20) and st.gold == 180, "spend deducts")
+	_check(not st.spend(99999), "cannot overspend")
 	st.gain(5)
-	_check(st.gold == 35, "gain adds")
+	_check(st.gold == 185, "gain adds")
 
 	# 等级 / 经验 / 人口
 	var need := st.xp_to_next_level()
@@ -63,6 +63,12 @@ func _initialize() -> void:
 	st.add_exp(need)
 	_check(st.level == 2 and st.exp == 0, "add_exp levels up")
 	_check(st.population_cap() == 2, "population follows level")
+	st.level = 6
+	_check(st.population_cap() == 6 and st.xp_to_next_level() == -1, "base level cap 6")
+	st.level = 7
+	_check(st.population_cap() == 7, "easter level 7 keeps population")
+	st.level = 2
+	st.exp = 0
 
 	# 备战席
 	var entry := st.new_bench_entry(_pool()[0])
@@ -79,13 +85,21 @@ func _initialize() -> void:
 	st.swap_bench(0, 1)
 	_check(String(st.bench[0]["id"]) == "CH_002", "swap_bench")
 
-	# 回合 / 连胜
+	# 回合 / 连胜 / 保险赔付
 	st.record_round(true)
 	st.record_round(true)
 	_check(st.round_num == 3 and st.win_streak == 2 and st.loss_streak == 0,
 		"record_round win streak")
-	st.record_round(false)
+	var gold_before := st.gold
+	var comp := st.record_round(false)
 	_check(st.win_streak == 0 and st.loss_streak == 1, "record_round loss streak")
+	_check(st.insurance == 2 and comp == 500 and st.gold == gold_before + 500,
+		"first insurance loss pays 500")
+	_check(st.record_round(false) == 1000 and st.insurance == 1,
+		"second insurance loss pays 1000")
+	_check(st.record_round(false) == 2000 and st.insurance == 0,
+		"third insurance loss pays 2000")
+	_check(st.is_defeated(), "insurance 0 means defeated")
 
 	# DragController：阈值 / 取消 / 结束
 	var drag := DragController.new()

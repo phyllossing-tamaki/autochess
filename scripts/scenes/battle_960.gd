@@ -58,24 +58,27 @@ const SHOP_CARD_ORIGIN := Vector2(315, 452)
 const SHOP_CARD_SIZE := Vector2(60, 88)
 const SHOP_CARD_GAP := 4.0
 ## 商店卡池：购买后按 id 生成单位（数据表未填数值时用这里的演示 stats）。
+## 定版价格：普通 100 / 优秀 200 / 卓越 500 / 英雄 900 / 传说 1500 / 神话 3000。
+## 射程按角色定位：近战 1 / 短程 2 / 远程 3 / 超远程 4~5，不按稀有度。
 const SHOP_POOL := [
-	{"id": "CH_001", "tex": "knight", "name": "骑士", "cost": 1, "syn": "骑士 / 人类",
+	{"id": "CH_001", "tex": "knight", "name": "骑士", "rarity": "普通", "cost": 100, "syn": "骑士 / 人类",
 		"stats": {"hp": 120, "atk": 20, "def": 5, "atk_speed": 8, "range": 1, "mana": 0}},
-	{"id": "CH_002", "tex": "ranger", "name": "游侠", "cost": 1, "syn": "游侠 / 精灵",
+	{"id": "CH_002", "tex": "ranger", "name": "游侠", "rarity": "普通", "cost": 100, "syn": "游侠 / 精灵",
 		"stats": {"hp": 80, "atk": 14, "def": 2, "atk_speed": 10, "range": 3, "mana": 0}},
-	{"id": "CH_003", "tex": "mage", "name": "法师", "cost": 2, "syn": "法师 / 人类",
+	{"id": "CH_003", "tex": "mage", "name": "法师", "rarity": "卓越", "cost": 500, "syn": "法师 / 人类",
 		"stats": {"hp": 90, "atk": 12, "def": 2, "atk_speed": 12, "range": 3, "mana": 100, "skill_id": "SKL_demo"}},
-	{"id": "CH_004", "tex": "rogue", "name": "盗贼", "cost": 2, "syn": "盗贼 / 兽人",
+	{"id": "CH_004", "tex": "rogue", "name": "盗贼", "rarity": "优秀", "cost": 200, "syn": "盗贼 / 兽人",
 		"stats": {"hp": 90, "atk": 18, "def": 3, "atk_speed": 8, "range": 1, "mana": 0}},
-	{"id": "CH_005", "tex": "warrior", "name": "战士", "cost": 3, "syn": "战士 / 矮人",
+	{"id": "CH_005", "tex": "warrior", "name": "战士", "rarity": "卓越", "cost": 500, "syn": "战士 / 矮人",
 		"stats": {"hp": 150, "atk": 16, "def": 8, "atk_speed": 12, "range": 1, "mana": 0}},
 ]
 const COST_COLORS := {
-	1: Color(0.47, 0.44, 0.39),
-	2: Color(0.33, 0.50, 0.36),
-	3: Color(0.31, 0.43, 0.58),
-	4: Color(0.49, 0.36, 0.57),
-	5: Color(0.65, 0.53, 0.30),
+	100: Color(0.47, 0.44, 0.39),
+	200: Color(0.33, 0.50, 0.36),
+	500: Color(0.31, 0.43, 0.58),
+	900: Color(0.49, 0.36, 0.57),
+	1500: Color(0.65, 0.53, 0.30),
+	3000: Color(0.85, 0.45, 0.30),
 }
 const BOSS_PANEL_X := 800.0
 const BOSS_PANEL_W := 148.0
@@ -884,8 +887,8 @@ func _draw_bench_units() -> void:
 ## 商店面板：布局对齐设计稿，目前是演示卡与演示按钮（无经济/抽卡逻辑）。
 func _draw_shop() -> void:
 	_panel(SHOP_RECT, "", Color(0.055, 0.045, 0.038, 0.98))
-	_draw_shop_button(SHOP_XP_BTN, "购买经验", "4", false)
-	_draw_shop_button(SHOP_REFRESH_BTN, "刷新", "2", false)
+	_draw_shop_button(SHOP_XP_BTN, "购买经验", str(Economy.XP_COST), false)
+	_draw_shop_button(SHOP_REFRESH_BTN, "刷新", str(Economy.REFRESH_COST), false)
 
 	for i in _run.shop.size():
 		var card: Dictionary = _run.shop[i]
@@ -896,7 +899,7 @@ func _draw_shop() -> void:
 			draw_rect(rect, Color(0.07, 0.065, 0.055, 1.0), true)
 			draw_rect(rect, Color(0.20, 0.17, 0.13, 1.0), false, 1.0)
 			continue
-		var col: Color = COST_COLORS.get(int(card["cost"]), COST_COLORS[1])
+		var col: Color = COST_COLORS.get(int(card["cost"]), COST_COLORS[100])
 		draw_rect(rect, Color(0.10, 0.09, 0.08, 1.0), true)
 		draw_rect(rect, col, false, 1.0)
 		var tex: Texture2D = _shop_textures.get(String(card["tex"]), null)
@@ -907,11 +910,11 @@ func _draw_shop() -> void:
 			HORIZONTAL_ALIGNMENT_LEFT, SHOP_CARD_SIZE.x - 6, 10, Color(0.93, 0.91, 0.88))
 		draw_string(UI_FONT, Vector2(pos.x + 3, pos.y + 81), String(card["syn"]),
 			HORIZONTAL_ALIGNMENT_LEFT, SHOP_CARD_SIZE.x - 6, 8, Color(0.70, 0.68, 0.63))
-		var badge := Rect2(pos.x + SHOP_CARD_SIZE.x - 16, pos.y + 2, 14, 14)
+		var badge := Rect2(pos.x + SHOP_CARD_SIZE.x - 26, pos.y + 2, 24, 14)
 		draw_rect(badge, Color(0.04, 0.035, 0.03, 1.0), true)
 		draw_rect(badge, col, false, 1.0)
 		draw_string(UI_FONT, badge.position + Vector2(0, 11), str(card["cost"]),
-			HORIZONTAL_ALIGNMENT_CENTER, badge.size.x, 9, Color(0.96, 0.84, 0.55))
+			HORIZONTAL_ALIGNMENT_CENTER, badge.size.x, 8, Color(0.96, 0.84, 0.55))
 
 	_draw_shop_button(SHOP_LOCK_BTN, "锁定", "", _run.shop_locked)
 	_draw_shop_button(SHOP_START_BTN, "开战", "", false, true)
@@ -950,6 +953,33 @@ func _draw_shop_button(rect: Rect2, label: String, cost: String, active: bool, h
 ## 抽卡：5 张演示卡轮换（真实概率/等级池待接）。
 func _roll_shop(force: bool = false) -> void:
 	_run.roll_shop(SHOP_POOL, force)
+
+
+## 购买经验：50 金 / 50 经验；基础 6 级封顶，7 级只走彩蛋/事件。
+func _buy_xp() -> void:
+	if _run.level >= Economy.LEVEL_MAX:
+		print("[shop] 已满级（%d 级）" % _run.level)
+		return
+	if not _run.spend(Economy.XP_COST):
+		print("[shop] 金币不足：购买经验需要 %d，当前 %d" % [Economy.XP_COST, _run.gold])
+		return
+	var levels := _run.add_exp(Economy.XP_PER_BUY)
+	print("[shop] 购买经验 +%d（-%d 金，剩余 %d）：Lv%d %d/%d%s" % [
+		Economy.XP_PER_BUY, Economy.XP_COST, _run.gold, _run.level,
+		_run.exp, maxi(0, _run.xp_to_next_level()), "（升级）" if levels > 0 else ""])
+	queue_redraw()
+
+
+## 刷新商店：25 金；锁定状态下先提示解锁。
+func _reroll_shop() -> void:
+	if _run.shop_locked:
+		print("[shop] 商店已锁定，先解锁再刷新")
+		return
+	if not _run.spend(Economy.REFRESH_COST):
+		print("[shop] 金币不足：刷新需要 %d，当前 %d" % [Economy.REFRESH_COST, _run.gold])
+		return
+	_run.reroll(SHOP_POOL)
+	queue_redraw()
 
 
 # ---------------------------------------------------------------------------
@@ -1131,20 +1161,25 @@ func _sell_bench(slot: int) -> void:
 	var entry: Variant = _run.take_bench(slot)
 	if entry == null or not (entry is Dictionary) or entry.is_empty():
 		return
-	var cost := int(entry["cost"])
-	_run.gain(cost)
-	print("[shop] 出售 %s（+%d 金币，剩余 %d）" % [entry["name"], cost, _run.gold])
+	var base_cost := int(entry["cost"])
+	var star := 1
+	var u: BattleUnit = entry.get("unit", null)
+	if u != null:
+		star = maxi(1, u.star)
+	var refund := Economy.sell_refund(base_cost, star)
+	_run.gain(refund)
+	print("[shop] 出售 %s（%d★，+%d 金币，剩余 %d）" % [entry["name"], star, refund, _run.gold])
 	queue_redraw()
 
 
 func _sell_board(u: BattleUnit) -> void:
 	if u == null or u.side != 0:
 		return
-	var refund := _unit_cost(u)
+	var refund := Economy.sell_refund(_unit_cost(u), maxi(1, u.star))
 	var name := _display_name(u)
 	_remove_board_unit(u)
 	_run.gain(refund)
-	print("[shop] 出售 %s（+%d 金币，剩余 %d）" % [name, refund, _run.gold])
+	print("[shop] 出售 %s（%d★，+%d 金币，剩余 %d）" % [name, maxi(1, u.star), refund, _run.gold])
 	_update_visuals()
 
 
@@ -1317,9 +1352,11 @@ func _draw_ui() -> void:
 	draw_rect(Rect2(ORIGIN, Vector2(COLS * CELL, ROWS * CELL)), Color(1, 1, 1, 0.16), false, 1.0)
 
 	_panel(TOP_RECT, "TOP HUD")
+	var xp_text := "满级" if _run.level >= Economy.LEVEL_MAX else "%d/%d" % [_run.exp, _run.xp_to_next_level()]
 	draw_string(UI_FONT, Vector2(20, 44),
-		"回合 %d    生命 %d    金币 %d" % [_run.round_num, _run.hp, _run.gold],
-		HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(0.92, 0.95, 0.98))
+		"回合 %d    等级 %d (%s)    保险 %d    金币 %d" % [
+			_run.round_num, _run.level, xp_text, _run.insurance, _run.gold],
+		HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(0.92, 0.95, 0.98))
 
 	_draw_synergy_panel()
 	_draw_inventory_panel()
@@ -1615,9 +1652,11 @@ func _unhandled_input(event: InputEvent) -> void:
 			_inventory_page = mini(2, _inventory_page + 1)
 			queue_redraw()
 			return
+		if SHOP_XP_BTN.has_point(mb.position):
+			_buy_xp()
+			return
 		if SHOP_REFRESH_BTN.has_point(mb.position):
-			_run.reroll(SHOP_POOL)
-			queue_redraw()
+			_reroll_shop()
 			return
 		if SHOP_LOCK_BTN.has_point(mb.position):
 			_run.shop_locked = not _run.shop_locked

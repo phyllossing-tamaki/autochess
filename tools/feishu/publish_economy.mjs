@@ -87,9 +87,9 @@ function writeMarkdown(data) {
 	const lines = [];
 	lines.push(`# ${data.title}`);
 	lines.push("");
-	lines.push("> 本地模板：`docs/economy_table.json`；本文件由 `node tools/feishu/publish_economy.mjs --md` 生成。");
-	lines.push("> **2026-12-10 起，定版值以飞书表为准；本文件是初始模板快照，可能滞后。**");
-	lines.push("> **定版值空 = 未定**；填好后同步到 `scripts/data/economy.gd` / 飞书子表。");
+	lines.push("> 本地快照：`docs/economy_table.json`（从飞书表同步）；本文件由 `node tools/feishu/publish_economy.mjs --md` 生成。");
+	lines.push("> **定版以飞书表为准；当前为 2026-12-10 定版值。**");
+	lines.push("> 定版值空 = 未定；填好后同步到 `scripts/data/economy.gd` / 飞书子表。");
 	lines.push("> 当前值 = 代码现状；建议值 = 起点示例，不是策划定稿。");
 	if (meta.url) lines.push(`> 飞书表格：${meta.url}`);
 	lines.push("");

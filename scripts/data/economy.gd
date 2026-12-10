@@ -1,22 +1,39 @@
 class_name Economy
 extends RefCounted
-## 经济与定价常量（镜像《肉鸽自走棋-策划案》rev1283 / 飞书「AutoChess · 数值表」）。
+## 经济与定价常量（镜像 2026-12-10 定版飞书数值表 / 《肉鸽自走棋-策划案》）。
 ## 数值源以飞书为准；此处供代码快速读取，改动请同步飞书与策划案。
 ## 注意：下列稀有度价格为「角色（棋子）」价格，与【装备价格无关】。
 
 ## 角色（棋子）购买价格：普通/优秀/卓越/英雄/传说/神话（对应 DataEnums.Rarity）
 const UNIT_RARITY_COST: Array[int] = [100, 200, 500, 900, 1500, 3000]
 
-## 队伍等级上限（彩蛋 / 随机事件可升至 6）
-const LEVEL_MAX: int = 5
-const LEVEL_MAX_EASTER: int = 6
-## 升级费用（1→2 ... 5→6）
-const LEVEL_UP_COST: Array[int] = [100, 200, 300, 400, 500]
+## 队伍等级：基础 6 级，彩蛋/随机事件最高 7 级。
+const LEVEL_MAX: int = 6
+const LEVEL_MAX_EASTER: int = 7
+## 升级经验（1→2 ... 5→6）。
+const LEVEL_UP_COST: Array[int] = [100, 400, 800, 1600, 3200]
 
-## 经济：每回合基础金币
-const GOLD_PER_ROUND: int = 3
-## 连败补偿（暂定）
-const LOSS_COMPENSATION: Array[int] = [10, 15, 15, 20]
+## 起始金币 / 保险单（保险单 = 血量）。
+const START_GOLD: int = 200
+const START_INSURANCE: int = 3
+
+## 经济：每回合基础金币。
+const GOLD_PER_ROUND: int = 100
+## 利息：每 10 金 +10，上限 50。
+const INTEREST_PER_GOLD: int = 10
+const INTEREST_STEP: int = 10
+const INTEREST_CAP: int = 50
+## 失去第 1 / 2 / 3 份保险时的赔付（掉 1 点保险给玩家的补偿）。
+const INSURANCE_LOSS_COMPENSATION: Array[int] = [500, 1000, 2000]
+
+## 商店：刷新 25 / 购买经验 50 金、每次 50 经验、5 槽。
+const REFRESH_COST: int = 25
+const XP_COST: int = 50
+const XP_PER_BUY: int = 50
+const SHOP_SLOTS: int = 5
+
+## 出售退款：1★ 100%，2★ 290%，3★ 890%（按投入扣 10% 手续费）。
+const SELL_REFUND_MULT: Array[float] = [1.0, 2.9, 8.9]
 
 ## 升星倍率（1★ / 2★ / 3★，作用于 hp / atk）
 const STAR_HP_MULT: Array[float] = [1.0, 1.8, 2.8]
@@ -33,9 +50,15 @@ static func unit_rarity_cost(rarity: int) -> int:
 	return UNIT_RARITY_COST[rarity]
 
 
-## 按星级(1~3)取倍率。
+## 按星级(1~3)取 hp / atk 倍率。
 static func star_hp_mult(star: int) -> float:
 	return STAR_HP_MULT[clampi(star - 1, 0, STAR_HP_MULT.size() - 1)]
 
 static func star_atk_mult(star: int) -> float:
 	return STAR_ATK_MULT[clampi(star - 1, 0, STAR_ATK_MULT.size() - 1)]
+
+
+## 出售退款：base 为 1★ 基础价；2★/3★ 按投入扣 10% 手续费。
+static func sell_refund(base: int, star: int) -> int:
+	var mult := SELL_REFUND_MULT[clampi(star - 1, 0, SELL_REFUND_MULT.size() - 1)]
+	return maxi(0, int(round(float(base) * mult)))
