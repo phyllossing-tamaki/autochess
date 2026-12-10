@@ -1,6 +1,7 @@
 # AutoChess · 经济数值表（待定版）
 
-> 真源：`docs/economy_table.json`；本文件由 `node tools/feishu/publish_economy.mjs --md` 生成。
+> 本地模板：`docs/economy_table.json`；本文件由 `node tools/feishu/publish_economy.mjs --md` 生成。
+> **2026-12-10 起，定版值以飞书表为准；本文件是初始模板快照，可能滞后。**
 > **定版值空 = 未定**；填好后同步到 `scripts/data/economy.gd` / 飞书子表。
 > 当前值 = 代码现状；建议值 = 起点示例，不是策划定稿。
 > 飞书表格：https://my.feishu.cn/sheets/P6ZHsz7krhS7W2tHnkZczvxvn9b
