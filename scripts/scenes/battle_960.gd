@@ -58,27 +58,27 @@ const SHOP_CARD_ORIGIN := Vector2(315, 452)
 const SHOP_CARD_SIZE := Vector2(60, 88)
 const SHOP_CARD_GAP := 4.0
 ## 商店卡池：购买后按 id 生成单位（数据表未填数值时用这里的演示 stats）。
-## 定版价格：普通 100 / 优秀 200 / 卓越 500 / 英雄 900 / 传说 1500 / 神话 3000。
+## 定版价格（2026-12-10 面板）：普通 10 / 优秀 20 / 卓越 30 / 英雄 50 / 传说 100 / 神话 200。
 ## 射程按角色定位：近战 1 / 短程 2 / 远程 3 / 超远程 4~5，不按稀有度。
 const SHOP_POOL := [
-	{"id": "CH_001", "tex": "knight", "name": "骑士", "rarity": "普通", "cost": 100, "syn": "骑士 / 人类",
+	{"id": "CH_001", "tex": "knight", "name": "骑士", "rarity": "普通", "cost": 10, "syn": "骑士 / 人类",
 		"stats": {"hp": 120, "atk": 20, "def": 5, "atk_speed": 8, "range": 1, "mana": 0}},
-	{"id": "CH_002", "tex": "ranger", "name": "游侠", "rarity": "普通", "cost": 100, "syn": "游侠 / 精灵",
+	{"id": "CH_002", "tex": "ranger", "name": "游侠", "rarity": "普通", "cost": 10, "syn": "游侠 / 精灵",
 		"stats": {"hp": 80, "atk": 14, "def": 2, "atk_speed": 10, "range": 3, "mana": 0}},
-	{"id": "CH_003", "tex": "mage", "name": "法师", "rarity": "卓越", "cost": 500, "syn": "法师 / 人类",
+	{"id": "CH_003", "tex": "mage", "name": "法师", "rarity": "卓越", "cost": 30, "syn": "法师 / 人类",
 		"stats": {"hp": 90, "atk": 12, "def": 2, "atk_speed": 12, "range": 3, "mana": 100, "skill_id": "SKL_demo"}},
-	{"id": "CH_004", "tex": "rogue", "name": "盗贼", "rarity": "优秀", "cost": 200, "syn": "盗贼 / 兽人",
+	{"id": "CH_004", "tex": "rogue", "name": "盗贼", "rarity": "优秀", "cost": 20, "syn": "盗贼 / 兽人",
 		"stats": {"hp": 90, "atk": 18, "def": 3, "atk_speed": 8, "range": 1, "mana": 0}},
-	{"id": "CH_005", "tex": "warrior", "name": "战士", "rarity": "卓越", "cost": 500, "syn": "战士 / 矮人",
+	{"id": "CH_005", "tex": "warrior", "name": "战士", "rarity": "卓越", "cost": 30, "syn": "战士 / 矮人",
 		"stats": {"hp": 150, "atk": 16, "def": 8, "atk_speed": 12, "range": 1, "mana": 0}},
 ]
 const COST_COLORS := {
-	100: Color(0.47, 0.44, 0.39),
-	200: Color(0.33, 0.50, 0.36),
-	500: Color(0.31, 0.43, 0.58),
-	900: Color(0.49, 0.36, 0.57),
-	1500: Color(0.65, 0.53, 0.30),
-	3000: Color(0.85, 0.45, 0.30),
+	10: Color(0.47, 0.44, 0.39),
+	20: Color(0.33, 0.50, 0.36),
+	30: Color(0.31, 0.43, 0.58),
+	50: Color(0.49, 0.36, 0.57),
+	100: Color(0.65, 0.53, 0.30),
+	200: Color(0.85, 0.45, 0.30),
 }
 const BOSS_PANEL_X := 800.0
 const BOSS_PANEL_W := 148.0
@@ -899,7 +899,7 @@ func _draw_shop() -> void:
 			draw_rect(rect, Color(0.07, 0.065, 0.055, 1.0), true)
 			draw_rect(rect, Color(0.20, 0.17, 0.13, 1.0), false, 1.0)
 			continue
-		var col: Color = COST_COLORS.get(int(card["cost"]), COST_COLORS[100])
+		var col: Color = COST_COLORS.get(int(card["cost"]), COST_COLORS[10])
 		draw_rect(rect, Color(0.10, 0.09, 0.08, 1.0), true)
 		draw_rect(rect, col, false, 1.0)
 		var tex: Texture2D = _shop_textures.get(String(card["tex"]), null)

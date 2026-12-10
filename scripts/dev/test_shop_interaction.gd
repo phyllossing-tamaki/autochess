@@ -63,7 +63,7 @@ func _process(_delta: float) -> bool:
 	var bench: Array = _scene._run.bench
 	var units: Array = _scene._units
 	_check(bench.size() == 8, "bench has 8 slots")
-	_check(_scene._run.gold == 200, "start gold 200")
+	_check(_scene._run.gold == 50, "start gold 50")
 	# 后续交互测试不关心经济限制，直接给足金币
 	_scene._run.gold = 10000
 

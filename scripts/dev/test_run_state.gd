@@ -28,7 +28,7 @@ func _pool() -> Array:
 func _initialize() -> void:
 	var st := RunState.new()
 	_check(st.bench.size() == RunState.BENCH_SLOTS, "bench has 8 slots")
-	_check(st.gold == 200 and st.insurance == 3 and st.level == 1, "start values")
+	_check(st.gold == 50 and st.insurance == 3 and st.level == 1, "start values")
 	_check(st.first_empty_bench() == 0, "first empty bench is 0")
 
 	# 商店
@@ -51,10 +51,10 @@ func _initialize() -> void:
 	st.shop_locked = false
 
 	# 经济
-	_check(st.spend(20) and st.gold == 180, "spend deducts")
+	_check(st.spend(20) and st.gold == 30, "spend deducts")
 	_check(not st.spend(99999), "cannot overspend")
 	st.gain(5)
-	_check(st.gold == 185, "gain adds")
+	_check(st.gold == 35, "gain adds")
 
 	# 等级 / 经验 / 人口
 	var need := st.xp_to_next_level()

@@ -5,20 +5,20 @@ extends RefCounted
 ## 注意：下列稀有度价格为「角色（棋子）」价格，与【装备价格无关】。
 
 ## 角色（棋子）购买价格：普通/优秀/卓越/英雄/传说/神话（对应 DataEnums.Rarity）
-const UNIT_RARITY_COST: Array[int] = [100, 200, 500, 900, 1500, 3000]
+const UNIT_RARITY_COST: Array[int] = [10, 20, 30, 50, 100, 200]
 
 ## 队伍等级：基础 6 级，彩蛋/随机事件最高 7 级。
 const LEVEL_MAX: int = 6
 const LEVEL_MAX_EASTER: int = 7
 ## 升级经验（1→2 ... 5→6）。
-const LEVEL_UP_COST: Array[int] = [100, 400, 800, 1600, 3200]
+const LEVEL_UP_COST: Array[int] = [200, 400, 800, 1600, 3200]
 
 ## 起始金币 / 保险单（保险单 = 血量）。
-const START_GOLD: int = 200
+const START_GOLD: int = 50
 const START_INSURANCE: int = 3
 
 ## 经济：每回合基础金币。
-const GOLD_PER_ROUND: int = 100
+const GOLD_PER_ROUND: int = 50
 ## 利息：每 100 金 +10，上限 50。
 const INTEREST_PER_GOLD: int = 100
 const INTEREST_STEP: int = 10
@@ -27,7 +27,7 @@ const INTEREST_CAP: int = 50
 const INSURANCE_LOSS_COMPENSATION: Array[int] = [500, 1000, 2000]
 
 ## 商店：刷新 25 / 购买经验 50 金、每次 50 经验、5 槽。
-const REFRESH_COST: int = 25
+const REFRESH_COST: int = 20
 const XP_COST: int = 50
 const XP_PER_BUY: int = 50
 const XP_PER_NODE: int = 20
