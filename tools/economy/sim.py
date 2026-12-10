@@ -419,12 +419,30 @@ class Run:
         self.result.gold_spent += cost
         return True
 
+    def _has_star(self, rarity, min_star):
+        return any(
+            self.cfg.unit_rarity.get(uid) == rarity and star >= min_star
+            for uid, star in self._all_units()
+        )
+
+    def _late_mode(self):
+        """经济/平衡：到达对应人口且核心卡 2★ 后，允许继续升级并买高费卡。"""
+        if self.policy == "econ":
+            return self.level >= 5 and self._has_star("英雄", 2)
+        if self.policy == "balanced":
+            return self.level >= 4 and self._has_star("卓越", 2)
+        return False
+
     def _focus(self):
         if self.policy == "level":
             return ["神话", "传说", "英雄", "卓越", "优秀", "普通"]
         if self.policy == "econ":
+            if self._late_mode():
+                return ["神话", "传说", "英雄", "卓越"]
             return ["英雄", "卓越", "优秀", "普通"]
         if self.policy == "balanced":
+            if self._late_mode():
+                return ["神话", "传说", "英雄", "卓越"]
             return ["卓越", "优秀", "普通"]
         return ["神话", "传说", "英雄", "卓越", "优秀", "普通"]
 
@@ -436,9 +454,9 @@ class Run:
         if self.policy == "level":
             return 6
         if self.policy == "econ":
-            return 5
+            return 6 if self._late_mode() else 5
         if self.policy == "balanced":
-            return 4
+            return 6 if self._late_mode() else 4
         if self.policy == "reroll":
             return 6 if self.result.three_star >= 2 else 3
         return 4
