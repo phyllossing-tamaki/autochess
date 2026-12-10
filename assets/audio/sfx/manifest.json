@@ -1,0 +1,344 @@
+{
+  "generator": "tools/audio/generate_sfx.py",
+  "sample_rate": 44100,
+  "channels": 1,
+  "bit_depth": 16,
+  "peak_target_dbfs": -1.0,
+  "summary": {
+    "count": 23,
+    "total_duration_ms": 7538.0,
+    "total_duration_s": 7.538,
+    "by_category": {
+      "ui": 9,
+      "combat": 11,
+      "round": 3
+    }
+  },
+  "sfx": [
+    {
+      "id": "ui_click",
+      "file": "ui_click.wav",
+      "category": "ui",
+      "duration_ms": 75.0,
+      "peak_dbfs": -1.0,
+      "description": "按钮点击：短促的上扬点击音。",
+      "tags": [
+        "ui",
+        "click",
+        "short"
+      ],
+      "seed": 20261210
+    },
+    {
+      "id": "ui_hover",
+      "file": "ui_hover.wav",
+      "category": "ui",
+      "duration_ms": 48.0,
+      "peak_dbfs": -1.0,
+      "description": "悬停：极轻的高频 tick。",
+      "tags": [
+        "ui",
+        "hover",
+        "tick"
+      ],
+      "seed": 20269129
+    },
+    {
+      "id": "ui_tab",
+      "file": "ui_tab.wav",
+      "category": "ui",
+      "duration_ms": 60.0,
+      "peak_dbfs": -1.0,
+      "description": "标签翻页：两下极短的纸张/翻页声。",
+      "tags": [
+        "ui",
+        "tab",
+        "page"
+      ],
+      "seed": 20277048
+    },
+    {
+      "id": "ui_buy",
+      "file": "ui_buy.wav",
+      "category": "ui",
+      "duration_ms": 190.0,
+      "peak_dbfs": -1.0,
+      "description": "购买：金币感的上行双音。",
+      "tags": [
+        "ui",
+        "buy",
+        "coin"
+      ],
+      "seed": 20284967
+    },
+    {
+      "id": "ui_sell",
+      "file": "ui_sell.wav",
+      "category": "ui",
+      "duration_ms": 190.0,
+      "peak_dbfs": -1.0,
+      "description": "出售：金币感的下行双音。",
+      "tags": [
+        "ui",
+        "sell",
+        "coin"
+      ],
+      "seed": 20292886
+    },
+    {
+      "id": "ui_reroll",
+      "file": "ui_reroll.wav",
+      "category": "ui",
+      "duration_ms": 250.0,
+      "peak_dbfs": -1.0,
+      "description": "刷新商店：先上扬再落下的洗牌 whoosh。",
+      "tags": [
+        "ui",
+        "reroll",
+        "whoosh"
+      ],
+      "seed": 20300805
+    },
+    {
+      "id": "ui_lock",
+      "file": "ui_lock.wav",
+      "category": "ui",
+      "duration_ms": 130.0,
+      "peak_dbfs": -1.0,
+      "description": "锁定商店：卡扣 + 短金属音。",
+      "tags": [
+        "ui",
+        "lock",
+        "mechanical"
+      ],
+      "seed": 20308724
+    },
+    {
+      "id": "ui_error",
+      "file": "ui_error.wav",
+      "category": "ui",
+      "duration_ms": 185.0,
+      "peak_dbfs": -1.0,
+      "description": "金币不足 / 非法操作：低频短 buzz，不刺耳。",
+      "tags": [
+        "ui",
+        "error",
+        "buzz"
+      ],
+      "seed": 20316643
+    },
+    {
+      "id": "ui_level_up",
+      "file": "ui_level_up.wav",
+      "category": "ui",
+      "duration_ms": 560.0,
+      "peak_dbfs": -1.0,
+      "description": "升级：C 大调上行琶音。",
+      "tags": [
+        "ui",
+        "levelup",
+        "arpeggio"
+      ],
+      "seed": 20324562
+    },
+    {
+      "id": "attack_melee_01",
+      "file": "attack_melee_01.wav",
+      "category": "combat",
+      "duration_ms": 185.0,
+      "peak_dbfs": -1.0,
+      "description": "近战挥砍 1：whoosh + 轻冲击。",
+      "tags": [
+        "combat",
+        "attack",
+        "melee",
+        "variant"
+      ],
+      "seed": 20332481
+    },
+    {
+      "id": "attack_melee_02",
+      "file": "attack_melee_02.wav",
+      "category": "combat",
+      "duration_ms": 200.0,
+      "peak_dbfs": -1.0,
+      "description": "近战挥砍 2：更低沉、更慢的变体。",
+      "tags": [
+        "combat",
+        "attack",
+        "melee",
+        "variant"
+      ],
+      "seed": 20340400
+    },
+    {
+      "id": "attack_ranged",
+      "file": "attack_ranged.wav",
+      "category": "combat",
+      "duration_ms": 165.0,
+      "peak_dbfs": -1.0,
+      "description": "远程攻击：短促下坠的发射音。",
+      "tags": [
+        "combat",
+        "attack",
+        "ranged"
+      ],
+      "seed": 20348319
+    },
+    {
+      "id": "hit_01",
+      "file": "hit_01.wav",
+      "category": "combat",
+      "duration_ms": 105.0,
+      "peak_dbfs": -1.0,
+      "description": "受击 1：低沉的闷响。",
+      "tags": [
+        "combat",
+        "hit",
+        "variant"
+      ],
+      "seed": 20356238
+    },
+    {
+      "id": "hit_02",
+      "file": "hit_02.wav",
+      "category": "combat",
+      "duration_ms": 115.0,
+      "peak_dbfs": -1.0,
+      "description": "受击 2：中频闷响。",
+      "tags": [
+        "combat",
+        "hit",
+        "variant"
+      ],
+      "seed": 20364157
+    },
+    {
+      "id": "hit_03",
+      "file": "hit_03.wav",
+      "category": "combat",
+      "duration_ms": 125.0,
+      "peak_dbfs": -1.0,
+      "description": "受击 3：更脆的受击变体。",
+      "tags": [
+        "combat",
+        "hit",
+        "variant"
+      ],
+      "seed": 20372076
+    },
+    {
+      "id": "crit",
+      "file": "crit.wav",
+      "category": "combat",
+      "duration_ms": 245.0,
+      "peak_dbfs": -1.0,
+      "description": "暴击：更重的冲击 + 短金属尾音。",
+      "tags": [
+        "combat",
+        "crit",
+        "heavy"
+      ],
+      "seed": 20379995
+    },
+    {
+      "id": "cast",
+      "file": "cast.wav",
+      "category": "combat",
+      "duration_ms": 490.0,
+      "peak_dbfs": -1.0,
+      "description": "施法：上行的魔法扫频 + 颤音。",
+      "tags": [
+        "combat",
+        "cast",
+        "magic"
+      ],
+      "seed": 20387914
+    },
+    {
+      "id": "death",
+      "file": "death.wav",
+      "category": "combat",
+      "duration_ms": 620.0,
+      "peak_dbfs": -1.0,
+      "description": "死亡：下行消散的动机。",
+      "tags": [
+        "combat",
+        "death",
+        "down"
+      ],
+      "seed": 20395833
+    },
+    {
+      "id": "heal",
+      "file": "heal.wav",
+      "category": "combat",
+      "duration_ms": 370.0,
+      "peak_dbfs": -1.0,
+      "description": "治疗：柔和上行的滑音 + 高频闪光。",
+      "tags": [
+        "combat",
+        "heal",
+        "up"
+      ],
+      "seed": 20403752
+    },
+    {
+      "id": "shield",
+      "file": "shield.wav",
+      "category": "combat",
+      "duration_ms": 300.0,
+      "peak_dbfs": -1.0,
+      "description": "护盾：玻璃 / 金属质感的泛音堆叠。",
+      "tags": [
+        "combat",
+        "shield",
+        "metallic"
+      ],
+      "seed": 20411671
+    },
+    {
+      "id": "battle_start",
+      "file": "battle_start.wav",
+      "category": "round",
+      "duration_ms": 780.0,
+      "peak_dbfs": -1.0,
+      "description": "开战：底鼓 + 军鼓 + 上行号角。",
+      "tags": [
+        "round",
+        "start",
+        "horn",
+        "drums"
+      ],
+      "seed": 20419590
+    },
+    {
+      "id": "victory",
+      "file": "victory.wav",
+      "category": "round",
+      "duration_ms": 1150.0,
+      "peak_dbfs": -1.0,
+      "description": "胜利：短 fanfare，结束在上行和弦。",
+      "tags": [
+        "round",
+        "victory",
+        "fanfare"
+      ],
+      "seed": 20427509
+    },
+    {
+      "id": "defeat",
+      "file": "defeat.wav",
+      "category": "round",
+      "duration_ms": 1000.0,
+      "peak_dbfs": -1.0,
+      "description": "失败：缓慢下行的失败动机。",
+      "tags": [
+        "round",
+        "defeat",
+        "down"
+      ],
+      "seed": 20435428
+    }
+  ]
+}
