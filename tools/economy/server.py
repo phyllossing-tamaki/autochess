@@ -109,6 +109,12 @@ def apply_overrides(cfg, ov):
             cfg.level_xp = {int(k): sim.as_int(v, 0) for k, v in lv.items()}
         elif isinstance(lv, list):
             cfg.level_xp = {i + 1: sim.as_int(v, 0) for i, v in enumerate(lv)}
+    if "rarity_cost" in ov and isinstance(ov["rarity_cost"], dict):
+        for rarity, value in ov["rarity_cost"].items():
+            if rarity in cfg.rarity_cost:
+                cfg.rarity_cost[rarity] = sim.as_int(value, cfg.rarity_cost[rarity])
+        for uid, rarity in cfg.unit_rarity.items():
+            cfg.unit_cost[uid] = cfg.rarity_cost.get(rarity, cfg.unit_cost.get(uid, 100))
     return cfg
 
 

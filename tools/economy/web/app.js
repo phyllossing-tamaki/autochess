@@ -60,12 +60,29 @@ function fillForm(cfg, resetPool = false) {
   $("interest_per").value = cfg.interest_per;
   $("interest_step").value = cfg.interest_step;
   $("interest_cap").value = cfg.interest_cap;
+  renderPrices(cfg.rarity_cost || {});
   const wr = cfg.win_rates || [0.85, 0.80, 0.75];
   $("wr1").value = Math.round(wr[0] * 100);
   $("wr2").value = Math.round(wr[1] * 100);
   $("wr3").value = Math.round(wr[2] * 100);
   renderLevels(cfg.level_xp || {});
   if (resetPool && cfgPayload) renderPool(cfgPayload.pool_rows);
+}
+
+function renderPrices(rarityCost) {
+  const box = $("prices");
+  box.innerHTML = "";
+  for (const r of RARITY) {
+    const label = el("label", "", r);
+    const input = document.createElement("input");
+    input.type = "number";
+    input.min = "0";
+    input.step = "50";
+    input.dataset.rarity = r;
+    input.value = rarityCost[r] ?? 0;
+    label.appendChild(input);
+    box.appendChild(label);
+  }
 }
 
 function renderLevels(levelXp) {
@@ -143,6 +160,10 @@ function readForm() {
   document.querySelectorAll("#levels input").forEach((x) => {
     levelXp[x.dataset.level] = Number(x.value);
   });
+  const rarityCost = {};
+  document.querySelectorAll("#prices input").forEach((x) => {
+    rarityCost[x.dataset.rarity] = Number(x.value);
+  });
   return {
     runs: Number($("runs").value),
     seed: Number($("seed").value),
@@ -163,6 +184,7 @@ function readForm() {
         Number($("wr3").value) / 100,
       ],
       level_xp: levelXp,
+      rarity_cost: rarityCost,
     },
     pool: poolRows.map((r) => ({
       id: r.id,
