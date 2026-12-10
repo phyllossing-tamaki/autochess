@@ -99,7 +99,9 @@ func _initialize() -> void:
 		"second insurance loss pays 1000")
 	_check(st.record_round(false) == 2000 and st.insurance == 0,
 		"third insurance loss pays 2000")
-	_check(st.is_defeated(), "insurance 0 means defeated")
+	_check(not st.is_defeated(), "0 insurance can still clear")
+	_check(st.record_round(false) == 0 and st.is_defeated(),
+		"fourth loss after 0 insurance defeats")
 
 	# DragController：阈值 / 取消 / 结束
 	var drag := DragController.new()

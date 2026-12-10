@@ -14,8 +14,10 @@ const START_LEVEL := 1
 var gold: int = START_GOLD
 var level: int = START_LEVEL
 var exp: int = 0
-## 保险单 = 血量；基础 3 份，失败 -1。没有独立的基础生命值。
+## 保险单 = 血量；基础 3 份，失败 -1。失去全部保险后仍可继续，再失败 1 次才出局。
 var insurance: int = START_INSURANCE
+## 是否已出局（第 4 次失败；0 保险但不 defeated 时仍可通关）。
+var defeated: bool = false
 var round_num: int = 1
 var win_streak: int = 0
 var loss_streak: int = 0
@@ -37,6 +39,7 @@ func reset() -> void:
 	level = START_LEVEL
 	exp = 0
 	insurance = START_INSURANCE
+	defeated = false
 	round_num = 1
 	win_streak = 0
 	loss_streak = 0
@@ -96,7 +99,8 @@ func gain(amount: int) -> void:
 
 
 ## 记录一回合结果；失败扣 1 份保险并按失去第 N 份保险给补偿。
-## 返回本回合获得的保险赔付（胜利为 0）。
+## 3 份保险全部失去后仍可继续；再失败 1 次才 defeated。
+## 返回本回合获得的保险赔付（胜利/已出局为 0）。
 func record_round(win: bool) -> int:
 	round_num += 1
 	if win:
@@ -105,10 +109,13 @@ func record_round(win: bool) -> int:
 		return 0
 	loss_streak += 1
 	win_streak = 0
+	if defeated:
+		return 0
 	if insurance <= 0:
+		defeated = true
 		return 0
 	var lost_index := START_INSURANCE - insurance
-	insurance = maxi(0, insurance - 1)
+	insurance -= 1
 	var comp := 0
 	if lost_index >= 0 and lost_index < Economy.INSURANCE_LOSS_COMPENSATION.size():
 		comp = Economy.INSURANCE_LOSS_COMPENSATION[lost_index]
@@ -117,11 +124,11 @@ func record_round(win: bool) -> int:
 
 
 func is_defeated() -> bool:
-	return insurance <= 0
+	return defeated
 
 
 func insurance_lost() -> int:
-	return START_INSURANCE - insurance
+	return mini(START_INSURANCE, START_INSURANCE - insurance)
 
 
 # ---------------------------------------------------------------------------

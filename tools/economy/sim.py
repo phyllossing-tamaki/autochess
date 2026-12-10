@@ -212,6 +212,7 @@ class RunResult:
     final_gold: int = 0
     final_level: int = 1
     final_insurance: int = 0
+    defeated: bool = False
     death_node: int = -1
     interest_total: int = 0
     comp_total: int = 0
@@ -234,6 +235,7 @@ class Run:
         self.level = 1
         self.xp = 0
         self.insurance = cfg.start_insurance
+        self.defeated = False
         self.node_index = 0
         self.pool = dict(cfg.unit_total)
         self.retired = set()
@@ -457,13 +459,17 @@ class Run:
         comp = 0
         if node_type in ("battle", "boss"):
             win = self.rng.random() < self.cfg.win_rates[min(stage, len(self.cfg.win_rates) - 1)]
-            if not win and self.insurance > 0:
-                lost_index = self.cfg.start_insurance - self.insurance
-                self.insurance -= 1
-                if 0 <= lost_index < len(self.cfg.comp):
-                    comp = self.cfg.comp[lost_index]
-                    self.gold += comp
-                    self.result.comp_total += comp
+            if not win:
+                if self.insurance > 0:
+                    lost_index = self.cfg.start_insurance - self.insurance
+                    self.insurance -= 1
+                    if 0 <= lost_index < len(self.cfg.comp):
+                        comp = self.cfg.comp[lost_index]
+                        self.gold += comp
+                        self.result.comp_total += comp
+                else:
+                    # 0 保险仍可继续；再失败一次才出局
+                    self.defeated = True
 
         self._spend()
 
@@ -480,12 +486,13 @@ class Run:
             "level": self.level,
             "xp": self.xp,
             "insurance": self.insurance,
+            "defeated": int(self.defeated),
             "board": len(self.board),
             "bench": len(self.bench),
             "shop_buys": self.result.shop_buys,
         })
 
-        if self.insurance <= 0:
+        if self.defeated:
             return False
         self._draw_shop()
         return True
@@ -494,7 +501,8 @@ class Run:
         self.result.final_gold = self.gold
         self.result.final_level = self.level
         self.result.final_insurance = self.insurance
-        if self.insurance <= 0:
+        self.result.defeated = self.defeated
+        if self.defeated:
             self.result.death_node = self.node_index
         return self.result
 
@@ -523,7 +531,7 @@ def run_one(cfg, policy, seed):
 
 def summary_row(results):
     n = len(results)
-    survivors = [r for r in results if r.final_insurance > 0]
+    survivors = [r for r in results if not r.defeated]
     final_gold = [r.final_gold for r in results]
     final_level = [r.final_level for r in results]
     final_ins = [r.final_insurance for r in results]
@@ -596,7 +604,7 @@ def curves_data(all_results):
         for j in range(max_nodes):
             alive = 0
             for r in results:
-                if j < len(r.trace) and r.trace[j].get("insurance", 0) > 0:
+                if j < len(r.trace) and not r.trace[j].get("defeated", 0):
                     alive += 1
             survival.append(alive / max(1, len(results)))
         out["policies"][policy] = {
@@ -682,8 +690,10 @@ def write_outputs(cfg, all_results, out_dir):
 
     plt.figure(figsize=(8, 4))
     for policy, results in all_results.items():
-        vals = curve(results, "insurance")
-        survival = np.array([np.mean([1 if not math.isnan(v) and v > 0 else 0 for v in vals[:, j]]) for j in range(max_nodes)])
+        survival = np.array([
+            sum(1 for r in results if j < len(r.trace) and not r.trace[j].get("defeated", 0)) / max(1, len(results))
+            for j in range(max_nodes)
+        ])
         plt.plot(np.arange(1, max_nodes + 1), survival, label=policy)
     plt.xlabel("node")
     plt.ylabel("survival")

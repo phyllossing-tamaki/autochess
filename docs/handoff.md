@@ -2,7 +2,7 @@
 
 > **2026-12-09 更新**：`RunState`（`scripts/run/run_state.gd`）与 `DragController`（`scripts/ui/drag_controller.gd`）已从 `battle_960.gd` 抽出；金币/等级/经验/血量/回合/连胜/备战席/商店卡集中在 `RunState`，按下/拖动/取消状态机在 `DragController`。1.0 全量排期见 `docs/schedule_1_0_full.md`（2027-12-09 发布，不裁内容）；经济口径冲突见 `docs/economy_values.md`。
 >
-> **2026-12-10 更新**：数值表已定版，策划案与「战斗设计规范」已同步：保险单=血量（3 份，失败 -1，无基础生命/无按敌人数量扣血）；基础 6 级/彩蛋 7 级；起始金币 200、每回合收入 100、利息每 100 金 +10 上限 50、刷新 25、经验 100/400/800/1600/3200；射程按角色定位（近战 1/短程 2/远程 3/超远程 4~5），不按稀有度。代码已迁移：`Economy` / `RunState` 使用定版值，`RunState.hp` 改为 `insurance`。飞书表：https://my.feishu.cn/sheets/P6ZHsz7krhS7W2tHnkZczvxvn9b
+> **2026-12-10 更新**：数值表已定版，策划案与「战斗设计规范」已同步：保险单=血量（3 份，失败 -1；失去全部保险后仍可继续通关，再失败 1 次才出局；无基础生命/无按敌人数量扣血）；基础 6 级/彩蛋 7 级；起始金币 200、每回合收入 100、利息每 100 金 +10 上限 50、刷新 25、经验 100/400/800/1600/3200；射程按角色定位（近战 1/短程 2/远程 3/超远程 4~5），不按稀有度。代码已迁移：`Economy` / `RunState` 使用定版值，`RunState.hp` 改为 `insurance`，`defeated` 单独标记。飞书表：https://my.feishu.cn/sheets/P6ZHsz7krhS7W2tHnkZczvxvn9b
 
 > 新会话先读本页 + `docs/native_960_slice.md` + `docs/art_todo.md`。
 
