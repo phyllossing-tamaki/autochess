@@ -4,7 +4,7 @@
 
 - `docs/economy_table.json`：从飞书「AutoChess · 经济数值表」同步，包含经济总表、等级与人口、商店概率、卡池数量。
 - 飞书表：https://my.feishu.cn/sheets/P6ZHsz7krhS7W2tHnkZczvxvn9b
-- 填卡池：打开「卡池数量」页，给 CH_001~CH_035 填 `rarity` 和 `copies`（总副本数）；`copies` 空时用 `suggested_copies`，再空按稀有度默认（普通 30 / 优秀 25 / 卓越 20 / 英雄 15 / 传说 10 / 神话 8）。
+- 填卡池：打开「卡池数量」页，给 CH_001~CH_035 填 `rarity` 和 `copies`（总副本数）；`copies` 空时按稀有度默认（普通 40 / 优秀 30 / 卓越 25 / 英雄 15 / 传说 12 / 神话 9）。
 
 同步飞书到本地：
 
@@ -40,6 +40,8 @@ python tools/economy/sim.py --runs 500 --policy econ --seed 1
 - `gold_curves.png` / `level_curves.png` / `survival.png` / `policy_compare.png`
 
 ## 首版基线（2026-12-10，2000 局/策略，仅 5 个已填卡池单位）
+
+> 默认副本数已改为 40/30/25/15/12/9；当前 CH_001~005 有 rarity，其余 30 行尚未填，所以基线仍只 5 个单位。填完后重跑会变化。
 
 | 策略 | 通关率 | 平均最终金币 | 平均等级 | 平均死亡节点 | 平均利息 | 平均经验支出 | 平均买卡 |
 |---|---:|---:|---:|---:|---:|---:|---:|

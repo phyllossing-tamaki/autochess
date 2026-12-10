@@ -39,12 +39,12 @@ OUT_DIR = ROOT / "tools" / "economy" / "out"
 
 RARITY_ORDER = ["普通", "优秀", "卓越", "英雄", "传说", "神话"]
 DEFAULT_RARITY_COPIES = {
-    "普通": 30,
-    "优秀": 25,
-    "卓越": 20,
+    "普通": 40,
+    "优秀": 30,
+    "卓越": 25,
     "英雄": 15,
-    "传说": 10,
-    "神话": 8,
+    "传说": 12,
+    "神话": 9,
 }
 DEFAULT_PROBS = {
     1: [70, 25, 5, 0, 0, 0],
@@ -172,8 +172,17 @@ def load_config(win_rates=None):
         cfg.probabilities.setdefault(lv, probs)
         cfg.shop_slots.setdefault(lv, 5)
 
-    # 卡池数量
-    for row in sheets.get("卡池数量", []):
+    # 卡池数量：先读「按稀有度默认」，再读每个角色；copies 空时用稀有度默认
+    pool_rows = sheets.get("卡池数量", [])
+    rarity_defaults = dict(DEFAULT_RARITY_COPIES)
+    for row in pool_rows:
+        if not row or str(row[0]) not in RARITY_ORDER:
+            continue
+        n = as_int(row[1], 0)
+        if n > 0:
+            rarity_defaults[str(row[0])] = n
+
+    for row in pool_rows:
         if not row or not str(row[0]).startswith("CH_"):
             continue
         uid = str(row[0])
@@ -182,11 +191,8 @@ def load_config(win_rates=None):
         if rarity not in RARITY_ORDER:
             continue
         copies = as_int(row[3], 0) if len(row) > 3 else 0
-        suggested = as_int(row[4], 0) if len(row) > 4 else 0
         if copies <= 0:
-            copies = suggested
-        if copies <= 0:
-            copies = DEFAULT_RARITY_COPIES.get(rarity, 20)
+            copies = rarity_defaults.get(rarity, 20)
         cfg.unit_rarity[uid] = rarity
         cfg.unit_cost[uid] = cfg.rarity_cost.get(rarity, 100)
         cfg.unit_total[uid] = copies
