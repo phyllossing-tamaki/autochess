@@ -58,6 +58,8 @@ function fillForm(cfg, resetPool = false) {
   $("xp_cost").value = cfg.xp_cost;
   $("xp_per_buy").value = cfg.xp_per_buy;
   $("xp_per_node").value = cfg.xp_per_node;
+  $("event_gold").value = cfg.event_gold;
+  $("clear_board_value").value = cfg.clear_board_value;
   $("interest_per").value = cfg.interest_per;
   $("interest_step").value = cfg.interest_step;
   $("interest_cap").value = cfg.interest_cap;
@@ -177,6 +179,8 @@ function readForm() {
       xp_cost: Number($("xp_cost").value),
       xp_per_buy: Number($("xp_per_buy").value),
       xp_per_node: Number($("xp_per_node").value),
+      event_gold: Number($("event_gold").value),
+      clear_board_value: Number($("clear_board_value").value),
       interest_per: Number($("interest_per").value),
       interest_step: Number($("interest_step").value),
       interest_cap: Number($("interest_cap").value),
@@ -253,15 +257,15 @@ function renderResult(data) {
 
 function renderCards(data) {
   const rows = data.summary;
-  const best = rows.reduce((a, b) => (a.survival >= b.survival ? a : b));
-  const richest = rows.reduce((a, b) => (a.avg_final_gold_surv >= b.avg_final_gold_surv ? a : b));
+  const best = rows.reduce((a, b) => (a.clear_rate >= b.clear_rate ? a : b));
+  const richest = rows.reduce((a, b) => (a.avg_board_value_surv >= b.avg_board_value_surv ? a : b));
   const box = $("cards");
   box.innerHTML = "";
   const cards = [
-    [`最高通关率 · ${POLICY_NAMES[best.policy] || best.policy}`, pct(best.survival), "small"],
-    [`最高通关局金币 · ${POLICY_NAMES[richest.policy] || richest.policy}`, fmt(richest.avg_final_gold_surv), ""],
-    [`平均损失场次 · ${POLICY_NAMES[best.policy] || best.policy}`, fmt(best.avg_losses, 2), ""],
-    ["卡池单位", `${data.unit_count} 个`, "small"],
+    [`最高通关率 · ${POLICY_NAMES[best.policy] || best.policy}`, pct(best.clear_rate), "small"],
+    [`最高场值 · ${POLICY_NAMES[richest.policy] || richest.policy}`, fmt(richest.avg_board_value_surv), ""],
+    [`平均已获取 · ${POLICY_NAMES[best.policy] || best.policy}`, fmt(best.avg_gold_earned), ""],
+    [`平均花费 · ${POLICY_NAMES[best.policy] || best.policy}`, fmt(best.avg_gold_spent), ""],
   ];
   for (const [k, v, cls] of cards) {
     const card = el("div", "card");
@@ -277,9 +281,8 @@ function renderSummary(data) {
   const thead = document.createElement("thead");
   const tr = document.createElement("tr");
   for (const [label, cls] of [
-    ["策略", ""], ["通关率", "num"], ["平均金币", "num"], ["通关局金币", "num"],
-    ["等级", "num"], ["通关局等级", "num"], ["损失", "num"], ["死亡节点", "num"],
-    ["经验支出", "num"], ["买卡", "num"],
+    ["策略", ""], ["存活率", "num"], ["通关率", "num"], ["已获取", "num"], ["花费", "num"],
+    ["平均金币", "num"], ["通关局金币", "num"], ["等级", "num"], ["损失", "num"], ["场值", "num"],
   ]) {
     const th = el("th", cls, label);
     tr.appendChild(th);
@@ -292,14 +295,14 @@ function renderSummary(data) {
     const cells = [
       [POLICY_NAMES[r.policy] || r.policy, ""],
       [pct(r.survival), "num"],
+      [pct(r.clear_rate), "num"],
+      [fmt(r.avg_gold_earned), "num"],
+      [fmt(r.avg_gold_spent), "num"],
       [fmt(r.avg_final_gold), "num"],
       [fmt(r.avg_final_gold_surv), "num"],
       [fmt(r.avg_level, 2), "num"],
-      [fmt(r.avg_level_surv, 2), "num"],
       [fmt(r.avg_losses, 2), "num"],
-      [fmt(r.avg_death_node, 1), "num"],
-      [fmt(r.avg_xp_spend), "num"],
-      [fmt(r.avg_shop_buys), "num"],
+      [fmt(r.avg_board_value_surv), "num"],
     ];
     for (const [text, cls] of cells) {
       const td = el("td", cls, text);

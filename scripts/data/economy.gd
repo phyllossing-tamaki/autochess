@@ -26,12 +26,19 @@ const INTEREST_CAP: int = 50
 ## 失去第 1 / 2 / 3 份保险时的赔付（掉 1 点保险给玩家的补偿）。
 const INSURANCE_LOSS_COMPENSATION: Array[int] = [500, 1000, 2000]
 
-## 商店：刷新 25 / 购买经验 50 金、每次 50 经验、5 槽。
+## 商店：刷新 20 / 购买经验 50 金、每次 50 经验、5 槽。
 const REFRESH_COST: int = 20
 const XP_COST: int = 50
 const XP_PER_BUY: int = 50
 const XP_PER_NODE: int = 20
 const SHOP_SLOTS: int = 5
+
+## 规则：事件等效金币 / 通关场上价值（1★原价，2★×3，3★×9）。
+const EVENT_GOLD: int = 200
+const CLEAR_BOARD_VALUE: int = 800
+## 消费保留：至少留 50 金；利息上限对应 500 金。
+const SPEND_RESERVE_MIN: int = 50
+const SPEND_RESERVE_CAP: int = 500
 
 ## 出售退款：1★ 100%，2★ 290%，3★ 890%（按投入扣 10% 手续费）。
 const SELL_REFUND_MULT: Array[float] = [1.0, 2.9, 8.9]

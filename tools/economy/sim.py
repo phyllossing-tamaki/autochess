@@ -106,6 +106,8 @@ class Config:
     xp_per_buy: int = 50
     xp_per_node: int = 20
     comp: list = field(default_factory=lambda: [500, 1000, 2000])
+    clear_board_value: int = 800
+    event_gold: int = 200
     level_xp: dict = field(default_factory=dict)
     population: dict = field(default_factory=dict)
     shop_slots: dict = field(default_factory=dict)
@@ -133,6 +135,8 @@ def load_config(win_rates=None):
     cfg.xp_per_buy = as_int(econ.get("每次经验"), 50)
     cfg.xp_per_node = as_int(econ.get("每节点自动经验"), 20)
     cfg.comp = as_list_int(econ.get("保险赔付（失去第1/2/3份）", "500/1000/2000")) or [500, 1000, 2000]
+    cfg.clear_board_value = as_int(econ.get("通关场上价值"), 800)
+    cfg.event_gold = as_int(econ.get("事件等效金币"), 200)
     cfg.rarity_cost = {
         "普通": as_int(econ.get("普通价格"), 100),
         "优秀": as_int(econ.get("优秀价格"), 200),
@@ -215,9 +219,13 @@ class RunResult:
     final_level: int = 1
     final_insurance: int = 0
     defeated: bool = False
+    cleared: bool = False
     death_node: int = -1
     interest_total: int = 0
     comp_total: int = 0
+    gold_earned: int = 0
+    gold_spent: int = 0
+    board_value: int = 0
     xp_spend: int = 0
     reroll_spend: int = 0
     buy_spend: int = 0
@@ -239,6 +247,8 @@ class Run:
         self.insurance = cfg.start_insurance
         self.defeated = False
         self.node_index = 0
+        self.node_budget = 0
+        self.spent_node = 0
         self.pool = dict(cfg.unit_total)
         self.retired = set()
         self.shop = []
@@ -321,6 +331,7 @@ class Run:
             self.bench.remove(unit)
         self.gold += self._refund(uid, star)
         self.result.sell_income += self._refund(uid, star)
+        self.result.gold_earned += self._refund(uid, star)
         if star < 3:
             self.pool[uid] = min(self.cfg.unit_total.get(uid, self.pool.get(uid, 0)), self.pool.get(uid, 0) + self._copies(star))
         else:
@@ -363,10 +374,10 @@ class Run:
             low = min(self.bench, key=lambda u: (u[1], self.cfg.unit_cost.get(u[0], 0)))
             self._sell_unit(low)
 
-    def _buy_card(self, card, reserve):
+    def _buy_card(self, card):
         if card.get("bought"):
             return False
-        if self.gold - card["cost"] < reserve:
+        if not self._can_spend(card["cost"]):
             return False
         uid = card["id"]
         dup = len(self._owned(uid)) > 0
@@ -374,7 +385,8 @@ class Run:
         space = len(self.bench) < 8 or len(self.board) < pop
         if not dup and not space:
             return False
-        self.gold -= card["cost"]
+        if not self._spend_gold(card["cost"]):
+            return False
         self.result.buy_spend += card["cost"]
         self.result.shop_buys += 1
         card["bought"] = True
@@ -384,21 +396,53 @@ class Run:
         return True
 
     # ---------- 策略 ----------
-    def _reserve(self):
-        return {
-            "level": 0,
-            "econ": max(0, self.cfg.interest_per * (self.cfg.interest_cap // max(1, self.cfg.interest_step))),
-            "balanced": 200,
-            "reroll": 100,
-        }.get(self.policy, 200)
+    def _interest_reserve(self):
+        """保留当前利息档：每 100 金一档，上限 500；至少留 50。"""
+        per = max(1, self.cfg.interest_per)
+        bracket = (self.gold // per) * per
+        cap_gold = max(0, self.cfg.interest_cap // max(1, self.cfg.interest_step) * per)
+        return min(cap_gold, max(50, bracket))
+
+    def _node_budget(self):
+        # 刷新流在 d 牌阶段允许花光金币；其它策略只花“不影响利息”的部分
+        if self.policy == "reroll" and self.result.three_star < 2:
+            return max(0, self.gold)
+        return max(0, self.gold - self._interest_reserve())
+
+    def _can_spend(self, cost):
+        return self.spent_node + cost <= self.node_budget
+
+    def _spend_gold(self, cost):
+        if not self._can_spend(cost):
+            return False
+        self.gold -= cost
+        self.spent_node += cost
+        self.result.gold_spent += cost
+        return True
+
+    def _focus(self):
+        if self.policy == "level":
+            return ["神话", "传说", "英雄", "卓越", "优秀", "普通"]
+        if self.policy == "econ":
+            return ["英雄", "卓越", "优秀", "普通"]
+        if self.policy == "balanced":
+            return ["卓越", "优秀", "普通"]
+        return ["神话", "传说", "英雄", "卓越", "优秀", "普通"]
+
+    def _rarity_rank(self, rarity):
+        focus = self._focus()
+        return focus.index(rarity) if rarity in focus else 99
 
     def _target_level(self):
-        return {
-            "level": 6,
-            "econ": 6,
-            "balanced": 5,
-            "reroll": 4,
-        }.get(self.policy, 5)
+        if self.policy == "level":
+            return 6
+        if self.policy == "econ":
+            return 5
+        if self.policy == "balanced":
+            return 4
+        if self.policy == "reroll":
+            return 6 if self.result.three_star >= 2 else 3
+        return 4
 
     def _gain_exp(self, amount):
         if amount <= 0:
@@ -412,45 +456,65 @@ class Run:
             self.level += 1
         self._fill_board()
 
-    def _buy_xp(self, reserve):
+    def _buy_xp(self):
         target = self._target_level()
-        while self.level < min(6, target) and self.gold - self.cfg.xp_cost >= reserve:
-            self.gold -= self.cfg.xp_cost
+        while self.level < min(6, target) and self._can_spend(self.cfg.xp_cost):
+            if not self._spend_gold(self.cfg.xp_cost):
+                break
             self.result.xp_spend += self.cfg.xp_cost
             self._gain_exp(self.cfg.xp_per_buy)
 
-    def _buy_shop(self, reserve):
-        cards = sorted(
-            [c for c in self.shop if not c.get("bought")],
-            key=lambda c: (len(self._owned(c["id"])) > 0, c["cost"]),
-            reverse=True,
-        )
+    def _buy_shop(self):
+        focus = self._focus()
+        cards = [
+            c for c in self.shop
+            if not c.get("bought") and c["rarity"] in focus
+        ]
+        cards.sort(key=lambda c: (
+            0 if len(self._owned(c["id"])) > 0 else 1,
+            self._rarity_rank(c["rarity"]),
+            -c["cost"],
+        ))
         for card in cards:
-            self._buy_card(card, reserve)
+            self._buy_card(card)
 
-    def _reroll(self, reserve):
-        if self.policy == "level" or self.policy == "econ":
+    def _reroll(self):
+        if self.policy in ("level", "econ"):
             return
-        max_rolls = 3 if self.policy == "reroll" else 2
-        min_gold = 400 if self.policy == "balanced" else 0
-        for _ in range(max_rolls):
-            if self.gold - self.cfg.refresh_cost < reserve or self.gold < min_gold:
-                return
-            if any(len(self._owned(c["id"])) > 0 for c in self.shop if not c.get("bought")):
-                return
-            self.gold -= self.cfg.refresh_cost
-            self.result.reroll_spend += self.cfg.refresh_cost
-            self._draw_shop()
-            self._buy_shop(reserve)
+        if self.policy == "reroll" and self.result.three_star < 2:
+            # d 牌阶段可以花光金币
+            rolls = 0
+            while rolls < 50 and self._can_spend(self.cfg.refresh_cost):
+                if not self._spend_gold(self.cfg.refresh_cost):
+                    break
+                self.result.reroll_spend += self.cfg.refresh_cost
+                self._draw_shop()
+                self._buy_shop()
+                rolls += 1
+            return
+        if self.policy == "balanced":
+            for _ in range(2):
+                if not self._can_spend(self.cfg.refresh_cost):
+                    return
+                if any(self._rarity_rank(c["rarity"]) == 0 for c in self.shop if not c.get("bought")):
+                    return
+                self._spend_gold(self.cfg.refresh_cost)
+                self.result.reroll_spend += self.cfg.refresh_cost
+                self._draw_shop()
+                self._buy_shop()
 
     def _spend(self):
-        reserve = self._reserve()
-        self._buy_xp(reserve)
-        self._buy_shop(reserve)
-        self._reroll(reserve)
-        self._buy_shop(reserve)
+        self.node_budget = self._node_budget()
+        self.spent_node = 0
+        self._buy_xp()
+        self._buy_shop()
+        self._reroll()
+        self._buy_shop()
         self._merge()
         self._fill_board()
+
+    def _board_value(self):
+        return sum(self.cfg.unit_cost.get(uid, 0) * self._copies(star) for uid, star in self.board)
 
     # ---------- 节点 ----------
     def play_node(self, node_type, stage, node_index):
@@ -458,9 +522,17 @@ class Run:
         interest = min(self.cfg.interest_cap, (start_gold // self.cfg.interest_per) * self.cfg.interest_step)
         self.gold += interest
         self.result.interest_total += interest
+        self.result.gold_earned += interest
 
         base = self.cfg.base_income if node_type in ("battle", "boss") else 0
         self.gold += base
+        self.result.gold_earned += base
+
+        event_gold = 0
+        if node_type == "event":
+            event_gold = self.cfg.event_gold
+            self.gold += event_gold
+            self.result.gold_earned += event_gold
 
         win = None
         comp = 0
@@ -474,6 +546,7 @@ class Run:
                         comp = self.cfg.comp[lost_index]
                         self.gold += comp
                         self.result.comp_total += comp
+                        self.result.gold_earned += comp
                 else:
                     # 0 保险仍可继续；再失败一次才出局
                     self.defeated = True
@@ -486,6 +559,7 @@ class Run:
             xp_auto = self.cfg.xp_per_node
             self._gain_exp(xp_auto)
 
+        board_value = self._board_value()
         self.result.trace.append({
             "node": node_index,
             "stage": stage + 1,
@@ -494,14 +568,17 @@ class Run:
             "gold_start": start_gold,
             "interest": interest,
             "base": base,
+            "event": event_gold,
             "comp": comp,
             "xp_auto": xp_auto,
+            "spent": self.spent_node,
             "gold_end": self.gold,
             "level": self.level,
             "xp": self.xp,
             "insurance": self.insurance,
             "defeated": int(self.defeated),
             "board": len(self.board),
+            "board_value": board_value,
             "bench": len(self.bench),
             "shop_buys": self.result.shop_buys,
         })
@@ -516,6 +593,8 @@ class Run:
         self.result.final_level = self.level
         self.result.final_insurance = self.insurance
         self.result.defeated = self.defeated
+        self.result.board_value = self._board_value()
+        self.result.cleared = (not self.defeated and self.result.board_value >= self.cfg.clear_board_value)
         if self.defeated:
             self.result.death_node = self.node_index
         return self.result
@@ -546,6 +625,7 @@ def run_one(cfg, policy, seed):
 def summary_row(results):
     n = len(results)
     survivors = [r for r in results if not r.defeated]
+    cleared = [r for r in results if r.cleared]
     final_gold = [r.final_gold for r in results]
     final_level = [r.final_level for r in results]
     final_ins = [r.final_insurance for r in results]
@@ -553,9 +633,11 @@ def summary_row(results):
     losses = [sum(1 for row in r.trace if row.get("win") == 0) for r in results]
     surv_gold = [r.final_gold for r in survivors] or [0]
     surv_level = [r.final_level for r in survivors] or [0]
+    surv_board = [r.board_value for r in survivors] or [0]
     return {
         "runs": n,
         "survival": len(survivors) / n,
+        "clear_rate": len(cleared) / n,
         "avg_final_gold": float(np.mean(final_gold)),
         "p10_final_gold": float(np.percentile(final_gold, 10)),
         "p50_final_gold": float(np.percentile(final_gold, 50)),
@@ -567,6 +649,10 @@ def summary_row(results):
         "avg_insurance": float(np.mean(final_ins)),
         "avg_losses": float(np.mean(losses)),
         "avg_death_node": float(np.mean(deaths)) if deaths else -1.0,
+        "avg_gold_earned": float(np.mean([r.gold_earned for r in results])),
+        "avg_gold_spent": float(np.mean([r.gold_spent for r in results])),
+        "avg_board_value": float(np.mean([r.board_value for r in results])),
+        "avg_board_value_surv": float(np.mean(surv_board)),
         "avg_interest": float(np.mean([r.interest_total for r in results])),
         "avg_comp": float(np.mean([r.comp_total for r in results])),
         "avg_xp_spend": float(np.mean([r.xp_spend for r in results])),
