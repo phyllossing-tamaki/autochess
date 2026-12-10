@@ -281,7 +281,7 @@ function renderSummary(data) {
   const thead = document.createElement("thead");
   const tr = document.createElement("tr");
   for (const [label, cls] of [
-    ["策略", ""], ["存活率", "num"], ["通关率", "num"], ["已获取", "num"], ["花费", "num"],
+    ["策略", ""], ["存活率", "num"], ["通关率", "num"], ["已获取", "num"], ["卖卡", "num"], ["花费", "num"],
     ["平均金币", "num"], ["通关局金币", "num"], ["等级", "num"], ["损失", "num"], ["场值", "num"],
   ]) {
     const th = el("th", cls, label);
@@ -297,6 +297,7 @@ function renderSummary(data) {
       [pct(r.survival), "num"],
       [pct(r.clear_rate), "num"],
       [fmt(r.avg_gold_earned), "num"],
+      [fmt(r.avg_sell_income), "num"],
       [fmt(r.avg_gold_spent), "num"],
       [fmt(r.avg_final_gold), "num"],
       [fmt(r.avg_final_gold_surv), "num"],

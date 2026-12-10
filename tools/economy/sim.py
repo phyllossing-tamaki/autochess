@@ -223,7 +223,7 @@ class RunResult:
     death_node: int = -1
     interest_total: int = 0
     comp_total: int = 0
-    gold_earned: int = 0
+    gold_earned: int = 0       ## 基础+利息+赔付+事件，不含卖卡返还
     gold_spent: int = 0
     board_value: int = 0
     xp_spend: int = 0
@@ -331,7 +331,6 @@ class Run:
             self.bench.remove(unit)
         self.gold += self._refund(uid, star)
         self.result.sell_income += self._refund(uid, star)
-        self.result.gold_earned += self._refund(uid, star)
         if star < 3:
             self.pool[uid] = min(self.cfg.unit_total.get(uid, self.pool.get(uid, 0)), self.pool.get(uid, 0) + self._copies(star))
         else:
