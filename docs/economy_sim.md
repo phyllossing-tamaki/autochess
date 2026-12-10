@@ -12,6 +12,17 @@ python tools/economy/server.py
 
 面板只改内存里的本次模拟，不回写飞书；飞书仍是数据源。填完卡池后先 `node tools/feishu/publish_economy.mjs --pull` 再启动面板。
 
+### 不想挂在 agent shell 里（避免超时）
+
+用 Windows 脚本启动/停止，进程独立、无控制台：
+
+```text
+tools\economy\start_server.bat
+tools\economy\stop_server.bat
+```
+
+`start_server.bat` 用 `pythonw` 后台启动（不弹窗），`stop_server.bat` 按 8765 端口杀进程。也可以用任务计划程序在登录时运行 `start_server.bat`。
+
 ## 数据源
 
 - `docs/economy_table.json`：从飞书「AutoChess · 经济数值表」同步，包含经济总表、等级与人口、商店概率、卡池数量。

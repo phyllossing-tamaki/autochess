@@ -224,7 +224,8 @@ def main():
     args = ap.parse_args()
 
     url = f"http://{args.host}:{args.port}/"
-    print(f"经济沙盘：{url}")
+    if sys.stdout is not None:
+        print(f"经济沙盘：{url}")
     if not args.no_browser:
         webbrowser.open(url)
     server = ThreadingHTTPServer((args.host, args.port), Handler)
