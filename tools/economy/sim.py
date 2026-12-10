@@ -496,29 +496,24 @@ class Run:
             self._buy_card(card)
 
     def _reroll(self):
-        if self.policy in ("level", "econ"):
-            return
+        # 刷新流在 2 个 3★ 前可以花光金币
         if self.policy == "reroll" and self.result.three_star < 2:
-            # d 牌阶段可以花光金币
-            rolls = 0
-            while rolls < 50 and self._can_spend(self.cfg.refresh_cost):
-                if not self._spend_gold(self.cfg.refresh_cost):
-                    break
-                self.result.reroll_spend += self.cfg.refresh_cost
-                self._draw_shop()
-                self._buy_shop()
-                rolls += 1
+            self._drain_rerolls(50, 0)
             return
-        if self.policy == "balanced":
-            for _ in range(2):
-                if not self._can_spend(self.cfg.refresh_cost):
-                    return
-                if any(self._rarity_rank(c["rarity"]) == 0 for c in self.shop if not c.get("bought")):
-                    return
-                self._spend_gold(self.cfg.refresh_cost)
-                self.result.reroll_spend += self.cfg.refresh_cost
-                self._draw_shop()
-                self._buy_shop()
+        # 其它策略/后期：把 500 以上的剩余预算用于刷新找牌
+        self._drain_rerolls(50, self._interest_reserve())
+
+    def _drain_rerolls(self, limit, reserve):
+        rolls = 0
+        while rolls < limit and self._can_spend(self.cfg.refresh_cost):
+            if self.gold - self.cfg.refresh_cost < reserve:
+                return
+            if not self._spend_gold(self.cfg.refresh_cost):
+                return
+            self.result.reroll_spend += self.cfg.refresh_cost
+            self._draw_shop()
+            self._buy_shop()
+            rolls += 1
 
     def _spend(self):
         self.node_budget = self._node_budget()
