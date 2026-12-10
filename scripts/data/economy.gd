@@ -30,6 +30,7 @@ const INSURANCE_LOSS_COMPENSATION: Array[int] = [500, 1000, 2000]
 const REFRESH_COST: int = 25
 const XP_COST: int = 50
 const XP_PER_BUY: int = 50
+const XP_PER_NODE: int = 20
 const SHOP_SLOTS: int = 5
 
 ## 出售退款：1★ 100%，2★ 290%，3★ 890%（按投入扣 10% 手续费）。

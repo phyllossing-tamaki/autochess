@@ -62,6 +62,7 @@ def config_payload():
             "refresh_cost": cfg.refresh_cost,
             "xp_cost": cfg.xp_cost,
             "xp_per_buy": cfg.xp_per_buy,
+            "xp_per_node": cfg.xp_per_node,
             "comp": cfg.comp,
             "win_rates": cfg.win_rates,
             "level_xp": {str(k): v for k, v in cfg.level_xp.items()},
@@ -90,6 +91,7 @@ def apply_overrides(cfg, ov):
         "start_gold", "start_insurance", "base_income",
         "interest_per", "interest_step", "interest_cap",
         "refresh_cost", "xp_cost", "xp_per_buy",
+        "xp_per_node",
     ]
     for key in int_fields:
         if key in ov:

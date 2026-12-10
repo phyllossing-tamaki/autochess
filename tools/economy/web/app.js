@@ -57,6 +57,7 @@ function fillForm(cfg, resetPool = false) {
   $("refresh_cost").value = cfg.refresh_cost;
   $("xp_cost").value = cfg.xp_cost;
   $("xp_per_buy").value = cfg.xp_per_buy;
+  $("xp_per_node").value = cfg.xp_per_node;
   $("interest_per").value = cfg.interest_per;
   $("interest_step").value = cfg.interest_step;
   $("interest_cap").value = cfg.interest_cap;
@@ -175,6 +176,7 @@ function readForm() {
       refresh_cost: Number($("refresh_cost").value),
       xp_cost: Number($("xp_cost").value),
       xp_per_buy: Number($("xp_per_buy").value),
+      xp_per_node: Number($("xp_per_node").value),
       interest_per: Number($("interest_per").value),
       interest_step: Number($("interest_step").value),
       interest_cap: Number($("interest_cap").value),

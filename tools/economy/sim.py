@@ -104,6 +104,7 @@ class Config:
     refresh_cost: int = 25
     xp_cost: int = 50
     xp_per_buy: int = 50
+    xp_per_node: int = 20
     comp: list = field(default_factory=lambda: [500, 1000, 2000])
     level_xp: dict = field(default_factory=dict)
     population: dict = field(default_factory=dict)
@@ -130,6 +131,7 @@ def load_config(win_rates=None):
     cfg.refresh_cost = as_int(econ.get("刷新费用"), 25)
     cfg.xp_cost = as_int(econ.get("购买经验费用"), 50)
     cfg.xp_per_buy = as_int(econ.get("每次经验"), 50)
+    cfg.xp_per_node = as_int(econ.get("每节点自动经验"), 20)
     cfg.comp = as_list_int(econ.get("保险赔付（失去第1/2/3份）", "500/1000/2000")) or [500, 1000, 2000]
     cfg.rarity_cost = {
         "普通": as_int(econ.get("普通价格"), 100),
@@ -398,19 +400,24 @@ class Run:
             "reroll": 4,
         }.get(self.policy, 5)
 
+    def _gain_exp(self, amount):
+        if amount <= 0:
+            return
+        self.xp += amount
+        while self.level < 6:
+            need = self.cfg.level_xp.get(self.level, 0)
+            if need <= 0 or self.xp < need:
+                break
+            self.xp -= need
+            self.level += 1
+        self._fill_board()
+
     def _buy_xp(self, reserve):
         target = self._target_level()
         while self.level < min(6, target) and self.gold - self.cfg.xp_cost >= reserve:
             self.gold -= self.cfg.xp_cost
             self.result.xp_spend += self.cfg.xp_cost
-            self.xp += self.cfg.xp_per_buy
-            while self.level < 6:
-                need = self.cfg.level_xp.get(self.level, 0)
-                if need <= 0 or self.xp < need:
-                    break
-                self.xp -= need
-                self.level += 1
-            self._fill_board()
+            self._gain_exp(self.cfg.xp_per_buy)
 
     def _buy_shop(self, reserve):
         cards = sorted(
@@ -473,6 +480,12 @@ class Run:
 
         self._spend()
 
+        # 每个节点自动获得经验（不花金币）；0 保险但不 defeated 时也算完成节点
+        xp_auto = 0
+        if not self.defeated:
+            xp_auto = self.cfg.xp_per_node
+            self._gain_exp(xp_auto)
+
         self.result.trace.append({
             "node": node_index,
             "stage": stage + 1,
@@ -482,6 +495,7 @@ class Run:
             "interest": interest,
             "base": base,
             "comp": comp,
+            "xp_auto": xp_auto,
             "gold_end": self.gold,
             "level": self.level,
             "xp": self.xp,
