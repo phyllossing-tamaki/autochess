@@ -1,5 +1,17 @@
 # 局内经济模拟器（第一版）
 
+## 可视化面板
+
+```bash
+python tools/economy/server.py
+# 自动打开 http://127.0.0.1:8765/
+# 或 python tools/economy/server.py --no-browser --port 8765
+```
+
+面板里可以直接改：局数/种子、策略勾选、起始金币/保险、战斗收入、利息、刷新/经验、阶段胜率、升级经验、35 行卡池（稀有度 + 副本数）；点「运行模拟」后看金币曲线、保险存活率、等级曲线和汇总表。顶部有「定版 / 保险 5 / 保险 6 / 70/60/50」预设。
+
+面板只改内存里的本次模拟，不回写飞书；飞书仍是数据源。填完卡池后先 `node tools/feishu/publish_economy.mjs --pull` 再启动面板。
+
 ## 数据源
 
 - `docs/economy_table.json`：从飞书「AutoChess · 经济数值表」同步，包含经济总表、等级与人口、商店概率、卡池数量。

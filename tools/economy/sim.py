@@ -556,6 +556,59 @@ def summary_row(results):
     }
 
 
+def simulate(cfg, policies, runs, seed):
+    """跑多策略多局，返回 {policy: [RunResult]}。"""
+    all_results = {}
+    for pi, policy in enumerate(policies):
+        results = [run_one(cfg, policy, seed + pi * 100000 + i) for i in range(runs)]
+        all_results[policy] = results
+    return all_results
+
+
+def summary_rows(all_results):
+    rows = []
+    for policy, results in all_results.items():
+        row = {"policy": policy}
+        row.update(summary_row(results))
+        rows.append(row)
+    return rows
+
+
+def _clean_series(arr):
+    return [None if (x is None or (isinstance(x, float) and math.isnan(x))) else round(float(x), 3) for x in arr]
+
+
+def _matrix(results, field, max_nodes):
+    vals = np.full((len(results), max_nodes), np.nan)
+    for i, r in enumerate(results):
+        for j, row in enumerate(r.trace):
+            vals[i, j] = row.get(field, np.nan)
+    return vals
+
+
+def curves_data(all_results):
+    max_nodes = max(len(r.trace) for results in all_results.values() for r in results)
+    out = {"nodes": list(range(1, max_nodes + 1)), "policies": {}}
+    for policy, results in all_results.items():
+        gold = _matrix(results, "gold_end", max_nodes)
+        level = _matrix(results, "level", max_nodes)
+        survival = []
+        for j in range(max_nodes):
+            alive = 0
+            for r in results:
+                if j < len(r.trace) and r.trace[j].get("insurance", 0) > 0:
+                    alive += 1
+            survival.append(alive / max(1, len(results)))
+        out["policies"][policy] = {
+            "gold_mean": _clean_series(np.nanmean(gold, axis=0)),
+            "gold_p10": _clean_series(np.nanpercentile(gold, 10, axis=0)),
+            "gold_p90": _clean_series(np.nanpercentile(gold, 90, axis=0)),
+            "level_mean": _clean_series(np.nanmean(level, axis=0)),
+            "survival": [round(x, 4) for x in survival],
+        }
+    return out
+
+
 def write_outputs(cfg, all_results, out_dir):
     import warnings
 

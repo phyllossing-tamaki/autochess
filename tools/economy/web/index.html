@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>局内经济沙盘</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header>
+  <div>
+    <h1>局内经济沙盘</h1>
+    <div class="sub">3 层 × 12 节点 · 7 战斗 + 2 事件 + 2 商店/休息 + 1 Boss · 有限卡池</div>
+  </div>
+  <div id="status" class="status">加载中…</div>
+</header>
+
+<main>
+  <aside class="panel controls">
+    <section>
+      <h2>运行</h2>
+      <label>局数 <input id="runs" type="number" value="500" min="10" max="20000" step="100"></label>
+      <label>随机种子 <input id="seed" type="number" value="20261210"></label>
+      <div class="policies" id="policies"></div>
+      <div class="presets">
+        <button type="button" data-preset="final">定版</button>
+        <button type="button" data-preset="ins5">保险 5</button>
+        <button type="button" data-preset="ins6">保险 6</button>
+        <button type="button" data-preset="old">70/60/50</button>
+      </div>
+      <button id="run" class="primary" type="button">运行模拟</button>
+      <button id="reset" class="ghost" type="button">重置当前值</button>
+    </section>
+
+    <section>
+      <h2>经济</h2>
+      <div class="grid2">
+        <label>起始金币 <input id="start_gold" type="number"></label>
+        <label>保险 <input id="start_insurance" type="number"></label>
+        <label>战斗收入 <input id="base_income" type="number"></label>
+        <label>刷新费用 <input id="refresh_cost" type="number"></label>
+        <label>购买经验 <input id="xp_cost" type="number"></label>
+        <label>每次经验 <input id="xp_per_buy" type="number"></label>
+        <label>利息每 N 金 <input id="interest_per" type="number"></label>
+        <label>利息 +Y <input id="interest_step" type="number"></label>
+        <label>利息上限 <input id="interest_cap" type="number"></label>
+      </div>
+    </section>
+
+    <section>
+      <h2>阶段胜率</h2>
+      <div class="grid3">
+        <label>1 层 % <input id="wr1" type="number" step="1"></label>
+        <label>2 层 % <input id="wr2" type="number" step="1"></label>
+        <label>3 层 % <input id="wr3" type="number" step="1"></label>
+      </div>
+    </section>
+
+    <section>
+      <h2>升级经验</h2>
+      <div id="levels" class="grid2"></div>
+    </section>
+
+    <section>
+      <h2>卡池 <span id="poolCount" class="muted"></span></h2>
+      <div class="pool-wrap">
+        <table class="pool" id="poolTable">
+          <thead><tr><th>id</th><th>名称</th><th>稀有度</th><th>副本</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+  </aside>
+
+  <section class="panel results">
+    <div class="cards" id="cards"></div>
+
+    <div class="chart-block">
+      <div class="chart-head">
+        <h2>金币曲线</h2>
+        <label class="inline"><input id="showBand" type="checkbox" checked> 显示 p10-p90</label>
+      </div>
+      <canvas id="goldChart" height="280"></canvas>
+    </div>
+
+    <div class="two-charts">
+      <div class="chart-block">
+        <h2>保险存活率</h2>
+        <canvas id="survivalChart" height="220"></canvas>
+      </div>
+      <div class="chart-block">
+        <h2>等级曲线</h2>
+        <canvas id="levelChart" height="220"></canvas>
+      </div>
+    </div>
+
+    <div class="chart-block">
+      <h2>策略汇总</h2>
+      <div class="table-wrap"><table id="summaryTable"></table></div>
+    </div>
+  </section>
+</main>
+
+<script src="/app.js"></script>
+</body>
+</html>
