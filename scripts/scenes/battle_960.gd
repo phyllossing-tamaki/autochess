@@ -140,9 +140,11 @@ const INFO_SIZE := Vector2(320, 236)
 
 var sim: BattleSim
 var _tick_timer: Timer
-var _restart_timer: Timer
 var _units: Array[BattleUnit] = []
 var _views: Array[Node2D] = []
+## 跨回合保留的上阵快照（战斗结束时记录，下一回合按满血重建）。
+var _player_board: Array[Dictionary] = []
+var _has_board_snapshot: bool = false
 var _hero_tex: Array[Texture2D] = []
 var _mon_tex: Array[Texture2D] = []
 var _shadow_tex: Texture2D
@@ -223,13 +225,13 @@ func _ready() -> void:
 	_tick_timer.wait_time = TICK_SECONDS
 	_tick_timer.timeout.connect(_on_tick)
 	add_child(_tick_timer)
-	_restart_timer = Timer.new()
-	_restart_timer.wait_time = 2.0
-	_restart_timer.one_shot = true
-	_restart_timer.timeout.connect(_start)
-	add_child(_restart_timer)
 	_build_info_ui()
 	_start()
+	if _is_demo():
+		if not pause_sim:
+			_tick_timer.start()
+	else:
+		_enter_prepare()
 
 
 func _on_board_cell_clicked(cell: Vector2i) -> void:
@@ -290,25 +292,27 @@ func _start() -> void:
 	_reset_press()
 	sim = BattleSim.new(12345)
 	sim.bounds = Rect2i(0, 0, COLS, ROWS)
-	if anim_mode:
-		if speed_demo:
-			_add_anim_unit("SLOW_1.5s", 1, 2, {"hp": 500, "atk": 5, "def": 2, "atk_speed": 15, "range": 8, "mana": 0}, ANIM_RANGER, &"attack", false)
-			_add_anim_unit("FAST_1.0s", 3, 2, {"hp": 500, "atk": 5, "def": 2, "atk_speed": 10, "range": 8, "mana": 0}, ANIM_RANGER, &"attack", false)
-		elif equip_demo:
-			_equip_base_speed = 15.0
-			_add_anim_unit("BASE", 1, 2, {"hp": 500, "atk": 5, "def": 2, "atk_speed": _equip_base_speed, "range": 8, "mana": 0}, ANIM_RANGER, &"attack", false)
-			_equip_target = _add_anim_unit("AS+30%", 3, 2, {"hp": 500, "atk": 5, "def": 2, "atk_speed": _equip_base_speed, "range": 8, "mana": 0}, ANIM_RANGER, &"attack", false)
-			_equip_timer = Timer.new()
-			_equip_timer.wait_time = 3.0
-			_equip_timer.one_shot = true
-			_equip_timer.timeout.connect(_apply_equip_buff)
-			add_child(_equip_timer)
-			_equip_timer.start()
-		else:
-			_add_anim_unit("CH_001", 1, 1, {"hp": 120, "atk": 20, "def": 5, "atk_speed": 8, "range": 1, "mana": 0}, ANIM_KNIGHT, &"idle", true)
-			_add_anim_unit("CH_002", 0, 2, {"hp": 80, "atk": 14, "def": 2, "atk_speed": 10, "range": 3, "mana": 0}, ANIM_RANGER, &"attack", false)
-			var mage := _add_anim_unit("CH_003", 2, 2, {"hp": 90, "atk": 12, "def": 2, "atk_speed": 12, "range": 3, "mana": 100, "skill_id": "SKL_demo"}, ANIM_MAGE, &"cast", false)
-			mage.cast_time = 15
+	if anim_mode and speed_demo:
+		_add_anim_unit("SLOW_1.5s", 1, 2, {"hp": 500, "atk": 5, "def": 2, "atk_speed": 15, "range": 8, "mana": 0}, ANIM_RANGER, &"attack", false)
+		_add_anim_unit("FAST_1.0s", 3, 2, {"hp": 500, "atk": 5, "def": 2, "atk_speed": 10, "range": 8, "mana": 0}, ANIM_RANGER, &"attack", false)
+	elif anim_mode and equip_demo:
+		_equip_base_speed = 15.0
+		_add_anim_unit("BASE", 1, 2, {"hp": 500, "atk": 5, "def": 2, "atk_speed": _equip_base_speed, "range": 8, "mana": 0}, ANIM_RANGER, &"attack", false)
+		_equip_target = _add_anim_unit("AS+30%", 3, 2, {"hp": 500, "atk": 5, "def": 2, "atk_speed": _equip_base_speed, "range": 8, "mana": 0}, ANIM_RANGER, &"attack", false)
+		_equip_timer = Timer.new()
+		_equip_timer.wait_time = 3.0
+		_equip_timer.one_shot = true
+		_equip_timer.timeout.connect(_apply_equip_buff)
+		add_child(_equip_timer)
+		_equip_timer.start()
+	elif _has_board_snapshot:
+		for snap: Dictionary in _player_board:
+			_spawn_snapshot(snap)
+	elif anim_mode:
+		_add_anim_unit("CH_001", 1, 1, {"hp": 120, "atk": 20, "def": 5, "atk_speed": 8, "range": 1, "mana": 0}, ANIM_KNIGHT, &"idle", true)
+		_add_anim_unit("CH_002", 0, 2, {"hp": 80, "atk": 14, "def": 2, "atk_speed": 10, "range": 3, "mana": 0}, ANIM_RANGER, &"attack", false)
+		var mage := _add_anim_unit("CH_003", 2, 2, {"hp": 90, "atk": 12, "def": 2, "atk_speed": 12, "range": 3, "mana": 100, "skill_id": "SKL_demo"}, ANIM_MAGE, &"cast", false)
+		mage.cast_time = 15
 	else:
 		# 正式运行时：角色用新的 64 批次（units64），旧角色（hero_sheet2_64 / paladin_64）废弃
 		_add_char("CH_001", "knight", 1, 1, {"hp": 120, "atk": 20, "def": 5, "atk_speed": 8, "range": 1, "mana": 0})
@@ -325,8 +329,6 @@ func _start() -> void:
 			if u.id == debug_info_id:
 				_open_info(u)
 				break
-	if not pause_sim:
-		_tick_timer.start()
 	print("[Battle960] units=%d" % _units.size())
 
 
@@ -358,17 +360,31 @@ func _add_hero(id: String, x: int, y: int, demo: Dictionary, tex: Texture2D, off
 
 
 ## 正式运行时角色：新 64 批次（units64），按内容包围盒居中 + 脚底对齐。
-func _add_char(id: String, unit: String, x: int, y: int, demo: Dictionary) -> void:
+func _add_char(id: String, unit: String, x: int, y: int, demo: Dictionary) -> BattleUnit:
 	var tex := _load(CHAR_64 % unit)
 	if tex == null:
 		push_error("[Battle960] 缺少角色 64 资产: %s" % unit)
-		return
-	_make_unit(id, 0, x, y, demo)
+		return null
+	var u := _make_unit(id, 0, x, y, demo)
 	var spr := _new_char_sprite(tex)
 	_units_root.add_child(spr)
 	_views.append(spr)
 	if unit == "knight":
-		_add_run_sprite(_units.back())
+		_add_run_sprite(u)
+	return u
+
+
+## 从跨回合快照重建一个上阵单位（满血）。
+func _spawn_snapshot(snap: Dictionary) -> void:
+	var u := _add_char(
+		String(snap.get("id", "CH_000")),
+		String(snap.get("tex", "knight")),
+		int(snap.get("x", 0)),
+		int(snap.get("y", 0)),
+		snap.get("stats", {}) as Dictionary
+	)
+	if u != null:
+		u.star = maxi(1, int(snap.get("star", 1)))
 
 
 func _new_char_sprite(tex: Texture2D) -> Sprite2D:
@@ -588,9 +604,7 @@ func _on_tick() -> void:
 					p += 1
 				else:
 					e += 1
-		_result_text = "PLAYER WIN" if e == 0 and p > 0 else ("ENEMY WIN" if p == 0 and e > 0 else "DRAW")
-		_update_visuals()
-		_restart_timer.start()
+		_finish_battle(e == 0 and p > 0)
 		return
 	var prev: Dictionary = {}
 	for u: BattleUnit in _units:
@@ -618,6 +632,102 @@ func _on_tick() -> void:
 	_update_visuals()
 	if _info_panel != null and _info_panel.visible:
 		_refresh_info()
+
+
+## 演示场景（speed/equip）仍自动开战；正式场景走准备/开战/结算。
+func _is_demo() -> bool:
+	return speed_demo or equip_demo
+
+
+func _enter_prepare() -> void:
+	_tick_timer.stop()
+	_result_text = ""
+	queue_redraw()
+
+
+## 准备阶段点「开战」：开始 tick，进入 BATTLE。
+func _on_start_battle() -> void:
+	if not _run.begin_battle():
+		return
+	_result_text = ""
+	_tick_timer.start()
+	queue_redraw()
+
+
+## 战斗结束：保存上阵快照 → RunState 结算 → 显示结算遮罩（不自动重开）。
+func _finish_battle(win: bool) -> void:
+	_snapshot_player_board()
+	var settle := _run.settle_round(win, "battle")
+	_result_text = _settle_text(settle)
+	_update_visuals()
+	queue_redraw()
+
+
+## 记录我方上阵单位（含已阵亡），下一回合按满血重建。
+func _snapshot_player_board() -> void:
+	_player_board.clear()
+	for u: BattleUnit in _units:
+		if u.side != 0:
+			continue
+		var card: Dictionary = _card_by_id.get(u.id, {})
+		_player_board.append({
+			"id": u.id,
+			"tex": String(card.get("tex", "knight")),
+			"x": u.x,
+			"y": u.y,
+			"star": u.star,
+			"stats": {
+				"hp": u.max_hp,
+				"atk": u.atk,
+				"def": u.defense,
+				"atk_speed": u.atk_speed,
+				"range": u.attack_range,
+				"mana": u.max_mana,
+				"skill_id": u.skill_id,
+				"footprint": u.footprint,
+			},
+		})
+	_has_board_snapshot = true
+
+
+func _settle_text(s: Dictionary) -> String:
+	if s.is_empty():
+		return ""
+	var lines := PackedStringArray()
+	lines.append("第 %d 回合 · %s" % [int(s.get("round", 0)), "胜利" if bool(s.get("win", false)) else "失败"])
+	lines.append("基础收入 +%d    利息 +%d    事件 +%d" % [
+		int(s.get("base", 0)), int(s.get("interest", 0)), int(s.get("event", 0))])
+	var comp := int(s.get("compensation", 0))
+	if comp > 0:
+		lines.append("保险赔付 +%d" % comp)
+	lines.append("金币 %d → %d" % [int(s.get("gold_before", 0)), int(s.get("gold_after", 0))])
+	var xp := int(s.get("xp", 0))
+	if xp > 0:
+		lines.append("节点经验 +%d（Lv%d）" % [xp, int(s.get("level_after", 1))])
+	lines.append("剩余保险 %d" % _run.insurance)
+	if _run.is_game_over():
+		lines.append("保险耗尽，已出局。")
+	return "\n".join(lines)
+
+
+func _continue_after_settle() -> void:
+	if _run.is_game_over():
+		_restart_run()
+		return
+	if not _run.advance_round():
+		return
+	_start()
+	_roll_shop()
+	_enter_prepare()
+
+
+func _restart_run() -> void:
+	_run.reset()
+	_player_board.clear()
+	_has_board_snapshot = false
+	_start()
+	_roll_shop(true)
+	_enter_prepare()
 
 
 ## 占位底边中点（脚底比格底高 4px）：1 格 = 格内 (32, 60)，3 格 = (96, 188)。
@@ -740,9 +850,6 @@ func _draw() -> void:
 			draw_string(UI_FONT, r.position + Vector2(2, 11),
 				"%d×%d" % [u.footprint, u.footprint],
 				HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(0.55, 0.95, 1.0))
-	if _result_text != "":
-		draw_string(UI_FONT, ORIGIN + Vector2(0, -10), _result_text,
-			HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color.YELLOW)
 	if speed_demo or equip_demo:
 		for i in _units.size():
 			var u: BattleUnit = _units[i]
@@ -917,7 +1024,14 @@ func _draw_shop() -> void:
 			HORIZONTAL_ALIGNMENT_CENTER, badge.size.x, 8, Color(0.96, 0.84, 0.55))
 
 	_draw_shop_button(SHOP_LOCK_BTN, "锁定", "", _run.shop_locked)
-	_draw_shop_button(SHOP_START_BTN, "开战", "", false, true)
+	var start_label := "开战"
+	if _run.is_battle():
+		start_label = "战斗中"
+	elif _run.is_settle():
+		start_label = "结算"
+	elif _run.is_game_over():
+		start_label = "已出局"
+	_draw_shop_button(SHOP_START_BTN, start_label, "", false, _run.is_prepare())
 
 	# 拖动已购买角色时，商店变成“解约/出售”落点（文字在幽灵之后绘制，保证可读）。
 	if _drag.is_dragging() and (_drag.source == DragController.Source.BENCH
@@ -1249,11 +1363,10 @@ func _finish_drag_state() -> void:
 	var was_board := _drag.source == DragController.Source.BOARD
 	var resume := _drag_sim_was_running
 	_reset_press()
-	if was_board and resume and sim != null and not sim.is_over() and not pause_sim:
+	if was_board and resume and sim != null and not sim.is_over() and not pause_sim and _run.is_battle():
 		_tick_timer.start()
-	# 卖光我方单位后 sim 已结束，但 timer 不会再 tick：这里补一次结算，触发重开。
-	if sim != null and sim.is_over() and _tick_timer.is_stopped() \
-			and _restart_timer != null and _restart_timer.is_stopped():
+	# 卖光我方单位后 sim 已结束，但 timer 不会再 tick：这里补一次结算。
+	if sim != null and sim.is_over() and _tick_timer.is_stopped() and _run.is_battle():
 		_on_tick()
 	_update_visuals()
 	queue_redraw()
@@ -1266,6 +1379,8 @@ func _cancel_drag() -> void:
 
 
 func _on_left_press(pos: Vector2) -> bool:
+	if not _run.is_prepare():
+		return false
 	var card := _shop_card_at(pos)
 	if card >= 0 and not _run.shop_card(card).is_empty():
 		_begin_drag(DragController.Source.SHOP, card, null, pos)
@@ -1364,6 +1479,25 @@ func _draw_ui() -> void:
 	_draw_right_panel()
 	_draw_bench()
 	_draw_shop()
+	if _run.is_settle() or _run.is_game_over():
+		_draw_settle_overlay()
+
+
+func _draw_settle_overlay() -> void:
+	draw_rect(Rect2(0, 0, 960, 540), Color(0.02, 0.025, 0.03, 0.58), true)
+	var rect := Rect2(200, 120, 560, 280)
+	draw_rect(rect, Color(0.06, 0.07, 0.09, 0.97), true)
+	draw_rect(rect, Color(0.78, 0.64, 0.40, 1.0), false, 1.0)
+	var title := "战斗结算"
+	if _run.is_game_over():
+		title = "本局结束"
+	draw_string(UI_FONT, rect.position + Vector2(18, 27), title,
+		HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(0.97, 0.91, 0.78))
+	draw_multiline_string(UI_FONT, rect.position + Vector2(18, 58), _result_text,
+		HORIZONTAL_ALIGNMENT_LEFT, rect.size.x - 36, 12, -1, Color(0.86, 0.90, 0.94))
+	draw_string(UI_FONT, rect.position + Vector2(18, rect.size.y - 16),
+		"点击继续" if _run.is_settle() else "点击或按 R 重新开始",
+		HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(0.66, 0.71, 0.76))
 
 
 func _draw_synergy_panel() -> void:
@@ -1595,13 +1729,16 @@ func _draw_inventory_icon(cell: Rect2, icon_type: int) -> void:
 # ---------------------------------------------------------------------------
 
 func _unhandled_input(event: InputEvent) -> void:
-	# E 键：出售鼠标下的我方单位（悬停即选中，无需先点选）。
+	# 快捷键：R 重开（出局后）；E 出售鼠标下的我方单位（仅准备阶段）。
 	if event is InputEventKey:
 		var key := event as InputEventKey
-		if key.pressed and not key.echo and key.keycode == KEY_E:
-			if _drag.is_pressed():
-				_cancel_drag()
-			_sell_at(get_viewport().get_mouse_position())
+		if key.pressed and not key.echo:
+			if key.keycode == KEY_R and _run.is_game_over():
+				_restart_run()
+			elif key.keycode == KEY_E and _run.is_prepare():
+				if _drag.is_pressed():
+					_cancel_drag()
+				_sell_at(get_viewport().get_mouse_position())
 		return
 	# 拖动跟随：超过阈值才真正进入拖拽，避免点击被误判。
 	if event is InputEventMouseMotion:
@@ -1611,6 +1748,11 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not (event is InputEventMouseButton):
 		return
 	var mb := event as InputEventMouseButton
+	# 结算遮罩：左键继续/重开。
+	if mb.button_index == MOUSE_BUTTON_LEFT and mb.pressed \
+			and (_run.is_settle() or _run.is_game_over()):
+		_continue_after_settle()
+		return
 	# 拖动中右键 = 取消，角色回原位。
 	if _drag.is_pressed() and mb.button_index == MOUSE_BUTTON_RIGHT and mb.pressed:
 		_cancel_drag()
@@ -1652,13 +1794,17 @@ func _unhandled_input(event: InputEvent) -> void:
 			_inventory_page = mini(2, _inventory_page + 1)
 			queue_redraw()
 			return
-		if SHOP_XP_BTN.has_point(mb.position):
+		if SHOP_START_BTN.has_point(mb.position):
+			if _run.is_prepare():
+				_on_start_battle()
+			return
+		if _run.is_prepare() and SHOP_XP_BTN.has_point(mb.position):
 			_buy_xp()
 			return
-		if SHOP_REFRESH_BTN.has_point(mb.position):
+		if _run.is_prepare() and SHOP_REFRESH_BTN.has_point(mb.position):
 			_reroll_shop()
 			return
-		if SHOP_LOCK_BTN.has_point(mb.position):
+		if _run.is_prepare() and SHOP_LOCK_BTN.has_point(mb.position):
 			_run.shop_locked = not _run.shop_locked
 			queue_redraw()
 			return

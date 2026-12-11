@@ -151,6 +151,8 @@
 - `RunState.phase`：PREPARE / BATTLE / SETTLE；开局不自动 tick，`开战`才启动；结算后回合 +1。
 - `test_round_flow.gd`：准备阶段可买/拖、开战后 tick、结算后进下一回合。
 
+> 2026-12-11 已完成：经济口径定版（收入 100、经验 2800）；`RunState.Phase` + `settle_round()`；`battle_960` 准备→开战→结算→下一回合；`test_round_flow` 36/36、`test_battle_round` 16/16。
+
 ### W2 经济/等级/人口
 
 - 回合收入/利息/连胜连败/失败扣血；刷新/经验/锁定扣费。
@@ -165,7 +167,7 @@
 
 - 结算遮罩（胜负/扣血/收入/连胜）。
 - 冻结 8 表字段与 `effect_id` 约定；开始角色/怪物/技能表批量填充。
-- 回归：`test_battle` / `test_hit_test` / `test_pathfinding` / `test_shop_interaction` / `test_run_state` 全绿。
+- 回归：`test_battle` / `test_hit_test` / `test_pathfinding` / `test_shop_interaction` / `test_run_state` / `test_round_flow` / `test_battle_round` 全绿。
 
 ## 9. 与旧排期的关系
 

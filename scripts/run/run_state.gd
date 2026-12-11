@@ -11,6 +11,11 @@ const START_GOLD := Economy.START_GOLD
 const START_INSURANCE := Economy.START_INSURANCE
 const START_LEVEL := 1
 
+## 一局内的阶段：准备（买/上阵）→ 战斗 → 结算 → 下一回合准备。
+enum Phase { PREPARE, BATTLE, SETTLE, GAME_OVER }
+
+var phase: Phase = Phase.PREPARE
+
 var gold: int = START_GOLD
 var level: int = START_LEVEL
 var exp: int = 0
@@ -29,12 +34,16 @@ var shop: Array = []
 var shop_locked: bool = false
 var shop_roll: int = 0
 
+## 最近一次结算明细，供结算 UI 读取。
+var last_settle: Dictionary = {}
+
 
 func _init() -> void:
 	reset()
 
 
 func reset() -> void:
+	phase = Phase.PREPARE
 	gold = START_GOLD
 	level = START_LEVEL
 	exp = 0
@@ -49,6 +58,7 @@ func reset() -> void:
 	shop.clear()
 	shop_locked = false
 	shop_roll = 0
+	last_settle = {}
 
 
 ## 人口上限：人口 = 等级；彩蛋等级 7 也保留人口。
@@ -134,6 +144,91 @@ func is_defeated() -> bool:
 
 func insurance_lost() -> int:
 	return mini(START_INSURANCE, START_INSURANCE - insurance)
+
+
+# ---------------------------------------------------------------------------
+# 回合阶段 / 结算
+# ---------------------------------------------------------------------------
+
+func is_prepare() -> bool:
+	return phase == Phase.PREPARE
+
+
+func is_battle() -> bool:
+	return phase == Phase.BATTLE
+
+
+func is_settle() -> bool:
+	return phase == Phase.SETTLE
+
+
+func is_game_over() -> bool:
+	return phase == Phase.GAME_OVER
+
+
+## 利息：每 100 金 +10，上限 50；按结算前手头金币计算。
+@warning_ignore("integer_division")
+func interest_income() -> int:
+	var per := maxi(1, Economy.INTEREST_PER_GOLD)
+	return mini(Economy.INTEREST_CAP, (gold / per) * Economy.INTEREST_STEP)
+
+
+## 准备 → 战斗；只有 PREPARE 且未出局才能开战。
+func begin_battle() -> bool:
+	if phase != Phase.PREPARE or defeated:
+		return false
+	phase = Phase.BATTLE
+	return true
+
+
+## 战斗结束结算：利息 + 基础收入 + 事件金币 + 保险赔付 + 节点经验。
+## node_type: battle / boss / event / shop_rest。
+func settle_round(win: bool, node_type: String = "battle") -> Dictionary:
+	if phase != Phase.BATTLE:
+		return {}
+	var gold_before := gold
+	var round_before := round_num
+	var level_before := level
+	var interest := interest_income()
+	var comp := record_round(win)
+	var base := 0
+	if node_type == "battle" or node_type == "boss":
+		base = Economy.GOLD_PER_ROUND
+	var event := 0
+	if node_type == "event":
+		event = Economy.EVENT_GOLD
+	gold += interest + base + event
+	var xp_gained := 0
+	if not defeated:
+		xp_gained = Economy.XP_PER_NODE
+		add_node_xp()
+	phase = Phase.GAME_OVER if defeated else Phase.SETTLE
+	last_settle = {
+		"round": round_before,
+		"win": win,
+		"node_type": node_type,
+		"interest": interest,
+		"base": base,
+		"event": event,
+		"compensation": comp,
+		"total_income": interest + base + event + comp,
+		"gold_before": gold_before,
+		"gold_after": gold,
+		"xp": xp_gained,
+		"level_before": level_before,
+		"level_after": level,
+		"defeated": defeated,
+		"phase": phase,
+	}
+	return last_settle
+
+
+## 结算 → 下一回合准备；出局后不可推进。
+func advance_round() -> bool:
+	if phase != Phase.SETTLE:
+		return false
+	phase = Phase.PREPARE
+	return true
 
 
 # ---------------------------------------------------------------------------

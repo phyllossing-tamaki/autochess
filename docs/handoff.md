@@ -13,6 +13,11 @@
   - `project.godot`：viewport `960×540`、窗口 `1920×1080`、`stretch=viewport` + `keep`、Nearest。
   - `scenes/main.tscn` → `scenes/battle/battle_960.tscn`。
   - 1920 的 `battle.tscn` / `battle.gd` 保留为历史对照，不再作为入口。
+- **局内回合闭环（2026-12-11）**
+  - `RunState` 增加 `Phase`（PREPARE/BATTLE/SETTLE/GAME_OVER）与 `settle_round()`：基础收入 100 + 利息（100/10/50）+ 事件 200 + 保险赔付 + 节点经验 20；`advance_round()` 进入下一回合。
+  - `battle_960` 改为准备 → 开战（`开战`按钮）→ 结算遮罩 → 下一回合；移除战斗结束 2 秒自动重开。
+  - 上阵单位在战斗结束时快照，下一回合按满血重建（`_player_board`）；商店每回合自动刷新（锁定除外）。
+  - 新测试：`test_round_flow.gd` 36/36、`test_battle_round.gd` 16/16。
 - **正式战斗阵容**
   - `battle_960.tscn` 已设 `anim_mode=true`：knight idle / ranger attack / mage cast。
   - 旧角色 `hero_sheet2_64`、`paladin_64`（UnitView）正式场景不再引用，标记废弃。
