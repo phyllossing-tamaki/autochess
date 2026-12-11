@@ -31,6 +31,11 @@
   - 人口上限：上阵数受等级限制，HUD 显示「人口 X/Y」，买/拖上阵超限会被拦截并提示；`test_population.gd` 11/11。
   - 金币不足 / 满级 / 商店锁定 / 备战席满 会显示 2 秒提示；右键备战席单位可打开信息面板。
   - 正式场景初始只放 1 个骑士（符合 1 级 1 人口）；`battle_960_anim` / `boss` 演示场景用 `demo_lineup=true` 保留 3 角色。
+- **数据 schema v1 草案（2026-12-11）**
+  - `docs/data_schema.md`：12 张表字段/枚举/必填/引用；`effects` 统一承载数值效果，装备/遗物/道具/事件/技能只留 `effect_id` + 展示文本；多效果用 `|` 组合。
+  - 内联 `stat_atk` 等与 `skills.param1/param2/scaling` 标记废弃（仅展示缓存），校验器给警告。
+  - `validate_data.gd` 改为只校验已填行（占位行跳过），新增 effect_id 引用、概率合计、废弃字段警告；当前 19 错（6 装备缺 rarity/cost/effect_id + EVT_001 缺 effect_id）、7 警告（EQP_040 内联 stat_*）。
+  - 飞书表头检查：`node tools/feishu/check_headers.mjs`，12 张表全部一致。
 - **怪物不降采样**
   - 使用原始 `monster_stone_dragon.png` / `monster_hydra.png` / `monster_golem.png`（128/256）。
   - **Boss 占位（2026-12-07 拍板 2×2）**：`BattleUnit.footprint`（1/2/3）表示 N×N 格；

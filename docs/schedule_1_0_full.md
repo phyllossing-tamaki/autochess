@@ -175,7 +175,7 @@
 - 冻结 8 表字段与 `effect_id` 约定；开始角色/怪物/技能表批量填充。
 - 回归：`test_battle` / `test_hit_test` / `test_pathfinding` / `test_shop_interaction` / `test_run_state` / `test_round_flow` / `test_battle_round` / `test_merge` / `test_population` 全绿。
 
-> 2026-12-11：结算遮罩已完成（W1 提前）；数据 schema/批量填充待做。
+> 2026-12-11：结算遮罩已完成（W1 提前）；数据 schema v1 草案（`docs/data_schema.md`）与表头检查已完成；批量填充待做。
 
 ## 9. 与旧排期的关系
 

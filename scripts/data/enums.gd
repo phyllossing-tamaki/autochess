@@ -13,6 +13,7 @@ enum EffectTarget { SELF, ALLY_SINGLE, ALLY_ALL, ENEMY_SINGLE, ENEMY_ALL, LOWEST
 enum EffectTrigger { PASSIVE, ON_CAST, ON_HIT, ON_HURT, ON_DEATH, ON_KILL, BATTLE_START, TURN_START, AURA }
 enum Stat { ATK, AP, DEF, HP, CRIT, AMP, RES, ATK_SPEED, MOVE_SPEED, MANA, GOLD }
 enum Op { ADD, MUL_FLAT, MUL_PCT, SET }
+enum StackMode { NONE, REFRESH, STACK }
 
 const RARITY := {
 	"普通": Rarity.COMMON, "common": Rarity.COMMON,
@@ -69,6 +70,10 @@ const OP := {
 	"add": Op.ADD, "mul_flat": Op.MUL_FLAT, "mul_pct": Op.MUL_PCT, "set": Op.SET,
 }
 
+const STACK_MODE := {
+	"none": StackMode.NONE, "refresh": StackMode.REFRESH, "stack": StackMode.STACK,
+}
+
 
 static func _lookup(map: Dictionary, s: Variant) -> int:
 	var key := str(s).strip_edges().to_lower()
@@ -103,3 +108,7 @@ static func stat(s: Variant) -> int:
 
 static func op(s: Variant) -> int:
 	return _lookup(OP, s)
+
+
+static func stack_mode(s: Variant) -> int:
+	return _lookup(STACK_MODE, s)

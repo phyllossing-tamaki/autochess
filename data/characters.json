@@ -60,7 +60,7 @@
 		"def": 2,
 		"atk_speed": 12,
 		"range": 3,
-		"skill_id": "SKL_demo",
+		"skill_id": "",
 		"icon": "mage",
 		"desc_zh": "",
 		"desc_en": "",

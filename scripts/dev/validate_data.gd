@@ -9,14 +9,19 @@ const SCHEMA := {
 	"effects": {
 		"prefix": "EFF_",
 		"required": ["id", "name_zh", "kind", "target", "trigger", "stat", "op", "value"],
-		"enums": {"kind": "effect_kind", "target": "effect_target", "trigger": "effect_trigger", "stat": "stat", "op": "op"},
+		"enums": {
+			"kind": "effect_kind", "target": "effect_target", "trigger": "effect_trigger",
+			"stat": "stat", "op": "op", "stack_mode": "stack_mode",
+		},
+		"ranges": {"value": [-99999, 99999], "duration": [-1, 9999], "max_stack": [0, 999]},
 	},
 	"equipment": {
 		"prefix": "EQP_",
-		"required": ["id", "name_zh", "rarity", "cost"],
+		"required": ["id", "name_zh", "rarity", "cost", "effect_id"],
 		"refs": {"effect_id": "effects"},
 		"enums": {"rarity": "equip_rarity"},
-		"ranges": {"cost": [0, 99999], "stat_mana": [0, 9999], "stat_mana_regen": [0, 9999], "mod_amp_pct": [0, 1000]},
+		"ranges": {"cost": [0, 99999]},
+		"deprecated": ["stat_atk", "stat_ap", "stat_def", "stat_hp", "stat_mana", "stat_mana_regen", "mod_amp_pct"],
 	},
 	"items": {
 		"prefix": "ITM_",
@@ -42,6 +47,7 @@ const SCHEMA := {
 		"refs": {"effect_id": "effects"},
 		"enums": {"type": "skill_type"},
 		"ranges": {"max_mana": [0, 9999], "cast_time": [0, 999]},
+		"deprecated": ["param1", "param2", "scaling"],
 	},
 	"blessings": {
 		"prefix": "CB_",
@@ -51,13 +57,13 @@ const SCHEMA := {
 	},
 	"occupations": {
 		"prefix": "OCC_",
-		"required": ["id", "difficulty"],
+		"required": ["id", "name_zh", "difficulty", "effect_id"],
 		"refs": {"effect_id": "effects"},
 		"ranges": {"difficulty": [1, 10]},
 	},
 	"events": {
 		"prefix": "EVT_",
-		"required": ["id", "name_zh", "kind"],
+		"required": ["id", "name_zh", "kind", "effect_id"],
 		"refs": {"effect_id": "effects"},
 		"ranges": {"weight": [0, 999]},
 	},
@@ -87,29 +93,45 @@ func _initialize() -> void:
 	loader.reload()
 
 	var errors: Array = []
+	var warnings: Array = []
 	var total: int = 0
 	for table_name: String in loader.TABLES:
 		var rows: Array = loader.table(table_name)
 		total += rows.size()
 		var spec: Dictionary = SCHEMA.get(table_name, {})
 		var seen: Dictionary = {}
+		var filled_count: int = 0
 		for row: Dictionary in rows:
-			_check_row(table_name, row, spec, loader, seen, errors)
-		print("  %-12s %d 行" % [table_name, rows.size()])
+			if _is_filled(row, table_name):
+				filled_count += 1
+			_check_row(table_name, row, spec, loader, seen, errors, warnings)
+		print("  %-12s %d 行（已填 %d）" % [table_name, rows.size(), filled_count])
 
+	if not warnings.is_empty():
+		print("---- 警告 %d 处（不阻塞） ----" % warnings.size())
+		for w: String in warnings:
+			print("  ", w)
 	if errors.is_empty():
-		print("数据校验通过：表=%d, 行=%d, 问题=0" % [loader.TABLES.size(), total])
+		print("数据校验通过：表=%d, 行=%d, 问题=0, 警告=%d" % [loader.TABLES.size(), total, warnings.size()])
 	else:
 		print("---- 问题 %d 处 ----" % errors.size())
 		for e: String in errors:
 			print("  ", e)
-		print("数据校验失败：表=%d, 行=%d, 问题=%d" % [loader.TABLES.size(), total, errors.size()])
+		print("数据校验失败：表=%d, 行=%d, 问题=%d, 警告=%d" % [loader.TABLES.size(), total, errors.size(), warnings.size()])
 
 	loader.free()
 	quit(1 if not errors.is_empty() else 0)
 
 
-func _check_row(table_name: String, row: Dictionary, spec: Dictionary, loader: Node, seen: Dictionary, errors: Array) -> void:
+func _check_row(
+	table_name: String,
+	row: Dictionary,
+	spec: Dictionary,
+	loader: Node,
+	seen: Dictionary,
+	errors: Array,
+	warnings: Array
+) -> void:
 	var id: String = str(row.get("id", ""))
 	if id == "":
 		errors.append("[%s] 缺少 id" % table_name)
@@ -121,6 +143,15 @@ func _check_row(table_name: String, row: Dictionary, spec: Dictionary, loader: N
 	var prefix: String = str(spec.get("prefix", ""))
 	if prefix != "" and not id.begins_with(prefix):
 		errors.append("[%s] id 前缀应为 %s: %s" % [table_name, prefix, id])
+
+	# 废弃字段即使行未正式开填也提示（例如只预填了 stat_atk）。
+	for field: String in spec.get("deprecated", []):
+		if row.has(field) and not _is_blank(row[field]):
+			warnings.append("[%s] %s 使用了已废弃字段 %s（数值效果请走 effect_id）" % [table_name, id, field])
+
+	# 只校验“已开始填”的行；仅有 id/note/tags/脚手架字段的占位行跳过必填检查。
+	if not _is_filled(row, table_name):
+		return
 
 	for field: String in spec.get("required", []):
 		if _is_blank(row.get(field, null)):
@@ -134,9 +165,14 @@ func _check_row(table_name: String, row: Dictionary, spec: Dictionary, loader: N
 
 	var refs: Dictionary = spec.get("refs", {})
 	for field: String in refs:
-		var ref_id: String = str(row.get(field, ""))
-		if ref_id != "" and not loader.has(refs[field], ref_id):
-			errors.append("[%s] %s 引用的 %s=%s 在 %s 中不存在" % [table_name, id, field, ref_id, refs[field]])
+		var ref_text: String = str(row.get(field, "")).strip_edges()
+		if ref_text == "":
+			continue
+		# effect_id 允许用 | 组合多个效果：EFF_A|EFF_B
+		for token: String in ref_text.split("|"):
+			var ref_id := token.strip_edges()
+			if ref_id != "" and not loader.has(refs[field], ref_id):
+				errors.append("[%s] %s 引用的 %s=%s 在 %s 中不存在" % [table_name, id, field, ref_id, refs[field]])
 
 	var ranges: Dictionary = spec.get("ranges", {})
 	for field: String in ranges:
@@ -149,6 +185,30 @@ func _check_row(table_name: String, row: Dictionary, spec: Dictionary, loader: N
 				var hi: float = ranges[field][1]
 				if v < lo or v > hi:
 					errors.append("[%s] %s 字段 %s=%s 超出范围 [%s,%s]" % [table_name, id, field, str(v), str(lo), str(hi)])
+
+	# 概率表：六档概率合计必须为 100。
+	if table_name == "probabilities":
+		var p_keys := ["p_common", "p_good", "p_excellent", "p_hero", "p_legend", "p_myth"]
+		var p_total := 0
+		var p_any := false
+		for k: String in p_keys:
+			if row.has(k) and not _is_blank(row[k]):
+				p_any = true
+				p_total += int(row[k])
+		if p_any and p_total != 100:
+			errors.append("[probabilities] %s 概率合计=%d，应为 100" % [id, p_total])
+
+
+func _is_filled(row: Dictionary, table_name: String) -> bool:
+	var keys: Array = ["name_zh", "effect_id"]
+	if table_name == "effects":
+		keys = ["name_zh", "kind", "stat", "value"]
+	elif table_name == "probabilities":
+		keys = ["level"]
+	for k: String in keys:
+		if not _is_blank(row.get(k, null)):
+			return true
+	return false
 
 
 func _is_blank(v: Variant) -> bool:
@@ -166,4 +226,5 @@ func _enum_value(parser_name: String, value: Variant) -> int:
 		"effect_trigger": return DataEnums.effect_trigger(value)
 		"stat": return DataEnums.stat(value)
 		"op": return DataEnums.op(value)
+		"stack_mode": return DataEnums.stack_mode(value)
 	return -2
