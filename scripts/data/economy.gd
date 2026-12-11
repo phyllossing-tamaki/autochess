@@ -33,10 +33,10 @@ const XP_PER_BUY: int = 50
 const XP_PER_NODE: int = 20
 const SHOP_SLOTS: int = 5
 
-## 规则：事件等效金币 / 通关场上价值（1★原价，2★×3，3★×9）。
+## 规则：事件等效金币（局内事件节点）。
+## 通关场上价值（800）只用于经济面板模拟判断，不是游戏规则。
 const EVENT_GOLD: int = 200
-const CLEAR_BOARD_VALUE: int = 800
-## 消费保留：至少留 50 金；利息上限对应 500 金。
+## 消费保留：至少留 50 金；利息上限对应 500 金（模拟策略用）。
 const SPEND_RESERVE_MIN: int = 50
 const SPEND_RESERVE_CAP: int = 500
 
