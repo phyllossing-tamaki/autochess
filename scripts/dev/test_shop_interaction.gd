@@ -72,8 +72,9 @@ func _process(_delta: float) -> bool:
 		if _scene._shop_textures.get(String(card["tex"]), null) == null:
 			all_tex = false
 	_check(all_tex, "all 12 shop textures load")
-	# 后续交互测试不关心经济限制，直接给足金币
+	# 后续交互测试不关心经济限制，直接给足金币；等级拉满避免人口拦截
 	_scene._run.gold = 10000
+	_scene._run.level = 6
 
 	# 1) 点击购买：扣钱 + 进最左侧空备战席
 	var gold0: int = _scene._run.gold

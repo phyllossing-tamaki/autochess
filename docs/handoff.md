@@ -28,6 +28,8 @@
   - 商店从 `DataLoader` 构建 12 角色池，按等级概率抽 5 张；12 个 units64 全部可购买/上阵。
   - 当前 12 个占位角色最高稀有度为英雄；传说/神话池为空，6 级的 18%/2% 会暂时回落到英雄，等后续角色补入后自动生效。
   - 三合一已实现：3 个同名同星（备战席/棋盘混排）→ 升 1 星，HP/ATK 按 1.8× / 2.8× 基础倍率；`test_merge.gd` 6/6。
+  - 人口上限：上阵数受等级限制，HUD 显示「人口 X/Y」，买/拖上阵超限会被拦截并提示；`test_population.gd` 11/11。
+  - 正式场景初始只放 1 个骑士（符合 1 级 1 人口）；`battle_960_anim` / `boss` 演示场景用 `demo_lineup=true` 保留 3 角色。
 - **怪物不降采样**
   - 使用原始 `monster_stone_dragon.png` / `monster_hydra.png` / `monster_golem.png`（128/256）。
   - **Boss 占位（2026-12-07 拍板 2×2）**：`BattleUnit.footprint`（1/2/3）表示 N×N 格；

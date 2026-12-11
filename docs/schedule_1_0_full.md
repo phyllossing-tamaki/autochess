@@ -158,6 +158,8 @@
 - 回合收入/利息/连胜连败/失败扣血；刷新/经验/锁定扣费。
 - HUD 等级/经验/人口；人口上限校验；金币不足/满级/人口满的提示与测试。
 
+> 2026-12-11：收入/利息/保险/节点经验；HUD 人口显示；人口上限拦截与提示已完成（test_population 11/11）。
+
 ### W3 三合一 + 12 角色
 
 - 三合一、2★/3★ 属性与退款；商店池扩到 12；角色表填 12 条。
@@ -169,7 +171,7 @@
 
 - 结算遮罩（胜负/扣血/收入/连胜）。
 - 冻结 8 表字段与 `effect_id` 约定；开始角色/怪物/技能表批量填充。
-- 回归：`test_battle` / `test_hit_test` / `test_pathfinding` / `test_shop_interaction` / `test_run_state` / `test_round_flow` / `test_battle_round` / `test_merge` 全绿。
+- 回归：`test_battle` / `test_hit_test` / `test_pathfinding` / `test_shop_interaction` / `test_run_state` / `test_round_flow` / `test_battle_round` / `test_merge` / `test_population` 全绿。
 
 > 2026-12-11：结算遮罩已完成（W1 提前）；数据 schema/批量填充待做。
 

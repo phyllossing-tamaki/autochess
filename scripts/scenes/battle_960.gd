@@ -158,6 +158,8 @@ const INFO_SIZE := Vector2(320, 236)
 @export var show_footprints: bool = false
 ## 演示用：开战后不推进 tick，便于看清初始占位。
 @export var pause_sim: bool = false
+## 演示阵容：开局放 3 个角色（knight/ranger/mage）；正式场景只放 1 个，遵守 1 级人口。
+@export var demo_lineup: bool = false
 
 var sim: BattleSim
 var _tick_timer: Timer
@@ -182,6 +184,9 @@ var _equip_target: BattleUnit = null
 var _equip_base_speed: float = 15.0
 var _equip_timer: Timer = null
 var _equip_buffed: bool = false
+## 短暂提示（人口满/金币不足等）。
+var _hint_text: String = ""
+var _hint_timer: Timer
 
 ## 右侧面板：0 = 信息，1 = 伤害。
 var _right_tab: int = 0
@@ -253,6 +258,11 @@ func _ready() -> void:
 	_tick_timer.wait_time = TICK_SECONDS
 	_tick_timer.timeout.connect(_on_tick)
 	add_child(_tick_timer)
+	_hint_timer = Timer.new()
+	_hint_timer.wait_time = 2.0
+	_hint_timer.one_shot = true
+	_hint_timer.timeout.connect(_clear_hint)
+	add_child(_hint_timer)
 	_build_info_ui()
 	_start()
 	if _is_demo():
@@ -338,14 +348,16 @@ func _start() -> void:
 			_spawn_snapshot(snap)
 	elif anim_mode:
 		_add_anim_unit("CH_001", 1, 1, {"hp": 120, "atk": 20, "def": 5, "atk_speed": 8, "range": 1, "mana": 0}, ANIM_KNIGHT, &"idle", true)
-		_add_anim_unit("CH_002", 0, 2, {"hp": 80, "atk": 14, "def": 2, "atk_speed": 10, "range": 3, "mana": 0}, ANIM_RANGER, &"attack", false)
-		var mage := _add_anim_unit("CH_003", 2, 2, {"hp": 90, "atk": 12, "def": 2, "atk_speed": 12, "range": 3, "mana": 100, "skill_id": "SKL_demo"}, ANIM_MAGE, &"cast", false)
-		mage.cast_time = 15
+		if demo_lineup:
+			_add_anim_unit("CH_002", 0, 2, {"hp": 80, "atk": 14, "def": 2, "atk_speed": 10, "range": 3, "mana": 0}, ANIM_RANGER, &"attack", false)
+			var mage := _add_anim_unit("CH_003", 2, 2, {"hp": 90, "atk": 12, "def": 2, "atk_speed": 12, "range": 3, "mana": 100, "skill_id": "SKL_demo"}, ANIM_MAGE, &"cast", false)
+			mage.cast_time = 15
 	else:
 		# 正式运行时：角色用新的 64 批次（units64），旧角色（hero_sheet2_64 / paladin_64）废弃
 		_add_char("CH_001", "knight", 1, 1, {"hp": 120, "atk": 20, "def": 5, "atk_speed": 8, "range": 1, "mana": 0})
-		_add_char("CH_002", "ranger", 0, 2, {"hp": 80, "atk": 14, "def": 2, "atk_speed": 10, "range": 3, "mana": 0})
-		_add_char("CH_003", "mage", 2, 2, {"hp": 90, "atk": 12, "def": 2, "atk_speed": 12, "range": 3, "mana": 100, "skill_id": "SKL_demo"})
+		if demo_lineup:
+			_add_char("CH_002", "ranger", 0, 2, {"hp": 80, "atk": 14, "def": 2, "atk_speed": 10, "range": 3, "mana": 0})
+			_add_char("CH_003", "mage", 2, 2, {"hp": 90, "atk": 12, "def": 2, "atk_speed": 12, "range": 3, "mana": 100, "skill_id": "SKL_demo"})
 	# 怪物原始 128/256 不降采样，按占位落子：龙 3×3、九头蛇 2×2、魔像 1×1（内容约 1.2 格）
 	# Boss 统一 2×2（拍板）：3×3 在 4 行棋盘会被 row 1 单位卡死；2×2 可绕行。
 	_add_monster("MON_001", 5, 1, {"hp": 180, "atk": 22, "def": 8, "atk_speed": 9, "range": 1, "mana": 0}, _mon_tex[0], 2)
@@ -665,6 +677,30 @@ func _on_tick() -> void:
 ## 演示场景（speed/equip）仍自动开战；正式场景走准备/开战/结算。
 func _is_demo() -> bool:
 	return speed_demo or equip_demo
+
+
+func _show_hint(text: String) -> void:
+	_hint_text = text
+	_hint_timer.start()
+	queue_redraw()
+
+
+func _clear_hint() -> void:
+	_hint_text = ""
+	queue_redraw()
+
+
+## 我方上阵单位数（人口）。
+func _board_population() -> int:
+	var n := 0
+	for u: BattleUnit in _units:
+		if u.side == 0:
+			n += 1
+	return n
+
+
+func _can_deploy_more() -> bool:
+	return _board_population() < _run.population_cap()
 
 
 func _enter_prepare() -> void:
@@ -1266,6 +1302,10 @@ func _buy_card_to_board(index: int, cell: Vector2i) -> bool:
 	var card := _run.shop_card(index)
 	if card.is_empty():
 		return false
+	if not _can_deploy_more():
+		_show_hint("人口已满（%d/%d），先升级或下阵" % [_board_population(), _run.population_cap()])
+		print("[shop] 人口已满，无法上阵")
+		return false
 	if not _cell_free_for(cell):
 		print("[shop] 目标格已被占用")
 		return false
@@ -1284,6 +1324,10 @@ func _buy_card_to_board(index: int, cell: Vector2i) -> bool:
 func _bench_to_board(slot: int, cell: Vector2i) -> bool:
 	var entry: Variant = _run.bench_at(slot)
 	if entry == null or not (entry is Dictionary) or entry.is_empty():
+		return false
+	if not _can_deploy_more():
+		_show_hint("人口已满（%d/%d），先升级或下阵" % [_board_population(), _run.population_cap()])
+		print("[bench] 人口已满，无法上阵")
 		return false
 	if not _cell_free_for(cell):
 		return false
@@ -1645,9 +1689,12 @@ func _draw_ui() -> void:
 	_panel(TOP_RECT, "TOP HUD")
 	var xp_text := "满级" if _run.level >= Economy.LEVEL_MAX else "%d/%d" % [_run.exp, _run.xp_to_next_level()]
 	draw_string(UI_FONT, Vector2(20, 44),
-		"回合 %d    等级 %d (%s)    保险 %d    金币 %d" % [
-			_run.round_num, _run.level, xp_text, _run.insurance, _run.gold],
+		"回合 %d    等级 %d (%s)    人口 %d/%d    保险 %d    金币 %d" % [
+			_run.round_num, _run.level, xp_text,
+			_board_population(), _run.population_cap(), _run.insurance, _run.gold],
 		HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(0.92, 0.95, 0.98))
+	if _hint_text != "":
+		_draw_outlined_text(Vector2(ORIGIN.x, ORIGIN.y - 8), _hint_text, 12, Color(1.0, 0.82, 0.40))
 
 	_draw_synergy_panel()
 	_draw_inventory_panel()
