@@ -321,6 +321,13 @@ func _start() -> void:
 		_equip_timer = null
 	_anim_frame = 0
 	_result_text = ""
+	# 读档后场景层还没有快照：从 RunState.board 恢复上一回合的棋盘。
+	if not _has_board_snapshot and not _run.board.is_empty():
+		_player_board.clear()
+		for snap: Variant in _run.board:
+			if typeof(snap) == TYPE_DICTIONARY:
+				_player_board.append((snap as Dictionary).duplicate(true))
+		_has_board_snapshot = true
 	_damage_tab = clampi(debug_damage_tab, 0, 1)
 	_right_tab = clampi(debug_right_tab, 0, 1)
 	_synergy_page = 0
@@ -752,6 +759,7 @@ func _snapshot_player_board() -> void:
 			},
 		})
 	_has_board_snapshot = true
+	_run.board = _player_board.duplicate(true)
 
 
 func _settle_text(s: Dictionary) -> String:

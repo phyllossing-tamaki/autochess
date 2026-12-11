@@ -30,6 +30,8 @@ var loss_streak: int = 0
 
 ## 备战席：8 槽，空槽为 null；占用槽为 {id, tex_key, name, cost, unit: BattleUnit}。
 var bench: Array = []
+## 棋盘快照（场景层写入；存档用）：[{id, x, y, star, stats}]。
+var board: Array = []
 ## 商店：5 张卡（卡池字典副本 + sold 标记）。
 var shop: Array = []
 var shop_locked: bool = false
@@ -60,6 +62,7 @@ func reset() -> void:
 	bench.clear()
 	for i in BENCH_SLOTS:
 		bench.append(null)
+	board.clear()
 	shop.clear()
 	shop_locked = false
 	shop_roll = 0
@@ -408,3 +411,127 @@ func _candidates_for(by_rarity: Dictionary, rarity: String) -> Array:
 		if by_rarity.has(r) and not (by_rarity[r] as Array).is_empty():
 			return by_rarity[r]
 	return []
+
+
+# ---------------------------------------------------------------------------
+# 存档 / 读档
+# ---------------------------------------------------------------------------
+
+## 把一局压成 JSON 安全的字典；BattleUnit 走自己的 to_dict()。
+func to_dict() -> Dictionary:
+	var bench_data: Array = []
+	for entry: Variant in bench:
+		if entry == null:
+			bench_data.append(null)
+			continue
+		var e: Dictionary = entry
+		var u: BattleUnit = null
+		var raw_unit: Variant = e.get("unit", null)
+		if raw_unit is BattleUnit:
+			u = raw_unit
+		bench_data.append({
+			"id": str(e.get("id", "")),
+			"tex_key": str(e.get("tex_key", "")),
+			"name": str(e.get("name", "")),
+			"cost": int(e.get("cost", 0)),
+			"unit": u.to_dict() if u != null else null,
+		})
+	return {
+		"version": 1,
+		"phase": int(phase),
+		"gold": gold,
+		"level": level,
+		"exp": exp,
+		"insurance": insurance,
+		"defeated": defeated,
+		"round_num": round_num,
+		"win_streak": win_streak,
+		"loss_streak": loss_streak,
+		"bench": bench_data,
+		"board": board.duplicate(true),
+		"shop": shop.duplicate(true),
+		"shop_locked": shop_locked,
+		"shop_roll": shop_roll,
+		"last_settle": last_settle.duplicate(true),
+		"rng_state": str(rng.state),
+	}
+
+
+## 从 to_dict() 的结果恢复；缺字段用默认值，坏数据返回 false。
+func from_dict(data: Dictionary) -> bool:
+	if data.is_empty():
+		return false
+	phase = int(data.get("phase", int(Phase.PREPARE)))
+	gold = int(data.get("gold", START_GOLD))
+	level = clampi(int(data.get("level", START_LEVEL)), 1, Economy.LEVEL_MAX_EASTER)
+	exp = maxi(0, int(data.get("exp", 0)))
+	insurance = clampi(int(data.get("insurance", START_INSURANCE)), 0, START_INSURANCE)
+	defeated = bool(data.get("defeated", false))
+	round_num = maxi(1, int(data.get("round_num", 1)))
+	win_streak = maxi(0, int(data.get("win_streak", 0)))
+	loss_streak = maxi(0, int(data.get("loss_streak", 0)))
+	shop_locked = bool(data.get("shop_locked", false))
+	shop_roll = int(data.get("shop_roll", 0))
+
+	bench.clear()
+	var saved_bench: Array = data.get("bench", []) as Array
+	for i in BENCH_SLOTS:
+		var entry: Variant = saved_bench[i] if i < saved_bench.size() else null
+		if typeof(entry) != TYPE_DICTIONARY:
+			bench.append(null)
+			continue
+		var e: Dictionary = entry
+		var u: BattleUnit = null
+		var raw_unit: Variant = e.get("unit", null)
+		if typeof(raw_unit) == TYPE_DICTIONARY:
+			u = BattleUnit.from_dict(raw_unit as Dictionary)
+		bench.append({
+			"id": str(e.get("id", "")),
+			"tex_key": str(e.get("tex_key", "")),
+			"name": str(e.get("name", "")),
+			"cost": int(e.get("cost", 0)),
+			"unit": u,
+		})
+
+	board.clear()
+	var saved_board: Array = data.get("board", []) as Array
+	board = saved_board.duplicate(true)
+
+	shop.clear()
+	var saved_shop: Array = data.get("shop", []) as Array
+	for card: Variant in saved_shop:
+		if typeof(card) == TYPE_DICTIONARY:
+			shop.append((card as Dictionary).duplicate(true))
+
+	var saved_settle: Variant = data.get("last_settle", {})
+	last_settle = (saved_settle as Dictionary).duplicate(true) if typeof(saved_settle) == TYPE_DICTIONARY else {}
+
+	var rng_state := str(data.get("rng_state", ""))
+	if rng_state != "":
+		rng.state = int(rng_state)
+	else:
+		rng.randomize()
+	return true
+
+
+## 写入 JSON 文件；失败返回 false。
+func save_to_file(path: String) -> bool:
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	if f == null:
+		return false
+	f.store_string(JSON.stringify(to_dict(), "\t"))
+	f.close()
+	return true
+
+
+## 读取 JSON 文件；不存在/损坏返回 null。
+static func load_from_file(path: String) -> RunState:
+	if not FileAccess.file_exists(path):
+		return null
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+	if typeof(parsed) != TYPE_DICTIONARY:
+		return null
+	var run := RunState.new()
+	if not run.from_dict(parsed as Dictionary):
+		return null
+	return run

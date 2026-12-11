@@ -127,3 +127,69 @@ func step_toward(target: BattleUnit, bounds: Rect2i = Rect2i()) -> bool:
 	x = n.x
 	y = n.y
 	return true
+
+
+## 存档用：把战斗单位压成 JSON 安全的字典（不含场景节点/贴图）。
+func to_dict() -> Dictionary:
+	return {
+		"id": id,
+		"side": side,
+		"job": job,
+		"star": star,
+		"max_hp": max_hp,
+		"hp": hp,
+		"atk": atk,
+		"defense": defense,
+		"amp_mult": amp_mult,
+		"atk_speed": atk_speed,
+		"attack_range": attack_range,
+		"move_ticks": move_ticks,
+		"max_mana": max_mana,
+		"mana": mana,
+		"cast_time": cast_time,
+		"cast_cd": cast_cd,
+		"skill_id": skill_id,
+		"damage_dealt": damage_dealt,
+		"damage_taken": damage_taken,
+		"x": x,
+		"y": y,
+		"state": state,
+		"atk_cd": atk_cd,
+		"move_cd": move_cd,
+		"footprint": footprint,
+		"attack_seq": attack_seq,
+		"move_seq": move_seq,
+		"cast_seq": cast_seq,
+	}
+
+
+## 存档用：从 to_dict() 的结果重建单位。
+static func from_dict(data: Dictionary) -> BattleUnit:
+	var u := BattleUnit.new(str(data.get("id", "")), int(data.get("side", 0)))
+	u.job = str(data.get("job", ""))
+	u.star = int(data.get("star", 1))
+	u.max_hp = int(data.get("max_hp", 1))
+	u.hp = int(data.get("hp", u.max_hp))
+	u.atk = int(data.get("atk", 0))
+	u.defense = int(data.get("defense", 0))
+	u.amp_mult = float(data.get("amp_mult", 1.0))
+	u.atk_speed = float(data.get("atk_speed", 10.0))
+	u.attack_range = int(data.get("attack_range", 1))
+	u.move_ticks = int(data.get("move_ticks", 3))
+	u.max_mana = int(data.get("max_mana", 100))
+	u.mana = int(data.get("mana", 0))
+	u.cast_time = int(data.get("cast_time", 3))
+	u.cast_cd = int(data.get("cast_cd", 0))
+	u.skill_id = str(data.get("skill_id", ""))
+	u.damage_dealt = int(data.get("damage_dealt", 0))
+	u.damage_taken = int(data.get("damage_taken", 0))
+	u.x = int(data.get("x", 0))
+	u.y = int(data.get("y", 0))
+	u.state = int(data.get("state", State.IDLE))
+	u.atk_cd = float(data.get("atk_cd", 0.0))
+	u.move_cd = int(data.get("move_cd", 0))
+	u.footprint = maxi(1, int(data.get("footprint", 1)))
+	u.attack_seq = int(data.get("attack_seq", 0))
+	u.move_seq = int(data.get("move_seq", 0))
+	u.cast_seq = int(data.get("cast_seq", 0))
+	return u
