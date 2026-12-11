@@ -1195,9 +1195,11 @@ func _level_probabilities(level: int) -> Array:
 ## 购买经验：50 金 / 50 经验；基础 6 级封顶，7 级只走彩蛋/事件。
 func _buy_xp() -> void:
 	if _run.level >= Economy.LEVEL_MAX:
+		_show_hint("已满级（%d 级）" % Economy.LEVEL_MAX)
 		print("[shop] 已满级（%d 级）" % _run.level)
 		return
 	if not _run.spend(Economy.XP_COST):
+		_show_hint("金币不足：购买经验需要 %d，当前 %d" % [Economy.XP_COST, _run.gold])
 		print("[shop] 金币不足：购买经验需要 %d，当前 %d" % [Economy.XP_COST, _run.gold])
 		return
 	var levels := _run.add_exp(Economy.XP_PER_BUY)
@@ -1210,12 +1212,14 @@ func _buy_xp() -> void:
 ## 刷新商店：25 金；锁定状态下先提示解锁。
 func _reroll_shop() -> void:
 	if _run.shop_locked:
+		_show_hint("商店已锁定，先解锁再刷新")
 		print("[shop] 商店已锁定，先解锁再刷新")
 		return
 	if not _run.spend(Economy.REFRESH_COST):
+		_show_hint("金币不足：刷新需要 %d，当前 %d" % [Economy.REFRESH_COST, _run.gold])
 		print("[shop] 金币不足：刷新需要 %d，当前 %d" % [Economy.REFRESH_COST, _run.gold])
 		return
-	_run.reroll(SHOP_POOL)
+	_roll_shop()
 	queue_redraw()
 
 
@@ -1274,6 +1278,7 @@ func _unit_cost(u: BattleUnit) -> int:
 func _buy_card_to_bench(index: int) -> void:
 	var slot := _run.first_empty_bench()
 	if slot < 0:
+		_show_hint("备战席已满")
 		print("[shop] 备战席已满，无法购买")
 		return
 	_buy_card_to_slot(index, slot)
@@ -1287,6 +1292,7 @@ func _buy_card_to_slot(index: int, slot: int) -> bool:
 		return false
 	var cost := int(card["cost"])
 	if not _run.spend(cost):
+		_show_hint("金币不足：需要 %d，当前 %d" % [cost, _run.gold])
 		print("[shop] 金币不足：需要 %d，当前 %d" % [cost, _run.gold])
 		return false
 	_run.mark_sold(index)
@@ -1311,6 +1317,7 @@ func _buy_card_to_board(index: int, cell: Vector2i) -> bool:
 		return false
 	var cost := int(card["cost"])
 	if not _run.spend(cost):
+		_show_hint("金币不足：需要 %d，当前 %d" % [cost, _run.gold])
 		print("[shop] 金币不足：需要 %d，当前 %d" % [cost, _run.gold])
 		return false
 	_run.mark_sold(index)
@@ -2060,6 +2067,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			_close_info()
 			return
 		var u := _unit_at_screen(mb.position)
+		if u == null:
+			u = _bench_unit_at_screen(mb.position)
 		if u != null:
 			_open_info(u)
 
@@ -2096,6 +2105,17 @@ func _unit_at_cell(pos: Vector2) -> BattleUnit:
 		if u.is_alive() and u.cell_rect().has_point(cell):
 			return u
 	return null
+
+
+## 备战席单位的右键信息：返回槽内 BattleUnit。
+func _bench_unit_at_screen(pos: Vector2) -> BattleUnit:
+	var slot := _bench_slot_at(pos)
+	if slot < 0:
+		return null
+	var entry: Variant = _run.bench_at(slot)
+	if entry == null or not (entry is Dictionary):
+		return null
+	return entry.get("unit", null) as BattleUnit
 
 
 ## 当前视觉脚底（跟着 Sprite/AnimatedSprite 的插值位置走）。
@@ -2398,7 +2418,8 @@ func _display_name(u: BattleUnit) -> String:
 func _unit_texture(u: BattleUnit) -> Texture2D:
 	var i := _units.find(u)
 	if i < 0 or i >= _views.size():
-		return null
+		var card: Dictionary = _card_by_id.get(u.id, {})
+		return _shop_textures.get(String(card.get("tex", "")), null)
 	var v: Node2D = _views[i]
 	if v is Sprite2D:
 		return (v as Sprite2D).texture

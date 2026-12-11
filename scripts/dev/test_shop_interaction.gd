@@ -81,6 +81,8 @@ func _process(_delta: float) -> bool:
 	var card0: Dictionary = _scene._run.shop[0]
 	_click(_scene._shop_card_rect(0).get_center())
 	_check(bench[0] != null, "click buy puts unit in bench 0")
+	_check(_scene._bench_unit_at_screen(Vector2(224 + 32, 384 + 32)) != null,
+		"bench unit can be hit for info")
 	_check(_scene._run.gold == gold0 - int(card0["cost"]), "click buy deducts gold")
 	_check(bool(_scene._run.shop[0].get("sold", false)), "bought card marked sold")
 
