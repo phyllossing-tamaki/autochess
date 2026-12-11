@@ -7,12 +7,12 @@
 		"kind": "强化",
 		"stage": "任意",
 		"weight": "",
-		"effect_id": "",
+		"effect_id": "EFF_FORGE",
 		"effect_zh": "可选择最多 3 件装备，随机提升稀有度",
 		"effect_en": "",
 		"effect_ja": "",
 		"tags": "强化",
-		"note": "示例行"
+		"note": "示例行（effect 占位）"
 	},
 	{
 		"id": "EVT_002",

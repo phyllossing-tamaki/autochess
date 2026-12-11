@@ -348,7 +348,7 @@ monsters.skill_id     → skills.id
 
 | 表 | 已填/总行 |
 |---|---:|
-| effects | 5/5 |
+| effects | 8/8 |
 | equipment | 6/42 |
 | items | 0/10 |
 | relics | 0/25 |
@@ -366,14 +366,14 @@ monsters.skill_id     → skills.id
 `godot --headless --path . -s scripts/dev/validate_data.gd`：
 
 ```text
-问题 19，警告 7
+问题 0，警告 7
 ```
 
-- 18 个错误：`EQP_001~006` 缺 `rarity/cost/effect_id`
-- 1 个错误：`EVT_001` 缺 `effect_id`
-- 7 个警告：`EQP_040` 预填了内联 `stat_*`（应改走 `effect_id`）
+- `EQP_001~006` 已补 `rarity/cost/effect_id`（M1 占位，后续替换正式数值）
+- `EVT_001` 已补 `effect_id=EFF_FORGE`（事件效果占位）
+- 7 个警告：`EQP_040` 预填了内联 `stat_*`（不阻塞；后续迁移到 `effect_id`）
 
-这些是“按新 schema 需要补的字段”，不是脚本 bug。
+校验器现在只对已填行做必填/枚举/引用检查；0 错是 M1 的数据闸门。
 
 ## 6. 待确认（v1.1 候选）
 
