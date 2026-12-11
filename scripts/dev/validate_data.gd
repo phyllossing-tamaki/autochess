@@ -77,7 +77,7 @@ const SCHEMA := {
 	"probabilities": {
 		"prefix": "PRB_",
 		"required": ["id", "level"],
-		"ranges": {"level": [1, 6], "shop_slots": [1, 12]},
+		"ranges": {"level": [1, 7], "shop_slots": [1, 12]},
 	},
 }
 

@@ -163,11 +163,15 @@
 - 三合一、2★/3★ 属性与退款；商店池扩到 12；角色表填 12 条。
 - 信息面板支持备战席单位；`validate_data` 加角色必填字段。
 
+> 2026-12-11：12 角色数据（`data/characters.json`）+ 概率商店（`data/probabilities.json`，6 级神话 2%）+ 三合一（ bench/board，1.8×/2.8×）已完成。
+
 ### W4 结算 UI + 数据 schema
 
 - 结算遮罩（胜负/扣血/收入/连胜）。
 - 冻结 8 表字段与 `effect_id` 约定；开始角色/怪物/技能表批量填充。
-- 回归：`test_battle` / `test_hit_test` / `test_pathfinding` / `test_shop_interaction` / `test_run_state` / `test_round_flow` / `test_battle_round` 全绿。
+- 回归：`test_battle` / `test_hit_test` / `test_pathfinding` / `test_shop_interaction` / `test_run_state` / `test_round_flow` / `test_battle_round` / `test_merge` 全绿。
+
+> 2026-12-11：结算遮罩已完成（W1 提前）；数据 schema/批量填充待做。
 
 ## 9. 与旧排期的关系
 

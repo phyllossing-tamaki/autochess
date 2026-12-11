@@ -22,6 +22,12 @@
   - `battle_960.tscn` 已设 `anim_mode=true`：knight idle / ranger attack / mage cast。
   - 旧角色 `hero_sheet2_64`、`paladin_64`（UnitView）正式场景不再引用，标记废弃。
   - `assets/sprites/units/units64/` 的 12 个静帧保留给商店/备战席。
+- **12 角色 + 概率商店（2026-12-11）**
+  - `data/characters.json` 前 12 行（CH_001~CH_012）已填：名称/种族/职业/稀有度/价格/HP/ATK/DEF/攻速/射程/图标，均为 M0 占位，后续替换实际角色。
+  - `data/probabilities.json` 7 行：按等级抽卡，6 级神话 2%、7 级 5%。
+  - 商店从 `DataLoader` 构建 12 角色池，按等级概率抽 5 张；12 个 units64 全部可购买/上阵。
+  - 当前 12 个占位角色最高稀有度为英雄；传说/神话池为空，6 级的 18%/2% 会暂时回落到英雄，等后续角色补入后自动生效。
+  - 三合一已实现：3 个同名同星（备战席/棋盘混排）→ 升 1 星，HP/ATK 按 1.8× / 2.8× 基础倍率；`test_merge.gd` 6/6。
 - **怪物不降采样**
   - 使用原始 `monster_stone_dragon.png` / `monster_hydra.png` / `monster_golem.png`（128/256）。
   - **Boss 占位（2026-12-07 拍板 2×2）**：`BattleUnit.footprint`（1/2/3）表示 N×N 格；
@@ -55,8 +61,8 @@ c0b664a feat(battle): Boss 2x2/3x3 footprint + 占位碰撞（原始怪物不降
 
 1. **Boss HUD**：已完成（棋盘下方/备战席上方面板：名字 / 状态 / 血条 / `hp/max_hp`，仅 footprint ≥2）；剩余 buff/debuff 状态图标（数据未接）。
 2. **寻路**：BFS + 8 方向已实现（2026-12-07），2×2 可绕行；3×3 若使用在 4 行棋盘仍无解（当前 Boss 已改 2×2），见 `docs/pathfinding.md`。
-3. **12 单位全量迁入**：目前正式战斗只有 3 个角色；其余 units64 静帧尚未进战斗。
-4. **商店/备战席/UI 真实数据**：960 面板仍是占位。
+3. **12 单位迁入**：12 个 units64 已全部进入商店池/可上阵；正式场景初始仍只放 3 个动画角色，其余靠购买上阵。
+4. **商店/UI 数据**：商店已接 `data/characters.json` + `data/probabilities.json`；羁绊/背包/伤害面板仍是占位。
 5. **血条/HUD**：动画角色没有 UnitView 的 HUD；需要单独接。
 6. **1920 旧资产清理**：hero_sheet2、怪物原图等逐步替换/归档。
 7. **DOF**：960 当前没有；是否补待评估。

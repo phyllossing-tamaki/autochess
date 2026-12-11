@@ -50,6 +50,36 @@ func _initialize() -> void:
 	_check(st.shop.size() == 5, "forced roll works when locked")
 	st.shop_locked = false
 
+	# 等级概率抽卡：100% 神话 / 缺失稀有度回落
+	var wp := RunState.new()
+	var wpool := [
+		{"id": "C1", "rarity": "普通", "cost": 10},
+		{"id": "G1", "rarity": "优秀", "cost": 20},
+		{"id": "H1", "rarity": "英雄", "cost": 50},
+		{"id": "M1", "rarity": "神话", "cost": 200},
+	]
+	wp.rng.seed = 7
+	wp.roll_shop_weighted(wpool, [0, 0, 0, 0, 0, 100], true)
+	var all_myth := true
+	for c: Dictionary in wp.shop:
+		if String(c.get("rarity", "")) != "神话":
+			all_myth = false
+	_check(all_myth, "weighted shop picks mythic at 100%")
+	wp.roll_shop_weighted(wpool, [100, 0, 0, 0, 0, 0], true)
+	var all_common := true
+	for c: Dictionary in wp.shop:
+		if String(c.get("rarity", "")) != "普通":
+			all_common = false
+	_check(all_common, "weighted shop picks common at 100%")
+	var no_myth := RunState.new()
+	no_myth.rng.seed = 7
+	no_myth.roll_shop_weighted(wpool.slice(0, 3), [0, 0, 0, 0, 100, 0], true)
+	var fallback_hero := true
+	for c: Dictionary in no_myth.shop:
+		if String(c.get("rarity", "")) != "英雄":
+			fallback_hero = false
+	_check(fallback_hero, "missing legend falls back to hero")
+
 	# 经济
 	_check(st.spend(20) and st.gold == 30, "spend deducts")
 	_check(not st.spend(99999), "cannot overspend")

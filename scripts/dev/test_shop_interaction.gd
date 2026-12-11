@@ -64,6 +64,14 @@ func _process(_delta: float) -> bool:
 	var units: Array = _scene._units
 	_check(bench.size() == 8, "bench has 8 slots")
 	_check(_scene._run.gold == 50, "start gold 50")
+	_check(_scene._card_by_id.size() == 12, "shop pool has 12 characters")
+	_check(_scene._shop_pool.size() == 12, "shop pool built from data")
+	_check(_scene._card_by_id.has("CH_012"), "data-only card CH_012 registered")
+	var all_tex := true
+	for card: Dictionary in _scene._card_by_id.values():
+		if _scene._shop_textures.get(String(card["tex"]), null) == null:
+			all_tex = false
+	_check(all_tex, "all 12 shop textures load")
 	# 后续交互测试不关心经济限制，直接给足金币
 	_scene._run.gold = 10000
 

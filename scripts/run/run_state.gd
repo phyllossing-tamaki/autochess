@@ -7,6 +7,7 @@ extends RefCounted
 
 const BENCH_SLOTS := 8
 const SHOP_SLOTS := Economy.SHOP_SLOTS
+const SHOP_RARITIES: Array[String] = ["普通", "优秀", "卓越", "英雄", "传说", "神话"]
 const START_GOLD := Economy.START_GOLD
 const START_INSURANCE := Economy.START_INSURANCE
 const START_LEVEL := 1
@@ -34,11 +35,15 @@ var shop: Array = []
 var shop_locked: bool = false
 var shop_roll: int = 0
 
+## 商店抽卡随机源（可按测试种子固定）。
+var rng := RandomNumberGenerator.new()
+
 ## 最近一次结算明细，供结算 UI 读取。
 var last_settle: Dictionary = {}
 
 
 func _init() -> void:
+	rng.randomize()
 	reset()
 
 
@@ -349,3 +354,57 @@ func roll_shop(pool: Array, force: bool = false) -> void:
 func reroll(pool: Array) -> void:
 	shop_roll += 1
 	roll_shop(pool)
+
+
+## 按等级概率抽 5 张：probs = [普通, 优秀, 卓越, 英雄, 传说, 神话]%。
+## 某稀有度池为空时，优先向下找最近可用稀有度（例：6 级没传说/神话就落回英雄）。
+func roll_shop_weighted(pool: Array, probs: Array, force: bool = false) -> void:
+	if shop_locked and not force:
+		return
+	shop.clear()
+	if pool.is_empty():
+		return
+	var by_rarity: Dictionary = {}
+	for card: Dictionary in pool:
+		var rarity := String(card.get("rarity", ""))
+		if not by_rarity.has(rarity):
+			by_rarity[rarity] = []
+		by_rarity[rarity].append(card)
+	for i in SHOP_SLOTS:
+		var rarity := _weighted_rarity(probs)
+		var candidates: Array = _candidates_for(by_rarity, rarity)
+		if candidates.is_empty():
+			candidates = pool
+		var pick: Dictionary = (candidates[rng.randi_range(0, candidates.size() - 1)] as Dictionary).duplicate(true)
+		pick["sold"] = false
+		shop.append(pick)
+
+
+func _weighted_rarity(probs: Array) -> String:
+	var total := 0
+	for v: Variant in probs:
+		total += maxi(0, int(v))
+	if total <= 0:
+		return SHOP_RARITIES[0]
+	var roll := rng.randi_range(1, total)
+	var acc := 0
+	for i in mini(probs.size(), SHOP_RARITIES.size()):
+		acc += maxi(0, int(probs[i]))
+		if roll <= acc:
+			return SHOP_RARITIES[i]
+	return SHOP_RARITIES[0]
+
+
+func _candidates_for(by_rarity: Dictionary, rarity: String) -> Array:
+	var idx := SHOP_RARITIES.find(rarity)
+	if idx < 0:
+		idx = 0
+	for i in range(idx, -1, -1):
+		var r := SHOP_RARITIES[i]
+		if by_rarity.has(r) and not (by_rarity[r] as Array).is_empty():
+			return by_rarity[r]
+	for i in range(idx + 1, SHOP_RARITIES.size()):
+		var r := SHOP_RARITIES[i]
+		if by_rarity.has(r) and not (by_rarity[r] as Array).is_empty():
+			return by_rarity[r]
+	return []

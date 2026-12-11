@@ -71,6 +71,20 @@ const SHOP_POOL := [
 		"stats": {"hp": 90, "atk": 18, "def": 3, "atk_speed": 8, "range": 1, "mana": 0}},
 	{"id": "CH_005", "tex": "warrior", "name": "战士", "rarity": "卓越", "cost": 30, "syn": "战士 / 矮人",
 		"stats": {"hp": 150, "atk": 16, "def": 8, "atk_speed": 12, "range": 1, "mana": 0}},
+	{"id": "CH_006", "tex": "paladin", "name": "圣骑士", "rarity": "英雄", "cost": 50, "syn": "圣骑士 / 人类",
+		"stats": {"hp": 180, "atk": 18, "def": 10, "atk_speed": 10, "range": 1, "mana": 100}},
+	{"id": "CH_007", "tex": "priest", "name": "牧师", "rarity": "优秀", "cost": 20, "syn": "牧师 / 人类",
+		"stats": {"hp": 85, "atk": 10, "def": 2, "atk_speed": 12, "range": 3, "mana": 100}},
+	{"id": "CH_008", "tex": "warlock", "name": "术士", "rarity": "英雄", "cost": 50, "syn": "术士 / 恶魔",
+		"stats": {"hp": 100, "atk": 22, "def": 3, "atk_speed": 12, "range": 3, "mana": 100}},
+	{"id": "CH_009", "tex": "goblin", "name": "哥布林", "rarity": "普通", "cost": 10, "syn": "哥布林 / 兽人",
+		"stats": {"hp": 90, "atk": 16, "def": 3, "atk_speed": 9, "range": 1, "mana": 0}},
+	{"id": "CH_010", "tex": "skeleton", "name": "骷髅兵", "rarity": "普通", "cost": 10, "syn": "骷髅 / 亡灵",
+		"stats": {"hp": 85, "atk": 15, "def": 4, "atk_speed": 9, "range": 1, "mana": 0}},
+	{"id": "CH_011", "tex": "wolf", "name": "狼", "rarity": "优秀", "cost": 20, "syn": "狼 / 野兽",
+		"stats": {"hp": 95, "atk": 20, "def": 2, "atk_speed": 7, "range": 1, "mana": 0}},
+	{"id": "CH_012", "tex": "slime", "name": "史莱姆", "rarity": "普通", "cost": 10, "syn": "史莱姆 / 元素",
+		"stats": {"hp": 130, "atk": 10, "def": 6, "atk_speed": 14, "range": 1, "mana": 0}},
 ]
 const COST_COLORS := {
 	10: Color(0.47, 0.44, 0.39),
@@ -113,6 +127,13 @@ const UNIT_NAMES := {
 	"CH_003": "法师",
 	"CH_004": "盗贼",
 	"CH_005": "战士",
+	"CH_006": "圣骑士",
+	"CH_007": "牧师",
+	"CH_008": "术士",
+	"CH_009": "哥布林",
+	"CH_010": "骷髅兵",
+	"CH_011": "狼",
+	"CH_012": "史莱姆",
 }
 const DMG_TAB_TEAM := Rect2(776, 112, 84, 18)
 const DMG_TAB_ENEMY := Rect2(862, 112, 76, 18)
@@ -170,6 +191,8 @@ var _damage_tab: int = 0
 var _shop_textures: Dictionary = {}
 ## id -> 商店卡（购买/出售时按 id 找回贴图与价格）。
 var _card_by_id: Dictionary = {}
+## 当前商店卡池：优先读 data/characters.json，缺失时回退 SHOP_POOL。
+var _shop_pool: Array = []
 ## 一局状态：金币、等级、经验、血量、回合、连胜/连败、人口、备战席、商店。
 var _run := RunState.new()
 ## 指针拖拽状态机；幽灵贴图/名字与 sim 暂停标志属于表现层，留在本文件。
@@ -216,6 +239,11 @@ func _ready() -> void:
 	_hero_tex = [_load(HERO_B)]
 	_mon_tex = [_load(MON_DRAGON), _load(MON_HYDRA), _load(MON_GOLEM)]
 	for card: Dictionary in SHOP_POOL:
+		var key := String(card["tex"])
+		_shop_textures[key] = _load(CHAR_64 % key)
+		_card_by_id[String(card["id"])] = card
+	_shop_pool = _build_shop_pool()
+	for card: Dictionary in _shop_pool:
 		var key := String(card["tex"])
 		_shop_textures[key] = _load(CHAR_64 % key)
 		_card_by_id[String(card["id"])] = card
@@ -1064,9 +1092,68 @@ func _draw_shop_button(rect: Rect2, label: String, cost: String, active: bool, h
 			HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.96, 0.82, 0.52))
 
 
-## 抽卡：5 张演示卡轮换（真实概率/等级池待接）。
+## 抽卡：按等级概率从数据卡池抽 5 张；没有概率/卡池数据时回退轮换。
 func _roll_shop(force: bool = false) -> void:
-	_run.roll_shop(SHOP_POOL, force)
+	var probs := _level_probabilities(_run.level)
+	if probs.is_empty():
+		_run.roll_shop(_shop_pool, force)
+	else:
+		_run.roll_shop_weighted(_shop_pool, probs, force)
+
+
+## 从 data/characters.json 构建商店池；缺字段的行跳过。
+func _build_shop_pool() -> Array:
+	var pool: Array = []
+	for row: Dictionary in DataLoader.table("characters"):
+		var id := str(row.get("id", "")).strip_edges()
+		if id == "":
+			continue
+		if str(row.get("rarity", "")).strip_edges() == "":
+			continue
+		if str(row.get("cost", "")).strip_edges() == "":
+			continue
+		if str(row.get("hp", "")).strip_edges() == "":
+			continue
+		var icon := str(row.get("icon", "knight")).strip_edges()
+		if icon == "":
+			icon = "knight"
+		pool.append({
+			"id": id,
+			"tex": icon,
+			"name": str(row.get("name_zh", id)),
+			"rarity": str(row.get("rarity", "")),
+			"cost": int(row.get("cost", 10)),
+			"syn": "%s / %s" % [str(row.get("race", "")), str(row.get("class", ""))],
+			"stats": {
+				"hp": int(row.get("hp", 1)),
+				"atk": int(row.get("atk", 0)),
+				"def": int(row.get("def", 0)),
+				"atk_speed": float(row.get("atk_speed", 10)),
+				"range": int(row.get("range", 1)),
+				"mana": int(row.get("mana", 0)),
+				"skill_id": str(row.get("skill_id", "")),
+			},
+		})
+	if pool.is_empty():
+		pool = SHOP_POOL.duplicate(true)
+	return pool
+
+
+## 当前等级概率：[普通, 优秀, 卓越, 英雄, 传说, 神话]%；缺失返回空数组。
+func _level_probabilities(level: int) -> Array:
+	for row: Dictionary in DataLoader.table("probabilities"):
+		if int(row.get("level", 0)) != level:
+			continue
+		var keys := ["p_common", "p_good", "p_excellent", "p_hero", "p_legend", "p_myth"]
+		var probs: Array = []
+		var total := 0
+		for k: String in keys:
+			var v := maxi(0, int(row.get(k, 0)))
+			probs.append(v)
+			total += v
+		if total > 0:
+			return probs
+	return []
 
 
 ## 购买经验：50 金 / 50 经验；基础 6 级封顶，7 级只走彩蛋/事件。
@@ -1168,6 +1255,7 @@ func _buy_card_to_slot(index: int, slot: int) -> bool:
 		return false
 	_run.mark_sold(index)
 	_run.put_bench(slot, _run.new_bench_entry(card))
+	_try_merge_all()
 	print("[shop] 购买 %s（-%d 金币，剩余 %d）：备战席 %d" % [card["name"], cost, _run.gold, slot])
 	queue_redraw()
 	return true
@@ -1187,6 +1275,7 @@ func _buy_card_to_board(index: int, cell: Vector2i) -> bool:
 		return false
 	_run.mark_sold(index)
 	_add_char(String(card["id"]), String(card["tex"]), cell.x, cell.y, card.get("stats", {}))
+	_try_merge_all()
 	print("[shop] 购买 %s（-%d 金币，剩余 %d）：上阵 %s" % [card["name"], cost, _run.gold, cell])
 	_update_visuals()
 	return true
@@ -1223,6 +1312,93 @@ func _place_unit_on_board(u: BattleUnit, tex: Texture2D, cell: Vector2i) -> void
 	if String(card.get("tex", "")) == "knight":
 		_add_run_sprite(u)
 	_update_visuals()
+
+
+## 三合一：3 个同名同星 → 升 1 星，保留一个（优先棋盘位），其余移除。
+func _try_merge_all() -> void:
+	var changed := true
+	while changed:
+		changed = false
+		for star: int in [1, 2]:
+			var groups: Dictionary = {}
+			for i in _run.bench.size():
+				var entry: Variant = _run.bench[i]
+				if entry == null:
+					continue
+				var bu: BattleUnit = entry.get("unit", null)
+				if bu == null or bu.star != star:
+					continue
+				if not groups.has(bu.id):
+					groups[bu.id] = []
+				groups[bu.id].append({"where": "bench", "index": i, "unit": bu})
+			for i in _units.size():
+				var u: BattleUnit = _units[i]
+				if u.side != 0 or u.star != star:
+					continue
+				if not groups.has(u.id):
+					groups[u.id] = []
+				groups[u.id].append({"where": "board", "index": i, "unit": u})
+			for id: String in groups:
+				var picks: Array = groups[id]
+				if picks.size() >= 3:
+					_merge_three(picks.slice(0, 3))
+					changed = true
+					_update_visuals()
+					queue_redraw()
+					break
+			if changed:
+				break
+
+
+func _merge_three(picks: Array) -> void:
+	var keep: Dictionary = picks[0]
+	for p: Dictionary in picks:
+		if String(p["where"]) == "board":
+			keep = p
+			break
+	var keep_unit: BattleUnit = keep["unit"]
+	var old_star := keep_unit.star
+	var bench_removals: Array[int] = []
+	var board_removals: Array[int] = []
+	for p: Dictionary in picks:
+		if p == keep:
+			continue
+		if String(p["where"]) == "bench":
+			bench_removals.append(int(p["index"]))
+		else:
+			board_removals.append(int(p["index"]))
+	for i: int in bench_removals:
+		_run.bench[i] = null
+	board_removals.sort()
+	board_removals.reverse()
+	for i: int in board_removals:
+		_remove_board_unit_at(i)
+	keep_unit.star = old_star + 1
+	var old_mult: float = Economy.STAR_HP_MULT[clampi(old_star - 1, 0, Economy.STAR_HP_MULT.size() - 1)]
+	var new_mult: float = Economy.STAR_HP_MULT[clampi(old_star, 0, Economy.STAR_HP_MULT.size() - 1)]
+	var ratio: float = new_mult / old_mult
+	keep_unit.max_hp = int(round(float(keep_unit.max_hp) * ratio))
+	keep_unit.atk = int(round(float(keep_unit.atk) * ratio))
+	keep_unit.hp = keep_unit.max_hp
+	print("[merge] %s %d★ -> %d★（HP %d / ATK %d）" % [
+		keep_unit.id, old_star, keep_unit.star, keep_unit.max_hp, keep_unit.atk])
+
+
+## 从棋盘移除单位，同时清理 sim / 视图 / 动画缓存（保持 _units 与 _views 对齐）。
+func _remove_board_unit_at(index: int) -> void:
+	if index < 0 or index >= _units.size():
+		return
+	var u: BattleUnit = _units[index]
+	if sim != null:
+		sim.units.erase(u)
+	_units.remove_at(index)
+	if index < _views.size():
+		var v: Node = _views[index]
+		if is_instance_valid(v):
+			v.queue_free()
+		_views.remove_at(index)
+	_move_anim.erase(u)
+	_run_views.erase(u)
 
 
 func _move_board_unit(u: BattleUnit, cell: Vector2i) -> void:
