@@ -343,7 +343,7 @@ monsters.skill_id     → skills.id
 
 ### 5.1 飞书表头
 
-`node tools/feishu/check_headers.mjs`：本地 JSON 已按 v1.1 加列；飞书表头还需补 **effects +2 列 / synergies +3 列**，补完再跑检查。
+`node tools/feishu/check_headers.mjs`：**12 张表全部一致**（effects 20 列 / synergies 16 列，v1.1 新列已补）。
 
 | 表 | 列数 |
 |---|---:|
