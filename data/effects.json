@@ -11,12 +11,14 @@
 		"op": "add",
 		"value": 5,
 		"duration": -1,
+		"duration_unit": "permanent",
 		"stack_mode": "none",
 		"max_stack": 1,
 		"desc_zh": "攻击 +5",
 		"desc_en": "ATK +5",
 		"desc_ja": "攻撃 +5",
 		"tags": "stat",
+		"params": "",
 		"note": "示例行"
 	},
 	{
@@ -31,12 +33,14 @@
 		"op": "add",
 		"value": 30,
 		"duration": 0,
+		"duration_unit": "tick",
 		"stack_mode": "none",
 		"max_stack": 1,
 		"desc_zh": "恢复 30 生命",
 		"desc_en": "Restore 30 HP",
 		"desc_ja": "30 HP 回復",
 		"tags": "heal",
+		"params": "",
 		"note": "示例行"
 	},
 	{
@@ -51,12 +55,14 @@
 		"op": "add",
 		"value": 2,
 		"duration": -1,
+		"duration_unit": "permanent",
 		"stack_mode": "none",
 		"max_stack": 1,
 		"desc_zh": "开局 +2 护甲",
 		"desc_en": "+2 armor at battle start",
 		"desc_ja": "戦闘開始 防御 +2",
 		"tags": "stat",
+		"params": "",
 		"note": "示例行"
 	},
 	{
@@ -71,12 +77,14 @@
 		"op": "add",
 		"value": 3,
 		"duration": 4,
+		"duration_unit": "tick",
 		"stack_mode": "refresh",
 		"max_stack": 1,
 		"desc_zh": "每 tick 灼烧 3 点伤害",
 		"desc_en": "3 damage per tick",
 		"desc_ja": "毎 tick 3 ダメージ",
 		"tags": "dot",
+		"params": "",
 		"note": "示例行"
 	},
 	{
@@ -86,17 +94,19 @@
 		"name_ja": "毎ターン金貨",
 		"kind": "utility",
 		"target": "self",
-		"trigger": "turn_start",
+		"trigger": "on_round_start",
 		"stat": "gold",
 		"op": "add",
 		"value": 1,
-		"duration": 0,
+		"duration": -1,
+		"duration_unit": "permanent",
 		"stack_mode": "none",
 		"max_stack": 1,
 		"desc_zh": "每回合 +1 金币",
 		"desc_en": "+1 gold each round",
 		"desc_ja": "毎ターン +1 ゴールド",
 		"tags": "economy",
+		"params": "",
 		"note": "示例行"
 	},
 	{
@@ -111,12 +121,14 @@
 		"op": "add",
 		"value": 5,
 		"duration": -1,
+		"duration_unit": "permanent",
 		"stack_mode": "none",
 		"max_stack": 1,
 		"desc_zh": "法术强度 +5",
 		"desc_en": "AP +5",
 		"desc_ja": "魔力 +5",
 		"tags": "stat",
+		"params": "",
 		"note": "装备占位"
 	},
 	{
@@ -131,12 +143,14 @@
 		"op": "add",
 		"value": 1,
 		"duration": -1,
+		"duration_unit": "permanent",
 		"stack_mode": "none",
 		"max_stack": 1,
 		"desc_zh": "移动速度 +1",
 		"desc_en": "Move speed +1",
 		"desc_ja": "移動速度 +1",
 		"tags": "stat",
+		"params": "",
 		"note": "装备占位"
 	},
 	{
@@ -150,13 +164,15 @@
 		"stat": "gold",
 		"op": "add",
 		"value": 0,
-		"duration": 0,
+		"duration": -1,
+		"duration_unit": "permanent",
 		"stack_mode": "none",
 		"max_stack": 1,
 		"desc_zh": "事件占位：提升装备稀有度",
 		"desc_en": "Placeholder: upgrade equipment rarity",
 		"desc_ja": "イベント用プレースホルダー",
 		"tags": "event",
+		"params": "",
 		"note": "EVT_001 占位"
 	}
 ]

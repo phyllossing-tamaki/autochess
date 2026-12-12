@@ -10,7 +10,17 @@ enum EquipRarity { BASIC, FINE, LEGEND, MYTH }
 enum SkillType { DAMAGE, HEAL, SHIELD, AOE, DOT, BUFF, DEBUFF, CONTROL, SUMMON, UTILITY }
 enum EffectKind { BUFF, DEBUFF, DAMAGE, HEAL, SHIELD, DOT, CONTROL, SUMMON, UTILITY }
 enum EffectTarget { SELF, ALLY_SINGLE, ALLY_ALL, ENEMY_SINGLE, ENEMY_ALL, LOWEST_HP_ALLY, HIGHEST_ATK_ENEMY, ALL }
-enum EffectTrigger { PASSIVE, ON_CAST, ON_HIT, ON_HURT, ON_DEATH, ON_KILL, BATTLE_START, TURN_START, AURA }
+enum EffectTrigger {
+	PASSIVE, ON_CAST, ON_HIT, ON_HURT, ON_DEATH, ON_KILL,
+	BATTLE_START, TURN_START, AURA,
+	ON_ROUND_START, ON_SHOP_REFRESH, ON_BUY, ON_SELL, ON_LEVEL_UP, ON_GOLD_GAIN, ON_NODE_ENTER,
+}
+enum DurationUnit { TICK, ROUND, BATTLE, PERMANENT }
+enum ItemTarget {
+	SELF, ALLY_SINGLE, ALLY_ALL, ENEMY_SINGLE, ENEMY_ALL,
+	LOWEST_HP_ALLY, HIGHEST_ATK_ENEMY, BOARD, SHOP, ANY,
+}
+enum UsePhase { PREPARE, BATTLE, SETTLE, ANY }
 enum Stat { ATK, AP, DEF, HP, CRIT, AMP, RES, ATK_SPEED, MOVE_SPEED, MANA, GOLD }
 enum Op { ADD, MUL_FLAT, MUL_PCT, SET }
 enum StackMode { NONE, REFRESH, STACK }
@@ -58,6 +68,27 @@ const EFFECT_TRIGGER := {
 	"passive": EffectTrigger.PASSIVE, "on_cast": EffectTrigger.ON_CAST, "on_hit": EffectTrigger.ON_HIT,
 	"on_hurt": EffectTrigger.ON_HURT, "on_death": EffectTrigger.ON_DEATH, "on_kill": EffectTrigger.ON_KILL,
 	"battle_start": EffectTrigger.BATTLE_START, "turn_start": EffectTrigger.TURN_START, "aura": EffectTrigger.AURA,
+	"on_round_start": EffectTrigger.ON_ROUND_START, "on_shop_refresh": EffectTrigger.ON_SHOP_REFRESH,
+	"on_buy": EffectTrigger.ON_BUY, "on_sell": EffectTrigger.ON_SELL,
+	"on_level_up": EffectTrigger.ON_LEVEL_UP, "on_gold_gain": EffectTrigger.ON_GOLD_GAIN,
+	"on_node_enter": EffectTrigger.ON_NODE_ENTER,
+}
+
+const DURATION_UNIT := {
+	"tick": DurationUnit.TICK, "round": DurationUnit.ROUND,
+	"battle": DurationUnit.BATTLE, "permanent": DurationUnit.PERMANENT,
+}
+
+const ITEM_TARGET := {
+	"self": ItemTarget.SELF, "ally_single": ItemTarget.ALLY_SINGLE, "ally_all": ItemTarget.ALLY_ALL,
+	"enemy_single": ItemTarget.ENEMY_SINGLE, "enemy_all": ItemTarget.ENEMY_ALL,
+	"lowest_hp_ally": ItemTarget.LOWEST_HP_ALLY, "highest_atk_enemy": ItemTarget.HIGHEST_ATK_ENEMY,
+	"board": ItemTarget.BOARD, "shop": ItemTarget.SHOP, "any": ItemTarget.ANY,
+}
+
+const USE_PHASE := {
+	"prepare": UsePhase.PREPARE, "battle": UsePhase.BATTLE,
+	"settle": UsePhase.SETTLE, "any": UsePhase.ANY,
 }
 
 const STAT := {
@@ -112,3 +143,15 @@ static func op(s: Variant) -> int:
 
 static func stack_mode(s: Variant) -> int:
 	return _lookup(STACK_MODE, s)
+
+
+static func duration_unit(s: Variant) -> int:
+	return _lookup(DURATION_UNIT, s)
+
+
+static func item_target(s: Variant) -> int:
+	return _lookup(ITEM_TARGET, s)
+
+
+static func use_phase(s: Variant) -> int:
+	return _lookup(USE_PHASE, s)

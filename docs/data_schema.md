@@ -1,8 +1,9 @@
-# 数据表 Schema（v1 草案）
+# 数据表 Schema（v1.1）
 
-> 状态：**冻结候选**（2026-12-11）
+> 状态：**v1.1 冻结候选**（2026-12-13）
 > 范围：`data/*.json` 的 12 张表 + 飞书对应子表
 > 目标：1 月起批量填表时，**只填值，不再改列名/列含义**；代码、飞书、校验器共用同一套字段约定。
+> v1.1 变更：`effects` 加 `params` / `duration_unit`；`synergies` 加 `tier*_effect_id`；`items.target/use_phase`、`relics/blessings.trigger` 枚举化；trigger 扩展元游戏事件。
 
 ## 0. 先澄清“8 表”
 
@@ -59,7 +60,7 @@ occupations  职业病
 校验器只对“已开始填”的行做必填/枚举/引用检查：
 
 - 角色/怪物/技能/装备/遗物/道具/事件/羁绊/福利/职业病：`name_zh` 或 `effect_id` 非空
-- effects：`name_zh` / `kind` / `stat` / `value` 任一非空
+- effects：`name_zh` / `kind` / `stat` / `params` 任一非空
 - probabilities：`level` 非空
 
 这样批量填表时不会因为“还没填到”产生几百条噪音。
@@ -98,10 +99,10 @@ EFF_ATK_10|EFF_CRIT_5
 | kind | enum | ✅ | 效果类型 |
 | target | enum | ✅ | 作用目标 |
 | trigger | enum | ✅ | 触发时机 |
-| stat | enum | ✅ | 影响的属性 |
-| op | enum | ✅ | 运算方式 |
-| value | number | ✅ | 数值（见 §2.2） |
-| duration | int | 可选 | tick 数；`-1` = 永久/整场 |
+| stat / op / value | enum / enum / number | 条件 | 数值型 kind 必填；复杂效果可用 `params` 代替 |
+| params | string(JSON) | 可选 | 复杂参数，如 `{"count":1,"unit":"MON_010"}` |
+| duration | int | 可选 | 时长；`-1` = 永久/整场 |
+| duration_unit | enum | 可选 | `tick` / `round` / `battle` / `permanent`，默认 `tick` |
 | stack_mode | enum | 可选 | `none` / `refresh` / `stack` |
 | max_stack | int | 可选 | 最大层数，默认 1 |
 | desc_zh / en / ja | string | 可选 | 展示文本 |
@@ -113,10 +114,11 @@ EFF_ATK_10|EFF_CRIT_5
 |---|---|
 | kind | `buff` `debuff` `damage` `heal` `shield` `dot` `control` `summon` `utility` |
 | target | `self` `ally_single` `ally_all` `enemy_single` `enemy_all` `lowest_hp_ally` `highest_atk_enemy` `all` |
-| trigger | `passive` `on_cast` `on_hit` `on_hurt` `on_death` `on_kill` `battle_start` `turn_start` `aura` |
+| trigger | `passive` `on_cast` `on_hit` `on_hurt` `on_death` `on_kill` `battle_start` `turn_start` `aura` `on_round_start` `on_shop_refresh` `on_buy` `on_sell` `on_level_up` `on_gold_gain` `on_node_enter` |
 | stat | `atk` `ap` `def` `hp` `crit` `amp` `res` `atk_speed` `move_speed` `mana` `gold` |
 | op | `add` `mul_flat` `mul_pct` `set` |
 | stack_mode | `none` `refresh` `stack` |
+| duration_unit | `tick` `round` `battle` `permanent` |
 
 ### 2.2 运算约定
 
@@ -127,14 +129,22 @@ EFF_ATK_10|EFF_CRIT_5
 | `mul_pct` | 加百分比 | value=20 → +20% |
 | `set` | 设为固定值 | value=100 → =100 |
 
-> `duration` 单位暂定 **战斗 tick**；`-1` 表示永久/整场。元游戏效果（金币、商店等）也暂用 `-1`。
+> `duration_unit`：`tick` = 0.1 秒；`round` = 局内回合；`battle` = 整场战斗；`permanent` = 整局/永久。
+> `-1` 只用于 `permanent` / `battle`；`tick` / `round` 必须 ≥ 0。
+> 数值型效果继续用 `stat/op/value`；召唤/抽牌/改商店等复杂效果用 `params`（JSON 对象）。
 
 ### 2.3 示例
 
 ```text
 EFF_ATK_UP_5
   kind=buff target=self trigger=passive
-  stat=atk op=add value=5 duration=-1 stack_mode=none
+  stat=atk op=add value=5 duration=-1 duration_unit=permanent stack_mode=none
+```
+
+```text
+EFF_SUMMON_SKELETON
+  kind=summon target=self trigger=on_cast
+  params={"count":1,"unit":"MON_010"} duration=0 duration_unit=tick
 ```
 
 ```text
@@ -219,7 +229,7 @@ EQP_007 双刃
 | name_zh | string | ✅ | |
 | name_en / name_ja | string | 可选 | |
 | rarity | enum | 可选 | 普通/优秀/卓越/英雄/传说/神话 |
-| trigger | enum | 可选 | 同 `effects.trigger` |
+| trigger | enum | 可选 | 同 `effects.trigger`（含元游戏触发） |
 | effect_id | ref | ✅ | → `effects.id` |
 | icon / unlock | string | 可选 | |
 | effect_zh / en / ja | string | 可选 | 展示 |
@@ -233,7 +243,9 @@ EQP_007 双刃
 | name_zh | string | ✅ | |
 | name_en / name_ja | string | 可选 | |
 | effect_id | ref | ✅ | → `effects.id` |
-| icon / cost / target / use_phase / stack | 可选 | | 使用方式元数据 |
+| target | enum | 可选 | `self` `ally_single` `ally_all` `enemy_single` `enemy_all` `lowest_hp_ally` `highest_atk_enemy` `board` `shop` `any` |
+| use_phase | enum | 可选 | `prepare` `battle` `settle` `any` |
+| icon / cost / stack | 可选 | | 使用方式元数据 |
 | effect_zh / en / ja | string | 可选 | 展示 |
 | tags / note | string | 可选 | |
 
@@ -261,9 +273,10 @@ EQP_007 双刃
 | category | enum | ✅ | `种族` / `职业` |
 | tier1_count / tier2_count / tier3_count | int | 可选 | 触发人数 |
 | tier1_effect / tier2_effect / tier3_effect | string | 可选 | 展示文本 |
+| tier1_effect_id / tier2_effect_id / tier3_effect_id | ref | 可选 | → `effects.id`，可 `|` 组合 |
 | tags / note | string | 可选 | |
 
-> v1 羁绊档位效果暂为展示文本；v1.1 再增加 `tier*_effect_id` 指向 `effects`。
+> 数值效果走 `tier*_effect_id`；`tier*_effect` 只给 UI 展示。
 
 ### 3.9 blessings（公司福利）
 
@@ -274,7 +287,7 @@ EQP_007 双刃
 | name_en / name_ja | string | 可选 | |
 | effect_id | ref | ✅ | → `effects.id` |
 | rarity | enum | 可选 | |
-| trigger | enum | 可选 | |
+| trigger | enum | 可选 | 同 `effects.trigger`（含元游戏触发） |
 | stack | int | 可选 | |
 | icon | string | 可选 | |
 | effect_zh / en / ja | string | 可选 | 展示 |
@@ -314,6 +327,9 @@ events.effect_id      → effects.id
 skills.effect_id      → effects.id
 blessings.effect_id   → effects.id
 occupations.effect_id → effects.id
+synergies.tier1_effect_id → effects.id
+synergies.tier2_effect_id → effects.id
+synergies.tier3_effect_id → effects.id
 
 characters.skill_id   → skills.id
 monsters.skill_id     → skills.id
@@ -323,19 +339,19 @@ monsters.skill_id     → skills.id
 - 引用不存在 → 校验失败。
 - 不允许循环引用（effects 不再引用其他表）。
 
-## 5. 当前状态（2026-12-11）
+## 5. 当前状态（2026-12-13）
 
 ### 5.1 飞书表头
 
-`node tools/feishu/check_headers.mjs`：**12 张表全部一致**。
+`node tools/feishu/check_headers.mjs`：本地 JSON 已按 v1.1 加列；飞书表头还需补 **effects +2 列 / synergies +3 列**，补完再跑检查。
 
 | 表 | 列数 |
 |---|---:|
-| effects | 18 |
+| effects | 20 |
 | equipment | 18 |
 | items | 15 |
 | relics | 14 |
-| synergies | 13 |
+| synergies | 16 |
 | skills | 19 |
 | blessings | 14 |
 | occupations | 11 |
@@ -375,14 +391,14 @@ monsters.skill_id     → skills.id
 
 校验器现在只对已填行做必填/枚举/引用检查；0 错是 M1 的数据闸门。
 
-## 6. 待确认（v1.1 候选）
+## 6. v1.1 已定（2026-12-13）
 
-1. `effects` 的 `stat/op/value` 是否对所有 `kind` 都必填；`summon/utility` 可能需要 `params` 列。
-2. `duration` 的单位（tick / 回合）与元游戏效果的表达。
-3. 羁绊档位效果是否也改成 `tier*_effect_id`。
-4. `items.target / use_phase` 的枚举值。
-5. `relics.trigger` / `blessings.trigger` 是否复用 `effects.trigger` 枚举。
-6. `effect_id` 多效果分隔符暂定 `|`；若以后需要参数化组合，再升级为 `effect_group`。
+1. `effects.stat/op/value`：数值型（buff/debuff/damage/heal/shield/dot）必填；`summon/utility/control` 可用 `params`（JSON 对象）。
+2. `duration_unit`：`tick` / `round` / `battle` / `permanent`，默认 `tick`；`-1` 只用于 `permanent/battle`。
+3. 羁绊档位效果走 `tier1_effect_id` / `tier2_effect_id` / `tier3_effect_id`，文本保留给 UI。
+4. `items.target` / `use_phase` 使用枚举；`ItemTarget` 包含 `lowest_hp_ally` / `highest_atk_enemy` / `board` / `shop` / `any`。
+5. `trigger` 统一枚举；`turn_start` = 战斗内回合开始，`on_round_start` = 局内每回合开始。
+6. `effect_id` 多效果继续用 `|`；参数化组合以后再加 `effect_group`。
 
 ## 7. 变更流程
 

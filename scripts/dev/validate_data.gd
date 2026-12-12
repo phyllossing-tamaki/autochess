@@ -8,10 +8,10 @@ extends SceneTree
 const SCHEMA := {
 	"effects": {
 		"prefix": "EFF_",
-		"required": ["id", "name_zh", "kind", "target", "trigger", "stat", "op", "value"],
+		"required": ["id", "name_zh", "kind", "target", "trigger"],
 		"enums": {
 			"kind": "effect_kind", "target": "effect_target", "trigger": "effect_trigger",
-			"stat": "stat", "op": "op", "stack_mode": "stack_mode",
+			"stat": "stat", "op": "op", "stack_mode": "stack_mode", "duration_unit": "duration_unit",
 		},
 		"ranges": {"value": [-99999, 99999], "duration": [-1, 9999], "max_stack": [0, 999]},
 	},
@@ -27,18 +27,22 @@ const SCHEMA := {
 		"prefix": "ITM_",
 		"required": ["id", "name_zh", "effect_id"],
 		"refs": {"effect_id": "effects"},
+		"enums": {"target": "item_target", "use_phase": "use_phase"},
 		"ranges": {"cost": [0, 999]},
 	},
 	"relics": {
 		"prefix": "REL_",
 		"required": ["id", "name_zh", "effect_id"],
 		"refs": {"effect_id": "effects"},
-		"enums": {"rarity": "rarity"},
+		"enums": {"rarity": "rarity", "trigger": "effect_trigger"},
 	},
 	"synergies": {
 		"prefix": "SYN_",
 		"required": ["id", "name_zh", "category"],
 		"enums": {"category": "category"},
+		"refs": {
+			"tier1_effect_id": "effects", "tier2_effect_id": "effects", "tier3_effect_id": "effects",
+		},
 		"ranges": {"tier1_count": [0, 99], "tier2_count": [0, 99], "tier3_count": [0, 99]},
 	},
 	"skills": {
@@ -53,7 +57,7 @@ const SCHEMA := {
 		"prefix": "CB_",
 		"required": ["id", "name_zh", "effect_id"],
 		"refs": {"effect_id": "effects"},
-		"enums": {"rarity": "rarity"},
+		"enums": {"rarity": "rarity", "trigger": "effect_trigger"},
 	},
 	"occupations": {
 		"prefix": "OCC_",
@@ -186,6 +190,9 @@ func _check_row(
 				if v < lo or v > hi:
 					errors.append("[%s] %s 字段 %s=%s 超出范围 [%s,%s]" % [table_name, id, field, str(v), str(lo), str(hi)])
 
+	if table_name == "effects":
+		_check_effect_row(row, id, errors)
+
 	# 概率表：六档概率合计必须为 100。
 	if table_name == "probabilities":
 		var p_keys := ["p_common", "p_good", "p_excellent", "p_hero", "p_legend", "p_myth"]
@@ -202,13 +209,48 @@ func _check_row(
 func _is_filled(row: Dictionary, table_name: String) -> bool:
 	var keys: Array = ["name_zh", "effect_id"]
 	if table_name == "effects":
-		keys = ["name_zh", "kind", "stat", "value"]
+		keys = ["name_zh", "kind"]
 	elif table_name == "probabilities":
 		keys = ["level"]
 	for k: String in keys:
 		if not _is_blank(row.get(k, null)):
 			return true
 	return false
+
+
+## effects 的条件必填：数值型要 stat/op/value；复杂效果用 params。
+func _check_effect_row(row: Dictionary, id: String, errors: Array) -> void:
+	var kind := str(row.get("kind", "")).strip_edges()
+	var numeric := kind in ["buff", "debuff", "damage", "heal", "shield", "dot"]
+	var params := str(row.get("params", "")).strip_edges()
+	var has_triple := (
+		not _is_blank(row.get("stat", null))
+		and not _is_blank(row.get("op", null))
+		and not _is_blank(row.get("value", null))
+	)
+	if numeric and not has_triple:
+		errors.append("[effects] %s 数值型效果缺 stat/op/value" % id)
+	if not numeric and not has_triple and params == "":
+		errors.append("[effects] %s 需要 params 或 stat/op/value" % id)
+	if params != "":
+		var parsed: Variant = JSON.parse_string(params)
+		if typeof(parsed) != TYPE_DICTIONARY:
+			errors.append("[effects] %s params 不是 JSON 对象: %s" % [id, params])
+
+	var unit := str(row.get("duration_unit", "")).strip_edges()
+	var duration := int(row.get("duration", 0)) if not _is_blank(row.get("duration", null)) else 0
+	if unit == "":
+		if duration == -1:
+			errors.append("[effects] %s duration=-1 必须写 duration_unit=permanent/battle" % id)
+	elif unit == "permanent":
+		if duration != -1:
+			errors.append("[effects] %s duration_unit=permanent 时 duration 必须为 -1" % id)
+	elif unit == "battle":
+		if duration < -1:
+			errors.append("[effects] %s duration_unit=battle 时 duration 不能小于 -1" % id)
+	elif unit == "tick" or unit == "round":
+		if duration < 0:
+			errors.append("[effects] %s duration_unit=%s 时 duration 不能为负" % [id, unit])
 
 
 func _is_blank(v: Variant) -> bool:
@@ -227,4 +269,7 @@ func _enum_value(parser_name: String, value: Variant) -> int:
 		"stat": return DataEnums.stat(value)
 		"op": return DataEnums.op(value)
 		"stack_mode": return DataEnums.stack_mode(value)
+		"duration_unit": return DataEnums.duration_unit(value)
+		"item_target": return DataEnums.item_target(value)
+		"use_phase": return DataEnums.use_phase(value)
 	return -2

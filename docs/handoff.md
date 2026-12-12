@@ -4,6 +4,7 @@
 >
 > **2026-12-10 更新**：数值表已定版，策划案已同步：保险单=血量（3 份，失败 -1；失去全部保险后仍可继续通关，再失败 1 次才出局；无基础生命/无按敌人数量扣血）；基础 6 级/彩蛋 7 级；起始金币 50、每回合收入 100、利息每 100 金 +10 上限 50、刷新 20、每节点自动 20 经验、事件等效 200 金、经验 200/400/800/1600/2800、卡价 10~200、6 级神话 2%/7 级 5%；射程按角色定位（近战 1/短程 2/远程 3/超远程 4~5），不按稀有度。通关场上价值 ≥800 仅用于经济面板/模拟判断，不进入游戏。代码已迁移：`Economy` / `RunState` 使用定版值，`RunState.hp` 改为 `insurance`，`defeated` 单独标记。飞书表：https://my.feishu.cn/sheets/P6ZHsz7krhS7W2tHnkZczvxvn9b
 > **2026-12-11 存档更新**：`RunState.to_dict/from_dict/save_to_file/load_from_file` 与 `BattleUnit.to_dict/from_dict` 已实现，含备战席/商店/棋盘快照/RNG；`test_save_load` 22/22。`data/effects|equipment|events` 占位补齐，`validate_data` 0 错 7 警告。
+> **2026-12-13 Schema v1.1**：`effects` 加 `params` / `duration_unit`；`synergies` 加 `tier*_effect_id`；`items.target/use_phase`、`relics/blessings.trigger` 枚举化；`trigger` 扩展元游戏事件（`on_round_start` 等）；飞书表头待补 5 列。
 > 注：飞书「战斗设计规范」是工作表（观感/光感/射程/地块/Tick），不含经济口径，无需同步收入/经验。
 
 > 新会话先读本页 + `docs/native_960_slice.md` + `docs/art_todo.md`。
