@@ -8,6 +8,7 @@
 > **2026-12-13 羁绊规则**：按不同 `character_id` 计数（重复/2★/3★ 只算 1 个），只数棋盘不数备战席；`SynergyCalculator` + `test_synergy` 10/10；详见 `docs/synergy_rules.md`。
 > **2026-12-13 EffectResolver**：`scripts/battle/effect_resolver.gd` 已实现数值 modifier / 目标 / tick-round-battle-permanent 时长 / DOT / shield / 叠层 / 来源移除 / 触发 attach-fire-charges；`BattleUnit.shield` 已加，受伤先扣盾。`test_effect_resolver` 28/28，`test_synergy_effect` 4/4；详见 `docs/effect_resolver.md`。
 > **2026-12-13 Meta/charges**：BattleSim 已发 `on_attack/on_cast/on_hurt/on_damage_dealt`（test_battle_events 10/10）；新增 `MetaEffectResolver`（金币/经验/round 触发/charges，7/7）；`characters/equipment/relics` 加 `charges`，飞书已补，`check_headers` 通过；详见 `docs/meta_effect_resolver.md`。
+> **2026-12-14**：M1 下一步与待确认见 `docs/m1_next_steps.md`（battle_960 接 EffectResolver/事件/羁绊、RunState 接 MetaEffectResolver、15 羁绊数据、装备/遗物/道具/事件）。
 > 注：飞书「战斗设计规范」是工作表（观感/光感/射程/地块/Tick），不含经济口径，无需同步收入/经验。
 
 > 新会话先读本页 + `docs/native_960_slice.md` + `docs/art_todo.md`。
