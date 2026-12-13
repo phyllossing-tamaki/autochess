@@ -49,6 +49,8 @@ func _initialize() -> void:
 		_effect("EFF_HIGH_DMG", "damage", "highest_atk_enemy", "hp", "add", 30, 0, "tick"),
 		_effect("EFF_DOT", "dot", "enemy_single", "hp", "add", 3, 2, "tick"),
 		_effect("EFF_STACK", "buff", "self", "atk", "add", 5, -1, "permanent", "stack", 3),
+		_effect("EFF_SHIELD", "shield", "self", "hp", "add", 10, 0, "tick"),
+		_effect("EFF_HIT_SELF", "damage", "self", "hp", "add", 15, 0, "tick"),
 	]
 
 	var r := EffectResolver.new(effects)
@@ -133,6 +135,44 @@ func _initialize() -> void:
 	_check(x.atk == 20, "two sources stack")
 	r.remove_source("A")
 	_check(x.atk == 15, "remove one source")
+
+	# 护盾：先扣盾，再扣血
+	var sh := _u("CH_006", 0, 100, 10, 5)
+	r.apply("EFF_SHIELD", "shield", {"units": [sh], "owner": sh})
+	_check(sh.shield == 10, "shield +10")
+	r.apply("EFF_HIT_SELF", "dmg", {"units": [sh], "owner": sh, "target": sh})
+	_check(sh.shield == 0 and sh.hp == 95, "damage consumes shield first")
+	_check(sh.take_damage(5) == 5 and sh.hp == 90, "take_damage after shield")
+
+	# 触发：on_attack 每次攻击 1 次 + charges=2
+	var atk := _u("CH_007", 0, 100, 10, 5)
+	var dummy := _u("CH_107", 1, 100, 10, 5)
+	var on_attack := _effect("EFF_ON_ATTACK", "buff", "self", "atk", "add", 1)
+	on_attack["trigger"] = "on_attack"
+	on_attack["duration_unit"] = "permanent"
+	on_attack["stack_mode"] = "stack"
+	on_attack["max_stack"] = 99
+	effects.append(on_attack)
+	r.set_effects(effects)
+	r.attach("EFF_ON_ATTACK", "eq:TEST", atk, {"units": [atk, dummy], "owner": atk}, 2)
+	r.fire("on_attack", {"units": [atk, dummy], "target": dummy})
+	r.fire("on_attack", {"units": [atk, dummy], "target": dummy})
+	_check(atk.atk == 12, "on_attack + charges 2")
+	r.fire("on_attack", {"units": [atk, dummy], "target": dummy})
+	_check(atk.atk == 12, "charges exhausted")
+
+	# 触发：on_damage_dealt 每次伤害 1 次 + charges=1
+	var dealer := _u("CH_008", 0, 100, 10, 5)
+	var victim := _u("CH_108", 1, 100, 10, 5)
+	var on_dmg := _effect("EFF_ON_DMG", "damage", "enemy_single", "hp", "add", 5)
+	on_dmg["trigger"] = "on_damage_dealt"
+	effects.append(on_dmg)
+	r.set_effects(effects)
+	r.attach("EFF_ON_DMG", "eq:DMG", dealer, {"units": [dealer, victim], "owner": dealer}, 1)
+	r.fire("on_damage_dealt", {"units": [dealer, victim], "target": victim})
+	_check(victim.hp == 95, "on_damage_dealt fires")
+	r.fire("on_damage_dealt", {"units": [dealer, victim], "target": victim})
+	_check(victim.hp == 95, "on_damage_dealt charges exhausted")
 
 	print("effect resolver: %d passed, %d failed" % [_pass, _fail])
 	quit(0 if _fail == 0 else 1)

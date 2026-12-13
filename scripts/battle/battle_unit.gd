@@ -12,6 +12,8 @@ var star: int = 1
 
 var max_hp: int = 1
 var hp: int = 1
+## 护盾：受伤先扣护盾，再扣 HP；不改变 max_hp。
+var shield: int = 0
 var atk: int = 0
 var defense: int = 0
 var amp_mult: float = 1.0    ## 增伤乘区（默认 1.0）
@@ -68,6 +70,19 @@ static func from_row(row: Dictionary, p_side: int, px: int, py: int) -> BattleUn
 
 func is_alive() -> bool:
 	return hp > 0
+
+
+## 受伤：先扣 shield，再扣 HP；返回实际 HP 伤害（护盾吸收不算 HP 伤害）。
+func take_damage(amount: int) -> int:
+	var remaining := maxi(0, amount)
+	if shield > 0:
+		var absorbed := mini(shield, remaining)
+		shield -= absorbed
+		remaining -= absorbed
+	hp = maxi(0, hp - remaining)
+	if hp == 0:
+		state = State.DEAD
+	return remaining
 
 
 ## 占用的格子范围（(x, y) 为左上格）。
@@ -138,6 +153,7 @@ func to_dict() -> Dictionary:
 		"star": star,
 		"max_hp": max_hp,
 		"hp": hp,
+		"shield": shield,
 		"atk": atk,
 		"defense": defense,
 		"amp_mult": amp_mult,
@@ -170,6 +186,7 @@ static func from_dict(data: Dictionary) -> BattleUnit:
 	u.star = int(data.get("star", 1))
 	u.max_hp = int(data.get("max_hp", 1))
 	u.hp = int(data.get("hp", u.max_hp))
+	u.shield = maxi(0, int(data.get("shield", 0)))
 	u.atk = int(data.get("atk", 0))
 	u.defense = int(data.get("defense", 0))
 	u.amp_mult = float(data.get("amp_mult", 1.0))

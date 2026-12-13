@@ -13,6 +13,7 @@ enum EffectTarget { SELF, ALLY_SINGLE, ALLY_ALL, ENEMY_SINGLE, ENEMY_ALL, LOWEST
 enum EffectTrigger {
 	PASSIVE, ON_CAST, ON_HIT, ON_HURT, ON_DEATH, ON_KILL,
 	BATTLE_START, TURN_START, AURA,
+	ON_ATTACK, ON_DAMAGE_DEALT,
 	ON_ROUND_START, ON_SHOP_REFRESH, ON_BUY, ON_SELL, ON_LEVEL_UP, ON_GOLD_GAIN, ON_NODE_ENTER,
 }
 enum DurationUnit { TICK, ROUND, BATTLE, PERMANENT }
@@ -68,6 +69,7 @@ const EFFECT_TRIGGER := {
 	"passive": EffectTrigger.PASSIVE, "on_cast": EffectTrigger.ON_CAST, "on_hit": EffectTrigger.ON_HIT,
 	"on_hurt": EffectTrigger.ON_HURT, "on_death": EffectTrigger.ON_DEATH, "on_kill": EffectTrigger.ON_KILL,
 	"battle_start": EffectTrigger.BATTLE_START, "turn_start": EffectTrigger.TURN_START, "aura": EffectTrigger.AURA,
+	"on_attack": EffectTrigger.ON_ATTACK, "on_damage_dealt": EffectTrigger.ON_DAMAGE_DEALT,
 	"on_round_start": EffectTrigger.ON_ROUND_START, "on_shop_refresh": EffectTrigger.ON_SHOP_REFRESH,
 	"on_buy": EffectTrigger.ON_BUY, "on_sell": EffectTrigger.ON_SELL,
 	"on_level_up": EffectTrigger.ON_LEVEL_UP, "on_gold_gain": EffectTrigger.ON_GOLD_GAIN,

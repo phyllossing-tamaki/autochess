@@ -13,6 +13,8 @@ var _base: Dictionary = {}
 var _mods: Array = []
 ## DOT：{unit, source, effect_id, amount, remaining, duration_unit}
 var _dots: Array = []
+## 触发型效果：{effect_id, source, owner, ctx, trigger, charges}
+var _attached: Array = []
 
 
 func _init(effect_rows: Array = []) -> void:
@@ -45,6 +47,50 @@ func apply(effect_id: String, source: String, ctx: Dictionary) -> Array:
 			continue
 		for target: BattleUnit in targets:
 			results.append(_apply_row(row, source, target))
+	return results
+
+
+## 挂一个触发型效果（on_attack / on_cast / on_hurt / on_damage_dealt …）。
+## charges = -1 表示无限次；否则每触发一次减 1，归零移除。
+func attach(effect_id: String, source: String, owner: BattleUnit, ctx: Dictionary, charges: int = -1) -> void:
+	for token: String in effect_id.split("|"):
+		var id := token.strip_edges()
+		if id == "":
+			continue
+		var row: Dictionary = _effects.get(id, {})
+		if row.is_empty():
+			continue
+		_attached.append({
+			"effect_id": id,
+			"source": source,
+			"owner": owner,
+			"ctx": ctx.duplicate(true),
+			"trigger": str(row.get("trigger", "passive")),
+			"charges": charges,
+		})
+
+
+## 触发事件：on_attack / on_cast / on_hurt / on_damage_dealt / battle_start …
+## event ctx 里的 units/target 会覆盖 attach 时的同名字段；owner 始终用 attach 的 owner。
+func fire(event: String, ctx: Dictionary) -> Array:
+	var results: Array = []
+	for i in range(_attached.size() - 1, -1, -1):
+		var a: Dictionary = _attached[i]
+		if str(a["trigger"]) != event:
+			continue
+		if int(a["charges"]) == 0:
+			_attached.remove_at(i)
+			continue
+		var merged: Dictionary = (a["ctx"] as Dictionary).duplicate(true)
+		for key: String in ["units", "target", "side"]:
+			if ctx.has(key):
+				merged[key] = ctx[key]
+		merged["owner"] = a["owner"]
+		results.append_array(apply(str(a["effect_id"]), str(a["source"]), merged))
+		if int(a["charges"]) > 0:
+			a["charges"] = int(a["charges"]) - 1
+			if int(a["charges"]) <= 0:
+				_attached.remove_at(i)
 	return results
 
 
@@ -110,14 +156,20 @@ func _apply_row(row: Dictionary, source: String, target: BattleUnit) -> Dictiona
 			return _add_modifier(row, source, target)
 		"damage":
 			var dmg := maxi(0, int(float(row.get("value", 0))))
-			target.hp = maxi(0, target.hp - dmg)
-			if target.hp <= 0:
-				target.state = BattleUnit.State.DEAD
-			return {"ok": true, "kind": kind, "effect_id": id, "target": target, "amount": dmg}
+			var before_shield := target.shield
+			var dealt := target.take_damage(dmg)
+			return {
+				"ok": true, "kind": kind, "effect_id": id, "target": target,
+				"amount": dealt, "absorbed": mini(before_shield, dmg),
+			}
 		"heal":
 			var heal := maxi(0, int(float(row.get("value", 0))))
 			target.hp = mini(target.max_hp, target.hp + heal)
 			return {"ok": true, "kind": kind, "effect_id": id, "target": target, "amount": heal}
+		"shield":
+			var amount := maxi(0, int(float(row.get("value", 0))))
+			target.shield += amount
+			return {"ok": true, "kind": kind, "effect_id": id, "target": target, "amount": amount}
 		"dot":
 			return _add_dot(row, source, target)
 		_:
@@ -322,6 +374,9 @@ func remove_source(source: String) -> void:
 	for i in range(_dots.size() - 1, -1, -1):
 		if _dots[i]["source"] == source:
 			_dots.remove_at(i)
+	for i in range(_attached.size() - 1, -1, -1):
+		if _attached[i]["source"] == source:
+			_attached.remove_at(i)
 	for u: BattleUnit in dirty.keys():
 		_recompute(u)
 
@@ -329,6 +384,7 @@ func remove_source(source: String) -> void:
 func clear() -> void:
 	_mods.clear()
 	_dots.clear()
+	_attached.clear()
 	for u: BattleUnit in _base.keys():
 		_recompute(u)
 	_base.clear()

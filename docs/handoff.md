@@ -6,7 +6,7 @@
 > **2026-12-11 存档更新**：`RunState.to_dict/from_dict/save_to_file/load_from_file` 与 `BattleUnit.to_dict/from_dict` 已实现，含备战席/商店/棋盘快照/RNG；`test_save_load` 22/22。`data/effects|equipment|events` 占位补齐，`validate_data` 0 错 7 警告。
 > **2026-12-13 Schema v1.1**：`effects` 加 `params` / `duration_unit`；`synergies` 加 `tier*_effect_id`；`items.target/use_phase`、`relics/blessings.trigger` 枚举化；`trigger` 扩展元游戏事件（`on_round_start` 等）；飞书 5 列已补，`check_headers` 通过。
 > **2026-12-13 羁绊规则**：按不同 `character_id` 计数（重复/2★/3★ 只算 1 个），只数棋盘不数备战席；`SynergyCalculator` + `test_synergy` 10/10；详见 `docs/synergy_rules.md`。
-> **2026-12-13 EffectResolver**：`scripts/battle/effect_resolver.gd` 已实现数值 modifier / 目标 / tick-round-battle-permanent 时长 / DOT / 叠层 / 来源移除；`test_effect_resolver` 21/21，`test_synergy_effect` 4/4；详见 `docs/effect_resolver.md`。
+> **2026-12-13 EffectResolver**：`scripts/battle/effect_resolver.gd` 已实现数值 modifier / 目标 / tick-round-battle-permanent 时长 / DOT / shield / 叠层 / 来源移除 / 触发 attach-fire-charges；`BattleUnit.shield` 已加，受伤先扣盾。`test_effect_resolver` 28/28，`test_synergy_effect` 4/4；详见 `docs/effect_resolver.md`。
 > 注：飞书「战斗设计规范」是工作表（观感/光感/射程/地块/Tick），不含经济口径，无需同步收入/经验。
 
 > 新会话先读本页 + `docs/native_960_slice.md` + `docs/art_todo.md`。

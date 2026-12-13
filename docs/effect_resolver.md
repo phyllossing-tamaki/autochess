@@ -75,28 +75,49 @@ set       =value
 - `refresh`：替换并重置时长
 - `stack`：层数 +1，封顶 `max_stack`，数值 = value × stacks
 
-## 7. 已支持 / 未支持
+## 7. 触发
+
+```gdscript
+r.attach("EFF_ON_ATTACK", "equipment:EQP_001", unit, ctx, 2)  # charges=2
+r.fire("on_attack", {"units": units, "target": enemy})
+```
+
+| trigger | 触发时机 |
+|---|---|
+| `on_attack` | 角色攻击一次（每次攻击动作 1 次，不按目标数） |
+| `on_cast` | 角色释放一次技能 |
+| `on_hurt` | 受伤一次（每段伤害） |
+| `on_damage_dealt` | 每造成一段伤害（多段技能会多次触发） |
+| `on_death` / `on_kill` | 死亡 / 击杀 |
+| `on_hit` | 旧值，建议改用 `on_damage_dealt` |
+
+- `charges = -1` 无限次；`charges = N` 每触发减 1，归零移除。
+- `charges` 目前是 **attach 参数**；装备/角色数据列放哪（effects 还是装备行）待定。
+- BattleSim 的事件发射（攻击/施法/受伤/伤害）还没接，当前 API + 单测已就绪。
+
+## 8. 已支持 / 未支持
 
 **已支持**
 
 - `buff` / `debuff` 数值 modifier
-- `damage` / `heal`
+- `damage` / `heal` / `shield`
 - `dot`（tick 伤害）
 - 来源移除、时长、叠层、目标选择
+- 触发 attach/fire + charges
 - 羁绊：`SynergyCalculator.active()` → `effect_id` → `apply`（`test_synergy_effect` 4/4）
 
 **下一步**
 
-- `trigger` 分发（on_hit / on_cast / on_hurt / on_death / on_round_start / on_buy …）
+- BattleSim 发射 `on_attack/on_cast/on_hurt/on_damage_dealt`
 - `params` handler：`summon` / `draw` / `shop_odds`
-- `shield` / `control` / `utility`
+- `control` / `utility`
 - meta 效果（金币、商店、经验）与 `RunState` 对接
 - `ap` / `crit` / `res` / `move_speed` 等属性映射
 - 接入 `battle_960` 左栏与战斗事件
 
-## 8. 测试
+## 9. 测试
 
 ```bash
-godot --headless --path . -s res://scripts/dev/test_effect_resolver.gd   # 21/21
+godot --headless --path . -s res://scripts/dev/test_effect_resolver.gd   # 28/28
 godot --headless --path . -s res://scripts/dev/test_synergy_effect.gd     # 4/4
 ```

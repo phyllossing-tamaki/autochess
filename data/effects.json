@@ -72,7 +72,7 @@
 		"name_ja": "火傷",
 		"kind": "dot",
 		"target": "enemy_single",
-		"trigger": "on_hit",
+		"trigger": "on_damage_dealt",
 		"stat": "hp",
 		"op": "add",
 		"value": 3,
