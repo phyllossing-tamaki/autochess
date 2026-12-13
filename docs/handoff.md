@@ -10,7 +10,7 @@
 > **2026-12-13 Meta/charges**：BattleSim 已发 `on_attack/on_cast/on_hurt/on_damage_dealt`（test_battle_events 10/10）；新增 `MetaEffectResolver`（金币/经验/round 触发/charges，7/7）；`characters/equipment/relics` 加 `charges`，飞书已补，`check_headers` 通过；详见 `docs/meta_effect_resolver.md`。
 > **2026-12-14**：M1 下一步与待确认见 `docs/m1_next_steps.md`（battle_960 接 EffectResolver/事件/羁绊、RunState 接 MetaEffectResolver、15 羁绊数据、装备/遗物/道具/事件）。
 > **2026-12-14 确认**：羁绊两种作用范围都保留（需加 `trait_members`）；战斗内不随死亡重算；15 个羁绊明天填；Q4 改前/后钩子（`before_buy/on_buy`、`before_round_income/on_round_start` 等）；`charges` 角色语义待确认。
-> **2026-12-14 VFX**：技能动画方案见 `docs/skill_vfx_pipeline.md`（角色 cast 与 VFX 分层；Rika 24 帧 + Aseprite 特效；manifest 的 release/hit/socket；mage 火球试点）。
+> **2026-12-14 VFX**：技能动画方案见 `docs/skill_vfx_pipeline.md`（角色 cast 与 VFX 分层；Rika 24 帧 + Aseprite 特效；manifest 的 release/hit/socket；mage 火球试点）；§9 评估 pixelfx-godot（MIT，只烘 `SpriteFrames` 不入库 addon，工具 `tools/art/bake_pixelfx.py`）。
 > 注：飞书「战斗设计规范」是工作表（观感/光感/射程/地块/Tick），不含经济口径，无需同步收入/经验。
 
 > 新会话先读本页 + `docs/native_960_slice.md` + `docs/art_todo.md`。

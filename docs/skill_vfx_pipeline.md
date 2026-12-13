@@ -116,3 +116,98 @@ UI 层：施法条、伤害飘字
 - 对齐：`release_frame`/`hit_frame` 与伤害数字一致
 - 960：截图确认 z-order、加色、遮挡
 - 预览用 PNG/GIF；不要 `read` WebP（上游会 400）
+
+## 9. 参考实现：pixelfx-godot（MIT）
+
+> https://github.com/winkidney/pixelfx-godot · 评估于 `88eeaaf`
+> 244 个像素特效 / 21 个分类，MIT（Copyright (c) 2026 Patch、Hugo Duprez）
+
+它不是贴图包，而是**每个特效一段 GDScript**，运行时逐像素画（`PixelFx2D` / `PixelFxAct2D`）；  
+自带 baker，可把任意特效烘成 **PNG 精灵表 + JSON + `SpriteFrames` `.res`**。
+
+### 9.1 能不能用
+
+| 项 | 结论 |
+|---|---|
+| 授权 | MIT，可商用；`NOTICE.md` 里 Sprite Fusion / Hollow Crown 的改编同为 MIT；`gallery/fonts` 的字体不是 MIT（我们不用） |
+| 引擎版本 | 工程标记 4.7，但实测 **4.5.1 可打开、可烘焙**；`.res` 能被本项目的 4.5.1 正常 `load()` |
+| 体积 | addon 本体 581 文件 / 2.5 MB；烘焙资产按需取，单特效 13 KB–1.7 MB |
+| 与现有管线冲突 | 无。烘焙产物就是 PNG + `SpriteFrames`，现有 `AnimatedSprite2D` 可直接播 |
+
+### 9.2 两种接法
+
+**A（推荐）只取烘焙资产，不装 addon**
+
+```text
+pixelfx CLI（一次性，外部 clone）
+  → assets/sprites/fx/pixelfx/<category>/<name>.png + .json + .res
+  → VfxPlayer(AnimatedSprite2D) 播 .res
+```
+
+- 零运行时依赖、不动 Godot 版本、不引 2.5 MB 插件
+- 资产可进 LFS，和现有 `assets/sprites/fx/` 一致
+- 缺点：不能运行时改参数（颜色/尺寸/seed），只能缩放 + 调色（shader）
+
+**B 装 addon 运行时画**
+
+- 能按需生成变体、瞄准方向、actor 联动
+- 代价：581 个脚本、逐帧 CPU 绘制、跟着上游 4.7 演进
+- 只有在我们需要“同一特效参数化出很多变体”时才值得
+
+### 9.3 哪些分类能用
+
+| 可用（纯特效） | 说明 |
+|---|---|
+| `projectiles/*` | 箭、魔法飞弹、激光、等离子、火箭（多带 `height` 参数） |
+| `impacts/*` | 命中火花、暴击、格挡、处决闪光 |
+| `explosions/*` | 小爆炸、等离子爆炸、手雷、烟幕 |
+| `melee/*` | 剑斩、突刺、上挑、旋斩、鞭击 |
+| `fire ice lightning arcane holy shadow status nature weather` | 元素/状态/天气原型 |
+| `ui pickups transitions` | 按钮、拾取、转场 |
+
+**不建议直接用**：`moves/*`。  
+它们是“整套角色动作”（身体 + 命中冻结 + 受击抖动），例如 `moves/fireball-throw` 是 205 帧 @30fps、356×244、内含角色姿态与 `act` 时序。我们的角色是 Rika 24 帧 64px，套不上。
+
+但 `moves/*` 的 `act` 数据值得抄：`windup 0.42s / hit 1.41s / freeze 0.18s / shake 0.38 / push 3.4 / recovery 0`。  
+这正好是 manifest 里 `release_frame` / `hit_frame` / 顿帧 / 击退 的参考值。
+
+### 9.4 实测尺寸（30fps，画布为单帧原始尺寸）
+
+| 特效 | 帧数 | 画布 | PNG + `.res` |
+|---|---:|---|---:|
+| `projectiles/arrow` | 18（loop） | 112×32 | 13 KB |
+| `impacts/hit-spark` | 16 | 136×80 | 51 KB |
+| `melee/sword-slash` | 24 | 136×104 | 141 KB |
+| `impacts/shield-block` | 34 | 148×104 | 242 KB |
+| `explosions/plasma-explosion` | 52 | 224×200 | 816 KB |
+| `explosions/small-explosion` | 163 | 300×240 | 1.7 MB |
+
+10 个样本合计约 6.2 MB（PNG 与 `.res` 各一份）。  
+**建议按需烘焙**，一次只入库当前技能用到的 2–3 个；960 下画布超过 192 的要缩放或裁帧。
+
+### 9.5 烘焙工具
+
+`tools/art/bake_pixelfx.py`（本项目）：
+
+```powershell
+git clone --depth 1 https://github.com/winkidney/pixelfx-godot $env:TEMP\pixelfx-godot
+
+# 看有哪些
+python tools\art\bake_pixelfx.py --src $env:TEMP\pixelfx-godot --list projectiles
+
+# 烘焙（默认输出 docs\_local\pixelfx，不入库；确认后再拷到 assets\sprites\fx）
+python tools\art\bake_pixelfx.py --src $env:TEMP\pixelfx-godot ^
+  projectiles/arrow impacts/hit-spark melee/sword-slash
+```
+
+- 默认用 `tools\godot\Godot_v4.5.1-stable_win64_console.exe`（`--godot` 可换 4.7）
+- 输出 `.png`（精灵表）/ `.json`（帧时长、fps、pivot、act）/ `.res`（`SpriteFrames`）
+- `.res` 直接 `AnimatedSprite2D.sprite_frames = load(...)`，`anim` 名为 `default`
+- `--spriteframes` 才会出 `.res`；脚本已加
+
+### 9.6 结论
+
+- **先走 A**：烘焙 3–5 个原型（arrow / hit-spark / shield-block / sword-slash / plasma-explosion）入库，先在 `battle_960` 跑通 `VfxPlayer` + manifest 时序
+- 不 clone 进仓库、不装 addon、不动 Godot 版本
+- 等确实需要参数化变体（同特效换色/换形状/跟随骨骼）时再评估 B
+- 本轮烘焙样本暂存 `docs/_local/pixelfx/`（gitignore），未入库
