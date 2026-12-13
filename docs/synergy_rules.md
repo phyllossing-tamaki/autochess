@@ -36,12 +36,14 @@ tier1_count / tier1_effect_id
 
 ## 4. 效果执行
 
-`SynergyCalculator` 只负责“哪些羁绊生效、对应哪条 effect_id”；实际数值由后续 `EffectResolver` 执行：
+`SynergyCalculator` 只负责“哪些羁绊生效、对应哪条 effect_id”；实际数值由 `EffectResolver` 执行：
 
 ```text
 棋盘单位 → SynergyCalculator.active() → effect_id
          → EffectResolver.apply(effect_id, source=synergy:SYN_xxx)
 ```
+
+EffectResolver 已实现数值 modifier / 目标 / 时长 / DOT / 叠层，详见 `docs/effect_resolver.md`。
 
 ## 5. 数据要求
 
