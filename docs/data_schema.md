@@ -132,7 +132,7 @@ EFF_ATK_10|EFF_CRIT_5
 
 > `duration_unit`：`tick` = 0.1 秒；`round` = 局内回合；`battle` = 整场战斗；`permanent` = 整局/永久。
 > `-1` 只用于 `permanent` / `battle`；`tick` / `round` 必须 ≥ 0。
-> 数值型效果继续用 `stat/op/value`；召唤/抽牌/改商店等复杂效果用 `params`（JSON 对象）。
+> 数值型效果继续用 `stat/op/value`；召唤/随机奖励/免费刷新/改商店等复杂效果用 `params`（JSON 对象）。
 
 ### 2.3 示例
 

@@ -112,7 +112,7 @@ r.fire("on_attack", {"units": units, "target": enemy})
 **下一步**
 
 - BattleSim 发射 `on_attack/on_cast/on_hurt/on_damage_dealt`
-- `params` handler：`summon` / `draw` / `shop_odds`
+- `params` handler：`summon` / `shop_refresh` / `grant_random` / `shop_odds`
 - `control` / `utility`
 - meta 效果（金币、商店、经验）与 `RunState` 对接
 - `ap` / `crit` / `res` / `move_speed` 等属性映射

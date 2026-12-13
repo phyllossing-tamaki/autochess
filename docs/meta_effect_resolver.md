@@ -28,67 +28,48 @@ meta.remove_source("relic:REL_001")
 - `trigger` + `charges`（-1 无限，N 次递减）
 - `remove_source` / `clear`
 
-## 4. 未支持：params 里的 `draw` / `shop_odds`
+## 4. params：本项目实际需要的操作
 
-### `draw`（抽牌）
+> “抽牌”只是 schema 讨论里的通用示例，**不是本项目的卡牌玩法**。  
+> 本作是自走棋，没有手牌/牌库；等价操作应按实际系统命名。
 
-```json
-{"op":"draw","count":2}
-```
+| 操作 | 含义 | 依赖 |
+|---|---|---|
+| `shop_odds` | 本回合/本局某稀有度概率 +X% | 商店概率 modifier |
+| `shop_refresh` | 免费刷新 / 额外刷新次数 | `RunState.shop` / 刷新按钮 |
+| `shop_slots` | 临时增加商店槽位 | 商店 UI |
+| `grant_random` | 从装备/遗物/道具/事件池随机获得 | 对应奖池 |
+| `summon` | 战斗内召唤单位 | 战斗 EffectResolver |
 
-意思是“抽 2 张牌”。它需要：
-
-- 牌库/弃牌堆/手牌的数据结构
-- 手牌上限、抽牌动画、洗牌与随机
-- UI 展示
-
-现在项目还没有牌库/手牌系统，`MetaEffectResolver` 只能识别参数，不能真正抽牌。
-
-### `shop_odds`（改商店概率）
+例如：
 
 ```json
 {"op":"shop_odds","rarity":"legend","delta":5}
+{"op":"shop_refresh","count":1}
+{"op":"grant_random","pool":"equipment","count":1}
 ```
 
-意思是“本回合传说概率 +5%”。它需要：
+### 当前行为
 
-- 商店概率的临时 modifier 列表
-- 与 `RunState.roll_shop_weighted()` / `data/probabilities.json` 的合并规则
-- 持续时间（本回合/本局）、叠加上限、刷新后是否保留
-
-现在概率表是静态数据，`RunState` 还没有“概率 modifier”接口，所以先不硬编码。
-
-### 现在的行为
-
-`apply()` 看到 `params` 但没有可执行的 `stat` 时返回：
+`MetaEffectResolver.apply()` 看到 `params` 但没有可执行 `stat` 时返回：
 
 ```json
 {"ok": false, "reason": "params handler not implemented", "params": "..."}
 ```
 
-不会静默失败，方便发现“数据填了但系统没接”。
+不会静默成功，避免“表填了但系统没接”却以为生效。
 
-### 建议的接法
-
-**A（推荐）：handler registry**
+### 建议接法：handler registry
 
 ```gdscript
-meta.register_handler("draw", _on_draw)
 meta.register_handler("shop_odds", _on_shop_odds)
+meta.register_handler("shop_refresh", _on_shop_refresh)
+meta.register_handler("grant_random", _on_grant_random)
 ```
 
-- resolver 只负责解析 `effect_id` / `params` / 来源 / charges
-- 抽牌和商店概率由对应系统实现
+- Resolver 只负责解析 `effect_id` / `params` / 来源 / charges
+- 具体系统实现 handler
 - 数据可以先填，系统未接时返回 `unsupported`，接上后自动生效
-
-**B：现在就写简化版**
-
-- `draw` 往 `RunState.hand` 塞牌
-- `shop_odds` 在 `RunState` 存一个临时修正，`roll_shop_weighted` 时叠加
-
-缺点是牌库/商店规则还没定，容易返工。
-
-**建议先 A**：等牌库/商店系统做出来，再注册 handler，不改数据、不改 resolver。
 
 ## 5. 测试
 
