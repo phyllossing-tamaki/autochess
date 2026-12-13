@@ -23,6 +23,8 @@ const MANA_ON_HURT := 5
 var units: Array[BattleUnit] = []
 var tick: int = 0
 var rng: RandomNumberGenerator
+## 事件出口：func(event: String, payload: Dictionary)。battle_960 可接到 EffectResolver。
+var event_sink: Callable = Callable()
 ## 棋盘格范围（960 / 1920 都是 8×4）；Boss 3×3 移动/占位不能越界。
 var bounds := Rect2i(0, 0, 8, 4)
 
@@ -40,6 +42,11 @@ func _init(p_seed: int = 0) -> void:
 
 func add_unit(u: BattleUnit) -> void:
 	units.append(u)
+
+
+func _emit(event: String, payload: Dictionary) -> void:
+	if event_sink.is_valid():
+		event_sink.call(event, payload)
 
 
 ## (nx, ny) 作为 u 的左上角是否可站：不越界、不与其它存活单位占位重叠。
@@ -209,11 +216,20 @@ func _update_unit(u: BattleUnit) -> void:
 func _attack(attacker: BattleUnit, target: BattleUnit) -> void:
 	attacker.mana = mini(attacker.max_mana, attacker.mana + MANA_ON_ATTACK)
 	target.mana = mini(target.max_mana, target.mana + MANA_ON_HURT)
+	_emit("on_attack", {"units": units, "owner": attacker, "attacker": attacker, "target": target})
 	var dmg: int = _compute_damage(attacker, target)
 	var dealt := target.take_damage(dmg)
 	attacker.damage_dealt += dealt
 	target.damage_taken += dealt
 	attacker.attack_seq += 1
+	_emit("on_damage_dealt", {
+		"units": units, "owner": attacker, "attacker": attacker,
+		"target": target, "amount": dealt,
+	})
+	_emit("on_hurt", {
+		"units": units, "owner": target, "attacker": attacker,
+		"target": target, "amount": dealt,
+	})
 	if target.hp == 0:
 		target.state = BattleUnit.State.DEAD
 
@@ -223,11 +239,20 @@ func _resolve_cast(u: BattleUnit) -> void:
 	u.state = BattleUnit.State.IDLE
 	u.mana = 0
 	var target: BattleUnit = select_move_target(u, units)
+	_emit("on_cast", {"units": units, "owner": u, "caster": u, "target": target})
 	if target != null:
 		var dmg: int = maxi(1, u.atk * 2)
 		var dealt := target.take_damage(dmg)
 		u.damage_dealt += dealt
 		target.damage_taken += dealt
+		_emit("on_damage_dealt", {
+			"units": units, "owner": u, "attacker": u,
+			"target": target, "amount": dealt,
+		})
+		_emit("on_hurt", {
+			"units": units, "owner": target, "attacker": u,
+			"target": target, "amount": dealt,
+		})
 		if target.hp == 0:
 			target.state = BattleUnit.State.DEAD
 

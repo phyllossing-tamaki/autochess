@@ -1,9 +1,10 @@
-# 数据表 Schema（v1.1）
+# 数据表 Schema（v1.2）
 
-> 状态：**v1.1 冻结候选**（2026-12-13）
+> 状态：**v1.2 冻结候选**（2026-12-13）
 > 范围：`data/*.json` 的 12 张表 + 飞书对应子表
 > 目标：1 月起批量填表时，**只填值，不再改列名/列含义**；代码、飞书、校验器共用同一套字段约定。
 > v1.1 变更：`effects` 加 `params` / `duration_unit`；`synergies` 加 `tier*_effect_id`；`items.target/use_phase`、`relics/blessings.trigger` 枚举化；trigger 扩展元游戏事件。
+> v1.2 变更：`characters` / `equipment` / `relics` 加 `charges`（触发次数，`-1` 无限）。
 
 ## 0. 先澄清“8 表”
 
@@ -170,6 +171,7 @@ EQP_007 双刃
 | race / class | string | 可选 | 羁绊标签（种族/职业） |
 | rarity | enum | ✅ | 普通/优秀/卓越/英雄/传说/神话 |
 | cost | int | ✅ | 10/20/30/50/100/200 |
+| charges | int | 可选 | 触发次数，`-1` 无限 |
 | hp / mana / atk / def / atk_speed / range | number | 可选* | 战斗前必填 |
 | skill_id | ref | 可选 | → `skills.id` |
 | icon | string | 可选 | `units64/<icon>.png` |
@@ -215,6 +217,7 @@ EQP_007 双刃
 | name_en / name_ja | string | 可选 | |
 | rarity | enum | ✅ | `基础/优质/传说/神话` |
 | cost | int | ✅ | |
+| charges | int | 可选 | 触发次数，`-1` 无限 |
 | effect_id | ref | ✅ | → `effects.id`，可 `|` 组合 |
 | icon | string | 可选 | |
 | effect_zh | string | 可选 | 展示文本 |
@@ -231,6 +234,7 @@ EQP_007 双刃
 | rarity | enum | 可选 | 普通/优秀/卓越/英雄/传说/神话 |
 | trigger | enum | 可选 | 同 `effects.trigger`（含元游戏触发） |
 | effect_id | ref | ✅ | → `effects.id` |
+| charges | int | 可选 | 触发次数，`-1` 无限 |
 | icon / unlock | string | 可选 | |
 | effect_zh / en / ja | string | 可选 | 展示 |
 | tags / note | string | 可选 | |
@@ -343,20 +347,20 @@ monsters.skill_id     → skills.id
 
 ### 5.1 飞书表头
 
-`node tools/feishu/check_headers.mjs`：**12 张表全部一致**（effects 20 列 / synergies 16 列，v1.1 新列已补）。
+`node tools/feishu/check_headers.mjs`：**12 张表全部一致**（effects 20 / synergies 16 / equipment 19 / relics 15 / characters 22；v1.1 + v1.2 新列已补）。
 
 | 表 | 列数 |
 |---|---:|
 | effects | 20 |
-| equipment | 18 |
+| equipment | 19 |
 | items | 15 |
-| relics | 14 |
+| relics | 15 |
 | synergies | 16 |
 | skills | 19 |
 | blessings | 14 |
 | occupations | 11 |
 | events | 13 |
-| characters | 21 |
+| characters | 22 |
 | monsters | 17 |
 | probabilities | 10 |
 
@@ -399,6 +403,7 @@ monsters.skill_id     → skills.id
 4. `items.target` / `use_phase` 使用枚举；`ItemTarget` 包含 `lowest_hp_ally` / `highest_atk_enemy` / `board` / `shop` / `any`。
 5. `trigger` 统一枚举；`turn_start` = 战斗内回合开始，`on_round_start` = 局内每回合开始。
 6. `effect_id` 多效果继续用 `|`；参数化组合以后再加 `effect_group`。
+7. v1.2：`characters` / `equipment` / `relics` 加 `charges`（`-1` 无限）；运行时由 `EffectResolver.attach(..., charges)` / `MetaEffectResolver.attach(...)` 使用。
 
 ## 7. 变更流程
 

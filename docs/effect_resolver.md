@@ -92,8 +92,8 @@ r.fire("on_attack", {"units": units, "target": enemy})
 | `on_hit` | 旧值，建议改用 `on_damage_dealt` |
 
 - `charges = -1` 无限次；`charges = N` 每触发减 1，归零移除。
-- `charges` 目前是 **attach 参数**；装备/角色数据列放哪（effects 还是装备行）待定。
-- BattleSim 的事件发射（攻击/施法/受伤/伤害）还没接，当前 API + 单测已就绪。
+- `charges` 已加在 `characters / equipment / relics` 行；attach 时传该行的值。
+- BattleSim 的事件发射（攻击/施法/受伤/伤害）已接；当前 API + 单测已就绪。
 
 ## 8. 已支持 / 未支持
 

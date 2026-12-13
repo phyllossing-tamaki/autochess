@@ -20,7 +20,7 @@ const SCHEMA := {
 		"required": ["id", "name_zh", "rarity", "cost", "effect_id"],
 		"refs": {"effect_id": "effects"},
 		"enums": {"rarity": "equip_rarity"},
-		"ranges": {"cost": [0, 99999]},
+		"ranges": {"cost": [0, 99999], "charges": [-1, 9999]},
 		"deprecated": ["stat_atk", "stat_ap", "stat_def", "stat_hp", "stat_mana", "stat_mana_regen", "mod_amp_pct"],
 	},
 	"items": {
@@ -35,6 +35,7 @@ const SCHEMA := {
 		"required": ["id", "name_zh", "effect_id"],
 		"refs": {"effect_id": "effects"},
 		"enums": {"rarity": "rarity", "trigger": "effect_trigger"},
+		"ranges": {"charges": [-1, 9999]},
 	},
 	"synergies": {
 		"prefix": "SYN_",
@@ -76,7 +77,7 @@ const SCHEMA := {
 		"required": ["id", "name_zh", "rarity", "cost"],
 		"refs": {"skill_id": "skills"},
 		"enums": {"rarity": "rarity"},
-		"ranges": {"cost": [0, 99999], "hp": [0, 99999], "atk": [0, 9999], "def": [0, 9999]},
+		"ranges": {"cost": [0, 99999], "hp": [0, 99999], "atk": [0, 9999], "def": [0, 9999], "charges": [-1, 9999]},
 	},
 	"monsters": {
 		"prefix": "MON_",
