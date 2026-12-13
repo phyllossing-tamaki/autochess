@@ -115,7 +115,7 @@ EFF_ATK_10|EFF_CRIT_5
 |---|---|
 | kind | `buff` `debuff` `damage` `heal` `shield` `dot` `control` `summon` `utility` |
 | target | `self` `ally_single` `ally_all` `enemy_single` `enemy_all` `lowest_hp_ally` `highest_atk_enemy` `all` |
-| trigger | `passive` `on_attack` `on_cast` `on_hit`（旧） `on_hurt` `on_damage_dealt` `on_death` `on_kill` `battle_start` `turn_start` `aura` `on_round_start` `on_shop_refresh` `on_buy` `on_sell` `on_level_up` `on_gold_gain` `on_node_enter` |
+| trigger | `passive` `on_attack` `on_cast` `on_hit`（旧） `on_hurt` `on_damage_dealt` `on_death` `on_kill` `battle_start` `turn_start` `aura` `on_round_start` `on_shop_refresh` `on_buy` `on_sell` `on_level_up` `on_gold_gain` `on_node_enter` `before_round_income` `before_shop_refresh` `before_buy` `before_sell` |
 | stat | `atk` `ap` `def` `hp` `crit` `amp` `res` `atk_speed` `move_speed` `mana` `gold` |
 | op | `add` `mul_flat` `mul_pct` `set` |
 | stack_mode | `none` `refresh` `stack` |

@@ -85,18 +85,24 @@
 - 装备 / 角色技能：每场战斗重置
 - 遗物 / 公司福利：整局不重置
 
-### Q4. Meta 触发时机（待确认）
+### Q4. Meta 触发时机（已确认：前钩子 / 后钩子）
 
-建议统一为“动作成功后触发”：
+拆成两套：
 
-| 事件 | 建议时机 |
+| 前钩子（动作前） | 后钩子（动作后） |
 |---|---|
-| `on_round_start` | 结算收入/保险后、进入下一回合准备前（不影响上一回合利息） |
-| `on_shop_refresh` | 扣费并出卡后 |
-| `on_buy` | 扣钱、卡进备战席后 |
-| `on_sell` | 加钱、移除单位后 |
-| `on_level_up` | 升级、扣经验后 |
-| `on_node_enter` | 进入节点、显示 UI 前 |
+| `before_round_income` | `on_round_start` |
+| `before_shop_refresh` | `on_shop_refresh` |
+| `before_buy` | `on_buy` |
+| `before_sell` | `on_sell` |
+| — | `on_level_up` |
+| — | `on_node_enter` |
+
+用途：
+
+- 价格/收入/退款修正走 `before_*`
+- 奖励/计数/日志走 `on_*`
+- 例如“购买 -10%”用 `before_buy`，“购买后 +1 金”用 `on_buy`
 
 ### Q5. 15 个羁绊数据（已确认）
 

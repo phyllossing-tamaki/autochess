@@ -15,6 +15,7 @@ enum EffectTrigger {
 	BATTLE_START, TURN_START, AURA,
 	ON_ATTACK, ON_DAMAGE_DEALT,
 	ON_ROUND_START, ON_SHOP_REFRESH, ON_BUY, ON_SELL, ON_LEVEL_UP, ON_GOLD_GAIN, ON_NODE_ENTER,
+	BEFORE_ROUND_INCOME, BEFORE_SHOP_REFRESH, BEFORE_BUY, BEFORE_SELL,
 }
 enum DurationUnit { TICK, ROUND, BATTLE, PERMANENT }
 enum ItemTarget {
@@ -74,6 +75,8 @@ const EFFECT_TRIGGER := {
 	"on_buy": EffectTrigger.ON_BUY, "on_sell": EffectTrigger.ON_SELL,
 	"on_level_up": EffectTrigger.ON_LEVEL_UP, "on_gold_gain": EffectTrigger.ON_GOLD_GAIN,
 	"on_node_enter": EffectTrigger.ON_NODE_ENTER,
+	"before_round_income": EffectTrigger.BEFORE_ROUND_INCOME, "before_shop_refresh": EffectTrigger.BEFORE_SHOP_REFRESH,
+	"before_buy": EffectTrigger.BEFORE_BUY, "before_sell": EffectTrigger.BEFORE_SELL,
 }
 
 const DURATION_UNIT := {
