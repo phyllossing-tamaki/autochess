@@ -84,12 +84,15 @@ r.fire("on_attack", {"units": units, "target": enemy})
 
 | trigger | 触发时机 |
 |---|---|
-| `on_attack` | 角色攻击一次（每次攻击动作 1 次，不按目标数） |
-| `on_cast` | 角色释放一次技能 |
-| `on_hurt` | 受伤一次（每段伤害） |
-| `on_damage_dealt` | 每造成一段伤害（多段技能会多次触发） |
+| `on_attack` | 角色攻击一次（每次攻击动作 1 次，不按目标数）；在伤害前 |
+| `on_cast` | 角色释放一次技能；在伤害前 |
+| `on_hurt` | 受伤一次（每段伤害）；在伤害后 |
+| `on_damage_dealt` | 每造成一段伤害（多段技能会多次触发）；在伤害后 |
 | `on_death` / `on_kill` | 死亡 / 击杀 |
 | `on_hit` | 旧值，建议改用 `on_damage_dealt` |
+
+> **触发效果可以是任意 kind**：加攻、伤害、治疗、护盾、DOT 都行；  
+> “攻击前/后”只决定时机，不限制效果类型。例如 `on_attack` 完全可以触发一次伤害。
 
 - `charges = -1` 无限次；`charges = N` 每触发减 1，归零移除。
 - `charges` 已加在 `characters / equipment / relics` 行；attach 时传该行的值。
@@ -118,6 +121,6 @@ r.fire("on_attack", {"units": units, "target": enemy})
 ## 9. 测试
 
 ```bash
-godot --headless --path . -s res://scripts/dev/test_effect_resolver.gd   # 28/28
+godot --headless --path . -s res://scripts/dev/test_effect_resolver.gd   # 29/29
 godot --headless --path . -s res://scripts/dev/test_synergy_effect.gd     # 4/4
 ```

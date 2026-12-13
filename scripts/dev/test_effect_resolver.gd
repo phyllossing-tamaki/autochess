@@ -161,6 +161,18 @@ func _initialize() -> void:
 	r.fire("on_attack", {"units": [atk, dummy], "target": dummy})
 	_check(atk.atk == 12, "charges exhausted")
 
+	# 触发效果不一定是护盾：on_attack 也可以触发伤害
+	var t_atk := _u("CH_009", 0, 100, 10, 5)
+	var t_vic := _u("CH_109", 1, 100, 10, 5)
+	var on_attack_dmg := _effect("EFF_ON_ATTACK_DMG", "damage", "enemy_single", "hp", "add", 3)
+	on_attack_dmg["trigger"] = "on_attack"
+	on_attack_dmg["duration_unit"] = "tick"
+	effects.append(on_attack_dmg)
+	r.set_effects(effects)
+	r.attach("EFF_ON_ATTACK_DMG", "eq:DMG2", t_atk, {"units": [t_atk, t_vic], "owner": t_atk}, -1)
+	r.fire("on_attack", {"units": [t_atk, t_vic], "target": t_vic})
+	_check(t_vic.hp == 97 and t_vic.shield == 0, "triggered effect can be damage, not shield")
+
 	# 触发：on_damage_dealt 每次伤害 1 次 + charges=1
 	var dealer := _u("CH_008", 0, 100, 10, 5)
 	var victim := _u("CH_108", 1, 100, 10, 5)
