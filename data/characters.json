@@ -21,7 +21,7 @@
 		"desc_ja": "",
 		"tags": "",
 		"note": "M0 占位",
-		"charges": -1
+		"charges": 1
 	},
 	{
 		"id": "CH_002",
@@ -45,7 +45,7 @@
 		"desc_ja": "",
 		"tags": "",
 		"note": "M0 占位",
-		"charges": -1
+		"charges": 1
 	},
 	{
 		"id": "CH_003",
@@ -69,7 +69,7 @@
 		"desc_ja": "",
 		"tags": "",
 		"note": "M0 占位",
-		"charges": -1
+		"charges": 1
 	},
 	{
 		"id": "CH_004",
@@ -93,7 +93,7 @@
 		"desc_ja": "",
 		"tags": "",
 		"note": "M0 占位",
-		"charges": -1
+		"charges": 1
 	},
 	{
 		"id": "CH_005",
@@ -117,7 +117,7 @@
 		"desc_ja": "",
 		"tags": "",
 		"note": "M0 占位",
-		"charges": -1
+		"charges": 1
 	},
 	{
 		"id": "CH_006",
@@ -141,7 +141,7 @@
 		"desc_ja": "",
 		"tags": "",
 		"note": "M0 占位",
-		"charges": -1
+		"charges": 1
 	},
 	{
 		"id": "CH_007",
@@ -165,7 +165,7 @@
 		"desc_ja": "",
 		"tags": "",
 		"note": "M0 占位",
-		"charges": -1
+		"charges": 1
 	},
 	{
 		"id": "CH_008",
@@ -189,7 +189,7 @@
 		"desc_ja": "",
 		"tags": "",
 		"note": "M0 占位",
-		"charges": -1
+		"charges": 1
 	},
 	{
 		"id": "CH_009",
@@ -213,7 +213,7 @@
 		"desc_ja": "",
 		"tags": "",
 		"note": "M0 占位",
-		"charges": -1
+		"charges": 1
 	},
 	{
 		"id": "CH_010",
@@ -237,7 +237,7 @@
 		"desc_ja": "",
 		"tags": "",
 		"note": "M0 占位",
-		"charges": -1
+		"charges": 1
 	},
 	{
 		"id": "CH_011",
@@ -261,7 +261,7 @@
 		"desc_ja": "",
 		"tags": "",
 		"note": "M0 占位",
-		"charges": -1
+		"charges": 1
 	},
 	{
 		"id": "CH_012",
@@ -285,7 +285,7 @@
 		"desc_ja": "",
 		"tags": "",
 		"note": "M0 占位",
-		"charges": -1
+		"charges": 1
 	},
 	{
 		"id": "CH_013",
@@ -309,7 +309,7 @@
 		"desc_ja": "",
 		"tags": "",
 		"note": "",
-		"charges": -1
+		"charges": 1
 	},
 	{
 		"id": "CH_014",
@@ -333,7 +333,7 @@
 		"desc_ja": "",
 		"tags": "",
 		"note": "",
-		"charges": -1
+		"charges": 1
 	},
 	{
 		"id": "CH_015",
@@ -357,7 +357,7 @@
 		"desc_ja": "",
 		"tags": "",
 		"note": "",
-		"charges": -1
+		"charges": 1
 	},
 	{
 		"id": "CH_016",
@@ -381,7 +381,7 @@
 		"desc_ja": "",
 		"tags": "",
 		"note": "",
-		"charges": -1
+		"charges": 1
 	},
 	{
 		"id": "CH_017",
@@ -405,7 +405,7 @@
 		"desc_ja": "",
 		"tags": "",
 		"note": "",
-		"charges": -1
+		"charges": 1
 	},
 	{
 		"id": "CH_018",
@@ -429,7 +429,7 @@
 		"desc_ja": "",
 		"tags": "",
 		"note": "",
-		"charges": -1
+		"charges": 1
 	},
 	{
 		"id": "CH_019",
@@ -453,7 +453,7 @@
 		"desc_ja": "",
 		"tags": "",
 		"note": "",
-		"charges": -1
+		"charges": 1
 	},
 	{
 		"id": "CH_020",
@@ -477,7 +477,7 @@
 		"desc_ja": "",
 		"tags": "",
 		"note": "",
-		"charges": -1
+		"charges": 1
 	},
 	{
 		"id": "CH_021",
@@ -501,7 +501,7 @@
 		"desc_ja": "",
 		"tags": "",
 		"note": "",
-		"charges": -1
+		"charges": 1
 	},
 	{
 		"id": "CH_022",
@@ -525,7 +525,7 @@
 		"desc_ja": "",
 		"tags": "",
 		"note": "",
-		"charges": -1
+		"charges": 1
 	},
 	{
 		"id": "CH_023",
@@ -549,7 +549,7 @@
 		"desc_ja": "",
 		"tags": "",
 		"note": "",
-		"charges": -1
+		"charges": 1
 	},
 	{
 		"id": "CH_024",
@@ -573,7 +573,7 @@
 		"desc_ja": "",
 		"tags": "",
 		"note": "",
-		"charges": -1
+		"charges": 1
 	},
 	{
 		"id": "CH_025",
@@ -597,7 +597,7 @@
 		"desc_ja": "",
 		"tags": "",
 		"note": "",
-		"charges": -1
+		"charges": 1
 	},
 	{
 		"id": "CH_026",
@@ -621,7 +621,7 @@
 		"desc_ja": "",
 		"tags": "",
 		"note": "",
-		"charges": -1
+		"charges": 1
 	},
 	{
 		"id": "CH_027",
@@ -645,7 +645,7 @@
 		"desc_ja": "",
 		"tags": "",
 		"note": "",
-		"charges": -1
+		"charges": 1
 	},
 	{
 		"id": "CH_028",
@@ -669,7 +669,7 @@
 		"desc_ja": "",
 		"tags": "",
 		"note": "",
-		"charges": -1
+		"charges": 1
 	},
 	{
 		"id": "CH_029",
@@ -693,7 +693,7 @@
 		"desc_ja": "",
 		"tags": "",
 		"note": "",
-		"charges": -1
+		"charges": 1
 	},
 	{
 		"id": "CH_030",
@@ -717,7 +717,7 @@
 		"desc_ja": "",
 		"tags": "",
 		"note": "",
-		"charges": -1
+		"charges": 1
 	},
 	{
 		"id": "CH_031",
@@ -741,7 +741,7 @@
 		"desc_ja": "",
 		"tags": "",
 		"note": "",
-		"charges": -1
+		"charges": 1
 	},
 	{
 		"id": "CH_032",
@@ -765,7 +765,7 @@
 		"desc_ja": "",
 		"tags": "",
 		"note": "",
-		"charges": -1
+		"charges": 1
 	},
 	{
 		"id": "CH_033",
@@ -789,7 +789,7 @@
 		"desc_ja": "",
 		"tags": "",
 		"note": "",
-		"charges": -1
+		"charges": 1
 	},
 	{
 		"id": "CH_034",
@@ -813,7 +813,7 @@
 		"desc_ja": "",
 		"tags": "",
 		"note": "",
-		"charges": -1
+		"charges": 1
 	},
 	{
 		"id": "CH_035",
@@ -837,6 +837,6 @@
 		"desc_ja": "",
 		"tags": "",
 		"note": "",
-		"charges": -1
+		"charges": 1
 	}
 ]

@@ -96,6 +96,8 @@ r.fire("on_attack", {"units": units, "target": enemy})
 
 - `charges = -1` 无限次；`charges = N` 每触发减 1，归零移除。
 - `charges` 已加在 `characters / equipment / relics` 行；attach 时传该行的值。
+- **角色行默认 `charges=1`：该角色的被动或技能每场战斗触发一次**；`0` 不触发，`-1` 无限（仍受蓝量/触发条件限制）。
+- 重置：角色 / 装备每场战斗重置；遗物 / 公司福利整局不重置。
 - BattleSim 的事件发射（攻击/施法/受伤/伤害）已接；当前 API + 单测已就绪。
 
 ## 8. 已支持 / 未支持
