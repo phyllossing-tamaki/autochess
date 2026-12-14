@@ -55,7 +55,7 @@ func _initialize() -> void:
 	board.append(_u("CH_006"))
 	board.append(_u("CH_007"))
 	r.remove_source("synergy:SYN_HUMAN")
-	var active4 := SynergyCalculator.active(board, synergies, chars)
+	var active4: Array = SynergyCalculator.active(board, synergies, chars)
 	_check(active4.size() == 1 and active4[0]["effect_id"] == "EFF_HUMAN_4", "4 humans -> tier2")
 	r.apply(active4[0]["effect_id"], "synergy:SYN_HUMAN", {"units": board, "owner": board[0]})
 	_check(board[0].defense == 30, "tier2 replaces tier1 (5 + 25)")

@@ -53,7 +53,7 @@ func _initialize() -> void:
 		_effect("EFF_HIT_SELF", "damage", "self", "hp", "add", 15, 0, "tick"),
 	]
 
-	var r := EffectResolver.new(effects)
+	var r: EffectResolver = EffectResolver.new(effects)
 	var u := _u("CH_001", 0, 100, 10, 5)
 	var e := _u("CH_101", 1, 100, 20, 5)
 	var units := [u, e]

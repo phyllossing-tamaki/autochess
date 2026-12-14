@@ -70,7 +70,7 @@ func _initialize() -> void:
 	_check(SynergyCalculator.active(with_bench_same, synergies, chars).size() == 1, "bench is not counted")
 
 	# 职业匹配：CH_001 是骑士，只有 1 个，不触发 2 骑士。
-	var classes := SynergyCalculator.active([_u("CH_001"), _u("CH_003")], synergies, chars)
+	var classes: Array = SynergyCalculator.active([_u("CH_001"), _u("CH_003")], synergies, chars)
 	_check(classes.size() == 1 and classes[0]["id"] == "SYN_HUMAN", "class tier not reached")
 
 	print("synergy: %d passed, %d failed" % [_pass, _fail])

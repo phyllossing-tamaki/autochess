@@ -56,7 +56,7 @@ func _initialize() -> void:
 	r.remove_source("relic:TEST")
 
 	# params 复杂效果：handler 未实现时返回明确错误
-	var shop := r.apply("EFF_SHOP", "event", {"run": run})
+	var shop: Array = r.apply("EFF_SHOP", "event", {"run": run})
 	_check(shop.size() == 1 and shop[0].get("ok") == false, "params handler marked unsupported")
 
 	print("meta effect: %d passed, %d failed" % [_pass, _fail])
