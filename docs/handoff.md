@@ -1,5 +1,17 @@
 # 交接（2026-12-07）
 
+> **2026-12-18 方案 A（初始人口 4 / 人口 = 等级 + 3）**：`Economy.POP_OFFSET=3` + `Economy.population_for_level()`；`RunState.population_cap() = level + 3`（Lv1=4、Lv2=5、Lv3=6、Lv4=7、Lv5=8、Lv6 常规 9、Lv7 彩蛋 10）。等级仍从 Lv1 起、商店概率/XP 曲线不变；初始 Lv1 4 人口。改动：economy.gd、run_state.gd、test_population（16项）、test_run_state、battle_960 注释；模拟器 rules 增 startPopulation/popOffset、app.js 人口上限用 popCap()、presets 12 套预设标注对应等级并补 7 人口预设（亡灵7 = Lv4）；文档 economy_values / economy_values_table / economy_table.json / schedule_1_0_full / tools/sim/README / analysis_start_pop4.md / current_synergy_allocation_analysis.md 已同步。
+
+> **2026-12-18 更新**：35 棋 / 15 羁绊占位补全（8 种族 + 7 职业，2/3/4 档；详见 `docs/roster_synergy_pool_notes.md`）；卡池副本上限 `Economy.RARITY_COPIES = 20/15/12/9/9/9` + `RunState.card_pool`（按副本余量加权、未售退回、出售 1/3/9 退池、3★ 剩余清零、存档带 `card_pool`）；刷新 20→**25**（统一 `battle_960`：**每节点免费开 1 店**、手动刷新 25）；新增 `scripts/dev/test_card_pool.gd`；模拟器 `tools/sim/data_project.js` 已重生成（35 棋/15 羁绊/494 池/刷新 25/免费开店）。
+>
+> **2026-12-18 晚更新 2（档位结构，修正：仅起源羁绊）**：特殊档位只作用于 8 个常规**起源**（不含 2 个专属独立神话）：**人类 2/4/6、精灵 2/4/6、亡灵 3/5/7、兽人 1/2/3/4/5**；其余 4 起源自定为矮人 2/3、恶魔 1/2/3、野兽 2/3、元素 2；**7 职业全部回到 2/3/4**。为支撑人数，5 个占位角色改种族：CH_012 腐化史莱姆/CH_021 幽魂盾卫/CH_036 冥火术士 → 亡灵，CH_022 月影刺客/CH_030 翠羽游侠 → 精灵（CH_022 转回刺客）；种族人数 6/6/7/5/3/3/3/2，职业 6/6/6/5/4/4/4。`synergies.json` 保留 tier1~5 字段（22 列），`effects.json` 53 行（43 条常规档位 + 2 独立 + 8 其他）；飞书 3 表已同步且清掉 effects 旧尾行；`test_synergy` 22/22。
+>
+> **2026-12-18 晚更新 3（编辑器）**：模拟器 `?data=project` 右上角新增「角色羁绊表」抽屉，可直接编辑角色名称/起源/职业与起源/职业 5 档人数+效果文本，实时刷新商店/羁绊/矩阵并告警“顶档人数 > 成员数”；支持「下载补丁 JSON」与本地服务 `python tools/sim/edit_server.py`（http://127.0.0.1:8765/?data=project）点「保存到 data/」写回 `data/*.json` 并重生成 `data_project.js`；CLI 可用 `python tools/sim/apply_roster_patch.py roster_patch.json`。不会自动同步飞书。
+>
+> **2026-12-18 晚更新 4（阵容预设与分析）**：新增 `tools/sim/presets.js` 12 套阵容预设（模拟器顶栏「阵容预设」下拉直接载入棋盘）；新增 `tools/sim/analysis/analyze_current_synergies.js` 与报告 `docs/current_synergy_allocation_analysis.md`（当前起源档位/成员/成本/效果与 12 预设综合分；结论：8 起源全部 slack=0、亡灵 7 档需 Lv7 当前不可达、辅助4/兽人5/刺客4 等平值系明显强于精灵/法师/术士/恶魔等伤害%系、元素2 200金+50HP 明显偏弱）。
+>
+> **2026-12-18 晚更新**：稀有度改为 **普通8/优秀7/卓越7/英雄7/传说6/神话2 = 37 棋**（新增 CH_036 熔火术士 元素/术士/传说、CH_037 圣光主教 人类/辅助/英雄；总池 **484**）；**2 个神话改独立羁绊**（CH_034 元素圣灵 / CH_035 大贤者，race 用自身名、class=独立；SYN_016/017 各 1 档 `self` 效果 EFF_SYN_ELEMENTSPIRIT_1 / EFF_SYN_SAGE_1，不计入常规 8 种族/7 职业）；`test_synergy` 增至 15 项；模拟器 `data_project.js` 已重生成（37 棋 / 10 起源 × 8 职业 / 17 羁绊 / 484 池）；9 级方案评估见 `docs/analysis_9_levels.md`（结论：只延伸曲线无效；9B 线性或 9C 紧凑曲线 + 改升级目标才更好）。
+
 > **2026-12-09 更新**：`RunState`（`scripts/run/run_state.gd`）与 `DragController`（`scripts/ui/drag_controller.gd`）已从 `battle_960.gd` 抽出；金币/等级/经验/血量/回合/连胜/备战席/商店卡集中在 `RunState`，按下/拖动/取消状态机在 `DragController`。1.0 全量排期见 `docs/schedule_1_0_full.md`（2027-12-09 发布，不裁内容）；经济口径冲突见 `docs/economy_values.md`。
 >
 > **2026-12-10 更新**：数值表已定版，策划案已同步：保险单=血量（3 份，失败 -1；失去全部保险后仍可继续通关，再失败 1 次才出局；无基础生命/无按敌人数量扣血）；基础 6 级/彩蛋 7 级；起始金币 50、每回合收入 100、利息每 100 金 +10 上限 50、刷新 20、每节点自动 20 经验、事件等效 200 金、经验 200/400/800/1600/2800、卡价 10~200、6 级神话 2%/7 级 5%；射程按角色定位（近战 1/短程 2/远程 3/超远程 4~5），不按稀有度。通关场上价值 ≥800 仅用于经济面板/模拟判断，不进入游戏。代码已迁移：`Economy` / `RunState` 使用定版值，`RunState.hp` 改为 `insurance`，`defeated` 单独标记。飞书表：https://my.feishu.cn/sheets/P6ZHsz7krhS7W2tHnkZczvxvn9b

@@ -158,7 +158,7 @@ const INFO_SIZE := Vector2(320, 236)
 @export var show_footprints: bool = false
 ## 演示用：开战后不推进 tick，便于看清初始占位。
 @export var pause_sim: bool = false
-## 演示阵容：开局放 3 个角色（knight/ranger/mage）；正式场景只放 1 个，遵守 1 级人口。
+## 演示阵容：开局放 3 个角色（knight/ranger/mage）；正式场景只放 1 个（Lv1 初始人口 4）。
 @export var demo_lineup: bool = false
 
 var sim: BattleSim
@@ -252,6 +252,7 @@ func _ready() -> void:
 		var key := String(card["tex"])
 		_shop_textures[key] = _load(CHAR_64 % key)
 		_card_by_id[String(card["id"])] = card
+	_run.init_card_pool(_shop_pool)
 	_roll_shop()
 	_shadow_tex = _load("res://assets/sprites/fx/shadow_ellipse_72x24.png")
 	_tick_timer = Timer.new()
@@ -795,6 +796,7 @@ func _continue_after_settle() -> void:
 
 func _restart_run() -> void:
 	_run.reset()
+	_run.init_card_pool(_shop_pool)
 	_player_board.clear()
 	_has_board_snapshot = false
 	_start()
@@ -1439,6 +1441,8 @@ func _merge_three(picks: Array) -> void:
 	keep_unit.max_hp = int(round(float(keep_unit.max_hp) * ratio))
 	keep_unit.atk = int(round(float(keep_unit.atk) * ratio))
 	keep_unit.hp = keep_unit.max_hp
+	if keep_unit.star >= 3:
+		_run.remove_card_from_pool(String(keep_unit.id))
 	print("[merge] %s %d★ -> %d★（HP %d / ATK %d）" % [
 		keep_unit.id, old_star, keep_unit.star, keep_unit.max_hp, keep_unit.atk])
 
@@ -1517,6 +1521,7 @@ func _sell_bench(slot: int) -> void:
 		star = maxi(1, u.star)
 	var refund := Economy.sell_refund(base_cost, star)
 	_run.gain(refund)
+	_run.return_copies_to_pool(String(entry["id"]), star)
 	print("[shop] 出售 %s（%d★，+%d 金币，剩余 %d）" % [entry["name"], star, refund, _run.gold])
 	queue_redraw()
 
@@ -1528,6 +1533,7 @@ func _sell_board(u: BattleUnit) -> void:
 	var name := _display_name(u)
 	_remove_board_unit(u)
 	_run.gain(refund)
+	_run.return_copies_to_pool(u.id, maxi(1, u.star))
 	print("[shop] 出售 %s（%d★，+%d 金币，剩余 %d）" % [name, maxi(1, u.star), refund, _run.gold])
 	_update_visuals()
 

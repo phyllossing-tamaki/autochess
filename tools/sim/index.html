@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>阵容 / 抽卡模拟器 · 6×6 框架</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="brand">
+    <h1>阵容 / 抽卡模拟器</h1>
+    <span class="badge" id="badge">6 起源 × 6 职业 · 35 棋 · 框架 v0.1</span>
+    <label class="lbl">数据 <select id="datasetSel">
+      <option value="framework">框架 6×6</option>
+      <option value="project">项目现状（data/*.json）</option>
+    </select></label>
+    <label class="lbl" id="presetWrap">阵容预设
+      <select id="presetSel"><option value="">选择预设…</option></select>
+    </label>
+    <button id="btnEditor" class="ghost" title="编辑角色起源/职业与起源/职业档位">角色羁绊表</button>
+  </div>
+  <div class="controls">
+    <div class="stat"><b id="stGold">0</b><span>金币</span></div>
+    <div class="stat"><b id="stLvl">1</b><span>等级</span></div>
+    <div class="stat"><b id="stPop">0/1</b><span>人口</span></div>
+    <div class="stat"><b id="stXp">0/2</b><span>经验</span></div>
+    <label class="lbl">等级 <select id="levelSel"></select></label>
+    <label class="chk"><input type="checkbox" id="unlim"> 无限人口</label>
+    <button id="btnRound" class="ghost" title="调试用">+50 金</button>
+    <button id="btnReset" class="ghost">重置</button>
+  </div>
+</header>
+
+<div class="layout">
+  <main>
+    <section class="panel">
+      <div class="ph">
+        <span>棋盘 <span class="muted" id="boardHint">8×4 · 上阵上限 = 等级</span></span>
+        <span class="hint">点选单位 → 点目标格 移动/交换 · 右键出售</span>
+      </div>
+      <div id="board" class="board"></div>
+      <div class="ph sub">
+        <span>备战席 <span id="benchCap" class="muted">9 格</span></span>
+        <span id="selHint" class="hint"></span>
+      </div>
+      <div id="bench" class="bench"></div>
+    </section>
+
+    <section class="panel">
+      <div class="ph">
+        <span>商店 <span id="odds" class="odds"></span> <span id="poolInfo" class="muted"></span></span>
+        <span class="shopBtns">
+          <button id="btnXp">买经验 ✦ 4金 / 4XP</button>
+          <button id="btnRefresh">刷新 ⟳ 2金</button>
+        </span>
+      </div>
+      <div id="shop" class="shop"></div>
+    </section>
+  </main>
+
+  <aside>
+    <section class="panel">
+      <div class="ph"><span>场上羁绊 <span id="synSum" class="muted"></span></span></div>
+      <div id="synergies" class="synergies"></div>
+    </section>
+    <section class="panel">
+      <div class="ph"><span>起源 × 职业 覆盖 <span class="muted" id="matrixInfo">35 格</span></span></div>
+      <div id="matrix" class="matrix"></div>
+      <div class="legend"><span class="dot d0"></span>0 空缺 <span class="dot d1"></span>1 个 <span class="dot d2"></span>2 个（双格）</div>
+    </section>
+  </aside>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<div id="editorMask" class="drawer-mask hidden"></div>
+<section id="editorDrawer" class="drawer hidden" aria-label="角色羁绊表">
+  <div class="drawer-head">
+    <div>
+      <b>角色羁绊表</b>
+      <span class="muted" id="editorHint">项目现状 · 修改先在当前页面生效；保存到 data/*.json 需用 edit_server.py 启动</span>
+    </div>
+    <div class="drawer-actions">
+      <button id="btnEditorReset" class="ghost">重置修改</button>
+      <button id="btnEditorExport">下载补丁 JSON</button>
+      <button id="btnEditorSave">保存到 data/</button>
+      <button id="btnEditorClose" class="ghost">关闭</button>
+    </div>
+  </div>
+  <div class="drawer-body">
+    <div class="ed-summary" id="editorSummary"></div>
+    <div class="ed-block">
+      <div class="ph">
+        <span>角色表 <span class="muted" id="charCount"></span></span>
+        <span class="hint">名称 / 起源 / 职业可直接改；稀有度与价格只读（改后点「关闭」看矩阵与商店同步）</span>
+      </div>
+      <div id="charTable" class="ed-table-wrap"></div>
+    </div>
+    <div class="ed-block">
+      <div class="ph">
+        <span>起源 / 职业档位表</span>
+        <span class="hint">每格上排=触发人数（1~5 档，留空=无该档），下排=效果文本；红框=顶档人数超过成员数</span>
+      </div>
+      <div id="synTable" class="ed-table-wrap"></div>
+    </div>
+  </div>
+</section>
+<script src="data.js"></script>
+<script src="data_project.js"></script>
+<script src="presets.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -275,9 +275,9 @@ EQP_007 双刃
 | name_zh | string | ✅ | |
 | name_en / name_ja | string | 可选 | |
 | category | enum | ✅ | `种族` / `职业` |
-| tier1_count / tier2_count / tier3_count | int | 可选 | 触发人数 |
-| tier1_effect / tier2_effect / tier3_effect | string | 可选 | 展示文本 |
-| tier1_effect_id / tier2_effect_id / tier3_effect_id | ref | 可选 | → `effects.id`，可 `|` 组合 |
+| tier1_count / tier2_count / tier3_count / tier4_count / tier5_count | int | 可选 | 触发人数（档位数按数据驱动，最多 5 档；空串/缺省=无该档） |
+| tier1_effect / tier2_effect / tier3_effect / tier4_effect / tier5_effect | string | 可选 | 展示文本 |
+| tier1_effect_id / tier2_effect_id / tier3_effect_id / tier4_effect_id / tier5_effect_id | ref | 可选 | → `effects.id`，可 `|` 组合 |
 | tags / note | string | 可选 | |
 
 > 数值效果走 `tier*_effect_id`；`tier*_effect` 只给 UI 展示。
@@ -334,6 +334,8 @@ occupations.effect_id → effects.id
 synergies.tier1_effect_id → effects.id
 synergies.tier2_effect_id → effects.id
 synergies.tier3_effect_id → effects.id
+synergies.tier4_effect_id → effects.id
+synergies.tier5_effect_id → effects.id
 
 characters.skill_id   → skills.id
 monsters.skill_id     → skills.id
@@ -347,7 +349,7 @@ monsters.skill_id     → skills.id
 
 ### 5.1 飞书表头
 
-`node tools/feishu/check_headers.mjs`：**12 张表全部一致**（effects 20 / synergies 16 / equipment 19 / relics 15 / characters 22；v1.1 + v1.2 新列已补）。
+`node tools/feishu/check_headers.mjs`：**12 张表全部一致**（effects 20 / synergies 22 / equipment 19 / relics 15 / characters 22；v1.1 + v1.2 新列 + tier4/tier5 新列已补）。
 
 | 表 | 列数 |
 |---|---:|
@@ -355,7 +357,7 @@ monsters.skill_id     → skills.id
 | equipment | 19 |
 | items | 15 |
 | relics | 15 |
-| synergies | 16 |
+| synergies | 22 |
 | skills | 19 |
 | blessings | 14 |
 | occupations | 11 |
@@ -399,7 +401,7 @@ monsters.skill_id     → skills.id
 
 1. `effects.stat/op/value`：数值型（buff/debuff/damage/heal/shield/dot）必填；`summon/utility/control` 可用 `params`（JSON 对象）。
 2. `duration_unit`：`tick` / `round` / `battle` / `permanent`，默认 `tick`；`-1` 只用于 `permanent/battle`。
-3. 羁绊档位效果走 `tier1_effect_id` / `tier2_effect_id` / `tier3_effect_id`，文本保留给 UI。
+3. 羁绊档位效果走 `tier1_effect_id` ~ `tier5_effect_id`（支持最多 5 档，按 data 驱动），文本保留给 UI。
 4. `items.target` / `use_phase` 使用枚举；`ItemTarget` 包含 `lowest_hp_ally` / `highest_atk_enemy` / `board` / `shop` / `any`。
 5. `trigger` 统一枚举；`turn_start` = 战斗内回合开始，`on_round_start` = 局内每回合开始。
 6. `effect_id` 多效果继续用 `|`；参数化组合以后再加 `effect_group`。

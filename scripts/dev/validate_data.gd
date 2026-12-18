@@ -43,8 +43,12 @@ const SCHEMA := {
 		"enums": {"category": "category"},
 		"refs": {
 			"tier1_effect_id": "effects", "tier2_effect_id": "effects", "tier3_effect_id": "effects",
+			"tier4_effect_id": "effects", "tier5_effect_id": "effects",
 		},
-		"ranges": {"tier1_count": [0, 99], "tier2_count": [0, 99], "tier3_count": [0, 99]},
+		"ranges": {
+			"tier1_count": [0, 99], "tier2_count": [0, 99], "tier3_count": [0, 99],
+			"tier4_count": [0, 99], "tier5_count": [0, 99],
+		},
 	},
 	"skills": {
 		"prefix": "SKL_",

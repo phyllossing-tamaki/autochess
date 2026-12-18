@@ -58,7 +58,8 @@ static func active(board_units: Array, synergy_rows: Array, character_rows: Arra
 		var tier := 0
 		var effect_id := ""
 		var effect_text := ""
-		for i in range(1, 4):
+		# 档位数按数据驱动：支持 1~5 档（tier1_count ~ tier5_count），缺省/空串视为无该档。
+		for i in range(1, 6):
 			var need := int(row.get("tier%d_count" % i, 0))
 			var eid := str(row.get("tier%d_effect_id" % i, "")).strip_edges()
 			if need > 0 and count >= need:

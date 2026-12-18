@@ -12,6 +12,8 @@ const LEVEL_MAX: int = 6
 const LEVEL_MAX_EASTER: int = 7
 ## 升级经验（1→2 ... 5→6）。
 const LEVEL_UP_COST: Array[int] = [200, 400, 800, 1600, 2800]
+## 人口公式：初始 Lv1 为 4 人口，每升 1 级 +1；常规 Lv6=9 人口，彩蛋 Lv7=10 人口。
+const POP_OFFSET: int = 3
 
 ## 起始金币 / 保险单（保险单 = 血量）。
 const START_GOLD: int = 50
@@ -26,8 +28,12 @@ const INTEREST_CAP: int = 50
 ## 失去第 1 / 2 / 3 份保险时的赔付（掉 1 点保险给玩家的补偿）。
 const INSURANCE_LOSS_COMPENSATION: Array[int] = [500, 1000, 2000]
 
-## 商店：刷新 20 / 购买经验 50 金、每次 50 经验、5 槽。
-const REFRESH_COST: int = 20
+## 商店：刷新 25 / 购买经验 50 金、每次 50 经验、5 槽；每节点免费开 1 店。
+const REFRESH_COST: int = 25
+## 卡池副本上限（按稀有度 普通/优秀/卓越/英雄/传说/神话）。
+const RARITY_COPIES: Array[int] = [20, 15, 12, 9, 9, 9]
+## 升星占用的牌池张数：1★ 1 / 2★ 3 / 3★ 9（出售按此退回牌池）。
+const STAR_COPIES: Array[int] = [1, 3, 9]
 const XP_COST: int = 50
 const XP_PER_BUY: int = 50
 const XP_PER_NODE: int = 20
@@ -51,11 +57,28 @@ const STAR_ATK_MULT: Array[float] = [1.0, 1.8, 2.8]
 const STAR_UP_RULE: String = "merge3"
 
 
+## 按等级取上阵人口上限：人口 = 等级 + POP_OFFSET（Lv1=4、Lv6=9、Lv7 彩蛋=10）。
+static func population_for_level(level: int) -> int:
+	return clampi(level, 1, LEVEL_MAX_EASTER) + POP_OFFSET
+
+
 ## 按角色稀有度枚举取购买价格；越界返回 -1。
 static func unit_rarity_cost(rarity: int) -> int:
 	if rarity < 0 or rarity >= UNIT_RARITY_COST.size():
 		return -1
 	return UNIT_RARITY_COST[rarity]
+
+
+## 按稀有度枚举取牌池副本数（DataEnums.Rarity 0~5）；越界返回 0。
+static func rarity_copies(rarity: int) -> int:
+	if rarity < 0 or rarity >= RARITY_COPIES.size():
+		return 0
+	return RARITY_COPIES[rarity]
+
+
+## 按星级取占用 / 退回牌池的张数（1★=1，2★=3，3★=9）。
+static func star_copies(star: int) -> int:
+	return STAR_COPIES[clampi(star - 1, 0, STAR_COPIES.size() - 1)]
 
 
 ## 按星级(1~3)取 hp / atk 倍率。

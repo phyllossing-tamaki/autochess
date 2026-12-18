@@ -36,6 +36,9 @@ var board: Array = []
 var shop: Array = []
 var shop_locked: bool = false
 var shop_roll: int = 0
+## 卡池副本余量（id -> 剩余张数）；空字典 = 未启用副本上限（兼容旧测试/旧池）。
+## 计入规则：shop 里未售出的卡、备战席/棋盘上的单位都从池里扣掉；出售 / 免费刷新时退回。
+var card_pool: Dictionary = {}
 
 ## 商店抽卡随机源（可按测试种子固定）。
 var rng := RandomNumberGenerator.new()
@@ -66,12 +69,13 @@ func reset() -> void:
 	shop.clear()
 	shop_locked = false
 	shop_roll = 0
+	card_pool.clear()
 	last_settle = {}
 
 
-## 人口上限：人口 = 等级；彩蛋等级 7 也保留人口。
+## 人口上限：人口 = 等级 + 3；Lv1 初始 4 人口，常规 Lv6=9 人口，彩蛋 Lv7=10 人口。
 func population_cap() -> int:
-	return clampi(level, 1, Economy.LEVEL_MAX_EASTER)
+	return Economy.population_for_level(level)
 
 
 ## 当前等级升下一级需要的经验；满级返回 -1。
@@ -339,6 +343,48 @@ func mark_sold(index: int) -> void:
 		shop[index]["sold"] = true
 
 
+## 初始化/重置牌池副本：pool 里每张卡按稀有度给 N 份（普通20/优秀15/卓越12/英雄9/传说9/神话9）。
+func init_card_pool(pool: Array) -> void:
+	card_pool.clear()
+	for card: Dictionary in pool:
+		var id := String(card.get("id", "")).strip_edges()
+		if id == "" or card_pool.has(id):
+			continue
+		var copies := Economy.rarity_copies(DataEnums.rarity(card.get("rarity", "")))
+		if copies <= 0:
+			copies = Economy.RARITY_COPIES[0]
+		card_pool[id] = copies
+
+
+## 出售退回牌池：1★=1 张、2★=3 张、3★=9 张。未启用副本上限时不做任何事。
+func return_copies_to_pool(id: String, star: int) -> void:
+	if card_pool.is_empty() or id == "":
+		return
+	card_pool[id] = int(card_pool.get(id, 0)) + Economy.star_copies(star)
+
+
+## 3★ 后该棋不再刷出：把牌池余量清零（见 docs/economy_sim.md）。
+func remove_card_from_pool(id: String) -> void:
+	if card_pool.is_empty() or id == "":
+		return
+	card_pool[id] = 0
+
+
+## 尚未售出的商店卡退回牌池（刷新前调用；每槽 1 张）。
+func _return_unsold_shop_to_pool() -> void:
+	if card_pool.is_empty():
+		return
+	for card: Variant in shop:
+		if typeof(card) != TYPE_DICTIONARY:
+			continue
+		var d: Dictionary = card
+		if bool(d.get("sold", false)):
+			continue
+		var id := String(d.get("id", ""))
+		if id != "":
+			card_pool[id] = int(card_pool.get(id, 0)) + 1
+
+
 ## 刷新商店；锁定时不刷新（force=true 可强制，测试用）。
 func roll_shop(pool: Array, force: bool = false) -> void:
 	if shop_locked and not force:
@@ -364,6 +410,7 @@ func reroll(pool: Array) -> void:
 func roll_shop_weighted(pool: Array, probs: Array, force: bool = false) -> void:
 	if shop_locked and not force:
 		return
+	_return_unsold_shop_to_pool()
 	shop.clear()
 	if pool.is_empty():
 		return
@@ -373,14 +420,39 @@ func roll_shop_weighted(pool: Array, probs: Array, force: bool = false) -> void:
 		if not by_rarity.has(rarity):
 			by_rarity[rarity] = []
 		by_rarity[rarity].append(card)
+	var limited := not card_pool.is_empty()
 	for i in SHOP_SLOTS:
 		var rarity := _weighted_rarity(probs)
 		var candidates: Array = _candidates_for(by_rarity, rarity)
 		if candidates.is_empty():
+			if limited:
+				continue
 			candidates = pool
-		var pick: Dictionary = (candidates[rng.randi_range(0, candidates.size() - 1)] as Dictionary).duplicate(true)
+		var pick: Dictionary
+		if limited:
+			pick = (_pick_from_pool(candidates) as Dictionary).duplicate(true)
+			var pick_id := String(pick.get("id", ""))
+			card_pool[pick_id] = maxi(0, int(card_pool.get(pick_id, 0)) - 1)
+		else:
+			pick = (candidates[rng.randi_range(0, candidates.size() - 1)] as Dictionary).duplicate(true)
 		pick["sold"] = false
 		shop.append(pick)
+
+
+## 按牌池余量加权抽 1 张（每张副本等概率）。
+func _pick_from_pool(candidates: Array) -> Dictionary:
+	var total := 0
+	for c: Dictionary in candidates:
+		total += maxi(0, int(card_pool.get(String(c.get("id", "")), 0)))
+	if total <= 0:
+		return candidates[0]
+	var roll := rng.randi_range(1, total)
+	var acc := 0
+	for c: Dictionary in candidates:
+		acc += maxi(0, int(card_pool.get(String(c.get("id", "")), 0)))
+		if roll <= acc:
+			return c
+	return candidates[0]
 
 
 func _weighted_rarity(probs: Array) -> String:
@@ -403,14 +475,31 @@ func _candidates_for(by_rarity: Dictionary, rarity: String) -> Array:
 	if idx < 0:
 		idx = 0
 	for i in range(idx, -1, -1):
-		var r := SHOP_RARITIES[i]
-		if by_rarity.has(r) and not (by_rarity[r] as Array).is_empty():
-			return by_rarity[r]
+		var list := _rarity_candidates(by_rarity, SHOP_RARITIES[i])
+		if not list.is_empty():
+			return list
 	for i in range(idx + 1, SHOP_RARITIES.size()):
-		var r := SHOP_RARITIES[i]
-		if by_rarity.has(r) and not (by_rarity[r] as Array).is_empty():
-			return by_rarity[r]
+		var list := _rarity_candidates(by_rarity, SHOP_RARITIES[i])
+		if not list.is_empty():
+			return list
 	return []
+
+
+## 某个稀有度的候选；启用牌池时只保留还有副本的棋。
+func _rarity_candidates(by_rarity: Dictionary, rarity: String) -> Array:
+	if not by_rarity.has(rarity):
+		return []
+	var raw: Array = by_rarity[rarity]
+	if card_pool.is_empty():
+		return raw
+	var out: Array = []
+	for card: Variant in raw:
+		if typeof(card) != TYPE_DICTIONARY:
+			continue
+		var id := String((card as Dictionary).get("id", ""))
+		if int(card_pool.get(id, 0)) > 0:
+			out.append(card)
+	return out
 
 
 # ---------------------------------------------------------------------------
@@ -452,6 +541,7 @@ func to_dict() -> Dictionary:
 		"shop": shop.duplicate(true),
 		"shop_locked": shop_locked,
 		"shop_roll": shop_roll,
+		"card_pool": card_pool.duplicate(true),
 		"last_settle": last_settle.duplicate(true),
 		"rng_state": str(rng.state),
 	}
@@ -472,6 +562,12 @@ func from_dict(data: Dictionary) -> bool:
 	loss_streak = maxi(0, int(data.get("loss_streak", 0)))
 	shop_locked = bool(data.get("shop_locked", false))
 	shop_roll = int(data.get("shop_roll", 0))
+	card_pool.clear()
+	var saved_pool: Variant = data.get("card_pool", null)
+	if typeof(saved_pool) == TYPE_DICTIONARY:
+		var pool_dict: Dictionary = saved_pool
+		for k: Variant in pool_dict:
+			card_pool[str(k)] = int(pool_dict[k])
 
 	bench.clear()
 	var saved_bench: Array = data.get("bench", []) as Array

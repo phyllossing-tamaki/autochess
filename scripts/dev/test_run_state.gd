@@ -89,14 +89,14 @@ func _initialize() -> void:
 	# 等级 / 经验 / 人口
 	var need := st.xp_to_next_level()
 	_check(need == Economy.LEVEL_UP_COST[0], "xp to next uses economy table")
-	_check(st.population_cap() == 1, "population = level")
+	_check(st.population_cap() == 4, "Lv1 starts with 4 population")
 	st.add_exp(need)
 	_check(st.level == 2 and st.exp == 0, "add_exp levels up")
-	_check(st.population_cap() == 2, "population follows level")
+	_check(st.population_cap() == 5, "population follows level (+3)")
 	st.level = 6
-	_check(st.population_cap() == 6 and st.xp_to_next_level() == -1, "base level cap 6")
+	_check(st.population_cap() == 9 and st.xp_to_next_level() == -1, "base level cap 6 = 9 pop")
 	st.level = 7
-	_check(st.population_cap() == 7, "easter level 7 keeps population")
+	_check(st.population_cap() == 10, "easter level 7 = 10 pop")
 	st.level = 2
 	st.exp = 0
 

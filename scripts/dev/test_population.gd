@@ -50,24 +50,30 @@ func _process(_delta: float) -> bool:
 
 	_scene._run.gold = 10000
 	_scene._run.level = 1
-	_check(_scene._run.population_cap() == 1, "level 1 pop 1")
-	_check(_scene._buy_card_to_board(0, Vector2i(4, 0)), "deploy first unit at pop 1")
-	_check(_player_count() == 1, "board has 1 unit")
+	_check(_scene._run.population_cap() == 4, "level 1 pop 4")
+	_check(_scene._buy_card_to_board(0, Vector2i(4, 0)), "deploy 1st unit at pop 4")
+	_check(_scene._buy_card_to_board(1, Vector2i(5, 0)), "deploy 2nd unit at pop 4")
+	_check(_scene._buy_card_to_board(2, Vector2i(6, 0)), "deploy 3rd unit at pop 4")
+	_check(_scene._buy_card_to_board(3, Vector2i(7, 0)), "deploy 4th unit at pop 4")
+	_check(_player_count() == 4, "board has 4 units")
 	var gold_before: int = _scene._run.gold
-	_check(not _scene._buy_card_to_board(1, Vector2i(5, 0)), "cannot exceed pop 1")
+	_check(not _scene._buy_card_to_board(4, Vector2i(3, 0)), "cannot exceed pop 4")
 	_check(_scene._run.gold == gold_before, "blocked deploy costs nothing")
 	_check(_scene._hint_text != "", "blocked deploy shows hint")
 
 	_scene._run.level = 2
-	_check(_scene._buy_card_to_board(1, Vector2i(5, 0)), "can deploy at pop 2")
-	_check(_player_count() == 2, "board has 2 units")
+	_check(_scene._run.population_cap() == 5, "level 2 pop 5")
+	_check(_scene._buy_card_to_board(4, Vector2i(3, 0)), "can deploy at pop 5")
+	_check(_player_count() == 5, "board has 5 units")
 
-	# 备战席 -> 棋盘 同样受人口限制
+	# 备战席 -> 棋盘 同样受人口限制（Lv3 人口 6）
 	_scene._run.level = 3
-	var card: Dictionary = _scene._run.shop[2]
+	_check(_scene._run.population_cap() == 6, "level 3 pop 6")
+	_scene._roll_shop()
+	var card: Dictionary = _scene._run.shop[0]
 	_scene._run.put_bench(0, _scene._run.new_bench_entry(card))
-	_check(_scene._bench_to_board(0, Vector2i(6, 0)), "bench deploy at pop 3")
-	_check(_player_count() == 3, "board has 3 units")
+	_check(_scene._bench_to_board(0, Vector2i(2, 0)), "bench deploy at pop 6")
+	_check(_player_count() == 6, "board has 6 units")
 
 	print("population: %d passed, %d failed" % [_pass, _fail])
 	quit(0 if _fail == 0 else 1)
