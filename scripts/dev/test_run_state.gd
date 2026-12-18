@@ -27,7 +27,7 @@ func _pool() -> Array:
 
 func _initialize() -> void:
 	var st := RunState.new()
-	_check(st.bench.size() == RunState.BENCH_SLOTS, "bench has 8 slots")
+	_check(st.bench.size() == RunState.BENCH_SLOTS, "bench has 9 slots")
 	_check(st.gold == 50 and st.insurance == 3 and st.level == 1, "start values")
 	_check(st.first_empty_bench() == 0, "first empty bench is 0")
 

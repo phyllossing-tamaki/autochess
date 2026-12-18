@@ -62,7 +62,7 @@ func _process(_delta: float) -> bool:
 
 	var bench: Array = _scene._run.bench
 	var units: Array = _scene._units
-	_check(bench.size() == 8, "bench has 8 slots")
+	_check(bench.size() == 9, "bench has 9 slots")
 	_check(_scene._run.gold == 50, "start gold 50")
 	_check(_scene._card_by_id.size() == 12, "shop pool has 12 characters")
 	_check(_scene._shop_pool.size() == 12, "shop pool built from data")
@@ -81,7 +81,7 @@ func _process(_delta: float) -> bool:
 	var card0: Dictionary = _scene._run.shop[0]
 	_click(_scene._shop_card_rect(0).get_center())
 	_check(bench[0] != null, "click buy puts unit in bench 0")
-	_check(_scene._bench_unit_at_screen(Vector2(224 + 32, 384 + 32)) != null,
+	_check(_scene._bench_unit_at_screen(Vector2(192 + 32, 384 + 32)) != null,
 		"bench unit can be hit for info")
 	_check(_scene._run.gold == gold0 - int(card0["cost"]), "click buy deducts gold")
 	_check(bool(_scene._run.shop[0].get("sold", false)), "bought card marked sold")
@@ -111,14 +111,14 @@ func _process(_delta: float) -> bool:
 	var bench_unit = bench[0]["unit"]
 	var target := Vector2i(7, 0)
 	var target_pos: Vector2 = Vector2(224, 121) + (Vector2(target) + Vector2(0.5, 0.5)) * 64.0
-	_drag(Vector2(224 + 32, 384 + 32), target_pos)
+	_drag(Vector2(192 + 32, 384 + 32), target_pos)
 	_check(bench[0] == null, "bench slot cleared after deploy")
 	_check(units.has(bench_unit), "bench unit joins board")
 
 	# 3b) 棋盘 -> 备战席 -> 回棋盘（双向互拖）
-	_drag(target_pos, Vector2(224 + 64 + 32, 384 + 32))
+	_drag(target_pos, Vector2(192 + 64 + 32, 384 + 32))
 	_check(bench[1] != null and not units.has(bench_unit), "board unit drops back to bench")
-	_drag(Vector2(224 + 64 + 32, 384 + 32), target_pos)
+	_drag(Vector2(192 + 64 + 32, 384 + 32), target_pos)
 	_check(bench[1] == null and units.has(bench_unit), "bench unit redeploys to board")
 
 	# 4) 棋盘单位拖到商店 = 出售
@@ -136,7 +136,7 @@ func _process(_delta: float) -> bool:
 	var gold4: int = _scene._run.gold
 	var bench_cost: int = int(bench[0]["cost"])
 	var bench_refund: int = Economy.sell_refund(bench_cost, maxi(1, bench[0]["unit"].star))
-	_drag(Vector2(224 + 32, 384 + 32), shop_center)
+	_drag(Vector2(192 + 32, 384 + 32), shop_center)
 	_check(bench[0] == null, "bench unit sold by dragging to shop")
 	_check(_scene._run.gold == gold4 + bench_refund, "bench sell refunds cost")
 
@@ -144,7 +144,7 @@ func _process(_delta: float) -> bool:
 	_click(_scene._shop_card_rect(3).get_center())
 	var keep = bench[0]
 	var gold5: int = _scene._run.gold
-	_mouse(Vector2(224 + 32, 384 + 32), true)
+	_mouse(Vector2(192 + 32, 384 + 32), true)
 	_motion(Vector2(300, 500))
 	_mouse(Vector2(300, 500), true, MOUSE_BUTTON_RIGHT)
 	_check(bench[0] == keep, "right click cancels drag")
@@ -154,7 +154,7 @@ func _process(_delta: float) -> bool:
 	# 7) E 键出售（直接调用命中处，headless 无真实鼠标）
 	var gold6: int = _scene._run.gold
 	var keep_refund: int = Economy.sell_refund(int(keep["cost"]), maxi(1, keep["unit"].star))
-	_scene._sell_at(Vector2(224 + 32, 384 + 32))
+	_scene._sell_at(Vector2(192 + 32, 384 + 32))
 	_check(bench[0] == null, "E sell clears bench unit")
 	_check(_scene._run.gold == gold6 + keep_refund, "E sell refunds cost")
 

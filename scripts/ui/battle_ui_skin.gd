@@ -5,7 +5,7 @@ extends Resource
 ## 任意槽位留空时，battle_960.gd 会退回代码绘制的默认样式，因此可以逐个替换。
 
 @export_group("备战席")
-## 512×64 整条备战席（8 槽 × 64），直接铺在 BENCH_RECT 上。
+## 576×64 整条备战席（9 槽 × 64），直接铺在 BENCH_RECT 上。
 @export var bench_strip: Texture2D
 
 @export_group("面板 / 格子 / 页签")

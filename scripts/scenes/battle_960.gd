@@ -46,8 +46,8 @@ const STATE_COLORS: Array[Color] = [
 
 const TOP_RECT := Rect2(12, 12, 936, 48)
 const RIGHT_RECT := Rect2(768, 72, 180, 456)
-const BENCH_RECT := Rect2(224, 384, 512, 64)
-const BENCH_SLOTS := 8
+const BENCH_RECT := Rect2(192, 384, 576, 64)
+const BENCH_SLOTS := RunState.BENCH_SLOTS
 const BENCH_SLOT_SIZE := Vector2(64, 64)
 const SHOP_RECT := Rect2(224, 448, 512, 92)
 const SHOP_XP_BTN := Rect2(231, 454, 76, 34)

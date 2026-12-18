@@ -10,7 +10,7 @@
 
 | 字段 | 类型 | 作用 | 默认 |
 | --- | --- | --- | --- |
-| `bench_strip` | Texture2D | 512×64 整条备战席（8 槽 × 64） | 已接 `assets/sprites/ui/bench_strip_960.png` |
+| `bench_strip` | Texture2D | 576×64 整条备战席（9 槽 × 64） | 已接 `assets/sprites/ui/bench_strip_960.png` |
 | `panel_style` | StyleBoxTexture | 面板底+描边（九宫格，可设边距） | 空 → 代码颜色 |
 | `slot_style` | StyleBoxTexture | 背包 / 装备格子 | 空 → 代码颜色 |
 | `tab_style` | StyleBoxTexture | 未选中页签（含翻页按钮底） | 空 → 代码颜色 |

@@ -98,6 +98,7 @@ def parse_interest(text):
 class Config:
     start_gold: int = 200
     start_insurance: int = 3
+    bench_slots: int = 9
     base_income: int = 100
     interest_per: int = 100
     interest_step: int = 10
@@ -371,7 +372,7 @@ class Run:
         units = sorted(self._all_units(), key=lambda u: (u[1], self.cfg.unit_cost.get(u[0], 0)), reverse=True)
         self.board = units[:pop]
         self.bench = units[pop:]
-        while len(self.bench) > 8:
+        while len(self.bench) > self.cfg.bench_slots:
             low = min(self.bench, key=lambda u: (u[1], self.cfg.unit_cost.get(u[0], 0)))
             self._sell_unit(low)
 
@@ -383,7 +384,7 @@ class Run:
         uid = card["id"]
         dup = len(self._owned(uid)) > 0
         pop = self.cfg.population.get(min(self.level, 7), self.level)
-        space = len(self.bench) < 8 or len(self.board) < pop
+        space = len(self.bench) < self.cfg.bench_slots or len(self.board) < pop
         if not dup and not space:
             return False
         if not self._spend_gold(card["cost"]):

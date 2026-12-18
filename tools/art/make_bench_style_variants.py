@@ -30,6 +30,9 @@ MASTER = "90AA9647"
 CODES = ("6EEDDBE3", "2EAC311A", "88E4CEE9", "F113E75C", "90AA9647")
 SLOTS = ("6EEDDBE3", "90AA9647", "88E4CEE9", "F113E75C",
 	"90AA9647", "88E4CEE9", "F113E75C", "2EAC311A")
+# 2026-12-18：9 槽正式版，在右端收口前多插一块 90AA9647。
+SLOTS_9 = ("6EEDDBE3", "90AA9647", "88E4CEE9", "F113E75C",
+	"90AA9647", "88E4CEE9", "F113E75C", "90AA9647", "2EAC311A")
 
 TILE = 64
 RAIL_ROWS = 8
@@ -189,6 +192,12 @@ def main():
 		path = OUT / f"bench_strip_{name}.png"
 		strip8.save(path)
 		print("saved", path, strip8.size)
+	strip9 = Image.new("RGBA", (TILE * len(SLOTS_9), TILE), (0, 0, 0, 0))
+	for i, code in enumerate(SLOTS_9):
+		strip9.alpha_composite(variants["mixed_rail"][code], (i * TILE, 0))
+	path9 = OUT / "bench_strip_mixed_rail_9.png"
+	strip9.save(path9)
+	print("saved", path9, strip9.size)
 	save_full_screen(variants)
 
 

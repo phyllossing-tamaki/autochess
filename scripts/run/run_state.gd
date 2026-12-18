@@ -5,7 +5,7 @@
 class_name RunState
 extends RefCounted
 
-const BENCH_SLOTS := 8
+const BENCH_SLOTS := 9
 const SHOP_SLOTS := Economy.SHOP_SLOTS
 const SHOP_RARITIES: Array[String] = ["普通", "优秀", "卓越", "英雄", "传说", "神话"]
 const START_GOLD := Economy.START_GOLD
@@ -28,7 +28,7 @@ var round_num: int = 1
 var win_streak: int = 0
 var loss_streak: int = 0
 
-## 备战席：8 槽，空槽为 null；占用槽为 {id, tex_key, name, cost, unit: BattleUnit}。
+## 备战席：9 槽，空槽为 null；占用槽为 {id, tex_key, name, cost, unit: BattleUnit}。
 var bench: Array = []
 ## 棋盘快照（场景层写入；存档用）：[{id, x, y, star, stats}]。
 var board: Array = []
