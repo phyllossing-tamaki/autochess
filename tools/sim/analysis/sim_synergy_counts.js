@@ -223,6 +223,18 @@ function activeSynergies(ids) {
 // ---------------------------------------------------------------- forced synergy
 function targetMembers(x) { return x.members; }
 
+function chaseLevelForRarity(rarity) {
+	// 在不超过 Lv6 的常规等级里，找该稀有度达到“可追”概率的最低等级
+	const wantMin = { 4: 15, 5: 8, 6: 2 }[rarity] || 0;
+	let firstAny = -1, firstGood = -1;
+	for (let lv = 1; lv <= Math.min(6, LEVELS.length); lv++) {
+		const p = LEVELS[lv - 1].odds[rarity - 1] || 0;
+		if (p > 0 && firstAny < 0) firstAny = lv;
+		if (wantMin > 0 && p >= wantMin && firstGood < 0) firstGood = lv;
+	}
+	return firstGood > 0 ? firstGood : firstAny;
+}
+
 function playForced(x, seed, policy) {
 	const rng = makeRng(seed);
 	const g = newGame(rng);
@@ -237,9 +249,8 @@ function playForced(x, seed, policy) {
 	const needRarity = Math.max(...chosenTop.map((c) => c.tier));
 	let desiredLevel = neededLevel;
 	if (policy.chase) {
-		if (needRarity >= 6) desiredLevel = Math.max(desiredLevel, 6);
-		else if (needRarity >= 5) desiredLevel = Math.max(desiredLevel, 5);
-		else if (needRarity >= 4) desiredLevel = Math.max(desiredLevel, 3);
+		const chaseLv = chaseLevelForRarity(needRarity);
+		if (chaseLv > 0) desiredLevel = Math.max(desiredLevel, chaseLv);
 	}
 	desiredLevel = Math.min(desiredLevel, 6); // Lv7 彩蛋不可通过正常 XP 到达
 
