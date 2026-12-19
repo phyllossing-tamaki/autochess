@@ -3,6 +3,8 @@
 > 依据：`docs/synergy_roster_sim_findings.md` 的 8 条问题；基线 `ba5c1eb`（原 37 棋 / 17 羁绊）。
 > 口径不变：只看角色、羁绊人数/档位/稀有度/等级门槛；不看效果数值。
 > 复现：`python tools/sim/build_project_data.py` 后 `node tools/sim/analysis/sim_synergy_counts.js`
+>
+> **当前状态（2026-12-19 晚）**：`data/*.json` 已恢复试调前基线；本试调版作为只读备份留在面板数据集「试调版备份（2026-12-19，只读）」/`?data=trial`（快照 `tools/sim/data_project_trial_2026-12-19.js`，原始 JSON 在 `tools/sim/backup/trial_2026-12-19/`），待确认是否采用。
 
 ## 1. 本次改了什么
 

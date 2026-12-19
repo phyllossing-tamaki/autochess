@@ -87,89 +87,57 @@ func _initialize() -> void:
 	for a: Dictionary in elem2:
 		if a["id"] == "SYN_008":
 			elem_syn = a
-	_check(elem_syn != null and int(elem_syn["tier"]) == 2 and elem_syn["effect_id"] == "EFF_SYN_ELEMENT_2",
-		"2 normal elements reach tier2 (1/2)")
-	var one_elem := SynergyCalculator.active([_u("CH_032")], all_syn, all_chars)
-	var elem1: Variant = null
-	for a: Dictionary in one_elem:
-		if a["id"] == "SYN_008":
-			elem1 = a
-	_check(elem1 != null and int(elem1["tier"]) == 1 and elem1["effect_id"] == "EFF_SYN_ELEMENT_1",
-		"1 element reaches tier1 (partial)")
+	_check(elem_syn != null and int(elem_syn["tier"]) == 1, "2 normal elements reach single tier")
 	var elem_plus_myth := SynergyCalculator.active([_u("CH_034"), _u("CH_032"), _u("CH_033")], all_syn, all_chars)
 	for a: Dictionary in elem_plus_myth:
 		if a["id"] == "SYN_008":
 			_check(int(a["count"]) == 2, "mythic does not increase element count")
 	_check(elem_plus_myth.any(func(a: Dictionary) -> bool: return a["id"] == "SYN_016"), "mythic own synergy still active")
 
-	# 2026-12-19 试调后的档位结构：
-	# 人类 2/4/5、精灵 2/4/5、亡灵 3/5/6、兽人 2/3/4、矮人 2/3、恶魔 1/2/3、野兽 2（单档）、元素 1/2；7 职业 2/3/4。
+	# 新档位结构（仅 8 个常规起源）：人类 2/4/6、精灵 2/4/6、亡灵 3/5/7、兽人 1/2/3/4/5；
+	# 其余起源自定（矮人 2/3、恶魔 1/2/3、野兽 2/3、元素 2）；7 职业保持 2/3/4。
 	var one_orc := SynergyCalculator.active([_u("CH_004")], all_syn, all_chars)
 	var orc1: Variant = null
 	for a: Dictionary in one_orc:
 		if a["id"] == "SYN_002":
 			orc1 = a
-	_check(orc1 == null, "1 orc does not activate (2/3/4)")
-	var two_orcs := SynergyCalculator.active([_u("CH_004"), _u("CH_009")], all_syn, all_chars)
-	var orc2: Variant = null
-	for a: Dictionary in two_orcs:
-		if a["id"] == "SYN_002":
-			orc2 = a
-	_check(orc2 != null and int(orc2["tier"]) == 1 and orc2["effect_id"] == "EFF_SYN_ORC_2", "2 orcs activates tier1 (2/3/4)")
+	_check(orc1 != null and int(orc1["tier"]) == 1 and orc1["effect_id"] == "EFF_SYN_ORC_1", "1 orc activates tier1 (1/2/3/4/5)")
 	var five_orcs := SynergyCalculator.active([_u("CH_004"), _u("CH_009"), _u("CH_018"), _u("CH_019"), _u("CH_023")], all_syn, all_chars)
 	var orc5: Variant = null
 	for a: Dictionary in five_orcs:
 		if a["id"] == "SYN_002":
 			orc5 = a
-	_check(orc5 != null and int(orc5["tier"]) == 3 and orc5["effect_id"] == "EFF_SYN_ORC_4", "5 orcs tops at tier3 (4 of 5, slack1)")
-	var five_humans := SynergyCalculator.active([_u("CH_001"), _u("CH_003"), _u("CH_006"), _u("CH_007"), _u("CH_013")], all_syn, all_chars)
-	var human5: Variant = null
-	for a: Dictionary in five_humans:
-		if a["id"] == "SYN_001":
-			human5 = a
-	_check(human5 != null and int(human5["tier"]) == 3 and human5["effect_id"] == "EFF_SYN_HUMAN_5", "5 humans activates tier3 (2/4/5)")
+	_check(orc5 != null and int(orc5["tier"]) == 5 and orc5["effect_id"] == "EFF_SYN_ORC_5", "5 orcs activates tier5")
 	var six_humans := SynergyCalculator.active([_u("CH_001"), _u("CH_003"), _u("CH_006"), _u("CH_007"), _u("CH_013"), _u("CH_037")], all_syn, all_chars)
 	var human6: Variant = null
 	for a: Dictionary in six_humans:
 		if a["id"] == "SYN_001":
 			human6 = a
-	_check(human6 != null and int(human6["tier"]) == 3 and human6["effect_id"] == "EFF_SYN_HUMAN_5", "6 humans still tier3 (2/4/5)")
+	_check(human6 != null and int(human6["tier"]) == 3 and human6["effect_id"] == "EFF_SYN_HUMAN_6", "6 humans activates tier3 (2/4/6)")
 	var six_elves := SynergyCalculator.active([_u("CH_002"), _u("CH_014"), _u("CH_020"), _u("CH_024"), _u("CH_022"), _u("CH_030")], all_syn, all_chars)
 	var elf6: Variant = null
 	for a: Dictionary in six_elves:
 		if a["id"] == "SYN_003":
 			elf6 = a
-	_check(elf6 != null and int(elf6["tier"]) == 3 and elf6["effect_id"] == "EFF_SYN_ELF_5", "6 elves activates tier3 (2/4/5)")
+	_check(elf6 != null and int(elf6["tier"]) == 3 and elf6["effect_id"] == "EFF_SYN_ELF_6", "6 elves activates tier3 (2/4/6)")
 	var seven_undead := SynergyCalculator.active([_u("CH_010"), _u("CH_017"), _u("CH_027"), _u("CH_028"), _u("CH_021"), _u("CH_036"), _u("CH_012")], all_syn, all_chars)
 	var undead7: Variant = null
 	for a: Dictionary in seven_undead:
 		if a["id"] == "SYN_006":
 			undead7 = a
-	_check(undead7 != null and int(undead7["tier"]) == 3 and undead7["effect_id"] == "EFF_SYN_UNDEAD_6", "7 undead activates tier3 (3/5/6)")
-	var six_undead := SynergyCalculator.active([_u("CH_010"), _u("CH_017"), _u("CH_027"), _u("CH_028"), _u("CH_021"), _u("CH_012")], all_syn, all_chars)
-	var undead6: Variant = null
-	for a: Dictionary in six_undead:
-		if a["id"] == "SYN_006":
-			undead6 = a
-	_check(undead6 != null and int(undead6["tier"]) == 3 and undead6["effect_id"] == "EFF_SYN_UNDEAD_6", "6 undead activates tier3 (3/5/6)")
+	_check(undead7 != null and int(undead7["tier"]) == 3 and undead7["effect_id"] == "EFF_SYN_UNDEAD_7", "7 undead activates tier3 (3/5/7)")
 	var three_dwarves := SynergyCalculator.active([_u("CH_005"), _u("CH_015"), _u("CH_025")], all_syn, all_chars)
 	var dwarf3: Variant = null
 	for a: Dictionary in three_dwarves:
 		if a["id"] == "SYN_004":
 			dwarf3 = a
 	_check(dwarf3 != null and int(dwarf3["tier"]) == 2 and dwarf3["effect_id"] == "EFF_SYN_DWARF_3", "3 dwarves activates tier2 (2/3)")
-	var two_beasts := SynergyCalculator.active([_u("CH_011"), _u("CH_029")], all_syn, all_chars)
-	var beast2: Variant = null
-	for a: Dictionary in two_beasts:
-		if a["id"] == "SYN_007":
-			beast2 = a
-	_check(beast2 != null and int(beast2["tier"]) == 1 and beast2["effect_id"] == "EFF_SYN_BEAST_2", "2 beasts activates single tier (2)")
 	var two_elements := SynergyCalculator.active([_u("CH_032"), _u("CH_033")], all_syn, all_chars)
 	var element2: Variant = null
 	for a: Dictionary in two_elements:
 		if a["id"] == "SYN_008":
 			element2 = a
-	_check(element2 != null and int(element2["tier"]) == 2 and element2["effect_id"] == "EFF_SYN_ELEMENT_2", "2 elements activates tier2 (1/2)")
+	_check(element2 != null and int(element2["tier"]) == 1 and element2["effect_id"] == "EFF_SYN_ELEMENT_2", "2 elements activates single tier (2)")
 
 	print("synergy: %d passed, %d failed" % [_pass, _fail])
 	quit(0 if _fail == 0 else 1)

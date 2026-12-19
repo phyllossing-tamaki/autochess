@@ -125,7 +125,7 @@
 		"name_en": "",
 		"name_ja": "",
 		"race": "人类",
-		"class": "辅助",
+		"class": "守卫",
 		"rarity": "英雄",
 		"cost": 50,
 		"hp": 180,
@@ -140,7 +140,7 @@
 		"desc_en": "",
 		"desc_ja": "",
 		"tags": "",
-		"note": "占位（2026-12-19 试调：职业 守卫→辅助）",
+		"note": "M0 占位",
 		"charges": 1
 	},
 	{
@@ -197,7 +197,7 @@
 		"name_en": "",
 		"name_ja": "",
 		"race": "兽人",
-		"class": "游侠",
+		"class": "刺客",
 		"rarity": "普通",
 		"cost": 10,
 		"hp": 90,
@@ -212,7 +212,7 @@
 		"desc_en": "",
 		"desc_ja": "",
 		"tags": "",
-		"note": "占位（2026-12-19 试调：职业 刺客→游侠）",
+		"note": "M0 占位",
 		"charges": 1
 	},
 	{
@@ -221,7 +221,7 @@
 		"name_en": "",
 		"name_ja": "",
 		"race": "亡灵",
-		"class": "术士",
+		"class": "战士",
 		"rarity": "普通",
 		"cost": 10,
 		"hp": 85,
@@ -236,7 +236,7 @@
 		"desc_en": "",
 		"desc_ja": "",
 		"tags": "",
-		"note": "占位（2026-12-19 试调：职业 战士→术士）",
+		"note": "M0 占位",
 		"charges": 1
 	},
 	{

@@ -9,8 +9,9 @@
 (function () {
   "use strict";
 
-  const DS = new URLSearchParams(location.search).get("data") === "project" ? "project" : "framework";
-  const D = DS === "project" ? window.SIM_DATA_PROJECT : window.SIM_DATA;
+  const DS_RAW = new URLSearchParams(location.search).get("data");
+  const DS = DS_RAW === "project" ? "project" : (DS_RAW === "trial" ? "trial" : "framework");
+  const D = DS === "project" ? window.SIM_DATA_PROJECT : (DS === "trial" ? window.SIM_DATA_PROJECT_TRIAL : window.SIM_DATA);
   const CH = D.champions.map((c) => Object.assign({}, c, {
     tier: c.tier != null ? c.tier : c.cost,
     price: c.price != null ? c.price : c.cost,
@@ -462,8 +463,8 @@
       </div>`;
     };
     $("synergies").innerHTML =
-      `<div class="sgTitle">${DS === "project" ? "种族（起源）" : "起源"}</div>` + info.origins.sort(cmp).map((x) => row(x, "origin")).join("") +
-      `<div class="sgTitle">${DS === "project" ? "职业" : "职业"}</div>` + info.classes.sort(cmp).map((x) => row(x, "class")).join("");
+      `<div class="sgTitle">${DS !== "framework" ? "种族（起源）" : "起源"}</div>` + info.origins.sort(cmp).map((x) => row(x, "origin")).join("") +
+      `<div class="sgTitle">${DS !== "framework" ? "职业" : "职业"}</div>` + info.classes.sort(cmp).map((x) => row(x, "class")).join("");
   }
 
   function renderMatrix() {
@@ -817,8 +818,8 @@
   // ---------- boot ----------
   function init() {
     const meta = D.meta || {};
-    if ($("badge")) $("badge").textContent = meta.name || (DS === "project" ? "项目现状" : "框架 6×6");
-    document.title = "阵容 / 抽卡模拟器 · " + (meta.name || (DS === "project" ? "项目现状" : "6×6 框架"));
+    if ($("badge")) $("badge").textContent = meta.name || (DS === "project" ? "项目现状" : (DS === "trial" ? "试调版备份（2026-12-19）" : "框架 6×6"));
+    document.title = "阵容 / 抽卡模拟器 · " + (meta.name || (DS === "project" ? "项目现状" : (DS === "trial" ? "试调版备份（2026-12-19）" : "6×6 框架")));
 
     const sel = $("levelSel");
     sel.innerHTML = D.levels.map((l) => `<option value="${l.level}">${l.level} 级</option>`).join("");
@@ -826,9 +827,9 @@
 
     const dsel = $("datasetSel");
     if (dsel) {
-      dsel.value = DS === "project" ? "project" : "framework";
+      dsel.value = DS;
       dsel.addEventListener("change", () => {
-        location.search = dsel.value === "project" ? "?data=project" : "";
+        location.search = dsel.value === "framework" ? "" : "?data=" + encodeURIComponent(dsel.value);
       });
     }
     if ($("benchCap")) $("benchCap").textContent = `${BENCH_N} 格`;

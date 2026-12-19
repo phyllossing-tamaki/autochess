@@ -55,9 +55,9 @@
 		"p_good": 20,
 		"p_excellent": 40,
 		"p_hero": 20,
-		"p_legend": 8,
-		"p_myth": 2,
-		"note": "英雄为主（Lv5 起 2% 神话，2026-12-19 试调）"
+		"p_legend": 10,
+		"p_myth": 0,
+		"note": "英雄为主"
 	},
 	{
 		"id": "PRB_6",

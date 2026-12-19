@@ -1,0 +1,685 @@
+/* 备份快照：2026-12-19 羁绊/角色试调版（仅面板查看；当前 data/*.json 已恢复基线） */
+window.SIM_DATA_PROJECT_TRIAL = {
+  "meta": {
+    "id": "trial_2026-12-19",
+    "name": "试调版备份（2026-12-19）· 37 棋 / 6 稀有度 / 7 级",
+    "note": "2026-12-19 羁绊/角色试调快照（职业 3 人移动、起源档位调整、Lv5 神话 2%）；原始 JSON 存于 tools/sim/backup/trial_2026-12-19/；仅面板只读查看。"
+  },
+  "rules": {
+    "shopSlots": 5,
+    "refreshCost": 25,
+    "xpCost": 50,
+    "xpGain": 50,
+    "copiesByCost": [
+      20,
+      15,
+      12,
+      9,
+      9,
+      9
+    ],
+    "startGold": 50,
+    "startLevel": 1,
+    "startPopulation": 4,
+    "popOffset": 3,
+    "benchSlots": 8,
+    "sellMult": [
+      1,
+      2.9,
+      8.9
+    ],
+    "round": {
+      "gold": 100,
+      "xp": 20,
+      "interest": {
+        "per": 100,
+        "step": 10,
+        "cap": 50
+      },
+      "freeShop": true
+    },
+    "poolLabel": "已填 37/37 槽"
+  },
+  "tiers": [
+    {
+      "name": "普通",
+      "price": 10
+    },
+    {
+      "name": "优秀",
+      "price": 20
+    },
+    {
+      "name": "卓越",
+      "price": 30
+    },
+    {
+      "name": "英雄",
+      "price": 50
+    },
+    {
+      "name": "传说",
+      "price": 100
+    },
+    {
+      "name": "神话",
+      "price": 200
+    }
+  ],
+  "levels": [
+    {
+      "level": 1,
+      "xpToNext": 200,
+      "odds": [
+        70,
+        25,
+        5,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "level": 2,
+      "xpToNext": 400,
+      "odds": [
+        40,
+        50,
+        10,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "level": 3,
+      "xpToNext": 800,
+      "odds": [
+        14,
+        30,
+        40,
+        15,
+        1,
+        0
+      ]
+    },
+    {
+      "level": 4,
+      "xpToNext": 1600,
+      "odds": [
+        10,
+        30,
+        35,
+        20,
+        5,
+        0
+      ]
+    },
+    {
+      "level": 5,
+      "xpToNext": 2800,
+      "odds": [
+        10,
+        20,
+        40,
+        20,
+        8,
+        2
+      ]
+    },
+    {
+      "level": 6,
+      "xpToNext": 0,
+      "odds": [
+        5,
+        10,
+        25,
+        40,
+        18,
+        2
+      ]
+    },
+    {
+      "level": 7,
+      "xpToNext": 0,
+      "odds": [
+        1,
+        5,
+        19,
+        40,
+        30,
+        5
+      ]
+    }
+  ],
+  "origins": [
+    {
+      "id": "race_人类",
+      "name": "人类",
+      "tiers": [
+        2,
+        4,
+        5
+      ],
+      "effects": [
+        "2 人类：全体友军攻击 +3",
+        "4 人类：全体友军攻击 +7",
+        "5 人类：全体友军攻击 +12"
+      ]
+    },
+    {
+      "id": "race_精灵",
+      "name": "精灵",
+      "tiers": [
+        2,
+        4,
+        5
+      ],
+      "effects": [
+        "2 精灵：全体友军伤害 +4%",
+        "4 精灵：全体友军伤害 +9%",
+        "5 精灵：全体友军伤害 +15%"
+      ]
+    },
+    {
+      "id": "race_兽人",
+      "name": "兽人",
+      "tiers": [
+        2,
+        3,
+        4
+      ],
+      "effects": [
+        "2 兽人：全体友军防御 +2",
+        "3 兽人：全体友军防御 +4",
+        "4 兽人：全体友军防御 +7"
+      ]
+    },
+    {
+      "id": "race_矮人",
+      "name": "矮人",
+      "tiers": [
+        2,
+        3
+      ],
+      "effects": [
+        "2 矮人：全体友军防御 +3",
+        "3 矮人：全体友军防御 +7"
+      ]
+    },
+    {
+      "id": "race_恶魔",
+      "name": "恶魔",
+      "tiers": [
+        1,
+        2,
+        3
+      ],
+      "effects": [
+        "1 恶魔：全体友军伤害 +3%",
+        "2 恶魔：全体友军伤害 +6%",
+        "3 恶魔：全体友军伤害 +10%"
+      ]
+    },
+    {
+      "id": "race_亡灵",
+      "name": "亡灵",
+      "tiers": [
+        3,
+        5,
+        6
+      ],
+      "effects": [
+        "3 亡灵：全体友军攻击 +5",
+        "5 亡灵：全体友军攻击 +10",
+        "6 亡灵：全体友军攻击 +16"
+      ]
+    },
+    {
+      "id": "race_野兽",
+      "name": "野兽",
+      "tiers": [
+        2
+      ],
+      "effects": [
+        "2 野兽：全体友军生命 +40"
+      ]
+    },
+    {
+      "id": "race_元素",
+      "name": "元素",
+      "tiers": [
+        1,
+        2
+      ],
+      "effects": [
+        "1 元素：全体友军生命 +20",
+        "2 元素：全体友军生命 +50"
+      ]
+    },
+    {
+      "id": "race_元素圣灵",
+      "name": "元素圣灵",
+      "tiers": [
+        1
+      ],
+      "effects": [
+        "元素圣灵：自身伤害 +30%（独立羁绊）"
+      ]
+    },
+    {
+      "id": "race_大贤者",
+      "name": "大贤者",
+      "tiers": [
+        1
+      ],
+      "effects": [
+        "大贤者：自身攻击 +40（独立羁绊）"
+      ]
+    }
+  ],
+  "classes": [
+    {
+      "id": "class_守卫",
+      "name": "守卫",
+      "tiers": [
+        2,
+        3,
+        4
+      ],
+      "effects": [
+        "2 守卫：全体友军防御 +2",
+        "3 守卫：全体友军防御 +5",
+        "4 守卫：全体友军防御 +9"
+      ]
+    },
+    {
+      "id": "class_游侠",
+      "name": "游侠",
+      "tiers": [
+        2,
+        3,
+        4
+      ],
+      "effects": [
+        "2 游侠：全体友军伤害 +3%",
+        "3 游侠：全体友军伤害 +6%",
+        "4 游侠：全体友军伤害 +10%"
+      ]
+    },
+    {
+      "id": "class_法师",
+      "name": "法师",
+      "tiers": [
+        2,
+        3,
+        4
+      ],
+      "effects": [
+        "2 法师：全体友军伤害 +5%",
+        "3 法师：全体友军伤害 +10%",
+        "4 法师：全体友军伤害 +16%"
+      ]
+    },
+    {
+      "id": "class_刺客",
+      "name": "刺客",
+      "tiers": [
+        2,
+        3,
+        4
+      ],
+      "effects": [
+        "2 刺客：全体友军攻击 +5",
+        "3 刺客：全体友军攻击 +8",
+        "4 刺客：全体友军攻击 +13"
+      ]
+    },
+    {
+      "id": "class_战士",
+      "name": "战士",
+      "tiers": [
+        2,
+        3,
+        4
+      ],
+      "effects": [
+        "2 战士：全体友军攻击 +3",
+        "3 战士：全体友军攻击 +6",
+        "4 战士：全体友军攻击 +10"
+      ]
+    },
+    {
+      "id": "class_辅助",
+      "name": "辅助",
+      "tiers": [
+        2,
+        3,
+        4
+      ],
+      "effects": [
+        "2 辅助：全体友军生命 +35",
+        "3 辅助：全体友军生命 +70",
+        "4 辅助：全体友军生命 +120"
+      ]
+    },
+    {
+      "id": "class_术士",
+      "name": "术士",
+      "tiers": [
+        2,
+        3,
+        4
+      ],
+      "effects": [
+        "2 术士：全体友军伤害 +4%",
+        "3 术士：全体友军伤害 +8%",
+        "4 术士：全体友军伤害 +13%"
+      ]
+    },
+    {
+      "id": "class_独立",
+      "name": "独立",
+      "tiers": [],
+      "effects": []
+    }
+  ],
+  "champions": [
+    {
+      "id": "CH_001",
+      "name": "骑士",
+      "tier": 1,
+      "price": 10,
+      "origin": "race_人类",
+      "class": "class_守卫"
+    },
+    {
+      "id": "CH_002",
+      "name": "游侠",
+      "tier": 1,
+      "price": 10,
+      "origin": "race_精灵",
+      "class": "class_游侠"
+    },
+    {
+      "id": "CH_003",
+      "name": "法师",
+      "tier": 3,
+      "price": 30,
+      "origin": "race_人类",
+      "class": "class_法师"
+    },
+    {
+      "id": "CH_004",
+      "name": "盗贼",
+      "tier": 2,
+      "price": 20,
+      "origin": "race_兽人",
+      "class": "class_刺客"
+    },
+    {
+      "id": "CH_005",
+      "name": "战士",
+      "tier": 3,
+      "price": 30,
+      "origin": "race_矮人",
+      "class": "class_战士"
+    },
+    {
+      "id": "CH_006",
+      "name": "圣骑士",
+      "tier": 4,
+      "price": 50,
+      "origin": "race_人类",
+      "class": "class_辅助"
+    },
+    {
+      "id": "CH_007",
+      "name": "牧师",
+      "tier": 2,
+      "price": 20,
+      "origin": "race_人类",
+      "class": "class_辅助"
+    },
+    {
+      "id": "CH_008",
+      "name": "术士",
+      "tier": 4,
+      "price": 50,
+      "origin": "race_恶魔",
+      "class": "class_术士"
+    },
+    {
+      "id": "CH_009",
+      "name": "哥布林",
+      "tier": 1,
+      "price": 10,
+      "origin": "race_兽人",
+      "class": "class_游侠"
+    },
+    {
+      "id": "CH_010",
+      "name": "骷髅兵",
+      "tier": 1,
+      "price": 10,
+      "origin": "race_亡灵",
+      "class": "class_术士"
+    },
+    {
+      "id": "CH_011",
+      "name": "狼",
+      "tier": 2,
+      "price": 20,
+      "origin": "race_野兽",
+      "class": "class_刺客"
+    },
+    {
+      "id": "CH_012",
+      "name": "腐化史莱姆",
+      "tier": 1,
+      "price": 10,
+      "origin": "race_亡灵",
+      "class": "class_守卫"
+    },
+    {
+      "id": "CH_013",
+      "name": "剑士",
+      "tier": 2,
+      "price": 20,
+      "origin": "race_人类",
+      "class": "class_战士"
+    },
+    {
+      "id": "CH_014",
+      "name": "精灵射手",
+      "tier": 3,
+      "price": 30,
+      "origin": "race_精灵",
+      "class": "class_游侠"
+    },
+    {
+      "id": "CH_015",
+      "name": "矮人斧手",
+      "tier": 1,
+      "price": 10,
+      "origin": "race_矮人",
+      "class": "class_战士"
+    },
+    {
+      "id": "CH_016",
+      "name": "恶魔术士",
+      "tier": 1,
+      "price": 10,
+      "origin": "race_恶魔",
+      "class": "class_术士"
+    },
+    {
+      "id": "CH_017",
+      "name": "骷髅守卫",
+      "tier": 1,
+      "price": 10,
+      "origin": "race_亡灵",
+      "class": "class_守卫"
+    },
+    {
+      "id": "CH_018",
+      "name": "兽人步兵",
+      "tier": 2,
+      "price": 20,
+      "origin": "race_兽人",
+      "class": "class_战士"
+    },
+    {
+      "id": "CH_019",
+      "name": "兽人盾卫",
+      "tier": 2,
+      "price": 20,
+      "origin": "race_兽人",
+      "class": "class_守卫"
+    },
+    {
+      "id": "CH_020",
+      "name": "精灵法师",
+      "tier": 2,
+      "price": 20,
+      "origin": "race_精灵",
+      "class": "class_法师"
+    },
+    {
+      "id": "CH_021",
+      "name": "幽魂盾卫",
+      "tier": 3,
+      "price": 30,
+      "origin": "race_亡灵",
+      "class": "class_守卫"
+    },
+    {
+      "id": "CH_022",
+      "name": "月影刺客",
+      "tier": 3,
+      "price": 30,
+      "origin": "race_精灵",
+      "class": "class_刺客"
+    },
+    {
+      "id": "CH_023",
+      "name": "兽人萨满",
+      "tier": 3,
+      "price": 30,
+      "origin": "race_兽人",
+      "class": "class_辅助"
+    },
+    {
+      "id": "CH_024",
+      "name": "精灵祭司",
+      "tier": 3,
+      "price": 30,
+      "origin": "race_精灵",
+      "class": "class_辅助"
+    },
+    {
+      "id": "CH_025",
+      "name": "矮人火枪手",
+      "tier": 4,
+      "price": 50,
+      "origin": "race_矮人",
+      "class": "class_游侠"
+    },
+    {
+      "id": "CH_026",
+      "name": "恶魔巫师",
+      "tier": 4,
+      "price": 50,
+      "origin": "race_恶魔",
+      "class": "class_法师"
+    },
+    {
+      "id": "CH_027",
+      "name": "骷髅法师",
+      "tier": 4,
+      "price": 50,
+      "origin": "race_亡灵",
+      "class": "class_法师"
+    },
+    {
+      "id": "CH_028",
+      "name": "怨灵刺客",
+      "tier": 4,
+      "price": 50,
+      "origin": "race_亡灵",
+      "class": "class_刺客"
+    },
+    {
+      "id": "CH_029",
+      "name": "巨熊战士",
+      "tier": 5,
+      "price": 100,
+      "origin": "race_野兽",
+      "class": "class_战士"
+    },
+    {
+      "id": "CH_030",
+      "name": "翠羽游侠",
+      "tier": 5,
+      "price": 100,
+      "origin": "race_精灵",
+      "class": "class_游侠"
+    },
+    {
+      "id": "CH_031",
+      "name": "影豹刺客",
+      "tier": 5,
+      "price": 100,
+      "origin": "race_野兽",
+      "class": "class_刺客"
+    },
+    {
+      "id": "CH_032",
+      "name": "元素法师",
+      "tier": 5,
+      "price": 100,
+      "origin": "race_元素",
+      "class": "class_法师"
+    },
+    {
+      "id": "CH_033",
+      "name": "元素术士",
+      "tier": 5,
+      "price": 100,
+      "origin": "race_元素",
+      "class": "class_术士"
+    },
+    {
+      "id": "CH_034",
+      "name": "元素圣灵",
+      "tier": 6,
+      "price": 200,
+      "origin": "race_元素圣灵",
+      "class": "class_独立"
+    },
+    {
+      "id": "CH_035",
+      "name": "大贤者",
+      "tier": 6,
+      "price": 200,
+      "origin": "race_大贤者",
+      "class": "class_独立"
+    },
+    {
+      "id": "CH_036",
+      "name": "冥火术士",
+      "tier": 5,
+      "price": 100,
+      "origin": "race_亡灵",
+      "class": "class_术士"
+    },
+    {
+      "id": "CH_037",
+      "name": "圣光主教",
+      "tier": 4,
+      "price": 50,
+      "origin": "race_人类",
+      "class": "class_辅助"
+    }
+  ]
+};

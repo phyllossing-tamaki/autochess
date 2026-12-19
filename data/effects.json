@@ -264,7 +264,7 @@
 		"note": "占位：羁绊 SYN_001 2 档（4 人，2026-12-18 档位调整）"
 	},
 	{
-		"id": "EFF_SYN_HUMAN_5",
+		"id": "EFF_SYN_HUMAN_6",
 		"name_zh": "人类 3 档",
 		"name_en": "",
 		"name_ja": "",
@@ -278,16 +278,38 @@
 		"duration_unit": "battle",
 		"stack_mode": "none",
 		"max_stack": 1,
-		"desc_zh": "5 人类：全体友军攻击 +12",
+		"desc_zh": "6 人类：全体友军攻击 +12",
 		"desc_en": "",
 		"desc_ja": "",
 		"tags": "synergy,占位",
 		"params": "",
-		"note": "占位：羁绊 SYN_001 3 档（5 人，2026-12-19 试调）"
+		"note": "占位：羁绊 SYN_001 3 档（6 人，2026-12-18 档位调整）"
+	},
+	{
+		"id": "EFF_SYN_ORC_1",
+		"name_zh": "兽人 1 档",
+		"name_en": "",
+		"name_ja": "",
+		"kind": "buff",
+		"target": "ally_all",
+		"trigger": "passive",
+		"stat": "def",
+		"op": "add",
+		"value": 1,
+		"duration": -1,
+		"duration_unit": "battle",
+		"stack_mode": "none",
+		"max_stack": 1,
+		"desc_zh": "1 兽人：全体友军防御 +1",
+		"desc_en": "",
+		"desc_ja": "",
+		"tags": "synergy,占位",
+		"params": "",
+		"note": "占位：羁绊 SYN_002 1 档（1 人，2026-12-18 档位调整）"
 	},
 	{
 		"id": "EFF_SYN_ORC_2",
-		"name_zh": "兽人 1 档",
+		"name_zh": "兽人 2 档",
 		"name_en": "",
 		"name_ja": "",
 		"kind": "buff",
@@ -305,11 +327,11 @@
 		"desc_ja": "",
 		"tags": "synergy,占位",
 		"params": "",
-		"note": "占位：羁绊 SYN_002 1 档（2 人，2026-12-19 试调）"
+		"note": "占位：羁绊 SYN_002 2 档（2 人，2026-12-18 档位调整）"
 	},
 	{
 		"id": "EFF_SYN_ORC_3",
-		"name_zh": "兽人 2 档",
+		"name_zh": "兽人 3 档",
 		"name_en": "",
 		"name_ja": "",
 		"kind": "buff",
@@ -327,11 +349,11 @@
 		"desc_ja": "",
 		"tags": "synergy,占位",
 		"params": "",
-		"note": "占位：羁绊 SYN_002 2 档（3 人，2026-12-19 试调）"
+		"note": "占位：羁绊 SYN_002 3 档（3 人，2026-12-18 档位调整）"
 	},
 	{
 		"id": "EFF_SYN_ORC_4",
-		"name_zh": "兽人 3 档",
+		"name_zh": "兽人 4 档",
 		"name_en": "",
 		"name_ja": "",
 		"kind": "buff",
@@ -349,7 +371,29 @@
 		"desc_ja": "",
 		"tags": "synergy,占位",
 		"params": "",
-		"note": "占位：羁绊 SYN_002 3 档（4 人，2026-12-19 试调）"
+		"note": "占位：羁绊 SYN_002 4 档（4 人，2026-12-18 档位调整）"
+	},
+	{
+		"id": "EFF_SYN_ORC_5",
+		"name_zh": "兽人 5 档",
+		"name_en": "",
+		"name_ja": "",
+		"kind": "buff",
+		"target": "ally_all",
+		"trigger": "passive",
+		"stat": "def",
+		"op": "add",
+		"value": 11,
+		"duration": -1,
+		"duration_unit": "battle",
+		"stack_mode": "none",
+		"max_stack": 1,
+		"desc_zh": "5 兽人：全体友军防御 +11",
+		"desc_en": "",
+		"desc_ja": "",
+		"tags": "synergy,占位",
+		"params": "",
+		"note": "占位：羁绊 SYN_002 5 档（5 人，2026-12-18 档位调整）"
 	},
 	{
 		"id": "EFF_SYN_ELF_2",
@@ -396,7 +440,7 @@
 		"note": "占位：羁绊 SYN_003 2 档（4 人，2026-12-18 档位调整）"
 	},
 	{
-		"id": "EFF_SYN_ELF_5",
+		"id": "EFF_SYN_ELF_6",
 		"name_zh": "精灵 3 档",
 		"name_en": "",
 		"name_ja": "",
@@ -410,12 +454,12 @@
 		"duration_unit": "battle",
 		"stack_mode": "none",
 		"max_stack": 1,
-		"desc_zh": "5 精灵：全体友军伤害 +15%",
+		"desc_zh": "6 精灵：全体友军伤害 +15%",
 		"desc_en": "",
 		"desc_ja": "",
 		"tags": "synergy,占位",
 		"params": "",
-		"note": "占位：羁绊 SYN_003 3 档（5 人，2026-12-19 试调）"
+		"note": "占位：羁绊 SYN_003 3 档（6 人，2026-12-18 档位调整）"
 	},
 	{
 		"id": "EFF_SYN_DWARF_2",
@@ -572,7 +616,7 @@
 		"note": "占位：羁绊 SYN_006 2 档（5 人，2026-12-18 档位调整）"
 	},
 	{
-		"id": "EFF_SYN_UNDEAD_6",
+		"id": "EFF_SYN_UNDEAD_7",
 		"name_zh": "亡灵 3 档",
 		"name_en": "",
 		"name_ja": "",
@@ -586,12 +630,12 @@
 		"duration_unit": "battle",
 		"stack_mode": "none",
 		"max_stack": 1,
-		"desc_zh": "6 亡灵：全体友军攻击 +16",
+		"desc_zh": "7 亡灵：全体友军攻击 +16",
 		"desc_en": "",
 		"desc_ja": "",
 		"tags": "synergy,占位",
 		"params": "",
-		"note": "占位：羁绊 SYN_006 3 档（6 人，2026-12-19 试调）"
+		"note": "占位：羁绊 SYN_006 3 档（7 人，2026-12-18 档位调整）"
 	},
 	{
 		"id": "EFF_SYN_BEAST_2",
@@ -613,11 +657,11 @@
 		"desc_ja": "",
 		"tags": "synergy,占位",
 		"params": "",
-		"note": "占位：羁绊 SYN_007 1 档（2 人，2026-12-19 试调）"
+		"note": "占位：羁绊 SYN_007 1 档（2 人，2026-12-18 档位调整）"
 	},
 	{
-		"id": "EFF_SYN_ELEMENT_1",
-		"name_zh": "元素 1 档",
+		"id": "EFF_SYN_BEAST_3",
+		"name_zh": "野兽 2 档",
 		"name_en": "",
 		"name_ja": "",
 		"kind": "buff",
@@ -625,21 +669,21 @@
 		"trigger": "passive",
 		"stat": "hp",
 		"op": "add",
-		"value": 20,
+		"value": 90,
 		"duration": -1,
 		"duration_unit": "battle",
 		"stack_mode": "none",
 		"max_stack": 1,
-		"desc_zh": "1 元素：全体友军生命 +20",
+		"desc_zh": "3 野兽：全体友军生命 +90",
 		"desc_en": "",
 		"desc_ja": "",
 		"tags": "synergy,占位",
 		"params": "",
-		"note": "占位：羁绊 SYN_008 1 档（1 人，2026-12-19 试调）"
+		"note": "占位：羁绊 SYN_007 2 档（3 人，2026-12-18 档位调整）"
 	},
 	{
 		"id": "EFF_SYN_ELEMENT_2",
-		"name_zh": "元素 2 档",
+		"name_zh": "元素 1 档",
 		"name_en": "",
 		"name_ja": "",
 		"kind": "buff",
@@ -657,7 +701,7 @@
 		"desc_ja": "",
 		"tags": "synergy,占位",
 		"params": "",
-		"note": "占位：羁绊 SYN_008 2 档（2 人，2026-12-19 试调）"
+		"note": "占位：羁绊 SYN_008 1 档（2 人，2026-12-18 档位调整）"
 	},
 	{
 		"id": "EFF_SYN_GUARD_2",

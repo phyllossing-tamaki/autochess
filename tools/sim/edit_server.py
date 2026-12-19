@@ -154,8 +154,10 @@ class Handler(SimpleHTTPRequestHandler):
             self._json(200, {"ok": True})
             return
         if path == "/":
+            query = urllib.parse.urlparse(self.path).query
+            location = "/index.html" + ("?" + query if query else "?data=project")
             self.send_response(302)
-            self.send_header("Location", "/index.html?data=project")
+            self.send_header("Location", location)
             self.end_headers()
             return
         super().do_GET()
