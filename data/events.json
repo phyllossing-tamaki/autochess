@@ -12,7 +12,8 @@
 		"effect_en": "",
 		"effect_ja": "",
 		"tags": "强化",
-		"note": "示例行（effect 占位）"
+		"note": "示例行（effect 占位）",
+		"choices": ""
 	},
 	{
 		"id": "EVT_002",
@@ -27,7 +28,8 @@
 		"effect_en": "",
 		"effect_ja": "",
 		"tags": "",
-		"note": ""
+		"note": "",
+		"choices": ""
 	},
 	{
 		"id": "EVT_003",
@@ -42,7 +44,8 @@
 		"effect_en": "",
 		"effect_ja": "",
 		"tags": "",
-		"note": ""
+		"note": "",
+		"choices": ""
 	},
 	{
 		"id": "EVT_004",
@@ -57,7 +60,8 @@
 		"effect_en": "",
 		"effect_ja": "",
 		"tags": "",
-		"note": ""
+		"note": "",
+		"choices": ""
 	},
 	{
 		"id": "EVT_005",
@@ -72,7 +76,8 @@
 		"effect_en": "",
 		"effect_ja": "",
 		"tags": "",
-		"note": ""
+		"note": "",
+		"choices": ""
 	},
 	{
 		"id": "EVT_006",
@@ -87,7 +92,8 @@
 		"effect_en": "",
 		"effect_ja": "",
 		"tags": "",
-		"note": ""
+		"note": "",
+		"choices": ""
 	},
 	{
 		"id": "EVT_007",
@@ -102,7 +108,8 @@
 		"effect_en": "",
 		"effect_ja": "",
 		"tags": "",
-		"note": ""
+		"note": "",
+		"choices": ""
 	},
 	{
 		"id": "EVT_008",
@@ -117,7 +124,8 @@
 		"effect_en": "",
 		"effect_ja": "",
 		"tags": "",
-		"note": ""
+		"note": "",
+		"choices": ""
 	},
 	{
 		"id": "EVT_009",
@@ -132,7 +140,8 @@
 		"effect_en": "",
 		"effect_ja": "",
 		"tags": "",
-		"note": ""
+		"note": "",
+		"choices": ""
 	},
 	{
 		"id": "EVT_010",
@@ -147,7 +156,8 @@
 		"effect_en": "",
 		"effect_ja": "",
 		"tags": "",
-		"note": ""
+		"note": "",
+		"choices": ""
 	},
 	{
 		"id": "EVT_011",
@@ -162,7 +172,8 @@
 		"effect_en": "",
 		"effect_ja": "",
 		"tags": "",
-		"note": ""
+		"note": "",
+		"choices": ""
 	},
 	{
 		"id": "EVT_012",
@@ -177,7 +188,8 @@
 		"effect_en": "",
 		"effect_ja": "",
 		"tags": "",
-		"note": ""
+		"note": "",
+		"choices": ""
 	},
 	{
 		"id": "EVT_013",
@@ -192,7 +204,8 @@
 		"effect_en": "",
 		"effect_ja": "",
 		"tags": "",
-		"note": ""
+		"note": "",
+		"choices": ""
 	},
 	{
 		"id": "EVT_014",
@@ -207,7 +220,8 @@
 		"effect_en": "",
 		"effect_ja": "",
 		"tags": "",
-		"note": ""
+		"note": "",
+		"choices": ""
 	},
 	{
 		"id": "EVT_015",
@@ -222,7 +236,8 @@
 		"effect_en": "",
 		"effect_ja": "",
 		"tags": "",
-		"note": ""
+		"note": "",
+		"choices": ""
 	},
 	{
 		"id": "EVT_016",
@@ -237,7 +252,8 @@
 		"effect_en": "",
 		"effect_ja": "",
 		"tags": "",
-		"note": ""
+		"note": "",
+		"choices": ""
 	},
 	{
 		"id": "EVT_017",
@@ -252,7 +268,8 @@
 		"effect_en": "",
 		"effect_ja": "",
 		"tags": "",
-		"note": ""
+		"note": "",
+		"choices": ""
 	},
 	{
 		"id": "EVT_018",
@@ -267,7 +284,8 @@
 		"effect_en": "",
 		"effect_ja": "",
 		"tags": "",
-		"note": ""
+		"note": "",
+		"choices": ""
 	},
 	{
 		"id": "EVT_019",
@@ -282,7 +300,8 @@
 		"effect_en": "",
 		"effect_ja": "",
 		"tags": "",
-		"note": ""
+		"note": "",
+		"choices": ""
 	},
 	{
 		"id": "EVT_020",
@@ -297,7 +316,8 @@
 		"effect_en": "",
 		"effect_ja": "",
 		"tags": "",
-		"note": ""
+		"note": "",
+		"choices": ""
 	},
 	{
 		"id": "EVT_021",
@@ -312,7 +332,8 @@
 		"effect_en": "",
 		"effect_ja": "",
 		"tags": "",
-		"note": ""
+		"note": "",
+		"choices": ""
 	},
 	{
 		"id": "EVT_022",
@@ -327,7 +348,8 @@
 		"effect_en": "",
 		"effect_ja": "",
 		"tags": "",
-		"note": ""
+		"note": "",
+		"choices": ""
 	},
 	{
 		"id": "EVT_023",
@@ -342,7 +364,8 @@
 		"effect_en": "",
 		"effect_ja": "",
 		"tags": "",
-		"note": ""
+		"note": "",
+		"choices": ""
 	},
 	{
 		"id": "EVT_024",
@@ -357,7 +380,8 @@
 		"effect_en": "",
 		"effect_ja": "",
 		"tags": "",
-		"note": ""
+		"note": "",
+		"choices": ""
 	},
 	{
 		"id": "EVT_025",
@@ -372,7 +396,8 @@
 		"effect_en": "",
 		"effect_ja": "",
 		"tags": "",
-		"note": ""
+		"note": "",
+		"choices": ""
 	},
 	{
 		"id": "EVT_026",
@@ -387,7 +412,8 @@
 		"effect_en": "",
 		"effect_ja": "",
 		"tags": "",
-		"note": ""
+		"note": "",
+		"choices": ""
 	},
 	{
 		"id": "EVT_027",
@@ -402,7 +428,8 @@
 		"effect_en": "",
 		"effect_ja": "",
 		"tags": "",
-		"note": ""
+		"note": "",
+		"choices": ""
 	},
 	{
 		"id": "EVT_028",
@@ -417,7 +444,8 @@
 		"effect_en": "",
 		"effect_ja": "",
 		"tags": "",
-		"note": ""
+		"note": "",
+		"choices": ""
 	},
 	{
 		"id": "EVT_029",
@@ -432,7 +460,8 @@
 		"effect_en": "",
 		"effect_ja": "",
 		"tags": "",
-		"note": ""
+		"note": "",
+		"choices": ""
 	},
 	{
 		"id": "EVT_030",
@@ -447,7 +476,8 @@
 		"effect_en": "",
 		"effect_ja": "",
 		"tags": "",
-		"note": ""
+		"note": "",
+		"choices": ""
 	},
 	{
 		"id": "EVT_031",
@@ -462,7 +492,8 @@
 		"effect_en": "",
 		"effect_ja": "",
 		"tags": "",
-		"note": ""
+		"note": "",
+		"choices": ""
 	},
 	{
 		"id": "EVT_032",
@@ -477,7 +508,8 @@
 		"effect_en": "",
 		"effect_ja": "",
 		"tags": "",
-		"note": ""
+		"note": "",
+		"choices": ""
 	},
 	{
 		"id": "EVT_033",
@@ -492,7 +524,8 @@
 		"effect_en": "",
 		"effect_ja": "",
 		"tags": "",
-		"note": ""
+		"note": "",
+		"choices": ""
 	},
 	{
 		"id": "EVT_034",
@@ -507,7 +540,8 @@
 		"effect_en": "",
 		"effect_ja": "",
 		"tags": "",
-		"note": ""
+		"note": "",
+		"choices": ""
 	},
 	{
 		"id": "EVT_035",
@@ -522,7 +556,8 @@
 		"effect_en": "",
 		"effect_ja": "",
 		"tags": "",
-		"note": ""
+		"note": "",
+		"choices": ""
 	},
 	{
 		"id": "EVT_036",
@@ -537,7 +572,8 @@
 		"effect_en": "",
 		"effect_ja": "",
 		"tags": "",
-		"note": ""
+		"note": "",
+		"choices": ""
 	},
 	{
 		"id": "EVT_037",
@@ -552,7 +588,8 @@
 		"effect_en": "",
 		"effect_ja": "",
 		"tags": "",
-		"note": ""
+		"note": "",
+		"choices": ""
 	},
 	{
 		"id": "EVT_038",
@@ -567,7 +604,8 @@
 		"effect_en": "",
 		"effect_ja": "",
 		"tags": "",
-		"note": ""
+		"note": "",
+		"choices": ""
 	},
 	{
 		"id": "EVT_039",
@@ -582,7 +620,8 @@
 		"effect_en": "",
 		"effect_ja": "",
 		"tags": "",
-		"note": ""
+		"note": "",
+		"choices": ""
 	},
 	{
 		"id": "EVT_040",
@@ -597,7 +636,8 @@
 		"effect_en": "",
 		"effect_ja": "",
 		"tags": "",
-		"note": ""
+		"note": "",
+		"choices": ""
 	},
 	{
 		"id": "EVT_041",
@@ -612,7 +652,8 @@
 		"effect_en": "",
 		"effect_ja": "",
 		"tags": "",
-		"note": ""
+		"note": "",
+		"choices": ""
 	},
 	{
 		"id": "EVT_042",
@@ -627,7 +668,8 @@
 		"effect_en": "",
 		"effect_ja": "",
 		"tags": "",
-		"note": ""
+		"note": "",
+		"choices": ""
 	},
 	{
 		"id": "EVT_043",
@@ -642,7 +684,8 @@
 		"effect_en": "",
 		"effect_ja": "",
 		"tags": "",
-		"note": ""
+		"note": "",
+		"choices": ""
 	},
 	{
 		"id": "EVT_044",
@@ -657,7 +700,8 @@
 		"effect_en": "",
 		"effect_ja": "",
 		"tags": "",
-		"note": ""
+		"note": "",
+		"choices": ""
 	},
 	{
 		"id": "EVT_045",
@@ -672,7 +716,8 @@
 		"effect_en": "",
 		"effect_ja": "",
 		"tags": "",
-		"note": ""
+		"note": "",
+		"choices": ""
 	},
 	{
 		"id": "EVT_046",
@@ -687,7 +732,8 @@
 		"effect_en": "",
 		"effect_ja": "",
 		"tags": "",
-		"note": ""
+		"note": "",
+		"choices": ""
 	},
 	{
 		"id": "EVT_047",
@@ -702,7 +748,8 @@
 		"effect_en": "",
 		"effect_ja": "",
 		"tags": "",
-		"note": ""
+		"note": "",
+		"choices": ""
 	},
 	{
 		"id": "EVT_048",
@@ -717,7 +764,8 @@
 		"effect_en": "",
 		"effect_ja": "",
 		"tags": "",
-		"note": ""
+		"note": "",
+		"choices": ""
 	},
 	{
 		"id": "EVT_049",
@@ -732,7 +780,8 @@
 		"effect_en": "",
 		"effect_ja": "",
 		"tags": "",
-		"note": ""
+		"note": "",
+		"choices": ""
 	},
 	{
 		"id": "EVT_050",
@@ -747,6 +796,7 @@
 		"effect_en": "",
 		"effect_ja": "",
 		"tags": "",
-		"note": ""
+		"note": "",
+		"choices": ""
 	}
 ]

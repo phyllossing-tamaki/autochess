@@ -18,7 +18,7 @@ const SCHEMA := {
 	"equipment": {
 		"prefix": "EQP_",
 		"required": ["id", "name_zh", "rarity", "cost", "effect_id"],
-		"refs": {"effect_id": "effects"},
+		"refs": {"effect_id": "effects", "forge_from": "equipment"},
 		"enums": {"rarity": "equip_rarity"},
 		"ranges": {"cost": [0, 99999], "charges": [-1, 9999]},
 		"deprecated": ["stat_atk", "stat_ap", "stat_def", "stat_hp", "stat_mana", "stat_mana_regen", "mod_amp_pct"],
@@ -74,6 +74,7 @@ const SCHEMA := {
 		"prefix": "EVT_",
 		"required": ["id", "name_zh", "kind", "effect_id"],
 		"refs": {"effect_id": "effects"},
+		"enums": {"kind": "event_kind"},
 		"ranges": {"weight": [0, 999]},
 	},
 	"characters": {
@@ -199,6 +200,10 @@ func _check_row(
 		_check_effect_row(row, id, errors)
 	elif table_name == "characters":
 		_check_character_aura(row, id, loader, errors)
+	elif table_name == "equipment":
+		_check_equipment_row(row, id, loader, errors)
+	elif table_name == "events":
+		_check_event_row(row, id, loader, errors)
 
 	# 概率表：六档概率合计必须为 100。
 	if table_name == "probabilities":
@@ -293,6 +298,102 @@ func _check_character_aura(row: Dictionary, id: String, loader: Node, errors: Ar
 				id, eid, target])
 
 
+## 装备：keyword 可 | 组合（每个 token ∈ DataEnums.keyword）；
+## forge_from 只允许 1 个基础（优质装备）或 2 个不同优质（传说装备）。
+func _check_equipment_row(row: Dictionary, id: String, loader: Node, errors: Array) -> void:
+	var kw_text := str(row.get("keyword", "")).strip_edges()
+	if kw_text != "":
+		for token: String in kw_text.split("|"):
+			var kw := token.strip_edges()
+			if kw == "":
+				continue
+			if DataEnums.keyword(kw) < 0:
+				errors.append("[equipment] %s keyword 非法: %s" % [id, kw])
+
+	var forge_text := str(row.get("forge_from", "")).strip_edges()
+	if forge_text == "":
+		return
+	var rarity := str(row.get("rarity", "")).strip_edges()
+	var tokens: Array = []
+	for token: String in forge_text.split("|"):
+		var ref := token.strip_edges()
+		if ref != "":
+			tokens.append(ref)
+	if tokens.is_empty() or tokens.size() > 2:
+		errors.append("[equipment] %s forge_from 需要 1~2 个装备 id: %s" % [id, forge_text])
+		return
+	var seen: Dictionary = {}
+	for ref: String in tokens:
+		if ref == id:
+			errors.append("[equipment] %s forge_from 不能引用自身" % id)
+		if seen.has(ref):
+			errors.append("[equipment] %s forge_from 重复引用 %s" % [id, ref])
+		seen[ref] = true
+		var src: Dictionary = loader.call("get_equipment", ref) as Dictionary
+		if src.is_empty():
+			continue  # 缺失引用由通用 refs 检查报错
+		var src_rarity := str(src.get("rarity", "")).strip_edges()
+		if rarity == "优质" and src_rarity != "基础":
+			errors.append("[equipment] %s 优质装备 forge_from 只能引用基础装备: %s（%s）" % [id, ref, src_rarity])
+		elif rarity == "传说" and src_rarity != "优质":
+			errors.append("[equipment] %s 传说装备 forge_from 只能引用优质装备: %s（%s）" % [id, ref, src_rarity])
+	if rarity == "优质" and tokens.size() != 1:
+		errors.append("[equipment] %s 优质装备 forge_from 只能填 1 个基础装备 id" % id)
+	elif rarity == "传说" and tokens.size() != 2:
+		errors.append("[equipment] %s 传说装备 forge_from 必须填 2 个优质装备 id（| 分隔）" % id)
+	elif rarity != "优质" and rarity != "传说":
+		errors.append("[equipment] %s 只有优质/传说装备可填 forge_from（当前 rarity=%s）" % [id, rarity])
+
+
+## 事件 choices：JSON 数组（1~5 项），每项 {text, effect_id?, cost_gold?, cost_insurance?, cost_stones?, result_zh?, condition?}。
+func _check_event_row(row: Dictionary, id: String, loader: Node, errors: Array) -> void:
+	var raw := str(row.get("choices", "")).strip_edges()
+	if raw == "":
+		return
+	var parsed: Variant = JSON.parse_string(raw)
+	if typeof(parsed) != TYPE_ARRAY:
+		errors.append("[events] %s choices 不是 JSON 数组" % id)
+		return
+	var choices: Array = parsed
+	if choices.is_empty() or choices.size() > 5:
+		errors.append("[events] %s choices 需要 1~5 项（当前 %d）" % [id, choices.size()])
+		return
+	var allowed := ["text", "effect_id", "cost_gold", "cost_insurance", "cost_stones", "result_zh", "condition"]
+	for i: int in choices.size():
+		var item: Variant = choices[i]
+		if typeof(item) != TYPE_DICTIONARY:
+			errors.append("[events] %s choices[%d] 不是对象" % [id, i])
+			continue
+		var choice: Dictionary = item
+		for key: String in choice.keys():
+			if not (key in allowed):
+				errors.append("[events] %s choices[%d] 未知字段 %s" % [id, i, key])
+		var text := str(choice.get("text", "")).strip_edges()
+		if text == "":
+			errors.append("[events] %s choices[%d] 缺 text" % [id, i])
+		var effect_text := str(choice.get("effect_id", "")).strip_edges()
+		if effect_text != "":
+			for token: String in effect_text.split("|"):
+				var eid := token.strip_edges()
+				if eid != "" and not loader.has("effects", eid):
+					errors.append("[events] %s choices[%d] 引用的 effect_id=%s 不存在" % [id, i, eid])
+		var cost_gold: Variant = choice.get("cost_gold", 0)
+		if typeof(cost_gold) != TYPE_INT and typeof(cost_gold) != TYPE_FLOAT:
+			errors.append("[events] %s choices[%d].cost_gold 应为数值" % [id, i])
+		elif cost_gold < 0 or cost_gold > 99999:
+			errors.append("[events] %s choices[%d].cost_gold 超出范围: %s" % [id, i, str(cost_gold)])
+		var cost_ins: Variant = choice.get("cost_insurance", 0)
+		if typeof(cost_ins) != TYPE_INT and typeof(cost_ins) != TYPE_FLOAT:
+			errors.append("[events] %s choices[%d].cost_insurance 应为数值" % [id, i])
+		elif cost_ins < 0 or cost_ins > 3:
+			errors.append("[events] %s choices[%d].cost_insurance 应在 0~3: %s" % [id, i, str(cost_ins)])
+		var cost_stones: Variant = choice.get("cost_stones", 0)
+		if typeof(cost_stones) != TYPE_INT and typeof(cost_stones) != TYPE_FLOAT:
+			errors.append("[events] %s choices[%d].cost_stones 应为数值" % [id, i])
+		elif cost_stones < 0 or cost_stones > 999:
+			errors.append("[events] %s choices[%d].cost_stones 超出范围: %s" % [id, i, str(cost_stones)])
+
+
 func _is_blank(v: Variant) -> bool:
 	return v == null or str(v).strip_edges() == ""
 
@@ -312,4 +413,6 @@ func _enum_value(parser_name: String, value: Variant) -> int:
 		"duration_unit": return DataEnums.duration_unit(value)
 		"item_target": return DataEnums.item_target(value)
 		"use_phase": return DataEnums.use_phase(value)
+		"keyword": return DataEnums.keyword(value)
+		"event_kind": return DataEnums.event_kind(value)
 	return -2

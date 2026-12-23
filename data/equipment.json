@@ -18,7 +18,9 @@
 		"effect_zh": "",
 		"tags": "",
 		"note": "M1 占位",
-		"charges": -1
+		"charges": -1,
+		"keyword": "",
+		"forge_from": ""
 	},
 	{
 		"id": "EQP_002",
@@ -39,7 +41,9 @@
 		"effect_zh": "",
 		"tags": "",
 		"note": "M1 占位",
-		"charges": -1
+		"charges": -1,
+		"keyword": "",
+		"forge_from": ""
 	},
 	{
 		"id": "EQP_003",
@@ -60,7 +64,9 @@
 		"effect_zh": "",
 		"tags": "",
 		"note": "M1 占位",
-		"charges": -1
+		"charges": -1,
+		"keyword": "",
+		"forge_from": ""
 	},
 	{
 		"id": "EQP_004",
@@ -81,7 +87,9 @@
 		"effect_zh": "",
 		"tags": "",
 		"note": "M1 占位",
-		"charges": -1
+		"charges": -1,
+		"keyword": "",
+		"forge_from": ""
 	},
 	{
 		"id": "EQP_005",
@@ -102,7 +110,9 @@
 		"effect_zh": "",
 		"tags": "",
 		"note": "M1 占位",
-		"charges": -1
+		"charges": -1,
+		"keyword": "",
+		"forge_from": ""
 	},
 	{
 		"id": "EQP_006",
@@ -123,7 +133,9 @@
 		"effect_zh": "",
 		"tags": "",
 		"note": "M1 占位",
-		"charges": -1
+		"charges": -1,
+		"keyword": "",
+		"forge_from": ""
 	},
 	{
 		"id": "EQP_007",
@@ -144,7 +156,9 @@
 		"effect_zh": "",
 		"tags": "",
 		"note": "",
-		"charges": -1
+		"charges": -1,
+		"keyword": "",
+		"forge_from": ""
 	},
 	{
 		"id": "EQP_008",
@@ -165,7 +179,9 @@
 		"effect_zh": "",
 		"tags": "",
 		"note": "",
-		"charges": -1
+		"charges": -1,
+		"keyword": "",
+		"forge_from": ""
 	},
 	{
 		"id": "EQP_009",
@@ -186,7 +202,9 @@
 		"effect_zh": "",
 		"tags": "",
 		"note": "",
-		"charges": -1
+		"charges": -1,
+		"keyword": "",
+		"forge_from": ""
 	},
 	{
 		"id": "EQP_010",
@@ -207,7 +225,9 @@
 		"effect_zh": "",
 		"tags": "",
 		"note": "",
-		"charges": -1
+		"charges": -1,
+		"keyword": "",
+		"forge_from": ""
 	},
 	{
 		"id": "EQP_011",
@@ -228,7 +248,9 @@
 		"effect_zh": "",
 		"tags": "",
 		"note": "",
-		"charges": -1
+		"charges": -1,
+		"keyword": "",
+		"forge_from": ""
 	},
 	{
 		"id": "EQP_012",
@@ -249,7 +271,9 @@
 		"effect_zh": "",
 		"tags": "",
 		"note": "",
-		"charges": -1
+		"charges": -1,
+		"keyword": "",
+		"forge_from": ""
 	},
 	{
 		"id": "EQP_013",
@@ -270,7 +294,9 @@
 		"effect_zh": "",
 		"tags": "",
 		"note": "",
-		"charges": -1
+		"charges": -1,
+		"keyword": "",
+		"forge_from": ""
 	},
 	{
 		"id": "EQP_014",
@@ -291,7 +317,9 @@
 		"effect_zh": "",
 		"tags": "",
 		"note": "",
-		"charges": -1
+		"charges": -1,
+		"keyword": "",
+		"forge_from": ""
 	},
 	{
 		"id": "EQP_015",
@@ -312,7 +340,9 @@
 		"effect_zh": "",
 		"tags": "",
 		"note": "",
-		"charges": -1
+		"charges": -1,
+		"keyword": "",
+		"forge_from": ""
 	},
 	{
 		"id": "EQP_016",
@@ -333,7 +363,9 @@
 		"effect_zh": "",
 		"tags": "",
 		"note": "",
-		"charges": -1
+		"charges": -1,
+		"keyword": "",
+		"forge_from": ""
 	},
 	{
 		"id": "EQP_017",
@@ -354,7 +386,9 @@
 		"effect_zh": "",
 		"tags": "",
 		"note": "",
-		"charges": -1
+		"charges": -1,
+		"keyword": "",
+		"forge_from": ""
 	},
 	{
 		"id": "EQP_018",
@@ -375,7 +409,9 @@
 		"effect_zh": "",
 		"tags": "",
 		"note": "",
-		"charges": -1
+		"charges": -1,
+		"keyword": "",
+		"forge_from": ""
 	},
 	{
 		"id": "EQP_019",
@@ -396,7 +432,9 @@
 		"effect_zh": "",
 		"tags": "",
 		"note": "",
-		"charges": -1
+		"charges": -1,
+		"keyword": "",
+		"forge_from": ""
 	},
 	{
 		"id": "EQP_020",
@@ -417,7 +455,9 @@
 		"effect_zh": "",
 		"tags": "",
 		"note": "",
-		"charges": -1
+		"charges": -1,
+		"keyword": "",
+		"forge_from": ""
 	},
 	{
 		"id": "EQP_021",
@@ -438,7 +478,9 @@
 		"effect_zh": "",
 		"tags": "",
 		"note": "",
-		"charges": -1
+		"charges": -1,
+		"keyword": "",
+		"forge_from": ""
 	},
 	{
 		"id": "EQP_022",
@@ -459,7 +501,9 @@
 		"effect_zh": "",
 		"tags": "",
 		"note": "",
-		"charges": -1
+		"charges": -1,
+		"keyword": "",
+		"forge_from": ""
 	},
 	{
 		"id": "EQP_023",
@@ -480,7 +524,9 @@
 		"effect_zh": "",
 		"tags": "",
 		"note": "",
-		"charges": -1
+		"charges": -1,
+		"keyword": "",
+		"forge_from": ""
 	},
 	{
 		"id": "EQP_024",
@@ -501,7 +547,9 @@
 		"effect_zh": "",
 		"tags": "",
 		"note": "",
-		"charges": -1
+		"charges": -1,
+		"keyword": "",
+		"forge_from": ""
 	},
 	{
 		"id": "EQP_025",
@@ -522,7 +570,9 @@
 		"effect_zh": "",
 		"tags": "",
 		"note": "",
-		"charges": -1
+		"charges": -1,
+		"keyword": "",
+		"forge_from": ""
 	},
 	{
 		"id": "EQP_026",
@@ -543,7 +593,9 @@
 		"effect_zh": "",
 		"tags": "",
 		"note": "",
-		"charges": -1
+		"charges": -1,
+		"keyword": "",
+		"forge_from": ""
 	},
 	{
 		"id": "EQP_027",
@@ -564,7 +616,9 @@
 		"effect_zh": "",
 		"tags": "",
 		"note": "",
-		"charges": -1
+		"charges": -1,
+		"keyword": "",
+		"forge_from": ""
 	},
 	{
 		"id": "EQP_028",
@@ -585,7 +639,9 @@
 		"effect_zh": "",
 		"tags": "",
 		"note": "",
-		"charges": -1
+		"charges": -1,
+		"keyword": "",
+		"forge_from": ""
 	},
 	{
 		"id": "EQP_029",
@@ -606,7 +662,9 @@
 		"effect_zh": "",
 		"tags": "",
 		"note": "",
-		"charges": -1
+		"charges": -1,
+		"keyword": "",
+		"forge_from": ""
 	},
 	{
 		"id": "EQP_030",
@@ -627,7 +685,9 @@
 		"effect_zh": "",
 		"tags": "",
 		"note": "",
-		"charges": -1
+		"charges": -1,
+		"keyword": "",
+		"forge_from": ""
 	},
 	{
 		"id": "EQP_031",
@@ -648,7 +708,9 @@
 		"effect_zh": "",
 		"tags": "",
 		"note": "",
-		"charges": -1
+		"charges": -1,
+		"keyword": "",
+		"forge_from": ""
 	},
 	{
 		"id": "EQP_032",
@@ -669,7 +731,9 @@
 		"effect_zh": "",
 		"tags": "",
 		"note": "",
-		"charges": -1
+		"charges": -1,
+		"keyword": "",
+		"forge_from": ""
 	},
 	{
 		"id": "EQP_033",
@@ -690,7 +754,9 @@
 		"effect_zh": "",
 		"tags": "",
 		"note": "",
-		"charges": -1
+		"charges": -1,
+		"keyword": "",
+		"forge_from": ""
 	},
 	{
 		"id": "EQP_034",
@@ -711,7 +777,9 @@
 		"effect_zh": "",
 		"tags": "",
 		"note": "",
-		"charges": -1
+		"charges": -1,
+		"keyword": "",
+		"forge_from": ""
 	},
 	{
 		"id": "EQP_035",
@@ -732,7 +800,9 @@
 		"effect_zh": "",
 		"tags": "",
 		"note": "",
-		"charges": -1
+		"charges": -1,
+		"keyword": "",
+		"forge_from": ""
 	},
 	{
 		"id": "EQP_036",
@@ -753,7 +823,9 @@
 		"effect_zh": "",
 		"tags": "",
 		"note": "",
-		"charges": -1
+		"charges": -1,
+		"keyword": "",
+		"forge_from": ""
 	},
 	{
 		"id": "EQP_037",
@@ -774,7 +846,9 @@
 		"effect_zh": "",
 		"tags": "",
 		"note": "",
-		"charges": -1
+		"charges": -1,
+		"keyword": "",
+		"forge_from": ""
 	},
 	{
 		"id": "EQP_038",
@@ -795,7 +869,9 @@
 		"effect_zh": "",
 		"tags": "",
 		"note": "",
-		"charges": -1
+		"charges": -1,
+		"keyword": "",
+		"forge_from": ""
 	},
 	{
 		"id": "EQP_039",
@@ -816,7 +892,9 @@
 		"effect_zh": "",
 		"tags": "",
 		"note": "",
-		"charges": -1
+		"charges": -1,
+		"keyword": "",
+		"forge_from": ""
 	},
 	{
 		"id": "EQP_040",
@@ -837,7 +915,9 @@
 		"effect_zh": "无特殊效果",
 		"tags": "",
 		"note": "纯数值道具",
-		"charges": -1
+		"charges": -1,
+		"keyword": "",
+		"forge_from": ""
 	},
 	{
 		"id": "EQP_041",
@@ -858,7 +938,9 @@
 		"effect_zh": "",
 		"tags": "",
 		"note": "",
-		"charges": -1
+		"charges": -1,
+		"keyword": "",
+		"forge_from": ""
 	},
 	{
 		"id": "EQP_042",
@@ -879,6 +961,8 @@
 		"effect_zh": "",
 		"tags": "",
 		"note": "",
-		"charges": -1
+		"charges": -1,
+		"keyword": "",
+		"forge_from": ""
 	}
 ]

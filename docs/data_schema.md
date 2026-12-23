@@ -1,11 +1,12 @@
-# 数据表 Schema（v1.2）
+# 数据表 Schema（v1.3）
 
-> 状态：**v1.2 冻结候选**（2026-12-13）
-> 范围：`data/*.json` 的 12 张表 + 飞书对应子表
+> 状态：**v1.3 冻结**（2026-12-23；v1.2 冻结候选 2026-12-13）
+> 范围：`data/*.json` 的 12 张表 + 飞书对应子表 + 本地 `data/nodes.json`（不入飞书）
 > 目标：1 月起批量填表时，**只填值，不再改列名/列含义**；代码、飞书、校验器共用同一套字段约定。
 > v1.1 变更：`effects` 加 `params` / `duration_unit`；`synergies` 加 `tier*_effect_id`；`items.target/use_phase`、`relics/blessings.trigger` 枚举化；trigger 扩展元游戏事件。
 > v1.2 变更：`characters` / `equipment` / `relics` 加 `charges`（触发次数；角色默认 1 = 每场一次，`-1` 无限）。
 > v1.2 增补（2026-12-23，可选列/枚举，不破坏旧数据）：`effects.target` 增加 `ally_shape` / `enemy_shape`（形状参数走 `params`，见 §2.4）；`characters` 可选列 `aura_effect_id`（格位光环，ref → `effects.id`）。规则见 `docs/adjacency_influence_rules.md`。
+> v1.3 冻结（2026-12-23，BD 内容层）：`characters.aura_effect_id` 已同步飞书；`equipment` 新增可选列 `keyword` / `forge_from`；`events` 新增可选列 `choices`，`kind` 收口为 `event_kind` 枚举（强化/交易/招募/风险/规则/奇遇/试炼）；关键词枚举 `DataEnums.keyword`（8 核心 + 2 候选）；节点表用本地 `data/nodes.json`（不入飞书 12 表，§3.13）。
 
 ## 0. 先澄清“8 表”
 
@@ -180,6 +181,14 @@ EFF_AURA_KNIGHT
   params={"shape":"adj4","include_self":false}
 ```
 
+### 2.5 关键词（BD 构筑主轴）
+
+`DataEnums.keyword()` / `KEYWORD`，v1.3 冻结（8 核心 + 2 候选；阶段 1 先用 **灼烧 / 护盾 / 连击**）：
+
+`灼烧`（burn）`护盾`（shield）`连击`（combo）`亡语`（deathrattle）`狂怒`（frenzy）`号令`（command）`过载`（overload）`猎杀`（hunt） + 候选 `易伤`（vulnerable）`续航`（sustain）。
+
+用于 `equipment.keyword`（见 §3.4）与后续角色/事件/遗物标签；`|` 可组合多个关键词（预留）。
+
 ## 3. 各表字段
 
 ### 3.1 characters（角色）
@@ -240,6 +249,8 @@ EFF_AURA_KNIGHT
 | rarity | enum | ✅ | `基础/优质/传说/神话` |
 | cost | int | ✅ | |
 | charges | int | 可选 | 每场战斗触发次数；`-1` 无限；战斗开始重置 |
+| keyword | enum | 可选 | 关键词（`DataEnums.keyword`：灼烧/护盾/连击/亡语/狂怒/号令/过载/猎杀/易伤/续航；`\|` 可组合，空=通用） |
+| forge_from | string | 可选 | 锻造来源：优质装备填 1 个基础装备 id；传说装备填 2 个不同优质装备 id（`\|` 分隔）；空=不可锻造/掉落 |
 | effect_id | ref | ✅ | → `effects.id`，可 `|` 组合 |
 | icon | string | 可选 | |
 | effect_zh | string | 可选 | 展示文本 |
@@ -282,12 +293,39 @@ EFF_AURA_KNIGHT
 | id | string | ✅ | `EVT_` |
 | name_zh | string | ✅ | |
 | name_en / name_ja | string | 可选 | |
-| kind | string | ✅ | 事件分类 |
+| kind | enum | ✅ | 事件分类：`强化` `交易` `招募` `风险` `规则` `奇遇` `试炼`（`DataEnums.event_kind`） |
 | effect_id | ref | ✅ | → `effects.id` |
 | stage | string | 可选 | 出现阶段 |
 | weight | int | 可选 | 权重 |
+| choices | string(JSON) | 可选 | 事件选项数组（1~5 项）：`[{text, effect_id?, cost_gold?, cost_insurance?, cost_stones?, result_zh?, condition?}]`；`effect_id` 可 `\|` 组合；空=走单 `effect_id` |
 | effect_zh / en / ja | string | 可选 | 展示 |
 | tags / note | string | 可选 | |
+
+> `choices` 的 `cost_gold` ≥ 0、`cost_insurance` 0~3、`cost_stones` ≥ 0；`condition` 预留给后续条件表达（当前不执行）；未知字段/非法 JSON 校验失败。
+
+### 3.7.1 节点表（本地配置，不入飞书 12 表）
+
+> 2026-12-23 冻结：节点排布用 `data/nodes.json`（或先由代码常量生成同样结构），**不进入飞书同步管线**。字段：
+
+```json
+[
+  {"node_index": 1, "act": 1, "kind": "choice",
+   "pool_weights": {"battle": 60, "elite": 10, "event": 20, "shop": 10},
+   "reward_table": "", "elite_modifiers": [], "rest_options": []},
+  {"node_index": 6, "act": 1, "kind": "rest",
+   "pool_weights": {}, "reward_table": "",
+   "elite_modifiers": [],
+   "rest_options": ["repair", "forge", "xp"]},
+  {"node_index": 12, "act": 1, "kind": "boss",
+   "pool_weights": {}, "reward_table": "", "elite_modifiers": [], "rest_options": []}
+]
+```
+
+- `kind`：`choice` 三选一节点 / `rest` 休息处 / `boss` Boss 战（后续可加 `shop`/`event` 强制节点）。
+- `act`：1~3；每阶段 1~5 随机、6 休息、7~10 随机、11 休息、12 Boss（BD v0.3 §2.3）。
+- `pool_weights`：该节点随机池权重（键：`battle`/`elite`/`event`/`shop` 等），类型不重复与三选一规则由节点系统实现。
+- `rest_options`：`repair`（修复 1 份保险，每局最多 2 次）/ `forge` / `xp`。
+- 冻结字段名；不写入飞书 12 表，`validate_data` 不读此文件（改由节点系统/单测校验）。
 
 ### 3.8 synergies（羁绊）
 
@@ -347,9 +385,11 @@ EFF_AURA_KNIGHT
 
 ```text
 equipment.effect_id   → effects.id
+equipment.forge_from  → equipment.id（优质=1 个基础；传说=2 个优质，| 分隔）
 items.effect_id       → effects.id
 relics.effect_id      → effects.id
 events.effect_id      → effects.id
+events.choices[].effect_id → effects.id（JSON 内，校验器检查）
 skills.effect_id      → effects.id
 blessings.effect_id   → effects.id
 occupations.effect_id → effects.id
@@ -372,39 +412,39 @@ monsters.skill_id     → skills.id
 
 ### 5.1 飞书表头
 
-`node tools/feishu/check_headers.mjs`：**12 张表全部一致**（effects 20 / synergies 22 / equipment 19 / relics 15 / characters 22；v1.1 + v1.2 新列 + tier4/tier5 新列已补）。
+`node tools/feishu/check_headers.mjs`：**12 张表全部一致**（effects 20 / synergies 22 / equipment 21 / relics 15 / characters 23 / events 14；v1.1 + v1.2 + v1.3 新列已补）。
 
-> 2026-12-23：本地 `characters.json` 新增 `aura_effect_id`（23 列），**飞书 characters 表尚未加该列**（远端仍 22 列），`check_headers.mjs` 会报本地多 `aura_effect_id`，待飞书补列后恢复全绿。
+> 2026-12-23：飞书 `characters` 已补 `aura_effect_id`（23 列）并写入 10 个角色；飞书 `effects` 已补 10 条 `EFF_AURA_*`（共 63 行）；飞书 `equipment` 已补 `keyword` / `forge_from`（21 列），`events` 已补 `choices`（14 列）；`check_headers` 全绿。
 
 | 表 | 列数 |
 |---|---:|
 | effects | 20 |
-| equipment | 19 |
+| equipment | 21 |
 | items | 15 |
 | relics | 15 |
 | synergies | 22 |
 | skills | 19 |
 | blessings | 14 |
 | occupations | 11 |
-| events | 13 |
-| characters | 22 |
+| events | 14 |
+| characters | 23 |
 | monsters | 17 |
 | probabilities | 10 |
 
-### 5.2 已填进度
+### 5.2 已填进度（2026-12-23）
 
 | 表 | 已填/总行 |
 |---|---:|
-| effects | 8/8 |
+| effects | 63/63（含 10 条光环占位） |
 | equipment | 6/42 |
 | items | 0/10 |
 | relics | 0/25 |
-| synergies | 0/15 |
+| synergies | 17/17（含 2 独立神话） |
 | skills | 0/46 |
 | blessings | 0/10 |
 | occupations | 0/10 |
 | events | 1/50 |
-| characters | 12/35 |
+| characters | 37/37 |
 | monsters | 0/41 |
 | probabilities | 7/7 |
 
@@ -431,6 +471,7 @@ monsters.skill_id     → skills.id
 5. `trigger` 统一枚举；`turn_start` = 战斗内回合开始，`on_round_start` = 局内每回合开始。
 6. `effect_id` 多效果继续用 `|`；参数化组合以后再加 `effect_group`。
 7. v1.2：`characters` / `equipment` / `relics` 加 `charges`（`-1` 无限）；运行时由 `EffectResolver.attach(..., charges)` / `MetaEffectResolver.attach(...)` 使用。
+8. v1.3：`equipment.keyword`（`DataEnums.keyword`，8 核心 + 2 候选）与 `forge_from`（优质=1 基础；传说=2 优质）；`events.choices`（JSON 数组）与 `event_kind` 枚举；节点表 `data/nodes.json` 本地冻结（不入飞书）；`characters.aura_effect_id` 已上飞书。BD 阶段 1 先做 **护盾** 关键词。
 
 ## 7. 变更流程
 

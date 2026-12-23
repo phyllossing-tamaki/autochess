@@ -26,6 +26,8 @@ enum UsePhase { PREPARE, BATTLE, SETTLE, ANY }
 enum Stat { ATK, AP, DEF, HP, CRIT, AMP, RES, ATK_SPEED, MOVE_SPEED, MANA, GOLD }
 enum Op { ADD, MUL_FLAT, MUL_PCT, SET }
 enum StackMode { NONE, REFRESH, STACK }
+enum Keyword { NONE, BURN, SHIELD, COMBO, DEATHRATTLE, FRENZY, COMMAND, OVERLOAD, HUNT, VULNERABLE, SUSTAIN }
+enum EventKind { ENHANCE, TRADE, RECRUIT, RISK, RULE, ADVENTURE, TRIAL }
 
 const RARITY := {
 	"普通": Rarity.COMMON, "common": Rarity.COMMON,
@@ -111,6 +113,31 @@ const STACK_MODE := {
 	"none": StackMode.NONE, "refresh": StackMode.REFRESH, "stack": StackMode.STACK,
 }
 
+## 关键词（BD 构筑主轴；8 核心 + 2 候选，阶段 1 先用 灼烧/护盾/连击）
+const KEYWORD := {
+	"灼烧": Keyword.BURN, "burn": Keyword.BURN,
+	"护盾": Keyword.SHIELD, "shield": Keyword.SHIELD,
+	"连击": Keyword.COMBO, "combo": Keyword.COMBO,
+	"亡语": Keyword.DEATHRATTLE, "deathrattle": Keyword.DEATHRATTLE,
+	"狂怒": Keyword.FRENZY, "frenzy": Keyword.FRENZY,
+	"号令": Keyword.COMMAND, "command": Keyword.COMMAND,
+	"过载": Keyword.OVERLOAD, "overload": Keyword.OVERLOAD,
+	"猎杀": Keyword.HUNT, "hunt": Keyword.HUNT,
+	"易伤": Keyword.VULNERABLE, "vulnerable": Keyword.VULNERABLE,
+	"续航": Keyword.SUSTAIN, "sustain": Keyword.SUSTAIN,
+}
+
+## 事件分类（BD §5.5 推荐枚举）
+const EVENT_KIND := {
+	"强化": EventKind.ENHANCE, "enhance": EventKind.ENHANCE,
+	"交易": EventKind.TRADE, "trade": EventKind.TRADE,
+	"招募": EventKind.RECRUIT, "recruit": EventKind.RECRUIT,
+	"风险": EventKind.RISK, "risk": EventKind.RISK,
+	"规则": EventKind.RULE, "rule": EventKind.RULE,
+	"奇遇": EventKind.ADVENTURE, "adventure": EventKind.ADVENTURE,
+	"试炼": EventKind.TRIAL, "trial": EventKind.TRIAL,
+}
+
 
 static func _lookup(map: Dictionary, s: Variant) -> int:
 	var key := str(s).strip_edges().to_lower()
@@ -161,3 +188,11 @@ static func item_target(s: Variant) -> int:
 
 static func use_phase(s: Variant) -> int:
 	return _lookup(USE_PHASE, s)
+
+
+static func keyword(s: Variant) -> int:
+	return _lookup(KEYWORD, s)
+
+
+static func event_kind(s: Variant) -> int:
+	return _lookup(EVENT_KIND, s)
