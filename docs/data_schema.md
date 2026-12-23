@@ -5,6 +5,7 @@
 > 目标：1 月起批量填表时，**只填值，不再改列名/列含义**；代码、飞书、校验器共用同一套字段约定。
 > v1.1 变更：`effects` 加 `params` / `duration_unit`；`synergies` 加 `tier*_effect_id`；`items.target/use_phase`、`relics/blessings.trigger` 枚举化；trigger 扩展元游戏事件。
 > v1.2 变更：`characters` / `equipment` / `relics` 加 `charges`（触发次数；角色默认 1 = 每场一次，`-1` 无限）。
+> v1.2 增补（2026-12-23，可选列/枚举，不破坏旧数据）：`effects.target` 增加 `ally_shape` / `enemy_shape`（形状参数走 `params`，见 §2.4）；`characters` 可选列 `aura_effect_id`（格位光环，ref → `effects.id`）。规则见 `docs/adjacency_influence_rules.md`。
 
 ## 0. 先澄清“8 表”
 
@@ -114,7 +115,7 @@ EFF_ATK_10|EFF_CRIT_5
 | 字段 | 允许值 |
 |---|---|
 | kind | `buff` `debuff` `damage` `heal` `shield` `dot` `control` `summon` `utility` |
-| target | `self` `ally_single` `ally_all` `enemy_single` `enemy_all` `lowest_hp_ally` `highest_atk_enemy` `all` |
+| target | `self` `ally_single` `ally_all` `enemy_single` `enemy_all` `lowest_hp_ally` `highest_atk_enemy` `all` `ally_shape` `enemy_shape` |
 | trigger | `passive` `on_attack` `on_cast` `on_hit`（旧） `on_hurt` `on_damage_dealt` `on_death` `on_kill` `battle_start` `turn_start` `aura` `on_round_start` `on_shop_refresh` `on_buy` `on_sell` `on_level_up` `on_gold_gain` `on_node_enter` `before_round_income` `before_shop_refresh` `before_buy` `before_sell` |
 | stat | `atk` `ap` `def` `hp` `crit` `amp` `res` `atk_speed` `move_speed` `mana` `gold` |
 | op | `add` `mul_flat` `mul_pct` `set` |
@@ -159,6 +160,26 @@ EQP_007 双刃
   effect_id=EFF_ATK_10|EFF_CRIT_5
 ```
 
+### 2.4 格位形状目标（`ally_shape` / `enemy_shape`）
+
+- 用于“角色格位影响 / 相邻格光环”：按来源站位影响形状内友军（`ally_shape`，默认）或敌人（`enemy_shape`，预留）。
+- 形状参数写在 `params`（JSON 对象字符串）：
+
+```json
+{"shape":"adj4","include_self":false}
+```
+
+- `shape` 必填，白名单见 `scripts/battle/influence_shapes.gd`（`adj4/cross1/adj8/diag4/line_front1/line_front2/line_back1/line_back2/line_both1/line_both2/corner_2x2/row_adj1/row_adj2/col_adj1/col_adj2`）；`include_self` 默认 `false`（必须为布尔）。
+- 越界格按 8×4 棋盘裁剪、格子/目标去重；`side=0` 朝 `+x`，`side=1` 镜像；同 `effect_id` 对同目标只生效一次，角色星级不改形状。
+- 校验：`target=ally_shape/enemy_shape` 必须有合法 `params.shape`；`characters.aura_effect_id` 引用的每个 effect 必须为这两种 target 之一。
+
+```text
+EFF_AURA_KNIGHT
+  kind=buff target=ally_shape trigger=passive
+  stat=def op=add value=3 duration=-1 duration_unit=battle
+  params={"shape":"adj4","include_self":false}
+```
+
 ## 3. 各表字段
 
 ### 3.1 characters（角色）
@@ -174,6 +195,7 @@ EQP_007 双刃
 | charges | int | 可选 | 每场战斗触发次数；默认 1（每场一次）；`0` 不触发，`-1` 无限；战斗开始重置 |
 | hp / mana / atk / def / atk_speed / range | number | 可选* | 战斗前必填 |
 | skill_id | ref | 可选 | → `skills.id` |
+| aura_effect_id | ref | 可选 | → `effects.id`；格位光环（布阵锁定，默认仅我方 `ally_shape`；可 `\|` 组合，每条目标须为 `ally_shape`/`enemy_shape`）；空 = 无光环 |
 | icon | string | 可选 | `units64/<icon>.png` |
 | desc_zh / en / ja | string | 可选 | 展示 |
 | tags / note | string | 可选 | |
@@ -338,6 +360,7 @@ synergies.tier4_effect_id → effects.id
 synergies.tier5_effect_id → effects.id
 
 characters.skill_id   → skills.id
+characters.aura_effect_id → effects.id
 monsters.skill_id     → skills.id
 ```
 
@@ -350,6 +373,8 @@ monsters.skill_id     → skills.id
 ### 5.1 飞书表头
 
 `node tools/feishu/check_headers.mjs`：**12 张表全部一致**（effects 20 / synergies 22 / equipment 19 / relics 15 / characters 22；v1.1 + v1.2 新列 + tier4/tier5 新列已补）。
+
+> 2026-12-23：本地 `characters.json` 新增 `aura_effect_id`（23 列），**飞书 characters 表尚未加该列**（远端仍 22 列），`check_headers.mjs` 会报本地多 `aura_effect_id`，待飞书补列后恢复全绿。
 
 | 表 | 列数 |
 |---|---:|

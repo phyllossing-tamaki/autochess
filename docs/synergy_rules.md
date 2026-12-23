@@ -45,6 +45,8 @@ tier1_count / tier1_effect_id
 
 EffectResolver 已实现数值 modifier / 目标 / 时长 / DOT / 叠层，详见 `docs/effect_resolver.md`。
 
+运行时接线（2026-12-23）：`battle_960` 开战 `_apply_battle_effects()` 先按 `SynergyCalculator.active()` 应用羁绊（`target=self` 只作用于命中该羁绊的成员），source=`synergy:<SYN_ID>`；同场先应用完羁绊再应用角色格位光环（source=`aura:<id>@x,y`）。战斗内不随死亡重算；结算前 `_end_battle_effects()` 还原，避免加成写入跨回合快照。格位光环规则见 `docs/adjacency_influence_rules.md`。
+
 ## 5. 数据要求
 
 `synergies` 行的 `name_zh` 必须与 `characters` 的 `race` / `class` 完全一致，例如：

@@ -79,7 +79,7 @@ const SCHEMA := {
 	"characters": {
 		"prefix": "CH_",
 		"required": ["id", "name_zh", "rarity", "cost"],
-		"refs": {"skill_id": "skills"},
+		"refs": {"skill_id": "skills", "aura_effect_id": "effects"},
 		"enums": {"rarity": "rarity"},
 		"ranges": {"cost": [0, 99999], "hp": [0, 99999], "atk": [0, 9999], "def": [0, 9999], "charges": [-1, 9999]},
 	},
@@ -197,6 +197,8 @@ func _check_row(
 
 	if table_name == "effects":
 		_check_effect_row(row, id, errors)
+	elif table_name == "characters":
+		_check_character_aura(row, id, loader, errors)
 
 	# 概率表：六档概率合计必须为 100。
 	if table_name == "probabilities":
@@ -242,6 +244,21 @@ func _check_effect_row(row: Dictionary, id: String, errors: Array) -> void:
 		if typeof(parsed) != TYPE_DICTIONARY:
 			errors.append("[effects] %s params 不是 JSON 对象: %s" % [id, params])
 
+	var target_name := str(row.get("target", "")).strip_edges()
+	if target_name == "ally_shape" or target_name == "enemy_shape":
+		if params == "":
+			errors.append("[effects] %s target=%s 需要 params={\"shape\":...}" % [id, target_name])
+		else:
+			var parsed_shape: Variant = JSON.parse_string(params)
+			if typeof(parsed_shape) == TYPE_DICTIONARY:
+				var shape_dict: Dictionary = parsed_shape
+				var shape_name := str(shape_dict.get("shape", "")).strip_edges()
+				if shape_name == "" or not InfluenceShapes.has_shape(shape_name):
+					errors.append("[effects] %s params.shape 非法或缺失: %s（可用: %s）" % [
+						id, shape_name, ", ".join(PackedStringArray(InfluenceShapes.shape_names()))])
+				if shape_dict.has("include_self") and typeof(shape_dict["include_self"]) != TYPE_BOOL:
+					errors.append("[effects] %s params.include_self 应为 true/false" % id)
+
 	var unit := str(row.get("duration_unit", "")).strip_edges()
 	var duration := int(row.get("duration", 0)) if not _is_blank(row.get("duration", null)) else 0
 	if unit == "":
@@ -256,6 +273,24 @@ func _check_effect_row(row: Dictionary, id: String, errors: Array) -> void:
 	elif unit == "tick" or unit == "round":
 		if duration < 0:
 			errors.append("[effects] %s duration_unit=%s 时 duration 不能为负" % [id, unit])
+
+
+## 角色 aura_effect_id 必须指向格位形状目标（ally_shape / enemy_shape）。
+func _check_character_aura(row: Dictionary, id: String, loader: Node, errors: Array) -> void:
+	var aura_text := str(row.get("aura_effect_id", "")).strip_edges()
+	if aura_text == "":
+		return
+	for token: String in aura_text.split("|"):
+		var eid := token.strip_edges()
+		if eid == "":
+			continue
+		var effect: Dictionary = loader.call("get_effect", eid) as Dictionary
+		if effect == null or effect.is_empty():
+			continue
+		var target := str(effect.get("target", "")).strip_edges()
+		if target != "ally_shape" and target != "enemy_shape":
+			errors.append("[characters] %s aura_effect_id=%s 的目标应为 ally_shape/enemy_shape（当前 %s）" % [
+				id, eid, target])
 
 
 func _is_blank(v: Variant) -> bool:

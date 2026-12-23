@@ -186,5 +186,34 @@ func _initialize() -> void:
 	r.fire("on_damage_dealt", {"units": [dealer, victim], "target": victim})
 	_check(victim.hp == 95, "on_damage_dealt charges exhausted")
 
+	# 形状目标：ally_shape（默认不含自身）/ enemy_shape（相邻敌人），来源可移除
+	var s_owner := _u("CH_010", 0, 100, 10, 5)
+	s_owner.x = 2
+	s_owner.y = 1
+	var s_near := _u("CH_011", 0, 100, 10, 5)
+	s_near.x = 3
+	s_near.y = 1
+	var s_far := _u("CH_012", 0, 100, 10, 5)
+	s_far.x = 6
+	s_far.y = 3
+	var s_foe := _u("MON_900", 1, 100, 10, 5)
+	s_foe.x = 2
+	s_foe.y = 2
+	var shape_ally := _effect("EFF_SHAPE_ALLY", "buff", "ally_shape", "atk", "add", 7)
+	shape_ally["params"] = "{\"shape\":\"adj4\",\"include_self\":false}"
+	var shape_enemy := _effect("EFF_SHAPE_ENEMY", "debuff", "enemy_shape", "def", "add", -1)
+	shape_enemy["params"] = "{\"shape\":\"adj4\"}"
+	effects.append(shape_ally)
+	effects.append(shape_enemy)
+	r.set_effects(effects)
+	r.apply("EFF_SHAPE_ALLY", "aura:test", {"units": [s_owner, s_near, s_far, s_foe], "owner": s_owner})
+	_check(s_near.atk == 17 and s_owner.atk == 10 and s_far.atk == 10 and s_foe.atk == 10,
+		"ally_shape adj4 only adjacent allies, excludes self")
+	r.remove_source("aura:test")
+	r.apply("EFF_SHAPE_ENEMY", "aura:foe", {"units": [s_owner, s_near, s_far, s_foe], "owner": s_owner})
+	_check(s_foe.defense == 4 and s_near.defense == 5, "enemy_shape adj4 debuffs adjacent enemy only")
+	r.remove_source("aura:foe")
+	_check(s_foe.defense == 5, "shape source removal restores")
+
 	print("effect resolver: %d passed, %d failed" % [_pass, _fail])
 	quit(0 if _fail == 0 else 1)

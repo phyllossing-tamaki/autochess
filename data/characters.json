@@ -21,7 +21,8 @@
 		"desc_ja": "",
 		"tags": "",
 		"note": "M0 占位",
-		"charges": 1
+		"charges": 1,
+		"aura_effect_id": "EFF_AURA_KNIGHT"
 	},
 	{
 		"id": "CH_002",
@@ -45,7 +46,8 @@
 		"desc_ja": "",
 		"tags": "",
 		"note": "M0 占位",
-		"charges": 1
+		"charges": 1,
+		"aura_effect_id": "EFF_AURA_RANGER"
 	},
 	{
 		"id": "CH_003",
@@ -69,7 +71,8 @@
 		"desc_ja": "",
 		"tags": "",
 		"note": "M0 占位",
-		"charges": 1
+		"charges": 1,
+		"aura_effect_id": "EFF_AURA_MAGE"
 	},
 	{
 		"id": "CH_004",
@@ -93,7 +96,8 @@
 		"desc_ja": "",
 		"tags": "",
 		"note": "M0 占位",
-		"charges": 1
+		"charges": 1,
+		"aura_effect_id": "EFF_AURA_ROGUE"
 	},
 	{
 		"id": "CH_005",
@@ -117,7 +121,8 @@
 		"desc_ja": "",
 		"tags": "",
 		"note": "M0 占位",
-		"charges": 1
+		"charges": 1,
+		"aura_effect_id": "EFF_AURA_WARRIOR"
 	},
 	{
 		"id": "CH_006",
@@ -141,7 +146,8 @@
 		"desc_ja": "",
 		"tags": "",
 		"note": "M0 占位",
-		"charges": 1
+		"charges": 1,
+		"aura_effect_id": "EFF_AURA_PALADIN"
 	},
 	{
 		"id": "CH_007",
@@ -165,7 +171,8 @@
 		"desc_ja": "",
 		"tags": "",
 		"note": "M0 占位",
-		"charges": 1
+		"charges": 1,
+		"aura_effect_id": "EFF_AURA_PRIEST"
 	},
 	{
 		"id": "CH_008",
@@ -189,7 +196,8 @@
 		"desc_ja": "",
 		"tags": "",
 		"note": "M0 占位",
-		"charges": 1
+		"charges": 1,
+		"aura_effect_id": "EFF_AURA_WARLOCK"
 	},
 	{
 		"id": "CH_009",
@@ -213,7 +221,8 @@
 		"desc_ja": "",
 		"tags": "",
 		"note": "M0 占位",
-		"charges": 1
+		"charges": 1,
+		"aura_effect_id": ""
 	},
 	{
 		"id": "CH_010",
@@ -237,7 +246,8 @@
 		"desc_ja": "",
 		"tags": "",
 		"note": "M0 占位",
-		"charges": 1
+		"charges": 1,
+		"aura_effect_id": "EFF_AURA_SKELETON"
 	},
 	{
 		"id": "CH_011",
@@ -261,7 +271,8 @@
 		"desc_ja": "",
 		"tags": "",
 		"note": "M0 占位",
-		"charges": 1
+		"charges": 1,
+		"aura_effect_id": ""
 	},
 	{
 		"id": "CH_012",
@@ -285,7 +296,8 @@
 		"desc_ja": "",
 		"tags": "",
 		"note": "占位（2026-12-18 起源重排：元素→亡灵；守卫）",
-		"charges": 1
+		"charges": 1,
+		"aura_effect_id": "EFF_AURA_SLIME"
 	},
 	{
 		"id": "CH_013",
@@ -309,7 +321,8 @@
 		"desc_ja": "",
 		"tags": "占位",
 		"note": "占位：补齐 35 棋（2026-12-18）",
-		"charges": 1
+		"charges": 1,
+		"aura_effect_id": ""
 	},
 	{
 		"id": "CH_014",
@@ -333,7 +346,8 @@
 		"desc_ja": "",
 		"tags": "占位",
 		"note": "占位：补齐 35 棋（2026-12-18）",
-		"charges": 1
+		"charges": 1,
+		"aura_effect_id": ""
 	},
 	{
 		"id": "CH_015",
@@ -357,7 +371,8 @@
 		"desc_ja": "",
 		"tags": "占位",
 		"note": "占位：补齐 35 棋（2026-12-18）",
-		"charges": 1
+		"charges": 1,
+		"aura_effect_id": ""
 	},
 	{
 		"id": "CH_016",
@@ -381,7 +396,8 @@
 		"desc_ja": "",
 		"tags": "占位",
 		"note": "占位：补齐 35 棋（2026-12-18）",
-		"charges": 1
+		"charges": 1,
+		"aura_effect_id": ""
 	},
 	{
 		"id": "CH_017",
@@ -405,7 +421,8 @@
 		"desc_ja": "",
 		"tags": "占位",
 		"note": "占位：补齐 35 棋（2026-12-18）",
-		"charges": 1
+		"charges": 1,
+		"aura_effect_id": ""
 	},
 	{
 		"id": "CH_018",
@@ -429,7 +446,8 @@
 		"desc_ja": "",
 		"tags": "占位",
 		"note": "占位：补齐 35 棋（2026-12-18）",
-		"charges": 1
+		"charges": 1,
+		"aura_effect_id": ""
 	},
 	{
 		"id": "CH_019",
@@ -453,7 +471,8 @@
 		"desc_ja": "",
 		"tags": "占位",
 		"note": "占位：补齐 35 棋（2026-12-18）",
-		"charges": 1
+		"charges": 1,
+		"aura_effect_id": ""
 	},
 	{
 		"id": "CH_020",
@@ -477,7 +496,8 @@
 		"desc_ja": "",
 		"tags": "占位",
 		"note": "占位：补齐 35 棋（2026-12-18）",
-		"charges": 1
+		"charges": 1,
+		"aura_effect_id": ""
 	},
 	{
 		"id": "CH_021",
@@ -501,7 +521,8 @@
 		"desc_ja": "",
 		"tags": "占位",
 		"note": "占位（2026-12-18 起源重排：矮人→亡灵；守卫）",
-		"charges": 1
+		"charges": 1,
+		"aura_effect_id": ""
 	},
 	{
 		"id": "CH_022",
@@ -525,7 +546,8 @@
 		"desc_ja": "",
 		"tags": "占位",
 		"note": "占位（2026-12-18 起源重排：恶魔→精灵；刺客）",
-		"charges": 1
+		"charges": 1,
+		"aura_effect_id": ""
 	},
 	{
 		"id": "CH_023",
@@ -549,7 +571,8 @@
 		"desc_ja": "",
 		"tags": "占位",
 		"note": "占位：补齐 35 棋（2026-12-18）",
-		"charges": 1
+		"charges": 1,
+		"aura_effect_id": ""
 	},
 	{
 		"id": "CH_024",
@@ -573,7 +596,8 @@
 		"desc_ja": "",
 		"tags": "占位",
 		"note": "占位：补齐 35 棋（2026-12-18）",
-		"charges": 1
+		"charges": 1,
+		"aura_effect_id": ""
 	},
 	{
 		"id": "CH_025",
@@ -597,7 +621,8 @@
 		"desc_ja": "",
 		"tags": "占位",
 		"note": "占位：补齐 35 棋（2026-12-18）",
-		"charges": 1
+		"charges": 1,
+		"aura_effect_id": ""
 	},
 	{
 		"id": "CH_026",
@@ -621,7 +646,8 @@
 		"desc_ja": "",
 		"tags": "占位",
 		"note": "占位：补齐 35 棋（2026-12-18）",
-		"charges": 1
+		"charges": 1,
+		"aura_effect_id": ""
 	},
 	{
 		"id": "CH_027",
@@ -645,7 +671,8 @@
 		"desc_ja": "",
 		"tags": "占位",
 		"note": "占位：补齐 35 棋（2026-12-18）",
-		"charges": 1
+		"charges": 1,
+		"aura_effect_id": ""
 	},
 	{
 		"id": "CH_028",
@@ -669,7 +696,8 @@
 		"desc_ja": "",
 		"tags": "占位",
 		"note": "占位：补齐 35 棋（2026-12-18）",
-		"charges": 1
+		"charges": 1,
+		"aura_effect_id": ""
 	},
 	{
 		"id": "CH_029",
@@ -693,7 +721,8 @@
 		"desc_ja": "",
 		"tags": "占位",
 		"note": "占位：补齐 35 棋（2026-12-18）",
-		"charges": 1
+		"charges": 1,
+		"aura_effect_id": ""
 	},
 	{
 		"id": "CH_030",
@@ -717,7 +746,8 @@
 		"desc_ja": "",
 		"tags": "占位",
 		"note": "占位（2026-12-18 起源重排：野兽→精灵；游侠）",
-		"charges": 1
+		"charges": 1,
+		"aura_effect_id": ""
 	},
 	{
 		"id": "CH_031",
@@ -741,7 +771,8 @@
 		"desc_ja": "",
 		"tags": "占位",
 		"note": "占位：补齐 35 棋（2026-12-18）",
-		"charges": 1
+		"charges": 1,
+		"aura_effect_id": ""
 	},
 	{
 		"id": "CH_032",
@@ -765,7 +796,8 @@
 		"desc_ja": "",
 		"tags": "占位",
 		"note": "占位：补齐 35 棋（2026-12-18）",
-		"charges": 1
+		"charges": 1,
+		"aura_effect_id": ""
 	},
 	{
 		"id": "CH_033",
@@ -789,7 +821,8 @@
 		"desc_ja": "",
 		"tags": "占位",
 		"note": "占位：补齐 35 棋（2026-12-18）",
-		"charges": 1
+		"charges": 1,
+		"aura_effect_id": ""
 	},
 	{
 		"id": "CH_034",
@@ -813,7 +846,8 @@
 		"desc_ja": "",
 		"tags": "占位",
 		"note": "神话独立羁绊（2026-12-18）：不计入元素/辅助等常规羁绊",
-		"charges": 1
+		"charges": 1,
+		"aura_effect_id": ""
 	},
 	{
 		"id": "CH_035",
@@ -837,7 +871,8 @@
 		"desc_ja": "",
 		"tags": "占位",
 		"note": "神话独立羁绊（2026-12-18）：不计入人类/术士等常规羁绊",
-		"charges": 1
+		"charges": 1,
+		"aura_effect_id": ""
 	},
 	{
 		"id": "CH_036",
@@ -861,7 +896,8 @@
 		"desc_ja": "",
 		"tags": "占位",
 		"note": "占位（2026-12-18 起源重排：元素→亡灵；术士）",
-		"charges": 1
+		"charges": 1,
+		"aura_effect_id": ""
 	},
 	{
 		"id": "CH_037",
@@ -885,6 +921,7 @@
 		"desc_ja": "",
 		"tags": "占位",
 		"note": "占位：补齐 37 棋（2026-12-18）",
-		"charges": 1
+		"charges": 1,
+		"aura_effect_id": ""
 	}
 ]

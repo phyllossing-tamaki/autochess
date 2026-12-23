@@ -6,6 +6,7 @@ extends Node2D
 const CELL := 64.0
 const COLS := 8
 const ROWS := 4
+const BATTLE_BOUNDS := Rect2i(0, 0, COLS, ROWS)
 const ORIGIN := Vector2(224.0, 121.0)
 const FOOT_Y := 60.0
 const SHADOW_SIZE := Vector2(36, 12)
@@ -162,6 +163,10 @@ const INFO_SIZE := Vector2(320, 236)
 @export var demo_lineup: bool = false
 
 var sim: BattleSim
+## 战斗效果运行时（光环/羁绊 modifier + 触发）；每回合 _start 重建。
+var _resolver: EffectResolver
+## 角色格位光环控制器（布阵锁定，开战结算一次，来源死亡移除）。
+var _auras: InfluenceAuras
 var _tick_timer: Timer
 var _units: Array[BattleUnit] = []
 var _views: Array[Node2D] = []
@@ -277,10 +282,9 @@ func _on_board_cell_clicked(cell: Vector2i) -> void:
 	print("[Battle960] board click ", cell)
 
 
-## 悬停切格时刷新右侧信息面板（只在该页签可见时重绘）。
+## 悬停切格时刷新右侧信息面板与光环预览高亮。
 func _on_board_cell_hovered(_cell: Vector2i) -> void:
-	if _right_tab == 0:
-		queue_redraw()
+	queue_redraw()
 
 
 ## 装备演示：+30% 攻速 = 每秒攻击次数 ×1.3，所以间隔 ÷1.3。
@@ -338,6 +342,9 @@ func _start() -> void:
 	_reset_press()
 	sim = BattleSim.new(12345)
 	sim.bounds = Rect2i(0, 0, COLS, ROWS)
+	_resolver = EffectResolver.new(DataLoader.table("effects"))
+	_auras = InfluenceAuras.new(_resolver)
+	sim.event_sink = _on_sim_event
 	if anim_mode and speed_demo:
 		_add_anim_unit("SLOW_1.5s", 1, 2, {"hp": 500, "atk": 5, "def": 2, "atk_speed": 15, "range": 8, "mana": 0}, ANIM_RANGER, &"attack", false)
 		_add_anim_unit("FAST_1.0s", 3, 2, {"hp": 500, "atk": 5, "def": 2, "atk_speed": 10, "range": 8, "mana": 0}, ANIM_RANGER, &"attack", false)
@@ -655,9 +662,17 @@ func _on_tick() -> void:
 		_finish_battle(e == 0 and p > 0)
 		return
 	var prev: Dictionary = {}
+	var alive_before: Dictionary = {}
 	for u: BattleUnit in _units:
 		prev[u] = Vector2i(u.x, u.y)
+		alive_before[u] = u.is_alive()
 	sim.step()
+	if _resolver != null:
+		_resolver.tick()
+	for u: BattleUnit in _units:
+		if bool(alive_before.get(u, false)) and not u.is_alive():
+			if _auras != null:
+				_auras.on_unit_died(u)
 	for u: BattleUnit in _units:
 		if not u.is_alive():
 			_move_anim.erase(u)
@@ -721,13 +736,80 @@ func _enter_prepare() -> void:
 func _on_start_battle() -> void:
 	if not _run.begin_battle():
 		return
+	_apply_battle_effects()
 	_result_text = ""
 	_tick_timer.start()
 	queue_redraw()
 
 
-## 战斗结束：保存上阵快照 → RunState 结算 → 显示结算遮罩（不自动重开）。
+## 开战按棋盘站位结算效果：先羁绊（最小接线），再角色格位光环（布阵锁定）。
+func _apply_battle_effects() -> void:
+	if _resolver == null:
+		return
+	var board_units: Array = []
+	for u: BattleUnit in _units:
+		if u.side == 0 and u.is_alive():
+			board_units.append(u)
+	if board_units.is_empty():
+		return
+	# 1) 羁绊：命中最高档 effect_id，source = synergy:<SYN_ID>
+	var active := SynergyCalculator.active(
+		board_units, DataLoader.table("synergies"), DataLoader.table("characters"))
+	for s: Dictionary in active:
+		var effect_id := str(s.get("effect_id", "")).strip_edges()
+		if effect_id == "":
+			continue
+		var sid := str(s.get("id", ""))
+		var sname := str(s.get("name_zh", ""))
+		for token: String in effect_id.split("|"):
+			var eid := token.strip_edges()
+			if eid == "":
+				continue
+			var row := _resolver.effect_row(eid)
+			if row.is_empty():
+				continue
+			if str(row.get("target", "")) == "self":
+				# 自身档（例如独立羁绊）：只对命中该羁绊的成员自身生效
+				var key := "race" if str(s.get("category", "")) == "种族" else "class"
+				for u: BattleUnit in board_units:
+					var char_row := DataLoader.get_character(u.id)
+					if str(char_row.get(key, "")) == sname:
+						_resolver.apply(eid, "synergy:" + sid, {
+							"units": _units, "owner": u, "target": u, "bounds": BATTLE_BOUNDS,
+						})
+			else:
+				_resolver.apply(eid, "synergy:" + sid, {
+					"units": _units, "owner": board_units[0], "bounds": BATTLE_BOUNDS,
+				})
+	# 2) 角色格位光环（同 effect 同目标只叠一次；来源死亡时移除）
+	if _auras != null:
+		var summary := _auras.apply_board(_units, DataLoader.table("characters"), BATTLE_BOUNDS)
+		print("[Battle960] auras applied: sources=%d entries=%d" % [
+			int(summary.get("sources", 0)), (summary.get("entries", []) as Array).size()])
+
+
+## 战斗结束：还原战斗内效果（含光环/羁绊），避免把加成写进跨回合快照。
+func _end_battle_effects() -> void:
+	if _auras != null:
+		_auras.remove_all()
+	if _resolver != null:
+		_resolver.on_battle_end()
+		_resolver.clear()
+
+
+## BattleSim 事件出口：触发型效果 + 死亡时移除光环来源。
+func _on_sim_event(event: String, payload: Dictionary) -> void:
+	if _resolver != null:
+		_resolver.fire(event, payload)
+	if event == "on_death" and _auras != null:
+		var dead: Variant = payload.get("owner", null)
+		if dead is BattleUnit:
+			_auras.on_unit_died(dead as BattleUnit)
+
+
+## 战斗结束：先还原效果再存快照 → RunState 结算 → 显示结算遮罩（不自动重开）。
 func _finish_battle(win: bool) -> void:
+	_end_battle_effects()
 	_snapshot_player_board()
 	var settle := _run.settle_round(win, "battle")
 	_result_text = _settle_text(settle)
@@ -905,6 +987,7 @@ func _update_visuals() -> void:
 
 func _draw() -> void:
 	_draw_ui()
+	_draw_aura_overlay()
 	_draw_boss_panel()
 	for i in _units.size():
 		var u: BattleUnit = _units[i]
@@ -1569,10 +1652,12 @@ func _reset_press() -> void:
 
 
 func _update_press(pos: Vector2) -> void:
-	if not _drag.update(pos):
-		return
-	_prepare_drag()
-	queue_redraw()
+	if _drag.update(pos):
+		_prepare_drag()
+		queue_redraw()
+	elif _drag.is_dragging():
+		# 拖动中鼠标移动也要刷新幽灵与光环落点预览
+		queue_redraw()
 
 
 func _prepare_drag() -> void:
@@ -1701,6 +1786,157 @@ func _drop_board(pos: Vector2) -> void:
 	var cell := _board_cell_at(pos)
 	if cell.x >= 0 and _cell_free_for(cell, u):
 		_move_board_unit(u, cell)
+
+
+# ---------------------------------------------------------------------------
+# 格位光环预览（准备阶段：选中 / 悬停 / 拖动落点）
+# ---------------------------------------------------------------------------
+
+func _player_unit_at_cell(cell: Vector2i) -> BattleUnit:
+	if cell.x < 0 or cell.y < 0:
+		return null
+	for u: BattleUnit in _units:
+		if u.is_alive() and u.side == 0 and u.cell_rect().has_point(cell):
+			return u
+	return null
+
+
+## 当前要预览的光环：拖动落点 > 鼠标悬停单位 > 选中格单位；无光环返回 {}。
+func _aura_preview_now() -> Dictionary:
+	if not _run.is_prepare():
+		return {}
+	var effects_rows: Array = DataLoader.table("effects")
+	var character_rows: Array = DataLoader.table("characters")
+	if _drag.is_dragging():
+		var cell := _board_cell_at(_drag_point())
+		match _drag.source:
+			DragController.Source.BOARD:
+				var du := _drag.unit
+				if du != null and du.side == 0:
+					if cell.x >= 0 and _cell_free_for(cell, du):
+						var pv_board := InfluenceAuras.preview_at(
+							cell, du.id, _units, effects_rows, character_rows, BATTLE_BOUNDS, du)
+						if not pv_board.is_empty():
+							return {"preview": pv_board, "owner_cell": cell, "dragging": true}
+					var pv_orig := InfluenceAuras.preview(
+						du, _units, effects_rows, character_rows, BATTLE_BOUNDS)
+					if not pv_orig.is_empty():
+						return {"preview": pv_orig, "owner_cell": Vector2i(du.x, du.y), "dragging": true}
+			DragController.Source.SHOP:
+				if cell.x >= 0 and _cell_free_for(cell):
+					var card := _run.shop_card(_drag.index)
+					if not card.is_empty():
+						var pv_shop := InfluenceAuras.preview_at(
+							cell, String(card.get("id", "")), _units,
+							effects_rows, character_rows, BATTLE_BOUNDS)
+						if not pv_shop.is_empty():
+							return {"preview": pv_shop, "owner_cell": cell, "dragging": true}
+			DragController.Source.BENCH:
+				if cell.x >= 0 and _cell_free_for(cell):
+					var entry: Variant = _run.bench_at(_drag.index)
+					if entry is Dictionary and not (entry as Dictionary).is_empty():
+						var bench_unit: BattleUnit = null
+						var raw_unit: Variant = (entry as Dictionary).get("unit", null)
+						if raw_unit is BattleUnit:
+							bench_unit = raw_unit as BattleUnit
+						var pv_bench := InfluenceAuras.preview_at(
+							cell, String((entry as Dictionary).get("id", "")), _units,
+							effects_rows, character_rows, BATTLE_BOUNDS, bench_unit)
+						if not pv_bench.is_empty():
+							return {"preview": pv_bench, "owner_cell": cell, "dragging": true}
+		return {}
+	var hover_unit := _player_unit_at_cell(_board_view.hover_cell)
+	var selected_unit := _player_unit_at_cell(_board_view.selected_cell)
+	for candidate: Variant in [hover_unit, selected_unit]:
+		if not (candidate is BattleUnit):
+			continue
+		var cu := candidate as BattleUnit
+		var pv := InfluenceAuras.preview(
+			cu, _units, effects_rows, character_rows, BATTLE_BOUNDS)
+		if not pv.is_empty():
+			return {"preview": pv, "owner_cell": Vector2i(cu.x, cu.y), "dragging": false}
+	return {}
+
+
+func _aura_preview_line(state: Dictionary) -> String:
+	var pv: Dictionary = state.get("preview", {})
+	var entries: Array = pv.get("entries", [])
+	if entries.is_empty():
+		return ""
+	var labels := PackedStringArray()
+	var include_self := false
+	var target_label := "友军"
+	for e: Dictionary in entries:
+		var label := str(e.get("shape_label", ""))
+		if label != "" and not labels.has(label):
+			labels.append(label)
+		if bool(e.get("include_self", false)):
+			include_self = true
+		if str(e.get("target", "")) == "enemy_shape":
+			target_label = "敌方"
+	var shape_text := " / ".join(labels)
+	var count := (pv.get("targets", []) as Array).size()
+	var suffix := "（含自身）" if include_self else ""
+	var prefix := "落点预览" if bool(state.get("dragging", false)) else "格位光环"
+	return "%s · %s → 覆盖 %d 名%s%s：%s" % [
+		prefix, shape_text, count, target_label, suffix, str(pv.get("text", ""))]
+
+
+## 供右侧信息面板复用的光环说明文本。
+func _aura_text_for(u: BattleUnit) -> String:
+	if u == null:
+		return ""
+	var pv := InfluenceAuras.preview(
+		u, _units, DataLoader.table("effects"), DataLoader.table("characters"), BATTLE_BOUNDS)
+	if pv.is_empty():
+		return ""
+	var entries: Array = pv.get("entries", [])
+	var labels := PackedStringArray()
+	for e: Dictionary in entries:
+		var label := str(e.get("shape_label", ""))
+		if label != "" and not labels.has(label):
+			labels.append(label)
+	var count := (pv.get("targets", []) as Array).size()
+	return "%s（覆盖 %d 名友军）：%s" % [
+		" / ".join(labels), count, str(pv.get("text", ""))]
+
+
+## 布阵高亮：影响格半透明填充 + 来源格/被覆盖目标描边 + 顶部说明条。
+func _draw_aura_overlay() -> void:
+	var state := _aura_preview_now()
+	if state.is_empty():
+		return
+	var pv: Dictionary = state["preview"]
+	var owner_cell: Vector2i = state["owner_cell"]
+	var cells: Array = pv.get("cells", [])
+	var targets: Array = pv.get("targets", [])
+	var target_cells := {}
+	for t: BattleUnit in targets:
+		var r := t.cell_rect()
+		for ty in range(r.position.y, r.end.y):
+			for tx in range(r.position.x, r.end.x):
+				target_cells[Vector2i(tx, ty)] = true
+	for cell: Vector2i in cells:
+		var rect := Rect2(ORIGIN + Vector2(cell) * CELL, Vector2(CELL, CELL))
+		var hit: bool = target_cells.has(cell)
+		draw_rect(rect.grow(-1.0),
+			Color(0.96, 0.74, 0.32, 0.22) if hit else Color(0.32, 0.78, 0.92, 0.16), true)
+		draw_rect(rect.grow(-1.5),
+			Color(1.0, 0.88, 0.50, 0.90) if hit else Color(0.45, 0.88, 1.0, 0.72), false, 1.0)
+	var owner_rect := Rect2(ORIGIN + Vector2(owner_cell) * CELL, Vector2(CELL, CELL))
+	draw_rect(owner_rect.grow(-1.5), Color(0.55, 1.0, 0.62, 0.95), false, 2.0)
+	for t: BattleUnit in targets:
+		if t == pv.get("owner", null):
+			continue
+		var tr := Rect2(ORIGIN + Vector2(t.x, t.y) * CELL, Vector2(t.footprint, t.footprint) * CELL)
+		draw_rect(tr.grow(-3.0), Color(1.0, 0.94, 0.60, 0.95), false, 1.0)
+	var line := _aura_preview_line(state)
+	if line != "":
+		var bar := Rect2(ORIGIN.x, ORIGIN.y - 22.0, COLS * CELL, 16.0)
+		draw_rect(bar, Color(0.04, 0.06, 0.09, 0.90), true)
+		draw_rect(bar, Color(0.38, 0.56, 0.66, 0.90), false, 1.0)
+		draw_string(UI_FONT, bar.position + Vector2(6, 11), line,
+			HORIZONTAL_ALIGNMENT_LEFT, bar.size.x - 12, 10, Color(0.90, 0.97, 1.0))
 
 
 func _draw_ui() -> void:
@@ -2263,6 +2499,13 @@ func _draw_right_info() -> void:
 		draw_string(UI_FONT, Vector2(x0, y), String(row[1]),
 			HORIZONTAL_ALIGNMENT_RIGHT, w, 12, Color(0.97, 0.85, 0.55))
 		y += 24.0
+
+	var aura_text := _aura_text_for(u)
+	if aura_text != "":
+		draw_string(UI_FONT, Vector2(x0, 322), "格位光环",
+			HORIZONTAL_ALIGNMENT_LEFT, w, 10, Color(0.52, 0.88, 0.96))
+		draw_multiline_string(UI_FONT, Vector2(x0, 338), aura_text,
+			HORIZONTAL_ALIGNMENT_LEFT, w, 9, 3, Color(0.80, 0.88, 0.92))
 
 	draw_string(UI_FONT, Vector2(x0, RIGHT_RECT.end.y - 14), "右键单位查看详情",
 		HORIZONTAL_ALIGNMENT_LEFT, w, 9, Color(0.52, 0.57, 0.62))

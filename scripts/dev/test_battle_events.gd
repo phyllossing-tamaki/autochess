@@ -56,5 +56,17 @@ func _initialize() -> void:
 	_check(events[1]["event"] == "on_damage_dealt", "cast damage event")
 	_check(events[2]["event"] == "on_hurt", "cast hurt event")
 
+	# 击杀：额外发射 on_death（owner=死者），供光环来源死亡移除
+	events.clear()
+	var killer := _u("CH_003", 0)
+	var victim := _u("CH_103", 1)
+	victim.max_hp = 5
+	victim.hp = 5
+	sim._attack(killer, victim)
+	_check(events.size() == 4, "lethal attack emits 4 events")
+	_check(events[3]["event"] == "on_death", "on_death emitted after on_hurt")
+	_check(events[3]["payload"].get("owner") == victim, "on_death owner is victim")
+	_check(victim.hp == 0, "lethal target hp reaches 0")
+
 	print("battle events: %d passed, %d failed" % [_pass, _fail])
 	quit(0 if _fail == 0 else 1)

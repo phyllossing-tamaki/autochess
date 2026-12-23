@@ -42,6 +42,15 @@ r.remove_source("synergy:SYN_HUMAN")
 | `lowest_hp_ally` | 血量最低的存活友军 |
 | `highest_atk_enemy` | 攻击最高的存活敌人 |
 | `all` | 全部单位 |
+| `ally_shape` | 按 `owner` 站位 + `params.shape` 选中同侧存活友军（默认不含自身；`include_self=true` 含自身；越界裁剪/去重；footprint 命中一次） |
+| `enemy_shape` | 同上，目标为 `1 - owner.side` 的存活敌人（朝向仍按 `owner.side`：0 朝 +x、1 朝 -x） |
+
+### 3.1 格位形状目标
+
+- `params` 例：`{"shape":"adj4","include_self":false}`；形状库在 `scripts/battle/influence_shapes.gd`（`adj4/cross1/adj8/diag4/line_front1/line_front2/line_back1/line_back2/line_both1/line_both2/corner_2x2/row_adj1/row_adj2/col_adj1/col_adj2`）。
+- `ctx` 可传 `bounds: Rect2i`（默认 `Rect2i(0,0,8,4)`）用于边界裁剪；`resolve_targets` 为静态方法，同时被场景准备阶段预览（`InfluenceAuras.preview/preview_at`）复用。
+- 运行时批量应用：`EffectResolver.effect_row(effect_id)` 取行、`apply_row(row, source, targets)` 把已解析/去重的目标列表写进 modifier。
+- 布阵锁定光环规则（开战结算一次、同 effect 同目标去重、来源死亡移除、不递归）见 `docs/adjacency_influence_rules.md`。
 
 ## 4. 数值
 
@@ -108,8 +117,9 @@ r.fire("on_attack", {"units": units, "target": enemy})
 - `damage` / `heal` / `shield`
 - `dot`（tick 伤害）
 - 来源移除、时长、叠层、目标选择
-- 触发 attach/fire + charges
-- 羁绊：`SynergyCalculator.active()` → `effect_id` → `apply`（`test_synergy_effect` 4/4）
+- 形状目标 `ally_shape` / `enemy_shape`（布局见 `InfluenceShapes`，`InfluenceAuras` 运行时 / `battle_960` 已接）
+- 触发 attach/fire + charges（`battle_960` 已接 `sim.event_sink → fire` + `on_death` 移除光环来源；角色/装备 attach 尚未接）
+- 羁绊：`SynergyCalculator.active()` → `effect_id` → `apply`（`test_synergy_effect` 4/4；`battle_960` 开战最小接线已接）
 
 **下一步**
 
@@ -123,6 +133,8 @@ r.fire("on_attack", {"units": units, "target": enemy})
 ## 9. 测试
 
 ```bash
-godot --headless --path . -s res://scripts/dev/test_effect_resolver.gd   # 29/29
+godot --headless --path . -s res://scripts/dev/test_effect_resolver.gd   # 32/32
 godot --headless --path . -s res://scripts/dev/test_synergy_effect.gd     # 4/4
+godot --headless --path . -s res://scripts/dev/test_influence_auras.gd    # 形状/形状目标/光环去重/死亡/预览
+godot --headless --path . -s res://scripts/dev/test_influence_runtime.gd  # battle_960 接线/结算还原
 ```

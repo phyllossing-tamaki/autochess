@@ -41,12 +41,32 @@ func apply(effect_id: String, source: String, ctx: Dictionary) -> Array:
 		if row.is_empty():
 			results.append({"ok": false, "reason": "missing effect", "effect_id": id})
 			continue
-		var targets := resolve_targets(row, ctx)
+		var targets := EffectResolver.resolve_targets(row, ctx)
 		if targets.is_empty():
 			results.append({"ok": false, "reason": "no target", "effect_id": id})
 			continue
 		for target: BattleUnit in targets:
 			results.append(_apply_row(row, source, target))
+	return results
+
+
+## 取 effects 行（不存在返回空字典）。
+func effect_row(effect_id: String) -> Dictionary:
+	return _effects.get(effect_id.strip_edges(), {})
+
+
+## 把已解析好的 effects 行应用到指定目标（格位光环去重后批量应用用）。
+func apply_row(row: Dictionary, source: String, targets: Array) -> Array:
+	var results: Array = []
+	var id := str(row.get("id", ""))
+	if row.is_empty():
+		for _t: Variant in targets:
+			results.append({"ok": false, "reason": "missing effect", "effect_id": id})
+		return results
+	for target: BattleUnit in targets:
+		if target == null:
+			continue
+		results.append(_apply_row(row, source, target))
 	return results
 
 
@@ -94,13 +114,50 @@ func fire(event: String, ctx: Dictionary) -> Array:
 	return results
 
 
+## 形状目标（ally_shape / enemy_shape）相对来源格影响的格子。
+## 形状参数在 effects.params（如 {"shape":"adj4","include_self":false}）；
+## 朝向按来源 side：side=0 朝 +x（玩家），side=1 朝 -x（敌方镜像）。
+## 角色仍占 1 格；Boss 等 footprint 只影响“被覆盖目标”的判定，不影响来源锚点。
+static func influence_cells(
+	row: Dictionary,
+	owner: BattleUnit,
+	bounds: Rect2i = Rect2i(0, 0, 8, 4)
+) -> Array[Vector2i]:
+	if owner == null:
+		return []
+	var target_name := str(row.get("target", ""))
+	if target_name != "ally_shape" and target_name != "enemy_shape":
+		return []
+	var params := InfluenceShapes.parse_params(row)
+	var shape_name := str(params.get("shape", ""))
+	if shape_name == "":
+		return []
+	return InfluenceShapes.cells(
+		shape_name, Vector2i(owner.x, owner.y), bounds, owner.side,
+		bool(params.get("include_self", false))
+	)
+
+
 ## 按 target 字段解析作用对象；单目标优先用 ctx.target。
-func resolve_targets(row: Dictionary, ctx: Dictionary) -> Array:
+## ctx: {units, owner, target, side, bounds}；形状目标需要 owner。
+static func resolve_targets(row: Dictionary, ctx: Dictionary) -> Array:
 	var units: Array = ctx.get("units", [])
 	var owner: BattleUnit = ctx.get("owner", null)
 	var target: BattleUnit = ctx.get("target", null)
 	var side := int(ctx.get("side", owner.side if owner != null else 0))
-	match str(row.get("target", "self")):
+	var target_name := str(row.get("target", "self"))
+	if target_name == "ally_shape" or target_name == "enemy_shape":
+		if owner == null:
+			return []
+		var bounds := InfluenceShapes.DEFAULT_BOUNDS
+		if ctx.has("bounds") and typeof(ctx["bounds"]) == TYPE_RECT2I:
+			bounds = ctx["bounds"]
+		var cells := influence_cells(row, owner, bounds)
+		if cells.is_empty():
+			return []
+		var want_side: int = owner.side if target_name == "ally_shape" else 1 - owner.side
+		return _shape_units(units, want_side, cells)
+	match target_name:
 		"self":
 			if owner != null:
 				return [owner]
@@ -126,7 +183,7 @@ func resolve_targets(row: Dictionary, ctx: Dictionary) -> Array:
 	return []
 
 
-func _side_units(units: Array, side: int) -> Array:
+static func _side_units(units: Array, side: int) -> Array:
 	var out: Array = []
 	for u: BattleUnit in units:
 		if u != null and u.side == side and u.is_alive():
@@ -134,8 +191,22 @@ func _side_units(units: Array, side: int) -> Array:
 	return out
 
 
+## 形状格命中：目标单位任一占位格落在影响格内即命中（footprint 2×2 支持，单位去重）。
+static func _shape_units(units: Array, side: int, cells: Array) -> Array:
+	var out: Array = []
+	for u: BattleUnit in units:
+		if u == null or u.side != side or not u.is_alive():
+			continue
+		var rect := u.cell_rect()
+		for c: Vector2i in cells:
+			if rect.has_point(c):
+				out.append(u)
+				break
+	return out
+
+
 ## mode=hp 取最低血；mode=atk 取最高攻。没有存活单位返回空。
-func _pick(units: Array, side: int, mode: String) -> Array:
+static func _pick(units: Array, side: int, mode: String) -> Array:
 	var best: BattleUnit = null
 	var best_v := 1e30 if mode == "hp" else -1.0
 	for u: BattleUnit in units:

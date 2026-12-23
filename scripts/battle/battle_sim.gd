@@ -232,6 +232,9 @@ func _attack(attacker: BattleUnit, target: BattleUnit) -> void:
 	})
 	if target.hp == 0:
 		target.state = BattleUnit.State.DEAD
+		_emit("on_death", {
+			"units": units, "owner": target, "attacker": attacker, "target": target,
+		})
 
 
 func _resolve_cast(u: BattleUnit) -> void:
@@ -255,6 +258,9 @@ func _resolve_cast(u: BattleUnit) -> void:
 		})
 		if target.hp == 0:
 			target.state = BattleUnit.State.DEAD
+			_emit("on_death", {
+				"units": units, "owner": target, "attacker": u, "target": target,
+			})
 
 
 func _compute_damage(attacker: BattleUnit, target: BattleUnit) -> int:

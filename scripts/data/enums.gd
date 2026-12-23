@@ -9,7 +9,7 @@ enum Category { RACE, CLASS }
 enum EquipRarity { BASIC, FINE, LEGEND, MYTH }
 enum SkillType { DAMAGE, HEAL, SHIELD, AOE, DOT, BUFF, DEBUFF, CONTROL, SUMMON, UTILITY }
 enum EffectKind { BUFF, DEBUFF, DAMAGE, HEAL, SHIELD, DOT, CONTROL, SUMMON, UTILITY }
-enum EffectTarget { SELF, ALLY_SINGLE, ALLY_ALL, ENEMY_SINGLE, ENEMY_ALL, LOWEST_HP_ALLY, HIGHEST_ATK_ENEMY, ALL }
+enum EffectTarget { SELF, ALLY_SINGLE, ALLY_ALL, ENEMY_SINGLE, ENEMY_ALL, LOWEST_HP_ALLY, HIGHEST_ATK_ENEMY, ALL, ALLY_SHAPE, ENEMY_SHAPE }
 enum EffectTrigger {
 	PASSIVE, ON_CAST, ON_HIT, ON_HURT, ON_DEATH, ON_KILL,
 	BATTLE_START, TURN_START, AURA,
@@ -64,6 +64,7 @@ const EFFECT_TARGET := {
 	"self": EffectTarget.SELF, "ally_single": EffectTarget.ALLY_SINGLE, "ally_all": EffectTarget.ALLY_ALL,
 	"enemy_single": EffectTarget.ENEMY_SINGLE, "enemy_all": EffectTarget.ENEMY_ALL,
 	"lowest_hp_ally": EffectTarget.LOWEST_HP_ALLY, "highest_atk_enemy": EffectTarget.HIGHEST_ATK_ENEMY, "all": EffectTarget.ALL,
+	"ally_shape": EffectTarget.ALLY_SHAPE, "enemy_shape": EffectTarget.ENEMY_SHAPE,
 }
 
 const EFFECT_TRIGGER := {

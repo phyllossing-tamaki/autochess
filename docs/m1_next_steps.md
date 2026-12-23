@@ -1,5 +1,7 @@
 # M1 下一步与待确认（2026-12-14）
 
+> **2026-12-23 进展**：`battle_960` 已接 `EffectResolver` 运行时（开战应用羁绊最小接线 + 角色格位光环、`sim.event_sink→fire`、`on_death`、tick DOT、结算前还原）；见 `docs/adjacency_influence_rules.md`。仍待：装备/遗物/角色触发 attach、左栏动态羁绊 UI、元游戏 Meta 接线。
+
 > 基线：M0 核心闭环完成；schema v1.2；`SynergyCalculator`、`EffectResolver`、`MetaEffectResolver`、BattleSim 事件、charges 列已完成。
 > 参考：`docs/schedule_1_0_full.md`、`docs/handoff.md`、`docs/effect_resolver.md`、`docs/meta_effect_resolver.md`
 
