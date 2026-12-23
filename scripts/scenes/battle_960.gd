@@ -345,6 +345,7 @@ func _start() -> void:
 	_resolver = EffectResolver.new(DataLoader.table("effects"))
 	_auras = InfluenceAuras.new(_resolver)
 	sim.event_sink = _on_sim_event
+	sim.before_action = _refresh_condition_mods
 	if anim_mode and speed_demo:
 		_add_anim_unit("SLOW_1.5s", 1, 2, {"hp": 500, "atk": 5, "def": 2, "atk_speed": 15, "range": 8, "mana": 0}, ANIM_RANGER, &"attack", false)
 		_add_anim_unit("FAST_1.0s", 3, 2, {"hp": 500, "atk": 5, "def": 2, "atk_speed": 10, "range": 8, "mana": 0}, ANIM_RANGER, &"attack", false)
@@ -669,6 +670,7 @@ func _on_tick() -> void:
 	sim.step()
 	if _resolver != null:
 		_resolver.tick()
+		_resolver.refresh_conditions()
 	for u: BattleUnit in _units:
 		if bool(alive_before.get(u, false)) and not u.is_alive():
 			if _auras != null:
@@ -786,6 +788,7 @@ func _apply_battle_effects() -> void:
 		var summary := _auras.apply_board(_units, DataLoader.table("characters"), BATTLE_BOUNDS)
 		print("[Battle960] auras applied: sources=%d entries=%d" % [
 			int(summary.get("sources", 0)), (summary.get("entries", []) as Array).size()])
+	_refresh_condition_mods()
 
 
 ## 战斗结束：还原战斗内效果（含光环/羁绊），避免把加成写进跨回合快照。
@@ -795,6 +798,11 @@ func _end_battle_effects() -> void:
 	if _resolver != null:
 		_resolver.on_battle_end()
 		_resolver.clear()
+
+
+func _refresh_condition_mods() -> void:
+	if _resolver != null:
+		_resolver.refresh_conditions()
 
 
 ## BattleSim 事件出口：触发型效果 + 死亡时移除光环来源。

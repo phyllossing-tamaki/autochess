@@ -123,17 +123,30 @@ r.fire("on_attack", {"units": units, "target": enemy})
 
 **下一步**
 
-- BattleSim 发射 `on_attack/on_cast/on_hurt/on_damage_dealt`
 - `params` handler：`summon` / `shop_refresh` / `grant_random` / `shop_odds`
 - `control` / `utility`
 - meta 效果（金币、商店、经验）与 `RunState` 对接
 - `ap` / `crit` / `res` / `move_speed` 等属性映射
 - 接入 `battle_960` 左栏与战斗事件
 
+### 8.1 护盾流 params（2026-12-23）
+
+| 效果 | 写法 | 行为 |
+|---|---|---|
+| 重复给盾（单体/全体） | `kind=shield`，`params={"times":N}` | 每次应用给 `value` 护盾共 `N` 次（`times` 默认 1）；`target=self` / `ally_single` / `ally_all` / `ally_shape` 均可，总加盾 `value*N` |
+| 盾转伤害 | `kind=damage`，`params={"handler":"shield_scaled_damage","pct":100}` | 伤害 = **owner 当前护盾** × `pct%`（默认 100）；走原 `take_damage`（先扣目标护盾再扣血）；**默认不消耗** owner 护盾；目标由 `target` 决定（如 `enemy_single` / `enemy_all`） |
+| 盾转治疗 | `kind=heal`，`params={"handler":"shield_scaled_heal","pct":100}` | 治疗 = **owner 当前护盾** × `pct%`（默认 100），不超过 `max_hp`；默认不消耗护盾；目标由 `target` 决定（如 `ally_single` / `ally_all`） |
+| 有盾时加成 | `kind=buff`，`params={"condition":"has_shield"}` | 仅 `unit.shield > 0` 时生效；盾破后属性还原、再获盾重新生效；可配 `stat=atk/def/atk_speed/amp/mana_regen` |
+| 每 tick 回蓝 | `stat=mana_regen` | `BattleUnit` 新增 `mana_regen`（float，每 tick 0.1s 回蓝，小数部分累计到 `mana_regen_acc`，满 1 入账）；`BattleSim.step()` 先结算回蓝再执行行动 |
+
+- 条件 modifier 刷新：`EffectResolver.refresh_conditions()`；`battle_960` 每 tick + 每个单位行动前调用（`sim.before_action`），`BattleSim.step()` 在回蓝前也会调用一次 `before_action`。
+- 触发方式沿用 `attach`/`charges`：例如 `on_hurt` + `kind=shield` + `params.times=2`。
+
 ## 9. 测试
 
 ```bash
 godot --headless --path . -s res://scripts/dev/test_effect_resolver.gd   # 32/32
+godot --headless --path . -s res://scripts/dev/test_shield_flow.gd        # 护盾流 19/19
 godot --headless --path . -s res://scripts/dev/test_synergy_effect.gd     # 4/4
 godot --headless --path . -s res://scripts/dev/test_influence_auras.gd    # 形状/形状目标/光环去重/死亡/预览
 godot --headless --path . -s res://scripts/dev/test_influence_runtime.gd  # battle_960 接线/结算还原

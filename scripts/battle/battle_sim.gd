@@ -25,6 +25,8 @@ var tick: int = 0
 var rng: RandomNumberGenerator
 ## 事件出口：func(event: String, payload: Dictionary)。battle_960 可接到 EffectResolver。
 var event_sink: Callable = Callable()
+## 每个单位行动前的可选回调（battle_960 用来刷新 EffectResolver 的 has_shield 条件 modifier）。
+var before_action: Callable = Callable()
 ## 棋盘格范围（960 / 1920 都是 8×4）；Boss 3×3 移动/占位不能越界。
 var bounds := Rect2i(0, 0, 8, 4)
 
@@ -169,9 +171,28 @@ func run() -> int:
 ## 推进一个 tick。
 func step() -> void:
 	tick += 1
+	if before_action.is_valid():
+		before_action.call()
 	for u: BattleUnit in units:
 		if u.is_alive():
+			_apply_mana_regen(u)
+	for u: BattleUnit in units:
+		if u.is_alive():
+			if before_action.is_valid():
+				before_action.call()
 			_update_unit(u)
+
+
+## 每 tick 自然回蓝：只有 max_mana>0 的单位结算；小数部分累计到整数再入账。
+func _apply_mana_regen(u: BattleUnit) -> void:
+	if u.max_mana <= 0 or u.mana_regen == 0.0:
+		return
+	u.mana_regen_acc += u.mana_regen
+	var gain := int(floor(u.mana_regen_acc))
+	if gain != 0:
+		u.mana_regen_acc -= float(gain)
+		u.mana = clampi(u.mana + gain, 0, u.max_mana)
+	u.mana_regen_acc = clampf(u.mana_regen_acc, 0.0, 0.999)
 
 
 func _update_unit(u: BattleUnit) -> void:

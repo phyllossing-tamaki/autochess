@@ -23,7 +23,7 @@ enum ItemTarget {
 	LOWEST_HP_ALLY, HIGHEST_ATK_ENEMY, BOARD, SHOP, ANY,
 }
 enum UsePhase { PREPARE, BATTLE, SETTLE, ANY }
-enum Stat { ATK, AP, DEF, HP, CRIT, AMP, RES, ATK_SPEED, MOVE_SPEED, MANA, GOLD }
+enum Stat { ATK, AP, DEF, HP, CRIT, AMP, RES, ATK_SPEED, MOVE_SPEED, MANA, MANA_REGEN, GOLD }
 enum Op { ADD, MUL_FLAT, MUL_PCT, SET }
 enum StackMode { NONE, REFRESH, STACK }
 enum Keyword { NONE, BURN, SHIELD, COMBO, DEATHRATTLE, FRENZY, COMMAND, OVERLOAD, HUNT, VULNERABLE, SUSTAIN }
@@ -102,7 +102,7 @@ const USE_PHASE := {
 const STAT := {
 	"atk": Stat.ATK, "ap": Stat.AP, "def": Stat.DEF, "hp": Stat.HP, "crit": Stat.CRIT,
 	"amp": Stat.AMP, "res": Stat.RES, "atk_speed": Stat.ATK_SPEED, "move_speed": Stat.MOVE_SPEED,
-	"mana": Stat.MANA, "gold": Stat.GOLD,
+	"mana": Stat.MANA, "mana_regen": Stat.MANA_REGEN, "gold": Stat.GOLD,
 }
 
 const OP := {

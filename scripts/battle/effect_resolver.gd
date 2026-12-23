@@ -45,8 +45,12 @@ func apply(effect_id: String, source: String, ctx: Dictionary) -> Array:
 		if targets.is_empty():
 			results.append({"ok": false, "reason": "no target", "effect_id": id})
 			continue
+		var owner: Variant = ctx.get("owner", null)
+		var owner_unit: BattleUnit = null
+		if owner is BattleUnit:
+			owner_unit = owner as BattleUnit
 		for target: BattleUnit in targets:
-			results.append(_apply_row(row, source, target))
+			results.append(_apply_row(row, source, target, owner_unit))
 	return results
 
 
@@ -56,7 +60,7 @@ func effect_row(effect_id: String) -> Dictionary:
 
 
 ## 把已解析好的 effects 行应用到指定目标（格位光环去重后批量应用用）。
-func apply_row(row: Dictionary, source: String, targets: Array) -> Array:
+func apply_row(row: Dictionary, source: String, targets: Array, owner: BattleUnit = null) -> Array:
 	var results: Array = []
 	var id := str(row.get("id", ""))
 	if row.is_empty():
@@ -66,7 +70,7 @@ func apply_row(row: Dictionary, source: String, targets: Array) -> Array:
 	for target: BattleUnit in targets:
 		if target == null:
 			continue
-		results.append(_apply_row(row, source, target))
+		results.append(_apply_row(row, source, target, owner))
 	return results
 
 
@@ -219,28 +223,69 @@ static func _pick(units: Array, side: int, mode: String) -> Array:
 	return [best] if best != null else []
 
 
-func _apply_row(row: Dictionary, source: String, target: BattleUnit) -> Dictionary:
+## 解析 params（兼容字符串 JSON 与测试里直接传 Dictionary）。
+func _parse_params(row: Dictionary) -> Dictionary:
+	var raw: Variant = row.get("params", "")
+	if raw == null:
+		return {}
+	if raw is Dictionary:
+		return raw
+	var text := str(raw).strip_edges()
+	if text == "":
+		return {}
+	var parsed: Variant = JSON.parse_string(text)
+	if parsed is Dictionary:
+		return parsed
+	return {}
+
+
+func _pct(v: Variant, fallback: float = 100.0) -> float:
+	if v == null or str(v).strip_edges() == "":
+		return fallback
+	return maxf(0.0, float(v))
+
+
+func _apply_row(row: Dictionary, source: String, target: BattleUnit, owner: BattleUnit = null) -> Dictionary:
 	var kind := str(row.get("kind", ""))
 	var id := str(row.get("id", ""))
+	var params := _parse_params(row)
+	var handler := str(params.get("handler", "")).strip_edges()
 	match kind:
 		"buff", "debuff":
 			return _add_modifier(row, source, target)
 		"damage":
 			var dmg := maxi(0, int(float(row.get("value", 0))))
+			var dmg_basis_shield := 0
+			if handler == "shield_scaled_damage":
+				var dmg_basis: BattleUnit = owner if owner != null else target
+				dmg_basis_shield = maxi(0, dmg_basis.shield)
+				dmg = maxi(0, int(round(float(dmg_basis_shield) * _pct(params.get("pct", 100)) / 100.0)))
 			var before_shield := target.shield
 			var dealt := target.take_damage(dmg)
 			return {
 				"ok": true, "kind": kind, "effect_id": id, "target": target,
-				"amount": dealt, "absorbed": mini(before_shield, dmg),
+				"amount": dealt, "absorbed": mini(before_shield, dmg), "raw": dmg,
+				"basis_shield": dmg_basis_shield,
 			}
 		"heal":
 			var heal := maxi(0, int(float(row.get("value", 0))))
+			var heal_basis_shield := 0
+			if handler == "shield_scaled_heal":
+				var heal_basis: BattleUnit = owner if owner != null else target
+				heal_basis_shield = maxi(0, heal_basis.shield)
+				heal = maxi(0, int(round(float(heal_basis_shield) * _pct(params.get("pct", 100)) / 100.0)))
+			var before_hp := target.hp
 			target.hp = mini(target.max_hp, target.hp + heal)
-			return {"ok": true, "kind": kind, "effect_id": id, "target": target, "amount": heal}
+			return {
+				"ok": true, "kind": kind, "effect_id": id, "target": target,
+				"amount": target.hp - before_hp, "requested": heal, "basis_shield": heal_basis_shield,
+			}
 		"shield":
+			var times := maxi(1, int(params.get("times", 1)))
 			var amount := maxi(0, int(float(row.get("value", 0))))
-			target.shield += amount
-			return {"ok": true, "kind": kind, "effect_id": id, "target": target, "amount": amount}
+			var added := amount * times
+			target.shield += added
+			return {"ok": true, "kind": kind, "effect_id": id, "target": target, "amount": added, "times": times}
 		"dot":
 			return _add_dot(row, source, target)
 		_:
@@ -253,13 +298,16 @@ func _add_modifier(row: Dictionary, source: String, unit: BattleUnit) -> Diction
 	if stat == "":
 		return {"ok": false, "effect_id": str(row.get("id", "")), "reason": "missing stat"}
 	_snapshot(unit)
+	var mod_params := _parse_params(row)
+	var condition := str(mod_params.get("condition", "")).strip_edges()
 
 	var stack_mode := str(row.get("stack_mode", "none"))
 	var max_stack := maxi(1, int(row.get("max_stack", 1)))
 	var existing := -1
 	for i in _mods.size():
 		var m: Dictionary = _mods[i]
-		if m["unit"] == unit and m["source"] == source and m["effect_id"] == str(row.get("id", "")) and m["stat"] == stat:
+		if (m["unit"] == unit and m["source"] == source and m["effect_id"] == str(row.get("id", ""))
+				and m["stat"] == stat and str(m.get("condition", "")) == condition):
 			existing = i
 			break
 
@@ -296,6 +344,7 @@ func _add_modifier(row: Dictionary, source: String, unit: BattleUnit) -> Diction
 		"remaining": remaining,
 		"duration_unit": unit_kind,
 		"stack_mode": stack_mode,
+		"condition": condition,
 	})
 	_recompute(unit)
 	return {"ok": true, "effect_id": str(row.get("id", "")), "stack": 1}
@@ -328,6 +377,7 @@ func _snapshot(unit: BattleUnit) -> void:
 		"defense": unit.defense,
 		"amp_mult": unit.amp_mult,
 		"atk_speed": unit.atk_speed,
+		"mana_regen": unit.mana_regen,
 	}
 
 
@@ -341,8 +391,12 @@ func _recompute(unit: BattleUnit) -> void:
 	var defense := int(b["defense"])
 	var amp := float(b["amp_mult"])
 	var speed := float(b["atk_speed"])
+	var mana_regen := float(b.get("mana_regen", 0.0))
 	for m: Dictionary in _mods:
 		if m["unit"] != unit:
+			continue
+		var cond := str(m.get("condition", ""))
+		if cond == "has_shield" and unit.shield <= 0:
 			continue
 		var v := float(m["value"]) * int(m["stacks"])
 		match str(m["stat"]):
@@ -356,13 +410,23 @@ func _recompute(unit: BattleUnit) -> void:
 				amp = _apply_float(amp, str(m["op"]), v)
 			"atk_speed":
 				speed = _apply_float(speed, str(m["op"]), v)
+			"mana_regen":
+				mana_regen = _apply_float(mana_regen, str(m["op"]), v)
 	var old_max := unit.max_hp
 	unit.max_hp = maxi(1, max_hp)
 	unit.atk = maxi(0, atk)
 	unit.defense = maxi(0, defense)
 	unit.amp_mult = maxf(0.0, amp)
 	unit.atk_speed = maxf(0.1, speed)
+	unit.mana_regen = maxf(0.0, mana_regen)
 	unit.hp = clampi(unit.hp + (unit.max_hp - old_max), 0, unit.max_hp)
+
+
+## 护盾等动态条件变化后重算所有已快照单位的 modifier（has_shield 等）。
+func refresh_conditions() -> void:
+	for u: Variant in _base.keys():
+		if u is BattleUnit:
+			_recompute(u as BattleUnit)
 
 
 func _apply_int(base: int, op: String, v: float) -> int:

@@ -7,6 +7,7 @@
 > v1.2 变更：`characters` / `equipment` / `relics` 加 `charges`（触发次数；角色默认 1 = 每场一次，`-1` 无限）。
 > v1.2 增补（2026-12-23，可选列/枚举，不破坏旧数据）：`effects.target` 增加 `ally_shape` / `enemy_shape`（形状参数走 `params`，见 §2.4）；`characters` 可选列 `aura_effect_id`（格位光环，ref → `effects.id`）。规则见 `docs/adjacency_influence_rules.md`。
 > v1.3 冻结（2026-12-23，BD 内容层）：`characters.aura_effect_id` 已同步飞书；`equipment` 新增可选列 `keyword` / `forge_from`；`events` 新增可选列 `choices`，`kind` 收口为 `event_kind` 枚举（强化/交易/招募/风险/规则/奇遇/试炼）；关键词枚举 `DataEnums.keyword`（8 核心 + 2 候选）；节点表用本地 `data/nodes.json`（不入飞书 12 表，§3.13）。
+> v1.3 护盾流补丁（2026-12-23）：`effects.stat` 支持 `mana_regen`（每 tick 回蓝）；`kind=shield` 支持 `params.times`（重复给盾次数）；`damage/heal` 支持 `params.handler=shield_scaled_damage/shield_scaled_heal`（按来源当前护盾 `pct`%，默认不消耗盾）；`buff` 支持 `params.condition=has_shield`（盾>0 动态生效）。详见 `docs/effect_resolver.md` §8。
 
 ## 0. 先澄清“8 表”
 
@@ -118,7 +119,7 @@ EFF_ATK_10|EFF_CRIT_5
 | kind | `buff` `debuff` `damage` `heal` `shield` `dot` `control` `summon` `utility` |
 | target | `self` `ally_single` `ally_all` `enemy_single` `enemy_all` `lowest_hp_ally` `highest_atk_enemy` `all` `ally_shape` `enemy_shape` |
 | trigger | `passive` `on_attack` `on_cast` `on_hit`（旧） `on_hurt` `on_damage_dealt` `on_death` `on_kill` `battle_start` `turn_start` `aura` `on_round_start` `on_shop_refresh` `on_buy` `on_sell` `on_level_up` `on_gold_gain` `on_node_enter` `before_round_income` `before_shop_refresh` `before_buy` `before_sell` |
-| stat | `atk` `ap` `def` `hp` `crit` `amp` `res` `atk_speed` `move_speed` `mana` `gold` |
+| stat | `atk` `ap` `def` `hp` `crit` `amp` `res` `atk_speed` `move_speed` `mana` `mana_regen` `gold` |
 | op | `add` `mul_flat` `mul_pct` `set` |
 | stack_mode | `none` `refresh` `stack` |
 | duration_unit | `tick` `round` `battle` `permanent` |

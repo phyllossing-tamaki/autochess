@@ -24,6 +24,9 @@ var move_ticks: int = 3      ## 每 N tick 走一格
 
 var max_mana: int = 100
 var mana: int = 0
+## 每 tick（0.1s）自然回蓝；小数部分累计在 mana_regen_acc，满 1 点入账。
+var mana_regen: float = 0.0
+var mana_regen_acc: float = 0.0
 var cast_time: int = 3       ## 施法前摇 tick
 var cast_cd: int = 0
 var skill_id: String = ""
@@ -61,6 +64,7 @@ static func from_row(row: Dictionary, p_side: int, px: int, py: int) -> BattleUn
 	u.atk_speed = float(row.get("atk_speed", 10))
 	u.attack_range = int(row.get("range", 1))
 	u.max_mana = int(row.get("mana", 0))
+	u.mana_regen = float(row.get("mana_regen", 0.0))
 	u.skill_id = str(row.get("skill_id", ""))
 	u.x = px
 	u.y = py
@@ -162,6 +166,8 @@ func to_dict() -> Dictionary:
 		"move_ticks": move_ticks,
 		"max_mana": max_mana,
 		"mana": mana,
+		"mana_regen": mana_regen,
+		"mana_regen_acc": mana_regen_acc,
 		"cast_time": cast_time,
 		"cast_cd": cast_cd,
 		"skill_id": skill_id,
@@ -195,6 +201,8 @@ static func from_dict(data: Dictionary) -> BattleUnit:
 	u.move_ticks = int(data.get("move_ticks", 3))
 	u.max_mana = int(data.get("max_mana", 100))
 	u.mana = int(data.get("mana", 0))
+	u.mana_regen = float(data.get("mana_regen", 0.0))
+	u.mana_regen_acc = float(data.get("mana_regen_acc", 0.0))
 	u.cast_time = int(data.get("cast_time", 3))
 	u.cast_cd = int(data.get("cast_cd", 0))
 	u.skill_id = str(data.get("skill_id", ""))
