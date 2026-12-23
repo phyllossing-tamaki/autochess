@@ -1,0 +1,71 @@
+{
+  "version": 1,
+  "project_dir": "D:/自走棋",
+  "root_session_id": "ses_ecc9adf2cffempg11LX3SwLnzG",
+  "sessions": [
+    {
+      "session_id": "ses_d5e1559c8ffeuFFn3uv4iVXrGB",
+      "name": "角色格位影响（相邻光环）系统",
+      "role": "实现子系统：布阵锁定型相邻格光环（形状库、EffectResolver ally_shape、battle_960 开战接入与布阵高亮 UI、首批角色占位）",
+      "current_task": "格位光环 MVP 最小闭环已完成，待用户验收与决定后续范围（扩全角色/飞书同步/敌方 debuff/平衡）",
+      "priority": "P0",
+      "status_note": "已达成 MVP：形状库/EffectResolver ally_shape/InfluenceAuras/UI/测试全绿，未提交 git、未同步飞书；下一步等用户验收",
+      "queue": [
+        "验收格位光环 MVP（布阵静态光环规则、首批 10 个占位角色与高亮 UI）",
+        "决定是否扩展全 37 角色形状与数值，并同步飞书 characters/effects 表",
+        "评估敌方 enemy_shape/debuff、星级缩放与布阵平衡"
+      ],
+      "tags": [
+        "实现",
+        "格位光环",
+        "MVP完成"
+      ],
+      "archived": false
+    },
+    {
+      "session_id": "ses_d5df79752ffepELFyZLv1IY4Io",
+      "name": "BD 与内容层补全（角色/装备/事件）",
+      "role": "设计分析：拆解 BD 构筑与缺的内容层（角色、装备、事件、遗物/道具等），规划补全优先级与路线",
+      "current_task": "分析当前 37 棋/羁绊/数值与装备/事件/角色内容缺口，向用户提出 BD 方向方案、问题清单与内容补全路线",
+      "priority": "P1",
+      "status_note": "子会话进行中；可直接在面板发指令或在 OpenCode 会话列表进入深聊",
+      "queue": [
+        "诊断角色（数量/费用/种族职业/技能定位）内容缺口",
+        "提出 2~4 套 BD 方向与角色/装备/事件的最小可玩闭环",
+        "给出分阶段内容补全路线、数据字段/接口与验证指标"
+      ],
+      "tags": [
+        "分析",
+        "BD",
+        "内容层"
+      ],
+      "archived": false
+    },
+    {
+      "session_id": "ses_de8ca5a7cffe20CeGbh0648sxZ",
+      "name": "自走棋新游宣传素材搜集",
+      "role": "",
+      "current_task": "",
+      "priority": "P2",
+      "status_note": "",
+      "queue": [],
+      "tags": [
+        "纳管"
+      ],
+      "archived": false
+    },
+    {
+      "session_id": "ses_d787b65d8ffePMrqSRl3KuMOGE",
+      "name": "模拟项目现状抽卡与经济",
+      "role": "",
+      "current_task": "",
+      "priority": "P2",
+      "status_note": "",
+      "queue": [],
+      "tags": [
+        "纳管"
+      ],
+      "archived": false
+    }
+  ]
+}

@@ -1,0 +1,642 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OpenCode 子会话管理面板</title>
+<style>
+  :root { --bg:#0f1117; --panel:#171a22; --panel2:#12151c; --line:#272b36; --line2:#303746; --text:#e6e8ee; --muted:#8b90a0;
+          --accent:#7cc4ff; --run:#3b82f6; --done:#22c55e; --fail:#ef4444; --idle:#a855f7; --warn:#f59e0b; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:13.5px/1.65 "Segoe UI","Microsoft YaHei",system-ui,sans-serif; }
+  header { padding:16px 26px 0; border-bottom:1px solid var(--line); background:linear-gradient(180deg,#141824,#11141b); position:sticky; top:0; z-index:10; }
+  h1 { margin:0 0 3px; font-size:21px; letter-spacing:.3px; }
+  .sub { color:var(--muted); font-size:12px; }
+  .sub code { color:#cbd5e1; }
+  .topRow { display:flex; align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap; }
+  .actions { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  button { font:inherit; color:var(--text); background:#1d2230; border:1px solid var(--line2); border-radius:7px; padding:5px 11px; cursor:pointer; }
+  button:hover { border-color:#4a5670; background:#242b3c; }
+  button.primary { background:#17335a; border-color:#2d5f9e; color:#dbeafe; }
+  button.primary:hover { background:#1b3f70; }
+  button.danger { color:#fecaca; border-color:#6b3030; background:#2a1517; }
+  button.small { padding:2px 8px; font-size:12px; border-radius:6px; }
+  button.ghost { background:transparent; color:var(--muted); }
+  button:disabled { opacity:.45; cursor:not-allowed; }
+  .pill { display:inline-flex; align-items:center; gap:5px; border:1px solid var(--line); background:#12151c; border-radius:999px; padding:1px 9px; font-size:11.5px; color:#cbd5e1; white-space:nowrap; }
+  .pill.ok { color:#86efac; border-color:#2c6b45; background:#102217; }
+  .pill.run { color:#93c5fd; border-color:#2d5f9e; background:#10203b; }
+  .pill.idle { color:#d8b4fe; border-color:#5b3b8a; background:#1b1430; }
+  .pill.done { color:#86efac; border-color:#2c6b45; background:#102217; }
+  .pill.fail { color:#fca5a5; border-color:#6b3030; background:#241416; }
+  .pill.prio { color:#f0c36a; border-color:#5b4a24; background:#201b10; }
+  .summary { display:flex; gap:8px; flex-wrap:wrap; margin:8px 0 10px; }
+  .stat { display:flex; align-items:baseline; gap:6px; background:#141822; border:1px solid #222938; border-radius:8px; padding:3px 10px; }
+  .stat b { font-size:14px; }
+  .stat span { color:var(--muted); font-size:11px; }
+  .tabs { display:flex; align-items:center; gap:4px; overflow-x:auto; padding:0 0 0; margin-top:6px; white-space:nowrap; }
+  .tab { background:transparent; border:1px solid transparent; border-bottom:none; border-radius:8px 8px 0 0; color:var(--muted); padding:6px 12px 7px; cursor:pointer; font-size:12.5px; display:inline-flex; align-items:center; gap:6px; flex:0 0 auto; max-width:240px; }
+  .tab:hover { color:var(--text); background:#1a1f2b; }
+  .tab.on { color:var(--text); background:var(--panel); border-color:var(--line); border-bottom:1px solid var(--panel); margin-bottom:-1px; font-weight:600; }
+  .dot { width:8px; height:8px; border-radius:50%; display:inline-block; flex:0 0 auto; background:#64748b; }
+  .dot.running { background:var(--run); box-shadow:0 0 6px rgba(59,130,246,.7); }
+  .dot.done { background:var(--done); }
+  .dot.failed { background:var(--fail); }
+  .dot.idle { background:#94a3b8; }
+  main { padding:18px 26px 44px; max-width:1480px; margin:0 auto; }
+  .panel { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:14px 16px; margin-bottom:14px; }
+  .panel h2 { margin:0 0 3px; font-size:15px; }
+  .phSub { color:var(--muted); font-size:11.5px; margin-bottom:8px; }
+  .hidden { display:none !important; }
+  /* 首页列表 */
+  .listHead { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:10px; flex-wrap:wrap; }
+  .listHead h2 { margin:0; }
+  .homeList { display:flex; flex-direction:column; gap:8px; }
+  .sessionRow { display:flex; align-items:stretch; gap:14px; border:1px solid #242b3a; border-left:4px solid #3a4459; border-radius:10px; background:#12151c; padding:11px 13px; cursor:pointer; transition:border-color .12s, background .12s; }
+  .sessionRow:hover { border-color:#3d4b66; background:#141924; }
+  .sessionRow.running { border-left-color:var(--run); }
+  .sessionRow.done { border-left-color:var(--done); }
+  .sessionRow.failed { border-left-color:var(--fail); }
+  .rowMain { flex:1; min-width:0; }
+  .rowTop { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+  .rowName { font-size:16px; font-weight:650; color:#f0f3fa; line-height:1.35; }
+  .rowRole { color:#aeb9cb; font-size:12px; margin:3px 0 5px; overflow:hidden; text-overflow:ellipsis; display:-webkit-box; -webkit-line-clamp:1; -webkit-box-orient:vertical; }
+  .rowTask { color:#dbe3f0; font-size:13px; background:#0f1320; border:1px solid #1f2635; border-radius:7px; padding:5px 8px; overflow:hidden; text-overflow:ellipsis; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; }
+  .rowTask .k { color:var(--muted); font-size:11px; margin-right:6px; }
+  .rowSide { flex:0 0 210px; display:flex; flex-direction:column; align-items:flex-end; justify-content:space-between; gap:5px; }
+  .rowMeta { color:var(--muted); font-size:11px; text-align:right; line-height:1.5; }
+  .rowNote { color:var(--muted); font-size:11px; text-align:right; overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; }
+  .rowSide .btn-open { white-space:nowrap; }
+  .empty { color:var(--muted); font-size:12.5px; padding:10px 2px; }
+  /* 新建表单 */
+  .formGrid { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px; }
+  .formGrid .full { grid-column:1 / -1; }
+  label.f { display:flex; flex-direction:column; gap:3px; color:var(--muted); font-size:11px; }
+  input[type=text], textarea, select { font:inherit; color:var(--text); background:#1a1f2a; border:1px solid var(--line2); border-radius:6px; padding:5px 8px; width:100%; outline:none; }
+  textarea { resize:vertical; min-height:40px; line-height:1.55; }
+  input:focus, textarea:focus, select:focus { border-color:var(--accent); }
+  .rowBtns { display:flex; gap:7px; align-items:center; flex-wrap:wrap; margin-top:9px; }
+  .chk { display:inline-flex; align-items:center; gap:4px; color:var(--muted); font-size:11.5px; }
+  /* 未纳管 */
+  details.discPanel { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:10px 14px; }
+  details.discPanel summary { cursor:pointer; color:#cbd5e1; font-weight:600; font-size:13.5px; user-select:none; }
+  .discovered { display:flex; flex-direction:column; gap:5px; margin-top:9px; }
+  .discItem { display:flex; gap:10px; align-items:center; flex-wrap:wrap; background:#12151c; border:1px solid #202632; border-radius:7px; padding:5px 8px; font-size:12px; }
+  .discItem .dTitle { font-weight:600; color:#dbe3f0; }
+  .discItem .dId { color:var(--muted); font-family:ui-monospace,Consolas,monospace; font-size:11px; }
+  .discItem .dGrow { flex:1; min-width:150px; }
+  /* 详情页 */
+  .detailHead { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:8px; }
+  .detailHead .back { margin-right:4px; }
+  .detailTitle { font-size:19px; font-weight:650; }
+  .detailMeta { display:flex; gap:5px 14px; flex-wrap:wrap; align-items:center; color:var(--muted); font-size:12px; margin-bottom:12px; }
+  .detailMeta code { color:#cbd5e1; background:#12151c; border:1px solid #202632; border-radius:5px; padding:1px 6px; font-family:ui-monospace,Consolas,monospace; font-size:11.5px; }
+  .detailGrid { display:grid; grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr); gap:14px; align-items:start; }
+  .detailCol { display:flex; flex-direction:column; gap:14px; min-width:0; }
+  .detailCol .panel { margin-bottom:0; }
+  .taskBox { background:#12151c; border:1px solid #222938; border-left:3px solid var(--accent); border-radius:8px; padding:8px 10px; margin-bottom:10px; font-size:13.5px; white-space:pre-wrap; word-break:break-word; }
+  .taskBox .k { color:var(--muted); font-size:11px; display:block; margin-bottom:2px; }
+  .roleBox { color:#c7d2e5; font-size:12.5px; white-space:pre-wrap; margin-bottom:8px; }
+  .roleBox .k, .noteBox .k { color:var(--muted); font-size:11px; }
+  .noteBox { color:var(--muted); font-size:12px; white-space:pre-wrap; margin-bottom:6px; }
+  details.reply { border:1px solid #222938; border-radius:8px; background:#10131a; margin-top:8px; }
+  details.reply summary { cursor:pointer; color:var(--muted); font-size:12px; padding:5px 9px; user-select:none; }
+  details.reply pre { margin:0; padding:8px 11px 12px; white-space:pre-wrap; word-break:break-word; font:12px/1.7 "Segoe UI","Microsoft YaHei","Consolas",monospace; color:#cbd5e1; max-height:520px; overflow:auto; border-top:1px solid #1e2430; }
+  .replyHead { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-top:10px; color:var(--muted); font-size:12px; }
+  .replyHead .btn-copy-reply { flex:0 0 auto; }
+  .queue { margin-top:4px; }
+  .qitem { display:flex; align-items:center; justify-content:space-between; gap:8px; background:#12151c; border:1px solid #202632; border-radius:7px; padding:5px 8px; margin-bottom:5px; font-size:12.5px; }
+  .qitem span { word-break:break-word; }
+  .promptBox textarea { min-height:96px; }
+  .toast { position:fixed; left:50%; bottom:22px; transform:translateX(-50%) translateY(10px); background:#20263a; border:1px solid #3a4a6b; color:#e8eefc; padding:8px 18px; border-radius:999px; font-size:12.5px; opacity:0; pointer-events:none; transition:all .16s ease; z-index:99; max-width:80vw; }
+  .toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
+  .toast.err { background:#2a1517; border-color:#7f3b3b; color:#fecaca; }
+  .hint { color:var(--muted); font-size:11.5px; }
+  @media (max-width:1000px) { .detailGrid { grid-template-columns:1fr; } .sessionRow { flex-direction:column; } .rowSide { flex:auto; align-items:flex-start; } .rowMeta, .rowNote { text-align:left; } }
+  @media (max-width:640px) { main { padding:14px 14px 32px; } header { padding:12px 14px 0; } .formGrid { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="topRow">
+    <div>
+      <h1>OpenCode 子会话管理面板</h1>
+      <div class="sub">项目 <code id="projectDir">D:/自走棋</code> · 首页总览 + 每个子会话独立签页 · 实时读本机 OpenCode 会话</div>
+    </div>
+    <div class="actions">
+      <span id="backendPill" class="pill">连接中…</span>
+      <button id="btnRefresh">刷新</button>
+      <button id="btnRediscover" class="ghost">重新连接</button>
+      <button id="btnNew" class="primary">+ 新建子会话</button>
+    </div>
+  </div>
+  <div class="summary" id="summary"></div>
+  <nav class="tabs" id="tabs" aria-label="页面签"></nav>
+</header>
+<main>
+  <section id="viewHome">
+    <section id="newPanel" class="panel hidden">
+      <h2>新建独立子会话</h2>
+      <div class="phSub">会创建一个可在 OpenCode 会话列表直接对话的独立会话；首条指令留空则只创建不启动。</div>
+      <div class="formGrid">
+        <label class="f">命名（会话标题）<input type="text" id="newName" placeholder="例如：装备与遗物内容层设计"></label>
+        <label class="f">优先级
+          <select id="newPriority"><option value="P0">P0</option><option value="P1" selected>P1</option><option value="P2">P2</option><option value="P3">P3</option></select>
+        </label>
+        <label class="f full">作用 / 职责<input type="text" id="newRole" placeholder="一句话说明它负责什么，方便管理"></label>
+        <label class="f full">目前任务<input type="text" id="newTask" placeholder="它当前要做的第一件事"></label>
+        <label class="f full">首条指令（prompt，可选）
+          <textarea id="newPrompt" rows="3" placeholder="发给子会话的完整任务说明；建议包含背景、目标、边界和汇报格式"></textarea>
+        </label>
+      </div>
+      <div class="rowBtns">
+        <button class="primary" id="btnCreateSession">创建并启动</button>
+        <button class="ghost" id="btnCancelNew">取消</button>
+        <span class="hint">创建后会出现在下方列表和一个新签页里。</span>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="listHead">
+        <div>
+          <h2>子会话总览</h2>
+          <div class="phSub" style="margin-bottom:0">点击任意一行进入该子会话的单独签页，编辑信息、发消息和安排任务。</div>
+        </div>
+        <span class="hint" id="editHint"></span>
+      </div>
+      <div id="homeList" class="homeList"></div>
+    </section>
+
+    <details class="discPanel" id="discPanel">
+      <summary id="discSummary">项目内其他会话（未纳管）</summary>
+      <div id="discovered" class="discovered"></div>
+    </details>
+  </section>
+
+  <section id="viewDetail" class="hidden"></section>
+</main>
+<div id="toast" class="toast"></div>
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+let STATE = null;
+let activeTab = "home";
+let dirty = false;
+let toastTimer = null;
+let loading = false;
+let lastSig = "";
+function stateSig(S) {
+  // 忽略每次刷新都会变的本地时间戳；只有会话/消息/状态真正变化时才整页重绘
+  return JSON.stringify(S, (k, v) => (k === "updated_at" || k === "generated_ts") ? undefined : v);
+}
+
+function esc(s) {
+  return String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
+}
+function toast(msg, isErr) {
+  const t = $("toast");
+  t.textContent = msg;
+  t.className = "toast show" + (isErr ? " err" : "");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.className = "toast"; }, isErr ? 4200 : 2200);
+}
+function fmtTime(ms) {
+  if (!ms) return "—";
+  const d = new Date(Number(ms));
+  if (isNaN(d.getTime())) return "—";
+  const p = (n) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+function fmtAgo(ms) {
+  if (!ms) return "";
+  const diff = Date.now() - Number(ms);
+  if (diff < 0) return "";
+  const s = Math.floor(diff / 1000);
+  if (s < 60) return `${s} 秒前`;
+  const m = Math.floor(s / 60);
+  if (m < 60) return `${m} 分钟前`;
+  const h = Math.floor(m / 60);
+  if (h < 24) return `${h} 小时前`;
+  return `${Math.floor(h / 24)} 天前`;
+}
+function statusMeta(up) {
+  const u = up || {};
+  if (u.running) return { key:"running", label:"运行中", cls:"run" };
+  if (u.status === "missing") return { key:"failed", label:"会话不存在", cls:"fail" };
+  if (u.status === "failed" || u.outcome === "failed") return { key:"failed", label:"失败", cls:"fail" };
+  if (u.status === "done") return { key:"done", label:"已完成/空闲", cls:"done" };
+  if (u.status === "idle") return { key:"idle", label:"空闲", cls:"idle" };
+  if (u.status === "unknown") return { key:"idle", label:"未连接", cls:"" };
+  return { key:"idle", label:"空闲", cls:"idle" };
+}
+function shortName(name, n) {
+  const a = Array.from(String(name || "未命名"));
+  return a.length > n ? a.slice(0, n - 1).join("") + "…" : a.join("");
+}
+async function api(path, body) {
+  const res = await fetch(path, {
+    method: body === undefined ? "GET" : "POST",
+    headers: body === undefined ? {} : { "Content-Type": "application/json" },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  const j = await res.json().catch(() => ({}));
+  if (!res.ok || j.ok === false) throw new Error(j.error || ("HTTP " + res.status));
+  return j;
+}
+function findSession(sid) {
+  return (STATE && STATE.sessions || []).find((s) => s.session_id === sid) || null;
+}
+async function loadState(render) {
+  if (loading) return;
+  loading = true;
+  try {
+    const S = await api("/api/panel/state");
+    const sig = stateSig(S);
+    const hadState = !!STATE;
+    const unchanged = hadState && sig === lastSig;
+    STATE = S;
+    lastSig = sig;
+    if (activeTab !== "home" && !findSession(activeTab)) activeTab = "home";
+    if (render === false || dirty) {
+      renderTabs();
+      renderHeaderSummary();
+    } else if (unchanged) {
+      // 数据没变化：只更新顶部刷新时间，不重建详情/回复 DOM，避免滚动条跳回顶部
+      renderHeaderSummary();
+    } else {
+      renderAll();
+    }
+    updateEditHint();
+  } catch (e) {
+    toast("读取面板状态失败：" + e.message, true);
+  } finally {
+    loading = false;
+  }
+}
+function updateEditHint() {
+  const el = $("editHint");
+  if (el) el.textContent = dirty ? "● 有未保存修改（自动刷新已暂停）" : "";
+}
+function renderAll() {
+  renderHeaderSummary();
+  renderTabs();
+  if (activeTab === "home") {
+    $("viewHome").classList.remove("hidden");
+    $("viewDetail").classList.add("hidden");
+    renderHome();
+  } else {
+    $("viewHome").classList.add("hidden");
+    $("viewDetail").classList.remove("hidden");
+    renderDetail(activeTab);
+  }
+  updateEditHint();
+}
+function renderHeaderSummary() {
+  const S = STATE;
+  const b = S.backend || {};
+  const bp = $("backendPill");
+  if (b.ok) { bp.className = "pill ok"; bp.textContent = "OpenCode 已连接"; bp.title = ""; }
+  else { bp.className = "pill fail"; bp.textContent = "OpenCode 未连接"; bp.title = b.error || ""; }
+  $("projectDir").textContent = S.project_dir || "D:/自走棋";
+  const c = S.counts || { total: 0, running: 0, idle: 0 };
+  $("summary").innerHTML =
+    `<div class="stat"><b>${c.total}</b><span>纳管子会话</span></div>` +
+    `<div class="stat"><b>${c.running}</b><span>运行中</span></div>` +
+    `<div class="stat"><b>${c.idle}</b><span>空闲/完成</span></div>` +
+    `<div class="stat"><b>${(S.discovered || []).length}</b><span>未纳管</span></div>` +
+    `<div class="stat"><b>${esc(S.updated_at || "")}</b><span>刷新时间</span></div>` +
+    (b.ok ? "" : `<div class="stat" style="border-color:#7f3b3b"><b style="color:#fca5a5;font-size:12px">${esc(b.error || "未连接")}</b><span>后端</span></div>`);
+}
+function renderTabs() {
+  const S = STATE || { sessions: [] };
+  const tabs = $("tabs");
+  if (!tabs) return;
+  const parts = [`<button class="tab ${activeTab === "home" ? "on" : ""}" data-tab="home">总览</button>`];
+  for (const s of S.sessions || []) {
+    const st = statusMeta(s.upstream);
+    parts.push(`<button class="tab ${activeTab === s.session_id ? "on" : ""}" data-tab="${esc(s.session_id)}" title="${esc(s.name)}"><span class="dot ${st.key}"></span>${esc(shortName(s.name, 16))}</button>`);
+  }
+  tabs.innerHTML = parts.join("");
+  tabs.querySelectorAll(".tab").forEach((btn) => btn.addEventListener("click", () => switchTab(btn.dataset.tab)));
+}
+function renderHome() {
+  renderHeaderSummary();
+  const list = $("homeList");
+  const S = STATE || { sessions: [] };
+  if (!S.sessions || !S.sessions.length) {
+    list.innerHTML = `<div class="empty">还没有纳管子会话。点右上角「+ 新建子会话」，或在下方「未纳管会话」里纳管。</div>`;
+  } else {
+    list.innerHTML = S.sessions.map((s) => {
+      const up = s.upstream || {};
+      const st = statusMeta(up);
+      const tokens = up.tokens || {};
+      const meta = `更新 ${esc(fmtTime(up.time_updated))}${up.time_updated ? "（" + esc(fmtAgo(up.time_updated)) + "）" : ""}` +
+        (tokens.input != null ? ` · tokens ${esc(tokens.input)}/${esc(tokens.output || 0)}` : "");
+      return `<article class="sessionRow ${st.key === "running" ? "running" : (st.key === "done" ? "done" : (st.key === "failed" ? "failed" : ""))}" data-sid="${esc(s.session_id)}">
+        <div class="rowMain">
+          <div class="rowTop">
+            <span class="dot ${st.key}"></span>
+            <span class="rowName">${esc(s.name || s.session_id)}</span>
+            <span class="pill prio">${esc(s.priority || "—")}</span>
+            <span class="pill ${st.cls}">${esc(st.label)}</span>
+            ${(s.tags || []).slice(0, 3).map((t) => `<span class="pill">${esc(t)}</span>`).join("")}
+          </div>
+          <div class="rowRole">作用：${esc(s.role || "（未填写作用）")}</div>
+          <div class="rowTask"><span class="k">目前任务</span>${esc(s.current_task || "（未填写）")}</div>
+        </div>
+        <div class="rowSide">
+          <div class="rowMeta">${meta}</div>
+          ${s.status_note ? `<div class="rowNote">${esc(s.status_note)}</div>` : ""}
+          <button class="small primary btn-open" data-sid="${esc(s.session_id)}">进入详情 →</button>
+        </div>
+      </article>`;
+    }).join("");
+    list.querySelectorAll(".sessionRow").forEach((row) => {
+      row.addEventListener("click", () => switchTab(row.dataset.sid));
+    });
+  }
+  const disc = S.discovered || [];
+  $("discSummary").textContent = `项目内其他会话（未纳管${disc.length ? "，" + disc.length + " 个" : ""}）`;
+  const box = $("discovered");
+  if (!S.backend || !S.backend.ok) {
+    box.innerHTML = `<div class="empty">OpenCode 后端未连接，无法列出其他会话。</div>`;
+  } else if (!disc.length) {
+    box.innerHTML = `<div class="empty">没有未纳管会话。</div>`;
+  } else {
+    box.innerHTML = disc.map((s) => {
+      const st = statusMeta({ running: s.running, status: s.outcome === "failed" ? "failed" : (s.outcome === "succeeded" ? "done" : "idle"), outcome: s.outcome });
+      return `<div class="discItem" data-sid="${esc(s.session_id)}">
+        <span class="dot ${st.key}"></span>
+        <span class="dGrow"><span class="dTitle">${esc(s.title || "（未命名）")}</span> <span class="dId">${esc(s.session_id)}</span></span>
+        <span class="pill ${st.cls}">${esc(st.label)}</span>
+        <span class="dId">${esc(fmtTime(s.time_updated))}</span>
+        ${s.is_root ? '<span class="pill">主会话，不纳管</span>' : '<button class="small btn-adopt">纳管</button>'}
+      </div>`;
+    }).join("");
+    box.querySelectorAll(".discItem").forEach((el) => {
+      const btn = el.querySelector(".btn-adopt");
+      if (btn) btn.addEventListener("click", async (ev) => {
+        ev.stopPropagation();
+        const sid = el.dataset.sid;
+        try {
+          const r = await api("/api/panel/adopt", { session_id: sid });
+          toast("已纳管：" + sid);
+          dirty = false;
+          if (r.state) { STATE = r.state; renderAll(); } else await loadState();
+        } catch (e) { toast("纳管失败：" + e.message, true); }
+      });
+    });
+  }
+  $("viewHome").classList.remove("hidden");
+  $("viewDetail").classList.add("hidden");
+}
+function switchTab(tab) {
+  if (tab === activeTab) return;
+  if (dirty && !confirm("有未保存的修改，切换页面将丢弃这些修改。继续？")) return;
+  dirty = false;
+  activeTab = tab || "home";
+  renderTabs();
+  renderAll();
+}
+function priorityOptions(cur) {
+  const vals = ["P0", "P1", "P2", "P3", "暂停"];
+  if (!vals.includes(cur) && cur) vals.unshift(cur);
+  return vals.map((v) => `<option value="${esc(v)}"${v === cur ? " selected" : ""}>${esc(v)}</option>`).join("");
+}
+function renderDetail(sid) {
+  const s = findSession(sid);
+  if (!s) { activeTab = "home"; renderHome(); return; }
+  // 同一会话重绘时保留“最后回复”滚动位置与展开状态，避免自动刷新把滚动条拉回顶部
+  const oldView = $("viewDetail");
+  const oldPre = oldView.querySelector("details.reply pre");
+  const oldDetails = oldView.querySelector("details.reply");
+  const oldPreScroll = oldPre ? oldPre.scrollTop : 0;
+  const oldDetailsOpen = oldDetails ? oldDetails.open : true;
+  const oldSid = oldView.dataset.detailSid || "";
+  const oldWinScroll = window.scrollY;
+  const up = s.upstream || {};
+  const st = statusMeta(up);
+  const tokens = up.tokens || {};
+  const queue = s.queue || [];
+  const replyLen = up.last_reply_total_chars || (up.last_reply || "").length;
+  const reply = up.last_reply
+    ? `<div class="replyHead"><span>最后回复（${esc(fmtTime(up.last_reply_time))}，共 ${esc(replyLen)} 字${up.last_reply_truncated ? "；超过单次显示上限 " + esc(up.last_reply.length) + " 字" : ""}）</span><button class="small ghost btn-copy-reply">复制全文</button></div>
+       <details class="reply" open><summary>最后回复正文（可滚动，完整内容）</summary><pre>${esc(up.last_reply)}</pre></details>`
+    : `<div class="hint" style="margin-top:8px">还没有可显示的最后回复。</div>`;
+  const upTitle = up.title && up.title !== s.name ? `<span>OpenCode 标题：${esc(up.title)}</span>` : "";
+  const qHtml = queue.length
+    ? queue.map((q, i) => `<div class="qitem"><span>${i + 1}. ${esc(q)}</span><button class="small btn-queue-send" data-idx="${i}">发送这条</button></div>`).join("")
+    : `<div class="empty">队列为空；在左侧“计划队列”每行写一条并保存。</div>`;
+  $("viewDetail").innerHTML = `
+    <div class="detailHead">
+      <button class="ghost small back">← 返回总览</button>
+      <span class="detailTitle">${esc(s.name || sid)}</span>
+      <span class="pill prio">${esc(s.priority || "—")}</span>
+      <span class="pill ${st.cls}">${esc(st.label)}</span>
+      ${(s.tags || []).map((t) => `<span class="pill">${esc(t)}</span>`).join("")}
+    </div>
+    <div class="detailMeta">
+      <span>会话 ID <code>${esc(sid)}</code> <button class="small ghost btn-copy">复制</button></span>
+      ${upTitle}
+      <span>${esc(up.agent || "")}${up.model && up.model.id ? " · " + esc(up.model.id) : ""}</span>
+      <span>更新 ${esc(fmtTime(up.time_updated))}${up.time_updated ? "（" + esc(fmtAgo(up.time_updated)) + "）" : ""}</span>
+      ${tokens.input != null ? `<span>tokens ${esc(tokens.input)} / ${esc(tokens.output || 0)}</span>` : ""}
+      ${up.cost != null ? `<span>花费 $${Number(up.cost).toFixed(3)}</span>` : ""}
+      ${up.outcome ? `<span>结果 ${esc(up.outcome)}</span>` : ""}
+    </div>
+    <div class="detailGrid">
+      <div class="detailCol">
+        <section class="panel">
+          <h2>会话信息与任务编排</h2>
+          <div class="phSub">保存只写入管理清单；勾选「同时改 OpenCode 会话标题」才会同步重命名会话。</div>
+          <div class="formGrid">
+            <label class="f">命名（管理面板与标题）<input type="text" class="f-name" value="${esc(s.name || "")}"></label>
+            <label class="f">优先级<select class="f-priority">${priorityOptions(s.priority || "P2")}</select></label>
+            <label class="f">作用 / 职责<input type="text" class="f-role" value="${esc(s.role || "")}"></label>
+            <label class="f">标签（逗号分隔）<input type="text" class="f-tags" value="${esc((s.tags || []).join(", "))}"></label>
+            <label class="f full">目前任务<textarea class="f-task" rows="3">${esc(s.current_task || "")}</textarea></label>
+            <label class="f full">状态备注<input type="text" class="f-note" value="${esc(s.status_note || "")}"></label>
+            <label class="f full">计划队列（一行一条）<textarea class="f-queue" rows="4">${esc(queue.join("\n"))}</textarea></label>
+          </div>
+          <div class="rowBtns">
+            <button class="primary btn-save">保存信息</button>
+            <label class="chk"><input type="checkbox" class="f-sync-title"> 同时改 OpenCode 会话标题</label>
+            <button class="ghost small btn-remove">从管理清单移除</button>
+          </div>
+        </section>
+        <section class="panel">
+          <h2>计划队列</h2>
+          <div class="phSub">队列项来自左侧保存后的计划；点击可逐条发送给这个子会话。</div>
+          <div class="queue">${qHtml}</div>
+        </section>
+      </div>
+      <div class="detailCol">
+        <section class="panel">
+          <h2>当前状态</h2>
+          <div class="taskBox"><span class="k">目前任务</span>${esc(s.current_task || "（未填写）")}</div>
+          <div class="roleBox"><span class="k">作用：</span>${esc(s.role || "（未填写）")}</div>
+          ${s.status_note ? `<div class="noteBox"><span class="k">状态备注：</span>${esc(s.status_note)}</div>` : ""}
+          ${reply}
+        </section>
+        <section class="panel">
+          <h2>安排任务 / 发消息</h2>
+          <div class="phSub">直接调用本机 OpenCode 会话：发送后会启动或排队执行，会消耗模型 token。</div>
+          <div class="promptBox">
+            <textarea class="f-prompt" rows="4" placeholder="输入发给这个子会话的消息/任务…"></textarea>
+          </div>
+          <div class="rowBtns">
+            <button class="primary btn-prompt">发送消息</button>
+            <label class="chk"><input type="checkbox" class="f-update-task" checked> 发送后更新“目前任务”</label>
+            <button class="danger small btn-interrupt">中断当前运行</button>
+          </div>
+        </section>
+      </div>
+    </div>`;
+  // bind detail events
+  const view = $("viewDetail");
+  view.dataset.detailSid = sid;
+  if (oldSid === sid) {
+    const newDetails = view.querySelector("details.reply");
+    if (newDetails) newDetails.open = oldDetailsOpen;
+    const newPre = view.querySelector("details.reply pre");
+    if (newPre && oldPreScroll > 0) {
+      newPre.scrollTop = oldPreScroll;
+      requestAnimationFrame(() => { if (newPre.isConnected) newPre.scrollTop = oldPreScroll; });
+    }
+    if (window.scrollY !== oldWinScroll) window.scrollTo(window.scrollX, oldWinScroll);
+  }
+  view.querySelector(".back").addEventListener("click", () => switchTab("home"));
+  view.querySelector(".btn-copy").addEventListener("click", () => copyText(sid));
+  view.querySelectorAll("input, textarea, select").forEach((el) => {
+    el.addEventListener("input", () => { dirty = true; updateEditHint(); });
+    el.addEventListener("change", () => { dirty = true; updateEditHint(); });
+  });
+  view.querySelector(".btn-save").addEventListener("click", () => saveDetail(sid, view));
+  view.querySelector(".btn-remove").addEventListener("click", () => removeFromList(sid));
+  const copyReply = view.querySelector(".btn-copy-reply");
+  if (copyReply) copyReply.addEventListener("click", () => copyText((s.upstream || {}).last_reply || ""));
+  view.querySelector(".btn-prompt").addEventListener("click", () => sendPrompt(sid, view));
+  view.querySelector(".btn-interrupt").addEventListener("click", () => interruptSession(sid));
+  view.querySelectorAll(".btn-queue-send").forEach((btn) => {
+    btn.addEventListener("click", () => sendQueueItem(sid, Number(btn.dataset.idx || 0)));
+  });
+}
+async function copyText(t) {
+  try { await navigator.clipboard.writeText(t); toast("已复制：" + t); }
+  catch (e) { toast("复制失败，请手动选择复制", true); }
+}
+async function saveDetail(sid, view) {
+  const val = (sel) => { const el = view.querySelector(sel); return el ? el.value : ""; };
+  const body = {
+    session_id: sid,
+    name: val(".f-name").trim(),
+    priority: val(".f-priority"),
+    role: val(".f-role").trim(),
+    tags: val(".f-tags"),
+    current_task: val(".f-task").trim(),
+    status_note: val(".f-note").trim(),
+    queue: val(".f-queue"),
+    sync_title: view.querySelector(".f-sync-title").checked,
+  };
+  try {
+    const r = await api("/api/panel/registry", body);
+    dirty = false;
+    toast(r.warning ? ("已保存（" + r.warning + "）") : "已保存会话信息", !!r.warning);
+    if (r.state) { STATE = r.state; renderAll(); } else await loadState();
+  } catch (e) { toast("保存失败：" + e.message, true); }
+}
+async function removeFromList(sid) {
+  if (!confirm("只从管理清单移除，不会删除 OpenCode 会话。继续？")) return;
+  try {
+    const r = await api("/api/panel/remove", { session_id: sid });
+    dirty = false;
+    activeTab = "home";
+    toast("已从管理清单移除");
+    if (r.state) { STATE = r.state; renderAll(); } else await loadState();
+  } catch (e) { toast("移除失败：" + e.message, true); }
+}
+async function sendPrompt(sid, view) {
+  const ta = view.querySelector(".f-prompt");
+  const text = (ta ? ta.value : "").trim();
+  if (!text) { toast("先输入要发送的内容", true); return; }
+  const update = view.querySelector(".f-update-task") ? view.querySelector(".f-update-task").checked : true;
+  const btn = view.querySelector(".btn-prompt");
+  if (btn) btn.disabled = true;
+  try {
+    const r = await api("/api/panel/prompt", { session_id: sid, text, update_current_task: update });
+    dirty = false;
+    toast(r.warning || "已发送给子会话");
+    await loadState();
+  } catch (e) { toast("发送失败：" + e.message, true); }
+  finally { if (btn) btn.disabled = false; }
+}
+async function sendQueueItem(sid, idx) {
+  const s = findSession(sid);
+  const q = s && s.queue ? s.queue[idx] : "";
+  if (!q) { toast("队列项不存在", true); return; }
+  try {
+    await api("/api/panel/prompt", { session_id: sid, text: q, update_current_task: true });
+    toast("已发送队列项：" + shortName(q, 36));
+    await loadState();
+  } catch (e) { toast("发送失败：" + e.message, true); }
+}
+async function interruptSession(sid) {
+  try {
+    await api("/api/panel/interrupt", { session_id: sid });
+    toast("已发送中断");
+    await loadState();
+  } catch (e) { toast("中断失败：" + e.message, true); }
+}
+async function createSession() {
+  const name = $("newName").value.trim();
+  if (!name) { toast("请填写命名", true); return; }
+  const body = {
+    name,
+    role: $("newRole").value.trim(),
+    current_task: $("newTask").value.trim(),
+    priority: $("newPriority").value,
+    prompt: $("newPrompt").value.trim(),
+  };
+  const btn = $("btnCreateSession");
+  btn.disabled = true;
+  try {
+    const r = await api("/api/panel/session", body);
+    toast(r.warning ? ("已创建但：" + r.warning) : ("已创建子会话：" + r.session_id));
+    ["newName","newRole","newTask","newPrompt"].forEach((id) => $(id).value = "");
+    $("newPanel").classList.add("hidden");
+    dirty = false;
+    if (r.state) STATE = r.state; else { await loadState(); return; }
+    activeTab = r.session_id || "home";
+    renderAll();
+  } catch (e) { toast("创建失败：" + e.message, true); }
+  finally { btn.disabled = false; }
+}
+$("btnRefresh").addEventListener("click", () => { dirty = false; updateEditHint(); loadState(); });
+$("btnRediscover").addEventListener("click", async () => {
+  try {
+    const r = await api("/api/panel/rediscover", {});
+    toast("已重新连接 OpenCode");
+    dirty = false;
+    if (r.state) { STATE = r.state; renderAll(); } else await loadState();
+  } catch (e) { toast("重连失败：" + e.message, true); }
+});
+$("btnNew").addEventListener("click", () => {
+  if (activeTab !== "home") switchTab("home");
+  $("newPanel").classList.toggle("hidden");
+  if (!$("newPanel").classList.contains("hidden")) $("newName").focus();
+});
+$("btnCancelNew").addEventListener("click", () => $("newPanel").classList.add("hidden"));
+$("btnCreateSession").addEventListener("click", createSession);
+$("newPanel").addEventListener("input", () => {}); // 新建表单不参与 dirty 判定
+window.addEventListener("beforeunload", (e) => { if (dirty) { e.preventDefault(); e.returnValue = ""; } });
+setInterval(() => {
+  if (dirty) return;
+  const a = document.activeElement;
+  if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return;
+  if (window.getSelection && String(window.getSelection()).trim()) return; // 正在选字/复制时不要刷新重建
+  loadState();
+}, 6000);
+loadState();
+</script>
+</body>
+</html>
