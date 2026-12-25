@@ -1,0 +1,84 @@
+{
+  "day": {
+    "raw_3d_colors": 11152,
+    "final_colors": 49,
+    "all_in_master64": true,
+    "mean_lum": 151.3,
+    "p95_lum": 205.8,
+    "highlight_ge250_lum_pct": 0.0,
+    "overlay_colors": 14,
+    "overlay_opaque_px": 125471,
+    "checker_cell_mean_lum_even": 190.1,
+    "checker_cell_mean_lum_odd": 179.0,
+    "checker_delta_lum": 11.1,
+    "detail_grad_board_center": 2.25,
+    "detail_grad_top_arch": 13.59,
+    "block_transition2_board": 0.156,
+    "block_transition2_arch": 0.43,
+    "block_detail_ratio": 0.36,
+    "colors_per_16px_tile_board": 4.0,
+    "colors_per_16px_tile_arch": 10.7
+  },
+  "dusk": {
+    "raw_3d_colors": 24458,
+    "final_colors": 54,
+    "all_in_master64": true,
+    "mean_lum": 116.9,
+    "p95_lum": 185.6,
+    "highlight_ge250_lum_pct": 0.0,
+    "overlay_colors": 15,
+    "overlay_opaque_px": 125471,
+    "checker_cell_mean_lum_even": 150.6,
+    "checker_cell_mean_lum_odd": 158.2,
+    "checker_delta_lum": 7.7,
+    "detail_grad_board_center": 3.91,
+    "detail_grad_top_arch": 14.51,
+    "block_transition2_board": 0.145,
+    "block_transition2_arch": 0.434,
+    "block_detail_ratio": 0.33,
+    "colors_per_16px_tile_board": 3.9,
+    "colors_per_16px_tile_arch": 11.3
+  },
+  "v3": {
+    "day_colors": 82956,
+    "dusk_colors": 128381,
+    "detail_grad_board_center": 1.16,
+    "detail_grad_top_arch": 14.29,
+    "block_transition2_board": 0.201,
+    "block_transition2_arch": 0.931,
+    "block_detail_ratio": 0.22,
+    "colors_per_16px_tile_board": 6.2,
+    "colors_per_16px_tile_arch": 185.5,
+    "hud_matte_playable_leak_px": 4497
+  },
+  "v4_hud": {
+    "playable_leak_px_192_766": 0,
+    "playable_alpha_gt002_px": 0,
+    "x767_divider_px": 313,
+    "shop_inconsistent_px": 0
+  },
+  "projection": {
+    "camera_pitch_deg": 43.0,
+    "fov_deg": 28.0,
+    "distance": 36.5,
+    "corners_TL_TR_BL_BR": [
+      [
+        249.13,
+        204.36
+      ],
+      [
+        710.87,
+        204.36
+      ],
+      [
+        206.48,
+        378.78
+      ],
+      [
+        753.52,
+        378.78
+      ]
+    ],
+    "test_pass": "32/32 centers, 256/256 nudged corners, bad-input/bounds hardened (out/perspective_board_test.txt)"
+  }
+}
