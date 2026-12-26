@@ -216,6 +216,8 @@ func start_battle() -> void:
 			u.start_max_hp = u.max_hp
 		if u.start_atk <= 0:
 			u.start_atk = u.atk
+	for r: BattleRule in rules.duplicate():
+		r.after_battle_start(self)
 
 
 ## 排队复生：ticks 个 tick 后以 start_max_hp × pct 的生命复生；无空格则下 tick 重试。
@@ -382,6 +384,8 @@ func _update_unit(u: BattleUnit) -> void:
 				u.move_cd = u.move_ticks
 				u.state = BattleUnit.State.MOVE
 				u.move_seq += 1
+				for r: BattleRule in rules.duplicate():
+					r.on_move(self, u)
 
 
 ## 挑衅优先：目标存活、在射程内则必打；否则按普通规则选最近敌人。
@@ -415,7 +419,10 @@ func _attack(attacker: BattleUnit, target: BattleUnit) -> void:
 	var dealt := 0
 	if target.is_alive():
 		var dmg: int = _compute_damage(attacker, target)
-		dealt = deal_damage(attacker, target, dmg)
+		for r: BattleRule in rules.duplicate():
+			dmg = r.modify_basic_damage(self, attacker, target, dmg)
+		if dmg > 0:
+			dealt = deal_damage(attacker, target, dmg)
 	for r: BattleRule in rules.duplicate():
 		r.after_attack(self, attacker, target, dealt)
 	attacker.attack_seq += 1
@@ -433,7 +440,9 @@ func deal_damage(src: Variant, target: BattleUnit, amount: int) -> int:
 		dmg = r.modify_damage(self, src, target, dmg)
 		if dmg <= 0:
 			return 0
+	var hp_before := target.hp
 	var dealt := target.take_damage(dmg)
+	var actual_loss := hp_before - target.hp
 	var attacker: BattleUnit = src if src is BattleUnit else null
 	if attacker != null:
 		attacker.damage_dealt += dealt
@@ -446,11 +455,90 @@ func deal_damage(src: Variant, target: BattleUnit, amount: int) -> int:
 		"units": units, "owner": target, "attacker": attacker,
 		"target": target, "amount": dealt,
 	})
-	if attacker != null and attacker.lifesteal > 0.0 and attacker.is_alive() and dealt > 0:
-		heal(attacker, attacker, maxi(1, int(round(float(dealt) * attacker.lifesteal))))
+	if attacker != null and attacker.lifesteal > 0.0 and attacker.is_alive() and actual_loss > 0:
+		heal(attacker, attacker, maxi(1, int(round(float(actual_loss) * attacker.lifesteal))))
 	if target.hp <= 0:
 		target.state = BattleUnit.State.DEAD
 		_handle_death(target, attacker)
+	notify_after_damage(attacker, target, actual_loss)
+	return dealt
+
+
+## 诅咒/持续伤害专用入口：无视护甲、不走 modify_damage（不被守卫承担/不给誓言），
+## 护盾可挡；统计归最后施加者，吸血按实际扣血，不触发 on_attack / after_attack。
+func deal_curse_damage(src: BattleUnit, target: BattleUnit, amount: int) -> int:
+	if target == null or not target.is_alive() or amount <= 0:
+		return 0
+	var hp_before := target.hp
+	target.take_damage(amount)
+	var actual_loss := hp_before - target.hp
+	if actual_loss > 0:
+		if src != null:
+			src.damage_dealt += actual_loss
+		target.damage_taken += actual_loss
+	_emit("on_damage_dealt", {
+		"units": units, "owner": src if src != null else target,
+		"attacker": src, "target": target, "amount": actual_loss, "source": "curse",
+	})
+	_emit("on_hurt", {
+		"units": units, "owner": target, "attacker": src,
+		"target": target, "amount": actual_loss, "source": "curse",
+	})
+	if src != null and src.is_alive() and src.lifesteal > 0.0 and actual_loss > 0:
+		heal(src, src, maxi(1, int(round(float(actual_loss) * src.lifesteal))))
+	if target.hp <= 0:
+		target.state = BattleUnit.State.DEAD
+		_handle_death(target, src)
+	notify_after_damage(src, target, actual_loss)
+	return actual_loss
+
+
+func deal_reflect_damage(src: BattleUnit, target: BattleUnit, amount: int) -> int:
+	if target == null or not target.is_alive() or amount <= 0:
+		return 0
+	var dealt := target.take_damage(amount)
+	if dealt > 0:
+		if src != null:
+			src.damage_dealt += dealt
+		target.damage_taken += dealt
+	if target.hp <= 0:
+		target.state = BattleUnit.State.DEAD
+		_handle_death(target, src)
+	return dealt
+
+
+func notify_after_damage(src: BattleUnit, target: BattleUnit, actual_loss: int) -> void:
+	if actual_loss <= 0:
+		return
+	for r: BattleRule in rules.duplicate():
+		r.after_damage(self, src, target, actual_loss)
+
+
+## 技能伤害倍率：u.skill_amp（含法杖/特长等）+ 规则临时加算（恶魔2档/血祭杖/血焰等）相加后统一乘。
+func skill_damage_multiplier(u: BattleUnit, extra_bonus: float = 0.0) -> float:
+	if u == null:
+		return maxf(0.0, 1.0 + extra_bonus)
+	var mult := float(u.skill_amp) + extra_bonus
+	for r: BattleRule in rules.duplicate():
+		mult += r.skill_damage_bonus(self, u)
+	return maxf(0.0, mult)
+
+
+func notify_skill_hit(caster: BattleUnit, target: BattleUnit, dealt: int = 0) -> void:
+	if caster == null or target == null:
+		return
+	for r: BattleRule in rules.duplicate():
+		r.after_skill_hit(self, caster, target, dealt)
+
+
+func deal_skill_damage(caster: BattleUnit, target: BattleUnit, amount: int, trigger_hit: bool = true, is_splash: bool = false) -> int:
+	if target == null or not target.is_alive() or amount <= 0:
+		return 0
+	var dealt := deal_damage(caster, target, amount)
+	if trigger_hit and caster != null:
+		notify_skill_hit(caster, target, dealt)
+	for r: BattleRule in rules.duplicate():
+		r.after_skill_damage(self, caster, target, dealt, is_splash)
 	return dealt
 
 
@@ -461,6 +549,8 @@ func _handle_death(u: BattleUnit, src: Variant) -> void:
 		return
 	_death_done[u] = true
 	u.state = BattleUnit.State.DEAD
+	for r: BattleRule in rules.duplicate():
+		r.on_death_pre(self, u, src)
 	for r: BattleRule in rules.duplicate():
 		if r.before_death(self, u, src):
 			return
@@ -476,12 +566,14 @@ func _resolve_cast(u: BattleUnit) -> void:
 	u.state = BattleUnit.State.IDLE
 	u.mana = 0
 	var target: BattleUnit = select_move_target(u, units)
+	for r: BattleRule in rules.duplicate():
+		r.on_cast_start(self, u)
 	_emit("on_cast", {"units": units, "owner": u, "caster": u, "target": target})
 	for r: BattleRule in rules.duplicate():
 		if r.on_cast(self, u):
 			return
 	if target != null and target.is_alive():
-		deal_damage(u, target, maxi(1, u.atk * 2))
+		deal_skill_damage(u, target, maxi(1, u.atk * 2))
 
 
 ## 公开接口：外部系统（EffectResolver DOT 等）结算后，立刻让 sim 处理 hp=0 的死亡/复生排队。

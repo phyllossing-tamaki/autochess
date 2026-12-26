@@ -34,9 +34,27 @@ func _basic_ids() -> Array[String]:
 	return out
 
 
+func _mk(id: String, side: int = 0, x: int = 0, y: int = 0, equips: Array = []) -> BattleUnit:
+	var row: Dictionary = RuleData.index("characters").get(id, {})
+	var u := BattleUnit.from_row(row, side, x, y)
+	u.id = id
+	u.x = x
+	u.y = y
+	u.equips.clear()
+	for eq: String in equips:
+		u.equips.append(eq)
+	return u
+
+
 func _initialize() -> void:
 	_test_inventory_and_equip()
 	_test_limits()
+	_test_transform_limits()
+	_test_transform_synergy()
+	_test_human_same_name_transform()
+	_test_oath_same_name_guard_transform()
+	_test_undead_same_name_transform()
+	_test_merge_transform_equips()
 	_test_forge_options()
 	_test_forge_quality()
 	_test_forge_legend()
@@ -98,10 +116,11 @@ func _test_limits() -> void:
 		"亡灵转: non-undead can equip")
 	var r_dup := st.can_equip(p2, "EQP_042", [p2])
 	_check(r_dup != "", "亡灵转: same transform cannot repeat")
+	# 转职不限制每队同种件数：不同角色可各带 1 件（每名角色仍最多 1 件传说）
 	var p3 := _u("CH_001")
-	var r_team := st.can_equip(p3, "EQP_042", [p2, p3])
-	_check(r_team != "" and not st.equip(p3, "EQP_042", [p2, p3]),
-		"亡灵转: max 1 per team")
+	st.inventory.append("EQP_042")
+	_check(st.can_equip(p3, "EQP_042", [p2, p3]) == "" and st.equip(p3, "EQP_042", [p2, p3]),
+		"亡灵转: different characters can each carry one (no per-team limit)")
 	# 神话每队最多 1 件
 	var st2 := RunState.new()
 	st2.inventory.clear()
@@ -116,19 +135,244 @@ func _test_limits() -> void:
 		"mythic limit: 1 per team")
 
 
+func _test_transform_limits() -> void:
+	var st := RunState.new()
+	st.inventory.clear()
+	var a := _mk("CH_019")  # 兽人 守卫
+	var b := _mk("CH_029")  # 野兽 战士
+	var c := _mk("CH_029")  # 与 b 同名
+	st.inventory.append("EQP_043")
+	st.inventory.append("EQP_043")
+	st.inventory.append("EQP_043")
+	_check(st.can_equip(a, "EQP_043", [a]) == "" and st.equip(a, "EQP_043", [a]),
+		"human trans: first carrier equips")
+	_check(st.can_equip(b, "EQP_043", [a, b]) == "" and st.equip(b, "EQP_043", [a, b]),
+		"human trans: different character carries another copy (no per-team limit)")
+	_check(st.can_equip(c, "EQP_043", [a, b, c]) == "" and st.equip(c, "EQP_043", [a, b, c]),
+		"human trans: same-name character also carries its own copy")
+	var dup_reason := st.can_equip(b, "EQP_043", [a, b, c])
+	_check(dup_reason == "同一种转职装备不能重复携带" and not st.equip(b, "EQP_043", [a, b, c]),
+		"human trans: same unit cannot carry duplicate transform")
+	_check(st.can_equip(_mk("CH_001"), "EQP_043", []) != "", "human cannot equip human trans")
+	_check(st.can_equip(_mk("CH_019"), "EQP_040", []) != "", "guard cannot equip guard trans")
+	_check(st.can_equip(_mk("CH_010"), "EQP_042", []) != "", "undead cannot equip undead trans")
+	_check(st.can_equip(_mk("CH_034"), "EQP_043", []) != "", "独立 class cannot equip human trans")
+	_check(st.can_equip(_mk("CH_035"), "EQP_042", []) != "", "独立 class cannot equip undead trans")
+	var legend_owner := _mk("CH_019", 0, 0, 0, ["EQP_037"])
+	_check(st.can_equip(legend_owner, "EQP_042", [legend_owner]) != "",
+		"legendary limit: 1 per unit still blocks transform on legend holder")
+	var st_m := RunState.new()
+	st_m.inventory.clear()
+	var m1 := _mk("CH_019")
+	var m2 := _mk("CH_029")
+	st_m.inventory.append("EQP_041")
+	st_m.inventory.append("EQP_041")
+	_check(st_m.equip(m1, "EQP_041", [m1]) and st_m.can_equip(m2, "EQP_041", [m1, m2]) != "",
+		"mythic limit: still 1 per team")
+
+
+func _test_transform_synergy() -> void:
+	var chars := RuleData.table("characters")
+	# 同名 2 名巨熊战士各带人族转 + 1 名骑士：人族 +1 → 共 2 人
+	var k := _mk("CH_001")
+	var b1 := _mk("CH_029", 0, 1, 0, ["EQP_043"])
+	var b2 := _mk("CH_029", 0, 2, 0, ["EQP_043"])
+	var counts := SynergyCalculator.count_traits([k, b1, b2], chars)
+	var human: Dictionary = (counts["race"] as Dictionary).get("人族", {})
+	var ids: Array = human.get("ids", [])
+	_check(int(human.get("count", 0)) == 2 and ids.size() == 2 and ids.count("CH_029") == 1,
+		"same-name carriers: human count +1 only (knight + CH_029 pair = 2 humans)")
+	# 不同名角色各带人族转：各 +1
+	var o1 := _mk("CH_019", 0, 3, 0, ["EQP_043"])
+	var o2 := _mk("CH_029", 0, 4, 0, ["EQP_043"])
+	var counts2 := SynergyCalculator.count_traits([o1, o2], chars)
+	var human2: Dictionary = (counts2["race"] as Dictionary).get("人族", {})
+	_check(int(human2.get("count", 0)) == 2 and (human2.get("ids", []) as Array).size() == 2,
+		"different-name carriers: each adds +1 human (count 2)")
+
+
+func _test_human_same_name_transform() -> void:
+	# 2 名同名巨熊战士各带人族转 + 4 名自然人族 = 5 人族（同名只 +1）
+	# 5 人族：人族自己 ×2；人族转按战士职业给的“攻击 +2”只算 1 份 → ×2 = +4
+	var sim := BattleSim.new(101)
+	sim.resolver = EffectResolver.new(RuleData.table("effects"))
+	sim.rules.append(EquipRules.new())
+	var human := HumanRules.new()
+	sim.rules.append(human)
+	var k := _mk("CH_001", 0, 0, 0)
+	var mg := _mk("CH_003", 0, 0, 1)
+	var pal := _mk("CH_006", 0, 0, 2)
+	var pr := _mk("CH_007", 0, 0, 3)
+	var b1 := _mk("CH_029", 0, 1, 0, ["EQP_043"])
+	var b2 := _mk("CH_029", 0, 1, 1, ["EQP_043"])
+	for u: BattleUnit in [k, mg, pal, pr, b1, b2]:
+		sim.add_unit(u)
+	sim.start_battle()
+	# 巨熊 155 hp / 23 atk / 8 def；5 人族 ×2：+30 hp、+4 atk、+3 def、+30% 技能伤害
+	# 骑士 120+30=150；法师 90+30=120；圣骑士 180+30=210；牧师 85+30=115
+	_check(b1.max_hp == 185 and b2.max_hp == 185 and k.max_hp == 150 and mg.max_hp == 120
+		and pal.max_hp == 210 and pr.max_hp == 115,
+		"same-name human trans: 5-human x2 applies to both CH_029 and all humans (185/185/150/120/210/115)")
+	# 战士特长“攻击 +2”是全队特长，×2 = +4：巨熊 23+4=27、骑士 20+4=24、法师 12+4=16；若算 2 份会 +8
+	_check(b1.atk == 27 and b2.atk == 27 and k.atk == 24 and mg.atk == 16,
+		"same-name human trans: class atk+2 talent counted once at x2 -> bears 27, knight 24, mage 16")
+	_check(b1.defense == 11 and b2.defense == 11 and k.defense == 8,
+		"same-name human trans: paladin def talent +3 applies to both bears (11)")
+	_check(is_equal_approx(b1.skill_amp, 1.30) and is_equal_approx(b2.skill_amp, 1.30),
+		"same-name human trans: mage skill_amp +30% applies to both bears")
+	# 3 名自然人族 + 2 名带人族转的巨熊 = 4 人族（同名只 +1）→ 3 人族档 ×1.5，不是 5 人族 ×2
+	var sim2 := BattleSim.new(102)
+	sim2.resolver = EffectResolver.new(RuleData.table("effects"))
+	sim2.rules.append(EquipRules.new())
+	sim2.rules.append(HumanRules.new())
+	var k2 := _mk("CH_001", 0, 0, 0)
+	var mg2 := _mk("CH_003", 0, 0, 1)
+	var pal2 := _mk("CH_006", 0, 0, 2)
+	var s1 := _mk("CH_029", 0, 1, 0, ["EQP_043"])
+	var s2 := _mk("CH_029", 0, 1, 1, ["EQP_043"])
+	for u: BattleUnit in [k2, mg2, pal2, s1, s2]:
+		sim2.add_unit(u)
+	sim2.start_battle()
+	# ×1.5：巨熊 155+floor(22.5)=177 hp，23+round(3)=26 atk
+	_check(s1.max_hp == 177 and s2.max_hp == 177 and s1.atk == 26 and s2.atk == 26,
+		"same-name human trans: 3 humans + pair = 4 (tier2 x1.5 -> 177hp/26atk), not 5")
+
+
+func _test_oath_same_name_guard_transform() -> void:
+	# 2 名同名巨熊战士各带守卫转 + 2 名自然守卫：守卫 = 2+1 = 3（同名只 +1）→ 1 档，不是 4 守卫 2 档
+	var sim := BattleSim.new(111)
+	sim.resolver = EffectResolver.new(RuleData.table("effects"))
+	sim.rules.append(EquipRules.new())
+	var oath := OathRules.new()
+	sim.rules.append(oath)
+	var g1 := _mk("CH_019", 0, 0, 0)  # 兽人盾卫 135 hp
+	var g2 := _mk("CH_017", 0, 0, 1)  # 守陵骷髅 125 hp
+	var b1 := _mk("CH_029", 0, 1, 0, ["EQP_040"])
+	var b2 := _mk("CH_029", 0, 1, 1, ["EQP_040"])
+	for u: BattleUnit in [g1, g2, b1, b2]:
+		sim.add_unit(u)
+	sim.start_battle()
+	_check(oath.guard_tier(0) == 1,
+		"same-name guard trans: 2 natural + pair(+1) = 3 guards -> tier 1, not tier 2")
+	# 2 守卫档守卫最大生命 +25%，两名同名携带者都吃到：
+	# 巨熊 155+round(38.75)=194；兽人 135+round(33.75)=169；守陵 125+round(31.25)=156
+	_check(b1.max_hp == 194 and b2.max_hp == 194 and g1.max_hp == 169 and g2.max_hp == 156,
+		"same-name guard trans: both CH_029 carriers get +25% hp (194 each)")
+	_check(oath.is_guard(b1) and oath.is_guard(b2),
+		"same-name guard trans: both carriers count as guards")
+	# 3 名自然守卫 + 2 名同名携带者 = 4 守卫（同名只 +1）→ 2 档，两名携带者都成誓言承载者
+	var sim2 := BattleSim.new(112)
+	sim2.resolver = EffectResolver.new(RuleData.table("effects"))
+	sim2.rules.append(EquipRules.new())
+	var oath2 := OathRules.new()
+	sim2.rules.append(oath2)
+	var n1 := _mk("CH_019", 0, 0, 0)
+	var n2 := _mk("CH_017", 0, 0, 1)
+	var n3 := _mk("CH_001", 0, 0, 2)
+	var c1 := _mk("CH_029", 0, 1, 0, ["EQP_040"])
+	var c2 := _mk("CH_029", 0, 1, 1, ["EQP_040"])
+	for u: BattleUnit in [n1, n2, n3, c1, c2]:
+		sim2.add_unit(u)
+	sim2.start_battle()
+	_check(oath2.guard_tier(0) == 2 and oath2.is_oath_bearer(c1) and oath2.is_oath_bearer(c2)
+		and c1.max_hp == 194 and c2.max_hp == 194,
+		"same-name guard trans: 3 natural + pair = 4 guards -> tier2, both carriers are oath bearers (194hp)")
+
+
+func _test_undead_same_name_transform() -> void:
+	# 2 名同名圣骑士各带亡灵转 + 2 名自然亡灵 = 3 亡灵（同名只 +1）→ 1 档（2 亡灵档）
+	var sim := BattleSim.new(121)
+	sim.resolver = EffectResolver.new(RuleData.table("effects"))
+	sim.rules.append(EquipRules.new())
+	var undead := UndeadRules.new()
+	sim.rules.append(undead)
+	var sk := _mk("CH_010", 0, 0, 0)
+	var sl := _mk("CH_012", 0, 0, 1)
+	var p1 := _mk("CH_006", 0, 1, 0, ["EQP_042"])
+	var p2 := _mk("CH_006", 0, 1, 1, ["EQP_042"])
+	var fodder := _mk("CH_011", 0, 2, 0)
+	fodder.max_hp = 1
+	fodder.hp = 1
+	for u: BattleUnit in [sk, sl, p1, p2, fodder]:
+		sim.add_unit(u)
+	p1.max_hp = 200
+	p1.hp = 200
+	p2.max_hp = 200
+	p2.hp = 200
+	p1.atk = 100
+	p2.atk = 100
+	sim.start_battle()
+	var counts := SynergyCalculator.count_traits([sk, sl, p1, p2], RuleData.table("characters"))
+	var uc: Dictionary = (counts["race"] as Dictionary).get("亡灵", {})
+	_check(int(uc.get("count", 0)) == 3, "same-name undead trans: 2 natural + pair(+1) = 3 undead, not 4")
+	_check(p1.revives_left == 1 and p2.revives_left == 1,
+		"same-name undead trans: both paladin carriers get 2-tier revive charge")
+	sim.deal_damage(null, fodder, 9999)
+	# 3 亡灵只到 1 档（4 亡灵才是 2 档）→ 不叠 4 档加攻；两名携带者各自吃亡灵转 +5% 最大生命
+	_check(p1.atk == 100 and p2.atk == 100,
+		"same-name undead trans: 4-tier atk buff not active (count 3 < 4)")
+	_check(p1.max_hp == 210 and p2.max_hp == 210,
+		"same-name undead trans: both carriers each gain +5% max hp on death (210)")
+	# 3 名自然亡灵 + 2 名同名携带者 = 4 亡灵（同名只 +1）→ 2 档：友军阵亡后两名携带者都叠 +6% 攻击
+	var sim2 := BattleSim.new(122)
+	sim2.resolver = EffectResolver.new(RuleData.table("effects"))
+	sim2.rules.append(EquipRules.new())
+	sim2.rules.append(UndeadRules.new())
+	var u1 := _mk("CH_010", 0, 0, 0)
+	var u2 := _mk("CH_012", 0, 0, 1)
+	var u3 := _mk("CH_017", 0, 0, 2)
+	var q1 := _mk("CH_006", 0, 1, 0, ["EQP_042"])
+	var q2 := _mk("CH_006", 0, 1, 1, ["EQP_042"])
+	var fd2 := _mk("CH_011", 0, 2, 0)
+	fd2.max_hp = 1
+	fd2.hp = 1
+	for u: BattleUnit in [u1, u2, u3, q1, q2, fd2]:
+		sim2.add_unit(u)
+	q1.atk = 100
+	q2.atk = 100
+	sim2.start_battle()
+	sim2.deal_damage(null, fd2, 9999)
+	_check(q1.atk == 106 and q2.atk == 106,
+		"same-name undead trans: 3 natural + pair = 4 undead -> tier2, both carriers get +6% atk (106)")
+
+
+func _test_merge_transform_equips() -> void:
+	# 三合一携带多件转职：保留者按 can_equip 吸收，装不下的回背包，一件不丢
+	var st := RunState.new()
+	st.inventory.clear()
+	var keep := _mk("CH_029")
+	var d1 := _mk("CH_029", 0, 0, 0, ["EQP_043"])
+	var d2 := _mk("CH_029", 0, 0, 0, ["EQP_040"])
+	st.merge_unit_equips(keep, [d1, d2], [keep])
+	_check(keep.equips.size() == 1 and keep.equips[0] == "EQP_043"
+		and d1.equips.is_empty() and d2.equips.is_empty(),
+		"merge equips: multiple transforms merge up to per-unit legend limit")
+	_check(st.inventory.size() == 1 and st.inventory[0] == "EQP_040",
+		"merge equips: extra transform returns to inventory (nothing lost)")
+	var st2 := RunState.new()
+	st2.inventory.clear()
+	var keep2 := _mk("CH_019", 0, 0, 0, ["EQP_042"])
+	var d3 := _mk("CH_019", 0, 0, 0, ["EQP_043"])
+	var d4 := _mk("CH_029", 0, 0, 0, ["EQP_040"])
+	st2.merge_unit_equips(keep2, [d3, d4], [keep2])
+	_check(keep2.equips.size() == 1 and keep2.equips[0] == "EQP_042"
+		and st2.inventory.size() == 2 and st2.inventory.has("EQP_043") and st2.inventory.has("EQP_040"),
+		"merge equips: donor transforms return to inventory when keeper already has a legend")
+
+
 func _test_forge_options() -> void:
 	var st := RunState.new()
 	st.inventory.clear()
 	st.gold = 100
 	var op := st.forge_options("EQP_001")
-	_check(op.size() == 2 and op.has("EQP_013") and op.has("EQP_020"),
-		"forge_options(EQP_001) lists 收魂镰 + 回誓剑")
+	_check(op.size() == 3 and op.has("EQP_013") and op.has("EQP_020") and op.has("EQP_028"),
+		"forge_options(EQP_001) lists 收魂镰 + 回誓剑 + 饮血剑")
 	var op_again := st.forge_options("EQP_001")
-	_check(op_again.size() == 2 and op_again.has("EQP_013") and op_again.has("EQP_020"),
+	_check(op_again.size() == 3 and op_again.has("EQP_013") and op_again.has("EQP_020") and op_again.has("EQP_028"),
 		"forge_options keeps cached candidates")
 	var g := st.gold
 	var refreshed := st.refresh_forge_options("EQP_001")
-	_check(st.gold == g - 10 and refreshed.size() == 2 and refreshed.has("EQP_013") and refreshed.has("EQP_020"),
+	_check(st.gold == g - 10 and refreshed.size() == 3 and refreshed.has("EQP_013") and refreshed.has("EQP_020") and refreshed.has("EQP_028"),
 		"refresh forge options costs 10 gold")
 	var op_spear := st.forge_options("EQP_002")
 	_check(op_spear.size() == 2 and op_spear.has("EQP_017") and op_spear.has("EQP_022"),

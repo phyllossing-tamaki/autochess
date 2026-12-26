@@ -25,11 +25,29 @@ const CROWN_BOSS_FOOTPRINT := 2
 const TRANSFORM_ID := "EQP_042"
 const TRANSFORM_MAXHP_PCT := 0.05
 const TRANSFORM_MAX_STACKS := 10
+const VOW_SHIELD_ID := "EQP_019"
+const VOW_SWORD_ID := "EQP_020"
+const VOW_BOOTS_ID := "EQP_021"
+const VOW_LEGEND_ID := "EQP_038"
+
+## 守誓通用装备数值（任意角色可用，便于调整）。
+var vow_shield_pct: float = 0.20
+var vow_sword_vuln_pct: float = 0.10
+var vow_sword_vuln_ticks: int = 30
+var vow_boots_range: int = 1
+var vow_boots_speed_pct: float = 0.06
+var vow_boots_defense: int = 1
+var vow_reflect_skill_pct: float = 0.12
+var vow_reflect_basic_pct: float = 0.02
 
 var _equip: Dictionary = {}
 var _stats_cache: Dictionary = {}
 ## unit -> { source_key -> stacks }
 var _stacks: Dictionary = {}
+## 回誓剑易伤：target -> {side, until}
+var _vow_vuln: Dictionary = {}
+## 赴誓靴实时加成：unit -> {factor, defense}
+var _boots_state: Dictionary = {}
 
 
 func _init(p_rows: Dictionary = {}) -> void:
@@ -49,6 +67,9 @@ func _init(p_rows: Dictionary = {}) -> void:
 # ---------------------------------------------------------------------------
 
 func on_battle_start(sim: BattleSim) -> void:
+	_stacks.clear()
+	_vow_vuln.clear()
+	_boots_state.clear()
 	for u: BattleUnit in sim.units:
 		_apply_equip_stats(sim, u)
 	# 魂匣：开战时每件 +1 魂火
@@ -58,9 +79,81 @@ func on_battle_start(sim: BattleSim) -> void:
 			sim.ashes[u.side] = int(sim.ashes[u.side]) + boxes
 
 
+func after_battle_start(sim: BattleSim) -> void:
+	# 承誓盾：全部开战加成（装备属性/羁绊/特长/守卫生命等）结算后的最大生命 20% 护盾
+	for u: BattleUnit in sim.units:
+		if u == null or not u.is_alive():
+			continue
+		var shields := _count_eqp(u, VOW_SHIELD_ID)
+		if shields > 0:
+			var each := int(round(float(u.max_hp) * vow_shield_pct))
+			if each > 0:
+				u.shield += each * shields
+	_refresh_vow_boots(sim)
+
+
+func on_death_pre(sim: BattleSim, _u: BattleUnit, _src: Variant) -> void:
+	# 倒下即视为不再存活（含分裂拦截 before_death 的单位），实时刷新赴誓靴
+	_refresh_vow_boots(sim)
+
+
 func on_spawn(sim: BattleSim, u: BattleUnit, _parent: BattleUnit) -> void:
 	# 分裂幼体继承装备：装备属性也生效
 	_apply_equip_stats(sim, u)
+	_refresh_vow_boots(sim)
+
+
+func on_move(sim: BattleSim, _u: BattleUnit) -> void:
+	_refresh_vow_boots(sim)
+
+
+func on_tick(sim: BattleSim) -> void:
+	_refresh_vow_boots(sim)
+
+
+func after_attack(sim: BattleSim, attacker: BattleUnit, target: BattleUnit, _dealt: int) -> void:
+	# 回誓剑：攻击携带者的敌人 3 秒内受伤 +10%（先标记，下一次伤害起生效；不叠加只刷新）
+	_apply_vow_sword_mark(sim, attacker, target)
+	# 不渝之誓：受到普攻反伤 2% 最大生命
+	_try_vow_reflect(sim, target, attacker, vow_reflect_basic_pct)
+
+
+func after_skill_hit(sim: BattleSim, caster: BattleUnit, target: BattleUnit, _dealt: int) -> void:
+	# 技能命中携带者：同样触发回誓剑标记（诅咒命中不含伤害，不触发反伤）
+	_apply_vow_sword_mark(sim, caster, target)
+
+
+func after_skill_damage(sim: BattleSim, caster: BattleUnit, target: BattleUnit, _dealt: int, is_splash: bool) -> void:
+	if is_splash:
+		return
+	# 不渝之誓：受到技能伤害（deal_skill_damage 入口，含守卫承担/护盾全挡）反伤 12%
+	_try_vow_reflect(sim, target, caster, vow_reflect_skill_pct)
+
+
+func modify_damage(_sim: BattleSim, src: Variant, target: BattleUnit, amount: int) -> int:
+	# 单人测试 / 无 HumanRules 时由本规则结算回誓剑易伤；有 HumanRules 时由它统一与猎印相加
+	if target == null or amount <= 0:
+		return amount
+	if not (src is BattleUnit):
+		return amount
+	if _has_human_rule(_sim):
+		return amount
+	var bonus := hit_vuln_for(target, (src as BattleUnit).side, _sim.tick)
+	if bonus > 0.0:
+		return maxi(1, int(round(float(amount) * (1.0 + bonus))))
+	return amount
+
+
+## 回誓剑易伤查询（HumanRules 与单测读取；未命中/过期/方向不符返回 0）。
+func hit_vuln_for(target: BattleUnit, src_side: int, p_tick: int) -> float:
+	if target == null or not _vow_vuln.has(target):
+		return 0.0
+	var m: Dictionary = _vow_vuln[target]
+	if int(m.get("side", -1)) != src_side:
+		return 0.0
+	if p_tick > int(m.get("until", -1)):
+		return 0.0
+	return vow_sword_vuln_pct
 
 
 func on_attack(sim: BattleSim, attacker: BattleUnit, target: BattleUnit) -> void:
@@ -121,6 +214,7 @@ func on_death(sim: BattleSim, u: BattleUnit, _src: Variant) -> void:
 				var base_hp := a.start_max_hp if a.start_max_hp > 0 else a.max_hp
 				var add := maxi(1, int(round(float(base_hp) * TRANSFORM_MAXHP_PCT)))
 				_adjust(sim, a, {"max_hp": add})
+	_refresh_vow_boots(sim)
 
 
 func on_revive(sim: BattleSim, u: BattleUnit) -> void:
@@ -140,6 +234,24 @@ func on_revive(sim: BattleSim, u: BattleUnit) -> void:
 	var lanterns := _count_eqp(u, LANTERN_ID)
 	if lanterns > 0:
 		sim.ashes[side] = int(sim.ashes[side]) + LANTERN_REVIVE_SOUL * lanterns
+	_refresh_vow_boots(sim)
+
+
+## 战斗结束清理：还原赴誓靴实时攻速/护甲，清空回誓剑易伤标记。
+func clear_battle_effects(sim: BattleSim) -> void:
+	for raw: Variant in _boots_state.keys().duplicate():
+		if not (raw is BattleUnit):
+			continue
+		var u := raw as BattleUnit
+		var st: Dictionary = _boots_state.get(raw, {})
+		var factor := float(st.get("factor", 1.0))
+		if absf(factor - 1.0) > 1e-12:
+			_adjust(sim, u, {"atk_speed_mult": 1.0 / factor})
+		var def_add := int(st.get("defense", 0))
+		if def_add != 0:
+			_adjust(sim, u, {"defense": -def_add})
+	_boots_state.clear()
+	_vow_vuln.clear()
 
 
 # ---------------------------------------------------------------------------
@@ -257,6 +369,76 @@ func _inc_stack(u: BattleUnit, key: String, max_stacks: int) -> bool:
 	stacks[key] = cur + 1
 	_stacks[u] = stacks
 	return true
+
+
+func _has_human_rule(sim: BattleSim) -> bool:
+	if sim == null:
+		return false
+	for r: BattleRule in sim.rules:
+		if r is HumanRules:
+			return true
+	return false
+
+
+func _apply_vow_sword_mark(sim: BattleSim, attacker: BattleUnit, bearer: BattleUnit) -> void:
+	if sim == null or attacker == null or bearer == null:
+		return
+	if attacker.side == bearer.side or not attacker.is_alive():
+		return
+	if _count_eqp(bearer, VOW_SWORD_ID) <= 0:
+		return
+	_vow_vuln[attacker] = {"side": bearer.side, "until": sim.tick + vow_sword_vuln_ticks}
+
+
+func _try_vow_reflect(sim: BattleSim, bearer: BattleUnit, source: BattleUnit, pct: float) -> void:
+	if sim == null or bearer == null or source == null:
+		return
+	if bearer.side == source.side or not source.is_alive():
+		return
+	var copies := _count_eqp(bearer, VOW_LEGEND_ID)
+	if copies <= 0:
+		return
+	var amount := maxi(1, int(round(float(bearer.max_hp) * pct * float(copies))))
+	if amount > 0:
+		sim.deal_reflect_damage(bearer, source, amount)
+
+
+func _refresh_vow_boots(sim: BattleSim) -> void:
+	if sim == null:
+		return
+	for u: BattleUnit in sim.units.duplicate():
+		if u == null:
+			continue
+		var copies := _count_eqp(u, VOW_BOOTS_ID)
+		var pct := 0.0
+		var def_add := 0
+		if copies > 0 and u.is_alive():
+			var nearby := 0
+			for e: BattleUnit in sim.units:
+				if e == null or not e.is_alive() or e.side == u.side:
+					continue
+				if u.distance_to(e) <= vow_boots_range:
+					nearby += 1
+			pct = vow_boots_speed_pct * float(nearby) * float(copies)
+			def_add = vow_boots_defense * nearby * copies
+		_apply_vow_boots_state(sim, u, pct, def_add)
+
+
+func _apply_vow_boots_state(sim: BattleSim, u: BattleUnit, pct: float, def_add: int) -> void:
+	var cur: Dictionary = _boots_state.get(u, {})
+	var applied_factor := float(cur.get("factor", 1.0))
+	var applied_def := int(cur.get("defense", 0))
+	var desired_factor := 1.0 if pct <= 0.0 else 1.0 / (1.0 + pct)
+	if absf(desired_factor - applied_factor) > 1e-12:
+		_adjust(sim, u, {"atk_speed_mult": desired_factor / applied_factor})
+		applied_factor = desired_factor
+	if def_add != applied_def:
+		_adjust(sim, u, {"defense": def_add - applied_def})
+		applied_def = def_add
+	if is_zero_approx(pct) and def_add == 0:
+		_boots_state.erase(u)
+	else:
+		_boots_state[u] = {"factor": applied_factor, "defense": applied_def}
 
 
 func _adjust(sim: BattleSim, u: BattleUnit, delta: Dictionary) -> void:

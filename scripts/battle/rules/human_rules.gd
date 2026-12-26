@@ -127,6 +127,11 @@ func on_tick(sim: BattleSim) -> void:
 				continue
 			if k.distance_to(a) > 1:
 				continue
+			if a.has_meta("blood_no_knight_aid"):
+				if a.hp * 2 >= a.max_hp:
+					a.remove_meta("blood_no_knight_aid")
+				else:
+					continue
 			var key := "%d|%d" % [k.get_instance_id(), a.get_instance_id()]
 			if bool(_knight_used.get(key, false)):
 				continue
@@ -185,17 +190,15 @@ func modify_damage(sim: BattleSim, src: Variant, target: BattleUnit, amount: int
 	if src_unit == null:
 		return amount
 	var out := amount
-	# 受伤增加：猎印 +10% 与 回誓剑/不渝之誓 +15% 相加（各自不叠加只刷新）
+	# 受伤增加：猎印 +10% 与 回誓剑 +10% 相加（各自不叠加只刷新）
 	var bonus := 0.0
 	if _hunt_marks.has(target):
 		var m: Dictionary = _hunt_marks[target]
 		if int(m.get("side", -1)) == src_unit.side and sim.tick <= int(m.get("until", -1)):
 			bonus += hunter_mark_pct
-	if target.has_meta("oath_vuln_until"):
-		var v_side := int(target.get_meta("oath_vuln_side", -1))
-		var v_until := int(target.get_meta("oath_vuln_until", -1))
-		if v_side == src_unit.side and sim.tick <= v_until:
-			bonus += 0.15
+	var equip_r := _equip_rule(sim)
+	if equip_r != null:
+		bonus += equip_r.hit_vuln_for(target, src_unit.side, sim.tick)
 	if bonus > 0.0:
 		out = maxi(1, int(round(float(out) * (1.0 + bonus))))
 	# 剑士夹击：目标也正被其他队友攻击时伤害 +25%
@@ -301,6 +304,15 @@ func _count_equip(u: BattleUnit, eqp_id: String) -> int:
 	if u == null:
 		return 0
 	return u.equips.count(eqp_id)
+
+
+func _equip_rule(sim: BattleSim) -> EquipRules:
+	if sim == null:
+		return null
+	for r: BattleRule in sim.rules:
+		if r is EquipRules:
+			return r as EquipRules
+	return null
 
 
 func _compute_side_talents(sim: BattleSim, side: int) -> void:
@@ -436,23 +448,26 @@ func _cast_mage(sim: BattleSim, u: BattleUnit) -> void:
 	var target := BattleSim.select_move_target(u, sim.units)
 	if target == null:
 		return
-	var main_dmg := maxi(1, int(round(float(u.atk) * mage_fireball_mult * u.skill_amp)))
-	sim.deal_damage(u, target, main_dmg)
-	var splash_dmg := maxi(1, int(round(float(u.atk) * mage_fireball_mult * 0.5 * u.skill_amp)))
+	var mult := sim.skill_damage_multiplier(u)
+	var main_dmg := maxi(1, int(round(float(u.atk) * mage_fireball_mult * mult)))
+	sim.deal_skill_damage(u, target, main_dmg)
+	# 对目标周围 1 格的溅射伤害：标记为溅射，不触发装备反伤（仍算技能命中）
+	var splash_dmg := maxi(1, int(round(float(u.atk) * mage_fireball_mult * 0.5 * mult)))
 	for e: BattleUnit in sim.units.duplicate():
 		if e == null or e == target or not e.is_alive() or e.side == u.side:
 			continue
 		if target.distance_to(e) <= 1:
-			sim.deal_damage(u, e, splash_dmg)
+			sim.deal_skill_damage(u, e, splash_dmg, true, true)
 
 
 func _cast_paladin(sim: BattleSim, u: BattleUnit) -> void:
-	var dmg := maxi(1, int(round(float(u.atk) * paladin_judge_mult * u.skill_amp)))
+	var mult := sim.skill_damage_multiplier(u)
+	var dmg := maxi(1, int(round(float(u.atk) * paladin_judge_mult * mult)))
 	for e: BattleUnit in sim.units.duplicate():
 		if e == null or not e.is_alive() or e.side == u.side:
 			continue
 		if u.distance_to(e) <= 1:
-			sim.deal_damage(u, e, dmg)
+			sim.deal_skill_damage(u, e, dmg)
 	sim.gain_max_hp(u, u.atk)
 
 

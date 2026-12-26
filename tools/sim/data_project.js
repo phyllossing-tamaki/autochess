@@ -2,8 +2,8 @@
 window.SIM_DATA_PROJECT = {
   "meta": {
     "id": "project",
-    "name": "项目现状 · 40 棋 / 6 稀有度 / 7 级",
-    "note": "由 tools/sim/build_project_data.py 从 data/characters.json、probabilities.json、synergies.json 生成；口径见 scripts/data/economy.gd / docs/economy_values.md（2026-12-10 定版，2026-12-18 补：刷新 25、卡池副本 20/15/12/9/9/9、出售退池、每节点免费开 1 店）。已填 40/40 槽（普通8、优秀9、卓越10、英雄7、传说4、神话2）；羁绊 16 条。"
+    "name": "项目现状 · 41 棋 / 6 稀有度 / 7 级",
+    "note": "由 tools/sim/build_project_data.py 从 data/characters.json、probabilities.json、synergies.json 生成；口径见 scripts/data/economy.gd / docs/economy_values.md（2026-12-10 定版，2026-12-18 补：刷新 25、卡池副本 20/15/12/9/9/9、出售退池、每节点免费开 1 店）。已填 41/41 槽（普通8、优秀10、卓越10、英雄7、传说4、神话2）；羁绊 16 条。"
   },
   "rules": {
     "shopSlots": 5,
@@ -38,7 +38,7 @@ window.SIM_DATA_PROJECT = {
       },
       "freeShop": true
     },
-    "poolLabel": "已填 40/40 槽"
+    "poolLabel": "已填 41/41 槽"
   },
   "tiers": [
     {
@@ -204,18 +204,6 @@ window.SIM_DATA_PROJECT = {
       ]
     },
     {
-      "id": "race_恶魔",
-      "name": "恶魔",
-      "tiers": [
-        2,
-        4
-      ],
-      "effects": [
-        "2 恶魔：全体友军伤害 +6%",
-        "4 恶魔：全体友军伤害 +10%"
-      ]
-    },
-    {
       "id": "race_亡灵",
       "name": "亡灵",
       "tiers": [
@@ -239,6 +227,18 @@ window.SIM_DATA_PROJECT = {
       "effects": [
         "2 野兽：全体友军生命 +40",
         "3 野兽：全体友军生命 +90"
+      ]
+    },
+    {
+      "id": "race_恶魔",
+      "name": "恶魔",
+      "tiers": [
+        2,
+        4
+      ],
+      "effects": [
+        "2 恶魔：恶魔每次施法，先扣自己 10% 最大生命，这次技能伤害 +60%；附诅咒的技能改为诅咒层数 +60%（向上取整）",
+        "4 恶魔：恶魔造成伤害的 25% 转为自己的生命（诅咒伤害也算）；自己每损失 10% 生命，攻速 +4%"
       ]
     },
     {
@@ -343,8 +343,8 @@ window.SIM_DATA_PROJECT = {
         3
       ],
       "effects": [
-        "2 术士：全体友军伤害 +4%",
-        "3 术士：全体友军伤害 +8%"
+        "2 术士：术士的普攻和技能，每次命中附 2 层诅咒",
+        "3 术士：诅咒上限提高到 30 层；中诅咒的敌人倒下时，把身上诅咒的一半（向上取整）转给最近的敌人"
       ]
     },
     {
@@ -413,10 +413,10 @@ window.SIM_DATA_PROJECT = {
     },
     {
       "id": "CH_008",
-      "name": "术士",
+      "name": "暗精灵咒师",
       "tier": 2,
       "price": 20,
-      "origin": "race_恶魔",
+      "origin": "race_精灵",
       "class": "class_术士"
     },
     {
@@ -674,6 +674,14 @@ window.SIM_DATA_PROJECT = {
       "price": 30,
       "origin": "race_人族",
       "class": "class_游侠"
+    },
+    {
+      "id": "CH_041",
+      "name": "魔化战士",
+      "tier": 2,
+      "price": 20,
+      "origin": "race_恶魔",
+      "class": "class_战士"
     }
   ]
 };

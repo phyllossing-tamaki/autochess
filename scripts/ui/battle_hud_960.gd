@@ -19,6 +19,9 @@ const CYAN := Color("86d3d6")
 const GREEN := Color("83c95c")
 const RED := Color("d9583f")
 const BLUE := Color("5fa4e0")
+const CURSE_COLOR := Color("c48cff")
+const HP_FLOAT_COLOR := Color("a8e36a")
+const BLOOD_FLOAT_COLOR := Color("ff7a6a")
 
 const RARITY_COLORS := {
 	"普通": Color("a39a8c"),
@@ -45,6 +48,8 @@ var _last_mouse := Vector2.INF
 var _ui_time := 0.0
 ## 叠最大生命飘字：BattleUnit -> {amount, last_t, start_t}
 var _hp_floaters: Dictionary = {}
+## 献血飘字（红色 -N）：与 +N 共用 0.5 秒合并逻辑。
+var _blood_floaters: Dictionary = {}
 ## 誓言条反击反馈：BattleUnit -> 上次反击次数 / 闪白到期时间
 var _oath_prev_counts: Dictionary = {}
 var _oath_flash_until: Dictionary = {}
@@ -59,26 +64,36 @@ func setup(battle: Node2D) -> void:
 func reset_feedback() -> void:
 	_ui_time = 0.0
 	_hp_floaters.clear()
+	_blood_floaters.clear()
 	_oath_prev_counts.clear()
 	_oath_flash_until.clear()
 
 
-## 同一单位 0.5 秒内多次叠生命合并成一个 +N。
-func add_hp_float(u: BattleUnit, amount: int) -> void:
+func _add_merged_float(store: Dictionary, u: BattleUnit, amount: int) -> void:
 	if u == null or amount <= 0:
 		return
 	var now := _ui_time
-	if _hp_floaters.has(u):
-		var f: Dictionary = _hp_floaters[u]
+	if store.has(u):
+		var f: Dictionary = store[u]
 		if now - float(f.get("last_t", now)) <= 0.5001:
 			f["amount"] = int(f.get("amount", 0)) + amount
 			f["last_t"] = now
 			f["start_t"] = now
-			_hp_floaters[u] = f
+			store[u] = f
 			queue_redraw()
 			return
-	_hp_floaters[u] = {"amount": amount, "last_t": now, "start_t": now}
+	store[u] = {"amount": amount, "last_t": now, "start_t": now}
 	queue_redraw()
+
+
+## 同一单位 0.5 秒内多次叠生命合并成一个 +N。
+func add_hp_float(u: BattleUnit, amount: int) -> void:
+	_add_merged_float(_hp_floaters, u, amount)
+
+
+## 献血飘字：同一单位 0.5 秒内多次合并成一个 -N。
+func add_blood_float(u: BattleUnit, amount: int) -> void:
+	_add_merged_float(_blood_floaters, u, amount)
 
 
 func _process(delta: float) -> void:
@@ -98,6 +113,11 @@ func _tick_feedback(delta: float) -> void:
 		if now - float(f.get("start_t", 0.0)) >= 1.0:
 			_hp_floaters.erase(u)
 			changed = true
+	for u: Variant in _blood_floaters.keys():
+		var f2: Dictionary = _blood_floaters[u]
+		if now - float(f2.get("start_t", 0.0)) >= 1.0:
+			_blood_floaters.erase(u)
+			changed = true
 	if b != null:
 		var rule: OathRules = b._oath_rule() if b.has_method("_oath_rule") else null
 		if rule != null and b.sim != null:
@@ -116,7 +136,8 @@ func _tick_feedback(delta: float) -> void:
 		if now >= float(_oath_flash_until[u]):
 			_oath_flash_until.erase(u)
 			changed = true
-	if changed or not _hp_floaters.is_empty() or not _oath_flash_until.is_empty():
+	if changed or not _hp_floaters.is_empty() or not _blood_floaters.is_empty() \
+			or not _oath_flash_until.is_empty():
 		queue_redraw()
 
 
@@ -655,6 +676,16 @@ func _draw_unit_bars() -> void:
 				var oath_frac := 1.0 if flashing else float(oath_state.get("fraction", 0.0))
 				_bar(Rect2(Vector2(top.x, by), Vector2(w, 4)), oath_frac,
 					Color.WHITE if flashing else GOLD)
+			# 诅咒层数：血条右侧紫色 12 号数字（仅在战斗中有诅咒时显示，数字变化不闪烁）
+			var curse_n: int = b._curse_stacks(u) if b.has_method("_curse_stacks") else 0
+			if curse_n > 0 and _run.is_battle():
+				var ctext := str(curse_n)
+				var ctw := _tw(ctext)
+				var cx := top.x + w + 4.0
+				if cx + ctw > 954.0:
+					cx = maxf(2.0, top.x - ctw - 4.0)
+				_t(Vector2(cx, top.y - 4.0), ctext, CURSE_COLOR, -1,
+					HORIZONTAL_ALIGNMENT_LEFT, true)
 			if u.footprint > 1:
 				_t(top - Vector2(20, 14), b._display_name(u), TEXT, w + 40, HORIZONTAL_ALIGNMENT_CENTER, true)
 		if u.star > 1:
@@ -664,30 +695,61 @@ func _draw_unit_bars() -> void:
 				_star(sp)
 
 
-## 叠最大生命飘字（+N）；同一单位 0.5 秒内合并后只画一个数字。
+## 飘字列表（绘制与测试共用）：+N 绿色、献血 -N 红色；同时出现时红色上移一列。
+func _floater_views() -> Array[Dictionary]:
+	var views: Array[Dictionary] = []
+	if b == null:
+		return views
+	for store_idx: int in 2:
+		var store: Dictionary = _hp_floaters if store_idx == 0 else _blood_floaters
+		var is_hp := store_idx == 0
+		for raw: Variant in store.keys():
+			if not (raw is BattleUnit):
+				continue
+			var u: BattleUnit = raw as BattleUnit
+			var i: int = (b._units as Array).find(u)
+			if i < 0:
+				continue
+			var f: Dictionary = store[raw]
+			var elapsed := _ui_time - float(f.get("start_t", 0.0))
+			if elapsed < 0.0 or elapsed > 1.0:
+				continue
+			var foot: Vector2 = b._unit_draw_foot(u)
+			var vh: float = b._unit_visual_height(i)
+			var w := 38.0 if u.footprint == 1 else 64.0
+			var rise := 12.0 * clampf(elapsed, 0.0, 1.0)
+			var p := Vector2(foot.x - w * 0.5, foot.y - vh - 25.0 - rise)
+			var alpha := 1.0 if elapsed <= 0.65 else clampf((1.0 - elapsed) / 0.35, 0.0, 1.0)
+			var col := HP_FLOAT_COLOR if is_hp else BLOOD_FLOAT_COLOR
+			col.a = alpha
+			var text := ("+%d" % int(f.get("amount", 0))) if is_hp else ("-%d" % int(f.get("amount", 0)))
+			views.append({
+				"unit": u, "kind": "hp" if is_hp else "blood",
+				"text": text, "color": col, "pos": p, "width": w,
+			})
+	var kinds_by_unit := {}
+	for v: Dictionary in views:
+		var u: BattleUnit = v["unit"]
+		if not kinds_by_unit.has(u):
+			kinds_by_unit[u] = {}
+		(kinds_by_unit[u] as Dictionary)[str(v["kind"])] = true
+	for v: Dictionary in views:
+		var kinds: Dictionary = kinds_by_unit.get(v["unit"], {})
+		if kinds.has("hp") and kinds.has("blood") and str(v["kind"]) == "blood":
+			v["pos"] = (v["pos"] as Vector2) - Vector2(0, 14)
+	return views
+
+
+## 飘字：+N 绿色，献血 -N 红色；同单位同时出现时上下错开。
 func _draw_floaters() -> void:
-	if _hp_floaters.is_empty() or b == null:
+	if b == null:
 		return
-	for raw: Variant in _hp_floaters.keys():
-		if not (raw is BattleUnit):
-			continue
-		var u: BattleUnit = raw as BattleUnit
-		var f: Dictionary = _hp_floaters[raw]
-		var elapsed := _ui_time - float(f.get("start_t", 0.0))
-		if elapsed < 0.0 or elapsed > 1.0:
-			continue
-		var i: int = (b._units as Array).find(u)
-		if i < 0:
-			continue
-		var foot: Vector2 = b._unit_draw_foot(u)
-		var vh: float = b._unit_visual_height(i)
-		var w := 38.0 if u.footprint == 1 else 64.0
-		var rise := 12.0 * clampf(elapsed, 0.0, 1.0)
-		var p := Vector2(foot.x - w * 0.5, foot.y - vh - 25.0 - rise)
-		var alpha := 1.0 if elapsed <= 0.65 else clampf((1.0 - elapsed) / 0.35, 0.0, 1.0)
-		var col := Color("a8e36a")
-		col.a = alpha
-		_t(p, "+%d" % int(f.get("amount", 0)), col, w, HORIZONTAL_ALIGNMENT_CENTER, true)
+	if _hp_floaters.is_empty() and _blood_floaters.is_empty():
+		return
+	for raw: Dictionary in _floater_views():
+		var p: Vector2 = raw["pos"]
+		var fw := float(raw.get("width", 38.0))
+		_t(p, str(raw["text"]), raw["color"] as Color, fw, HORIZONTAL_ALIGNMENT_CENTER, true)
 
 
 # ---------------------------------------------------------------------------

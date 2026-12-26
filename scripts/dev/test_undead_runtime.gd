@@ -245,8 +245,8 @@ func _run_tests() -> void:
 	for e: Variant in entries:
 		if e is Dictionary:
 			entry_ids[str((e as Dictionary).get("id", ""))] = true
-	_check(entries.size() == 2 and entry_ids.has("EQP_013") and entry_ids.has("EQP_020"),
-		"basic forge panel lists both quality options EQP_013 and EQP_020")
+	_check(entries.size() == 3 and entry_ids.has("EQP_013") and entry_ids.has("EQP_020") and entry_ids.has("EQP_028"),
+		"basic forge panel lists quality options EQP_013/EQP_020/EQP_028")
 	if entries.size() > 0:
 		_click(_scene._forge_row_rect(0).get_center())
 	_check(run.inventory.count("EQP_001") == 1 and run.inventory.count("EQP_013") == 2

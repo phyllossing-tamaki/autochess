@@ -1,14 +1,10 @@
 class_name OathRules
 extends BattleRule
-## 守誓（守卫羁绊）规则 v0.4：2/4 档生命、承担 30%、誓言反击、战吼、装备与王冠、殉誓徽免赔额。
+## 守誓（守卫羁绊）规则 v0.4：2/4 档生命、承担 30%、誓言反击、战吼、守誓王冠、殉誓徽免赔额。
 ## 双方通用；羁绊人数统一走 SynergyCalculator。
 
 const SKL_WARCRY := "SKL_017"
 const SKL_PALADIN := "SKL_012"
-const SHIELD_ID := "EQP_019"
-const SWORD_ID := "EQP_020"
-const BOOTS_ID := "EQP_021"
-const LEGEND_ID := "EQP_038"
 const CROWN_ID := "EQP_044"
 const RELIC_MARTYR := "REL_004"
 
@@ -19,15 +15,10 @@ var share_pct: float = 0.30
 var oath_line_pct: float = 0.40
 var counter_mult: float = 0.25
 var counter_radius: int = 1
-var boots_range_bonus: int = 1
 var taunt_radius: int = 2
 var taunt_ticks: int = 20
 var war_cry_gain_by_star: Array = [2, 4, 10]
 var war_cry_max_per_battle: int = 5
-var shield_start_oath_pct: float = 0.50
-var sword_vuln_pct: float = 0.15
-var sword_vuln_ticks: int = 30
-var legend_heal_pct: float = 0.08
 var crown_mult: float = 2.0           ## 守誓王冠：伤害翻倍（相对正常反击倍率）
 var paladin_mana_on_counter: int = 30
 var deductible_enabled: bool = false
@@ -92,18 +83,6 @@ func on_battle_start(sim: BattleSim) -> void:
 			_warcry_gain[u] = 0
 			if deductible_enabled:
 				_deductible_left[u] = deductible_amount
-	# 承誓盾：开战自带一半誓言（需 4 守卫）
-	for u: BattleUnit in sim.units:
-		if u == null or not _active(u.side) or _guard_tier[u.side] < 2:
-			continue
-		if not _is_guard(u):
-			continue
-		var cnt := u.equips.count(SHIELD_ID)
-		if cnt <= 0:
-			continue
-		var line := int(ceil(float(u.max_hp) * oath_line_pct))
-		var add := int(ceil(float(line) * shield_start_oath_pct)) * cnt
-		_oath[u] = mini(line - 1, int(_oath.get(u, 0)) + maxi(0, add))
 
 
 func on_spawn(sim: BattleSim, u: BattleUnit, _parent: BattleUnit) -> void:
@@ -146,7 +125,7 @@ func on_death(sim: BattleSim, u: BattleUnit, src: Variant) -> void:
 	if block or remaining <= 0:
 		return
 	if _has_relic(u.side, RELIC_MARTYR) and _is_guard(u) and _guard_tier[u.side] >= 2:
-		_release(sim, src, u, "relic", false, remaining, 1.0)
+		_release(sim, u, remaining, 1.0)
 
 
 func on_revive(sim: BattleSim, u: BattleUnit) -> void:
@@ -186,11 +165,6 @@ func modify_damage(sim: BattleSim, src: Variant, target: BattleUnit, amount: int
 		return amount
 	var src_unit: BattleUnit = src as BattleUnit if src is BattleUnit else null
 	var out := amount
-	# 单独挂 OathRules（无 HumanRules）时，回誓剑易伤由本规则叠加
-	if not _has_human_rule(sim) and src_unit != null:
-		if target.has_meta("oath_vuln_until"):
-			if int(target.get_meta("oath_vuln_side", -1)) == src_unit.side and sim.tick <= int(target.get_meta("oath_vuln_until", -1)):
-				out = maxi(1, int(round(float(out) * (1.0 + sword_vuln_pct))))
 	if not _active(target.side):
 		return out
 	if src_unit == null or src_unit.side == target.side:
@@ -257,23 +231,24 @@ func _modify_active(sim: BattleSim, src: BattleUnit, target: BattleUnit, amount:
 				"units": sim.units, "owner": target, "attacker": src,
 				"target": target, "amount": dealt,
 			})
-			if src.lifesteal > 0.0 and src.is_alive() and dealt > 0:
-				sim.heal(src, src, maxi(1, int(round(float(dealt) * src.lifesteal))))
+			if src.lifesteal > 0.0 and src.is_alive() and actual_loss > 0:
+				sim.heal(src, src, maxi(1, int(round(float(actual_loss) * src.lifesteal))))
 			if actual_loss > 0:
 				_oath[target] = int(_oath.get(target, 0)) + actual_loss
+			sim.notify_after_damage(src, target, actual_loss)
 			if crown_triggered:
 				_crown_used[target] = true
 				var oath_now := int(_oath.get(target, 0))
 				_oath[target] = 0
-				_release(sim, src, target, "crown", true, oath_now, crown_mult)
+				_release(sim, target, oath_now, crown_mult)
 			elif target.hp <= 0:
 				target_should_die = true
 				if int(_oath.get(target, 0)) >= _line_for(target):
-					_release(sim, src, target, "full", false, int(_oath.get(target, 0)), 1.0)
+					_release(sim, target, int(_oath.get(target, 0)), 1.0)
 					_oath[target] = 0
 					_death_release_block[target] = true
 			elif int(_oath.get(target, 0)) >= _line_for(target):
-				_release(sim, src, target, "full", true, int(_oath.get(target, 0)), 1.0)
+				_release(sim, target, int(_oath.get(target, 0)), 1.0)
 				_oath[target] = 0
 		for item: Array in shares:
 			_apply_share(sim, src, item[0] as BattleUnit, int(item[1]))
@@ -306,25 +281,27 @@ func _apply_share(sim: BattleSim, src: BattleUnit, bearer: BattleUnit, share: in
 		_crown_used[bearer] = true
 		var oath_now := int(_oath.get(bearer, 0))
 		_oath[bearer] = 0
-		_release(sim, src, bearer, "crown", true, oath_now, crown_mult)
+		_release(sim, bearer, oath_now, crown_mult)
 		return
 	bearer.hp = maxi(0, bearer.hp - hp_dmg)
 	var actual_loss := before_hp - bearer.hp
 	if src != null:
 		src.damage_dealt += hp_dmg
 	bearer.damage_taken += hp_dmg
+	if actual_loss > 0:
+		sim.notify_after_damage(src, bearer, actual_loss)
 	if oath_guard:
 		if actual_loss > 0:
 			_oath[bearer] = int(_oath.get(bearer, 0)) + actual_loss
 		if bearer.hp <= 0:
 			if int(_oath.get(bearer, 0)) >= _line_for(bearer):
-				_release(sim, src, bearer, "full", false, int(_oath.get(bearer, 0)), 1.0)
+				_release(sim, bearer, int(_oath.get(bearer, 0)), 1.0)
 				_oath[bearer] = 0
 				_death_release_block[bearer] = true
 			_trigger_death(sim, bearer, src)
 			return
 		if int(_oath.get(bearer, 0)) >= _line_for(bearer):
-			_release(sim, src, bearer, "full", true, int(_oath.get(bearer, 0)), 1.0)
+			_release(sim, bearer, int(_oath.get(bearer, 0)), 1.0)
 			_oath[bearer] = 0
 	elif bearer.hp <= 0:
 		_trigger_death(sim, bearer, src)
@@ -337,7 +314,7 @@ func _trigger_death(sim: BattleSim, u: BattleUnit, src: Variant) -> void:
 	sim._handle_death(u, src)
 
 
-func _release(sim: BattleSim, src: Variant, u: BattleUnit, reason: String, alive: bool, oath_amount: int, extra_mult: float) -> void:
+func _release(sim: BattleSim, u: BattleUnit, oath_amount: int, extra_mult: float) -> void:
 	if u == null:
 		return
 	assert(_release_depth < 8, "OathRules 反击嵌套过深（可能反击引发反击）")
@@ -347,7 +324,7 @@ func _release(sim: BattleSim, src: Variant, u: BattleUnit, reason: String, alive
 	var side := u.side
 	var mult := counter_mult * extra_mult
 	var base_damage := int(round(float(oath_amount) * mult))
-	var radius := counter_radius + boots_range_bonus * u.equips.count(BOOTS_ID)
+	var radius := counter_radius
 	var targets: Array[BattleUnit] = []
 	for e: BattleUnit in sim.units:
 		if e != null and e.is_alive() and e.side != side and u.distance_to(e) <= radius:
@@ -359,13 +336,12 @@ func _release(sim: BattleSim, src: Variant, u: BattleUnit, reason: String, alive
 		if not _first_counter_tick.has(u):
 			_first_counter_tick[u] = sim.tick
 		_total_releases += 1
-		_after_counter_effects(sim, u, side, alive, [], int(src.get_instance_id()) if src is BattleUnit else -1)
+		_after_counter_effects(sim, side)
 		return
 	_counter_counts[u] = int(_counter_counts.get(u, 0)) + 1
 	if not _first_counter_tick.has(u):
 		_first_counter_tick[u] = sim.tick
 	_total_releases += 1
-	var hit_targets: Array[BattleUnit] = []
 	for t: BattleUnit in targets:
 		if t == null or not t.is_alive():
 			continue
@@ -378,23 +354,11 @@ func _release(sim: BattleSim, src: Variant, u: BattleUnit, reason: String, alive
 			dealt = sim.deal_damage(u, t, base_damage)
 			_internal_damage -= 1
 		_counter_damage[u] = int(_counter_damage.get(u, 0)) + dealt
-		hit_targets.append(t)
-	_after_counter_effects(sim, u, side, alive, hit_targets, int(src.get_instance_id()) if src is BattleUnit else -1)
+	_after_counter_effects(sim, side)
 	_release_depth -= 1
 
 
-func _after_counter_effects(sim: BattleSim, u: BattleUnit, side: int, alive: bool, hit_targets: Array, _src_id: int) -> void:
-	# 回誓剑：反击命中的敌人 3 秒内受到的伤害 +15%（只刷新时长）
-	if _guard_tier[side] >= 2 and u.equips.count(SWORD_ID) > 0:
-		for t: BattleUnit in hit_targets:
-			if t != null and t.is_alive():
-				t.set_meta("oath_vuln_until", sim.tick + sword_vuln_ticks)
-				t.set_meta("oath_vuln_side", side)
-	# 不渝之誓：每次反击后回复 8% 最大生命（需 4 守卫）
-	if alive and u.is_alive() and _guard_tier[side] >= 2 and u.equips.count(LEGEND_ID) > 0:
-		var amount := int(round(float(u.max_hp) * legend_heal_pct))
-		if amount > 0:
-			sim.heal(u, u, amount)
+func _after_counter_effects(sim: BattleSim, side: int) -> void:
 	# 圣骑士联动：每次誓言反击后，存活友方圣骑士得 30 法力
 	for a: BattleUnit in sim.units.duplicate():
 		if a == null or not a.is_alive() or a.side != side:
@@ -508,13 +472,6 @@ func _active(side: int) -> bool:
 	return side == 0 or side == 1
 
 
-func _has_human_rule(sim: BattleSim) -> bool:
-	for r: BattleRule in sim.rules:
-		if r is HumanRules:
-			return true
-	return false
-
-
 func _has_relic(side: int, relic_id: String) -> bool:
 	if side < 0 or side >= _relics.size():
 		return false
@@ -561,10 +518,6 @@ func _apply_guard_hp(sim: BattleSim, u: BattleUnit, is_spawn: bool) -> void:
 		_adjust(sim, u, {"max_hp": bonus})
 
 
-func _protect_range(u: BattleUnit) -> int:
-	return 1 + boots_range_bonus * u.equips.count(BOOTS_ID)
-
-
 func _collect_coverers(sim: BattleSim, target: BattleUnit) -> Array:
 	var out: Array = []
 	if _guard_tier[target.side] < 2:
@@ -574,7 +527,7 @@ func _collect_coverers(sim: BattleSim, target: BattleUnit) -> Array:
 			continue
 		if not _is_guard(u):
 			continue
-		if target.distance_to(u) <= _protect_range(u):
+		if target.distance_to(u) <= 1:
 			out.append(u)
 	return out
 

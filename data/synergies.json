@@ -102,10 +102,10 @@
 		"name_ja": "",
 		"category": "种族",
 		"tier1_count": 2,
-		"tier1_effect": "2 恶魔：全体友军伤害 +6%",
+		"tier1_effect": "2 恶魔：恶魔每次施法，先扣自己 10% 最大生命，这次技能伤害 +60%；附诅咒的技能改为诅咒层数 +60%（向上取整）",
 		"tier1_effect_id": "EFF_SYN_DEMON_2",
 		"tier2_count": 4,
-		"tier2_effect": "4 恶魔：全体友军伤害 +10%",
+		"tier2_effect": "4 恶魔：恶魔造成伤害的 25% 转为自己的生命（诅咒伤害也算）；自己每损失 10% 生命，攻速 +4%",
 		"tier2_effect_id": "EFF_SYN_DEMON_4",
 		"tier3_count": "",
 		"tier3_effect": "",
@@ -116,8 +116,8 @@
 		"tier5_count": "",
 		"tier5_effect": "",
 		"tier5_effect_id": "",
-		"tags": "占位",
-		"note": "占位（2026-12-26 羁绊重排）：2/4 档（2 档）；目标 ally_all、数值为占位"
+		"tags": "恶魔,BD",
+		"note": "v0.5 血契 2/4 档；效果由 BloodRules 读取；effect_id 仅保留用于显示/校验"
 	},
 	{
 		"id": "SYN_006",
@@ -294,10 +294,10 @@
 		"name_ja": "",
 		"category": "职业",
 		"tier1_count": 2,
-		"tier1_effect": "2 术士：全体友军伤害 +4%",
+		"tier1_effect": "2 术士：术士的普攻和技能，每次命中附 2 层诅咒",
 		"tier1_effect_id": "EFF_SYN_WARLOCK_2",
 		"tier2_count": 3,
-		"tier2_effect": "3 术士：全体友军伤害 +8%",
+		"tier2_effect": "3 术士：诅咒上限提高到 30 层；中诅咒的敌人倒下时，把身上诅咒的一半（向上取整）转给最近的敌人",
 		"tier2_effect_id": "EFF_SYN_WARLOCK_3",
 		"tier3_count": "",
 		"tier3_effect": "",
@@ -308,8 +308,8 @@
 		"tier5_count": "",
 		"tier5_effect": "",
 		"tier5_effect_id": "",
-		"tags": "占位",
-		"note": "占位（2026-12-26 羁绊重排）：2/3 档（2 档）；目标 ally_all、数值为占位"
+		"tags": "术士,BD",
+		"note": "v0.5 血契 2/3 档；效果由 CurseRules 读取；effect_id 仅保留用于显示/校验"
 	},
 	{
 		"id": "SYN_015",

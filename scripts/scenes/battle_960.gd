@@ -44,6 +44,10 @@ const RIGHT_RECT := Rect2(806, 8, 148, 280)
 const BENCH_RECT := Rect2(192, 384, 576, 64)
 const BENCH_SLOTS := RunState.BENCH_SLOTS
 const BENCH_SLOT_SIZE := Vector2(64, 64)
+## 拖动落点提示状态：不可放（红）/ 可放（绿）/ 可交换（金）。
+const DROP_STATE_BLOCKED := 0
+const DROP_STATE_PLACE := 1
+const DROP_STATE_SWAP := 2
 const SHOP_RECT := Rect2(224, 448, 512, 90)
 const SHOP_XP_BTN := Rect2(231, 475, 78, 27)
 const SHOP_REFRESH_BTN := Rect2(231, 505, 78, 27)
@@ -70,8 +74,8 @@ const SHOP_POOL := [
 		"stats": {"hp": 180, "atk": 18, "def": 10, "atk_speed": 10, "range": 1, "mana": 100}},
 	{"id": "CH_007", "tex": "priest", "name": "牧师", "rarity": "优秀", "cost": 20, "syn": "牧师 / 人族",
 		"stats": {"hp": 85, "atk": 10, "def": 2, "atk_speed": 12, "range": 3, "mana": 100}},
-	{"id": "CH_008", "tex": "warlock", "name": "术士", "rarity": "英雄", "cost": 50, "syn": "术士 / 恶魔",
-		"stats": {"hp": 100, "atk": 22, "def": 3, "atk_speed": 12, "range": 3, "mana": 100}},
+	{"id": "CH_008", "tex": "warlock", "name": "暗精灵咒师", "rarity": "优秀", "cost": 20, "syn": "术士 / 精灵",
+		"stats": {"hp": 100, "atk": 22, "def": 3, "atk_speed": 12, "range": 3, "mana": 80, "skill_id": "SKL_019"}},
 	{"id": "CH_009", "tex": "goblin", "name": "哥布林", "rarity": "普通", "cost": 10, "syn": "哥布林 / 兽人",
 		"stats": {"hp": 90, "atk": 16, "def": 3, "atk_speed": 9, "range": 1, "mana": 0}},
 	{"id": "CH_010", "tex": "skeleton", "name": "骷髅兵", "rarity": "普通", "cost": 10, "syn": "骷髅 / 亡灵",
@@ -100,10 +104,32 @@ const UNDEAD_TRIAL_EQUIPS: Array[String] = [
 	"EQP_037", "EQP_041", "EQP_042",
 ]
 const BASIC_EQUIPS: Array[String] = ["EQP_001", "EQP_002", "EQP_003", "EQP_004", "EQP_005", "EQP_006"]
-const TRIAL_IDS: Array[String] = ["undead", "oath", "human", "reroll"]
+const TRIAL_IDS: Array[String] = ["undead", "oath", "human", "reroll", "curse", "blood"]
+const BLOOD_TRIAL_EQUIPS: Array[String] = [
+	"EQP_026", "EQP_027", "EQP_028", "EQP_029",
+	"EQP_030", "EQP_031", "EQP_032", "EQP_045",
+]
 const OATH_TRIAL_EQUIPS: Array[String] = [
 	"EQP_019", "EQP_020", "EQP_021", "EQP_022", "EQP_023", "EQP_024", "EQP_025",
 	"EQP_038", "EQP_039", "EQP_040", "EQP_043", "EQP_044",
+]
+## 诅咒蔓延：恶魔术士、暗精灵咒师、深渊术士 + 骑士、圣骑士、牧师。
+const CURSE_TRIAL_BOARD := [
+	{"id": "CH_001", "x": 2, "y": 1, "equips": []},
+	{"id": "CH_006", "x": 2, "y": 2, "equips": []},
+	{"id": "CH_016", "x": 0, "y": 0, "equips": []},
+	{"id": "CH_008", "x": 0, "y": 1, "equips": []},
+	{"id": "CH_033", "x": 0, "y": 2, "equips": []},
+	{"id": "CH_007", "x": 0, "y": 3, "equips": []},
+]
+## 血咒合流：恶魔术士、暗精灵咒师、深渊术士、焰狱法师、魔化战士 + 骑士；焰狱法师带血咒契约。
+const BLOOD_TRIAL_BOARD := [
+	{"id": "CH_041", "x": 2, "y": 1, "equips": []},
+	{"id": "CH_001", "x": 2, "y": 2, "equips": []},
+	{"id": "CH_016", "x": 0, "y": 0, "equips": []},
+	{"id": "CH_008", "x": 0, "y": 1, "equips": []},
+	{"id": "CH_033", "x": 0, "y": 2, "equips": []},
+	{"id": "CH_032", "x": 0, "y": 3, "equips": ["EQP_030"]},
 ]
 ## 不倒巨人：4 守卫（巨熊带守卫转）+ 牧师/主教；圣骑士带巨像之心，巨熊带常青盾。
 const OATH_TRIAL_BOARD := [
@@ -133,6 +159,8 @@ const TRIAL_BOARD := [
 	["CH_027", 0, 1], ["CH_028", 1, 1], ["CH_036", 0, 2],
 ]
 const DEFAULT_UNDEAD_FOE_SCALE := 2.5
+const DEFAULT_CURSE_FOE_SCALE := 2.5
+const DEFAULT_BLOOD_FOE_SCALE := 2.5
 
 ## 节点流程未做前，传说/神话在准备阶段也允许锻造（方便试玩验收）。
 const FORGE_ANYWHERE := true
@@ -154,7 +182,7 @@ const UNIT_NAMES := {
 	"CH_005": "战士",
 	"CH_006": "圣骑士",
 	"CH_007": "牧师",
-	"CH_008": "术士",
+	"CH_008": "暗精灵咒师",
 	"CH_009": "哥布林",
 	"CH_010": "骷髅兵",
 	"CH_011": "狼",
@@ -360,7 +388,7 @@ func _on_board_cell_hovered(_cell: Vector2i) -> void:
 	queue_redraw()
 
 
-## 解析试玩入口参数：--bd=undead|oath|human|reroll [--foe-scale=2.5]
+## 解析试玩入口参数：--bd=undead|oath|human|reroll|curse|blood [--foe-scale=2.5]
 func _parse_trial_args() -> void:
 	_trial_bd = ""
 	_foe_scale = 1.0
@@ -372,9 +400,21 @@ func _parse_trial_args() -> void:
 		elif s.begins_with("--foe-scale="):
 			foe_arg = s.trim_prefix("--foe-scale=").strip_edges()
 	if TRIAL_IDS.has(_trial_bd):
-		_foe_scale = 1.0 if _trial_bd == "reroll" else DEFAULT_UNDEAD_FOE_SCALE
+		_foe_scale = _trial_default_foe_scale(_trial_bd)
 		if foe_arg != "":
 			_foe_scale = maxf(0.1, foe_arg.to_float())
+
+
+func _trial_default_foe_scale(bd: String) -> float:
+	match bd:
+		"reroll":
+			return 1.0
+		"curse":
+			return DEFAULT_CURSE_FOE_SCALE
+		"blood":
+			return DEFAULT_BLOOD_FOE_SCALE
+		_:
+			return DEFAULT_UNDEAD_FOE_SCALE
 
 
 func _trial_snapshot_stats(row: Dictionary, star: int = 1) -> Dictionary:
@@ -415,17 +455,21 @@ func _trial_reset_common(p_level: int, p_gold: int, equips: Array) -> void:
 func _apply_trial_setup() -> void:
 	match _trial_bd:
 		"oath":
-			_setup_lineup_trial(7, 999, OATH_TRIAL_BOARD)
+			_setup_lineup_trial(7, 999, OATH_TRIAL_BOARD, OATH_TRIAL_EQUIPS)
 		"human":
-			_setup_lineup_trial(7, 999, HUMAN_TRIAL_BOARD)
+			_setup_lineup_trial(7, 999, HUMAN_TRIAL_BOARD, OATH_TRIAL_EQUIPS)
 		"reroll":
-			_setup_lineup_trial(2, 300, REROLL_TRIAL_BOARD)
+			_setup_lineup_trial(2, 300, REROLL_TRIAL_BOARD, OATH_TRIAL_EQUIPS)
+		"curse":
+			_setup_lineup_trial(7, 999, CURSE_TRIAL_BOARD, BLOOD_TRIAL_EQUIPS)
+		"blood":
+			_setup_lineup_trial(7, 999, BLOOD_TRIAL_BOARD, BLOOD_TRIAL_EQUIPS)
 		_:
 			_apply_undead_trial_setup()
 
 
-func _setup_lineup_trial(p_level: int, p_gold: int, rows: Array) -> void:
-	_trial_reset_common(p_level, p_gold, OATH_TRIAL_EQUIPS)
+func _setup_lineup_trial(p_level: int, p_gold: int, rows: Array, trial_equips: Array) -> void:
+	_trial_reset_common(p_level, p_gold, trial_equips)
 	for raw: Variant in rows:
 		if not (raw is Dictionary):
 			continue
@@ -527,6 +571,8 @@ func _start() -> void:
 	sim.rules.append(HumanRules.new())
 	sim.rules.append(OathRules.new())
 	sim.rules.append(VitalityRules.new())
+	sim.rules.append(CurseRules.new())
+	sim.rules.append(BloodRules.new())
 	sim.rules.append(UndeadRules.new())
 	var relic_rules := RelicRules.new()
 	relic_rules.set_side_relics(0, _run.relics)
@@ -957,8 +1003,12 @@ func _end_battle_effects() -> void:
 		_auras.remove_all()
 	if sim != null:
 		for r: BattleRule in sim.rules:
-			if r is VitalityRules:
+			if r is BloodRules:
+				(r as BloodRules).clear_battle_effects(sim)
+			elif r is VitalityRules:
 				(r as VitalityRules).clear_battle_transforms(sim)
+			elif r is EquipRules:
+				(r as EquipRules).clear_battle_effects(sim)
 	if _resolver != null:
 		_resolver.on_battle_end()
 		_resolver.clear()
@@ -988,6 +1038,11 @@ func _on_sim_event(event: String, payload: Dictionary) -> void:
 		var gain_amount := int(payload.get("amount", 0))
 		if gain_unit is BattleUnit and gain_amount > 0 and _hud != null:
 			_hud.add_hp_float(gain_unit as BattleUnit, gain_amount)
+	elif event == "on_pay_blood":
+		var pay_unit: Variant = payload.get("unit", payload.get("owner", null))
+		var pay_amount := int(payload.get("amount", 0))
+		if pay_unit is BattleUnit and pay_amount > 0 and _hud != null:
+			_hud.add_blood_float(pay_unit as BattleUnit, pay_amount)
 
 
 func _oath_rule() -> OathRules:
@@ -1007,6 +1062,23 @@ func _oath_bar_state(u: BattleUnit) -> Dictionary:
 	if rule == null or not rule.is_oath_active(u.side) or not rule.is_oath_bearer(u):
 		return {"visible": false, "fraction": 0.0}
 	return {"visible": true, "fraction": rule.oath_ratio(u)}
+
+
+func _curse_rule() -> CurseRules:
+	if sim == null:
+		return null
+	for r: BattleRule in sim.rules:
+		if r is CurseRules:
+			return r as CurseRules
+	return null
+
+
+## 当前单位诅咒层数（界面数字显示 / 测试查询）。
+func _curse_stacks(u: BattleUnit) -> int:
+	var rule := _curse_rule()
+	if rule == null or u == null:
+		return 0
+	return rule.get_curse(u)
 
 
 ## 人族羁绊悬停：列出当前人族人数、档位与每项生效特长/数值。
@@ -1416,29 +1488,65 @@ func _unit_visual_height(i: int) -> float:
 	return 52.0
 
 
-## 拖动落点：绿色可放，红色不可放。
+## 拖动落点：绿色可放，金色可交换，红色不可放。
 func _draw_drop_cell() -> void:
 	if not _drag.is_dragging():
 		return
 	var p := _drag_point()
 	var slot := _bench_slot_at(p)
 	var cell := _board_cell_at(p)
-	var ok := true
+	var state := DROP_STATE_BLOCKED
 	var poly: PackedVector2Array
 	if slot >= 0:
-		if _drag.source != DragController.Source.BENCH and _run.bench[slot] != null:
-			ok = _drag.source == DragController.Source.SHOP and _run.first_empty_bench() >= 0
+		state = _drop_bench_state(slot)
 		var r := Rect2(BENCH_RECT.position + Vector2(slot * BENCH_SLOT_SIZE.x + 3, 13), Vector2(58, 43))
 		poly = PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)])
 	elif cell != BoardProjection.NONE:
-		ok = _cell_free_for(cell, _drag.unit)
-		if _drag.source != DragController.Source.BOARD and not _can_deploy_more():
-			ok = false
+		state = _drop_cell_state(cell)
 		poly = _proj.cell_polygon(cell)
 	else:
 		return
-	draw_colored_polygon(poly, Color(0.35, 0.85, 0.45, 0.26) if ok else Color(0.85, 0.30, 0.25, 0.28))
-	_outline(poly, Color(0.60, 1.0, 0.62, 0.95) if ok else Color(1.0, 0.48, 0.38, 0.95))
+	var fill := Color(0.35, 0.85, 0.45, 0.26)
+	var edge := Color(0.60, 1.0, 0.62, 0.95)
+	if state == DROP_STATE_SWAP:
+		fill = Color(0.98, 0.80, 0.32, 0.24)
+		edge = Color(1.0, 0.86, 0.45, 0.95)
+	elif state == DROP_STATE_BLOCKED:
+		fill = Color(0.85, 0.30, 0.25, 0.28)
+		edge = Color(1.0, 0.48, 0.38, 0.95)
+	draw_colored_polygon(poly, fill)
+	_outline(poly, edge)
+
+
+## 备战席落点状态：空格 / 备战席内交换可放，棋盘拖到有人槽位可交换，商店卡维持原规则。
+func _drop_bench_state(slot: int) -> int:
+	if slot < 0 or slot >= BENCH_SLOTS:
+		return DROP_STATE_BLOCKED
+	if _run.bench_at(slot) == null:
+		return DROP_STATE_PLACE
+	if _drag.source == DragController.Source.BENCH:
+		return DROP_STATE_PLACE
+	if _drag.source == DragController.Source.SHOP:
+		return DROP_STATE_PLACE if _run.first_empty_bench() >= 0 else DROP_STATE_BLOCKED
+	if _drag.source == DragController.Source.BOARD and _run.is_prepare():
+		return DROP_STATE_SWAP
+	return DROP_STATE_BLOCKED
+
+
+## 棋盘落点状态：空格绿色；我方单位格可交换（金色）；敌人格 / 商店卡拖到有人格红色。
+func _drop_cell_state(cell: Vector2i) -> int:
+	if cell.x < 0 or cell.y < 0:
+		return DROP_STATE_BLOCKED
+	if _drag.source == DragController.Source.SHOP:
+		return DROP_STATE_PLACE if _cell_free_for(cell) and _can_deploy_more() else DROP_STATE_BLOCKED
+	if _cell_free_for(cell, _drag.unit):
+		if _drag.source == DragController.Source.BOARD or _can_deploy_more():
+			return DROP_STATE_PLACE
+		return DROP_STATE_BLOCKED
+	var target := _player_unit_at_cell(cell)
+	if target != null and target != _drag.unit and _run.is_prepare():
+		return DROP_STATE_SWAP
+	return DROP_STATE_BLOCKED
 
 
 ## 拖到商店能拿回多少金币。
@@ -1656,13 +1764,20 @@ func _bench_to_board(slot: int, cell: Vector2i) -> bool:
 	var entry: Variant = _run.bench_at(slot)
 	if entry == null or not (entry is Dictionary) or entry.is_empty():
 		return false
+	var u: BattleUnit = entry.get("unit", null)
+	if u == null:
+		return false
+	# 准备阶段拖到已有我方单位的格子：与备战席该单位交换（人数不变，人口满也允许）。
+	if _run.is_prepare():
+		var target := _player_unit_at_cell(cell)
+		if target != null:
+			return _swap_bench_with_board(slot, target)
 	if not _can_deploy_more():
 		_show_hint("人口已满（%d/%d），先升级或下阵" % [_board_population(), _run.population_cap()])
 		print("[bench] 人口已满，无法上阵")
 		return false
 	if not _cell_free_for(cell):
 		return false
-	var u: BattleUnit = entry["unit"]
 	_run.take_bench(slot)
 	var tex: Texture2D = _shop_textures.get(String(entry.get("tex_key", "")), null)
 	_place_unit_on_board(u, tex, cell)
@@ -1777,6 +1892,8 @@ func _remove_board_unit_at(index: int) -> void:
 		if is_instance_valid(v):
 			v.queue_free()
 		_views.remove_at(index)
+		_anim_seq.erase(v)
+		_anim_anchor.erase(v)
 	_move_anim.erase(u)
 	_run_views.erase(u)
 
@@ -1789,20 +1906,89 @@ func _move_board_unit(u: BattleUnit, cell: Vector2i) -> void:
 	_update_visuals()
 
 
-func _board_to_bench(u: BattleUnit, slot: int) -> void:
-	if slot < 0 or slot >= RunState.BENCH_SLOTS or _run.bench_at(slot) != null:
-		return
+## 生成备战席条目（棋盘单位放入备战席 / 交换共用，字段与 _board_to_bench 一致）。
+func _make_bench_entry(u: BattleUnit) -> Dictionary:
 	var card: Dictionary = _card_by_id.get(u.id, {})
-	var entry := {
+	return {
 		"unit": u,
 		"id": u.id,
 		"name": _display_name(u),
 		"cost": _unit_cost(u),
 		"tex_key": String(card.get("tex", "")),
 	}
+
+
+func _board_to_bench(u: BattleUnit, slot: int) -> void:
+	if slot < 0 or slot >= RunState.BENCH_SLOTS or _run.bench_at(slot) != null:
+		return
+	if not _run.is_prepare():
+		return
+	var entry := _make_bench_entry(u)
 	_remove_board_unit(u)
 	_run.put_bench(slot, entry)
 	print("[drag] %s 放入备战席 %d" % [entry["name"], slot])
+	_update_visuals()
+
+
+## 备战席 -> 棋盘已有我方单位：备战席单位上阵到该格，原棋盘单位回到备战席位。
+func _swap_bench_with_board(slot: int, target: BattleUnit) -> bool:
+	if not _run.is_prepare() or target == null or target.side != 0:
+		return false
+	var entry: Variant = _run.bench_at(slot)
+	if entry == null or not (entry is Dictionary) or entry.is_empty():
+		return false
+	var bench_unit: BattleUnit = entry.get("unit", null)
+	if bench_unit == null:
+		return false
+	var cell := Vector2i(target.x, target.y)
+	var tex: Texture2D = _shop_textures.get(String(entry.get("tex_key", "")), null)
+	var target_name := _display_name(target)
+	var bench_name := String(entry.get("name", _display_name(bench_unit)))
+	_run.take_bench(slot)
+	_remove_board_unit(target)
+	_run.put_bench(slot, _make_bench_entry(target))
+	_place_unit_on_board(bench_unit, tex, cell)
+	print("[drag] %s 上阵 %s，%s 回到备战席 %d" % [bench_name, cell, target_name, slot])
+	return true
+
+
+## 棋盘单位 -> 备战席已有单位：两者交换（棋盘单位进备战席，备战席单位上阵到原格）。
+func _swap_board_with_bench(u: BattleUnit, slot: int) -> bool:
+	if not _run.is_prepare() or u == null or u.side != 0:
+		return false
+	var entry: Variant = _run.bench_at(slot)
+	if entry == null or not (entry is Dictionary) or entry.is_empty():
+		return false
+	var bench_unit: BattleUnit = entry.get("unit", null)
+	if bench_unit == null:
+		return false
+	var cell := Vector2i(u.x, u.y)
+	var tex: Texture2D = _shop_textures.get(String(entry.get("tex_key", "")), null)
+	var u_name := _display_name(u)
+	var bench_name := String(entry.get("name", _display_name(bench_unit)))
+	_run.take_bench(slot)
+	_remove_board_unit(u)
+	_run.put_bench(slot, _make_bench_entry(u))
+	_place_unit_on_board(bench_unit, tex, cell)
+	print("[drag] %s 与备战席 %s 交换（%s 上阵 %s）" % [u_name, bench_name, bench_name, cell])
+	return true
+
+
+## 棋盘上两名我方单位交换格子（原地换坐标，不重建视图）。
+func _swap_board_units(a: BattleUnit, b: BattleUnit) -> void:
+	if not _run.is_prepare() or a == null or b == null or a == b:
+		return
+	if a.side != 0 or b.side != 0:
+		return
+	var ax := a.x
+	var ay := a.y
+	a.x = b.x
+	a.y = b.y
+	b.x = ax
+	b.y = ay
+	_move_anim.erase(a)
+	_move_anim.erase(b)
+	print("[drag] %s ↔ %s 交换位置 %s / %s" % [_display_name(a), _display_name(b), Vector2i(a.x, a.y), Vector2i(b.x, b.y)])
 	_update_visuals()
 
 
@@ -1815,6 +2001,8 @@ func _remove_board_unit(u: BattleUnit) -> void:
 			if is_instance_valid(v):
 				v.queue_free()
 			_views.remove_at(i)
+			_anim_seq.erase(v)
+			_anim_anchor.erase(v)
 		_units.remove_at(i)
 	if sim != null:
 		sim.units.erase(u)
@@ -2022,9 +2210,20 @@ func _drop_board(pos: Vector2) -> void:
 	if slot >= 0:
 		if _run.bench_at(slot) == null:
 			_board_to_bench(u, slot)
+		else:
+			_swap_board_with_bench(u, slot)
 		return
 	var cell := _board_cell_at(pos)
-	if cell.x >= 0 and _cell_free_for(cell, u):
+	if cell.x < 0:
+		return
+	if cell == Vector2i(u.x, u.y):
+		return
+	var target := _player_unit_at_cell(cell)
+	if target != null:
+		if target != u:
+			_swap_board_units(u, target)
+		return
+	if _cell_free_for(cell, u):
 		_move_board_unit(u, cell)
 
 
@@ -2390,14 +2589,10 @@ func _forge_entries() -> Array[Dictionary]:
 				"other_id": other, "missing_id": missing, "can": reason == "", "reason": reason,
 			})
 	elif rarity == "传说":
-		for row_v: Variant in DataLoader.table("equipment"):
+		var guard_count := _player_guard_count()
+		for mrow: Dictionary in _mythic_forge_candidates(DataLoader.table("equipment"), guard_count):
 			if out.size() >= 3:
 				break
-			if not (row_v is Dictionary):
-				continue
-			var mrow: Dictionary = row_v
-			if str(mrow.get("rarity", "")).strip_edges() != "神话":
-				continue
 			var reason := ""
 			if _run.inventory.find(_forge_eqp_id) < 0:
 				reason = "缺少传说装备"
@@ -2406,6 +2601,34 @@ func _forge_entries() -> Array[Dictionary]:
 			elif not _run.can_afford(RunState.FORGE_MYTHIC_COST):
 				reason = "金币不足"
 			out.append({"kind": "mythic", "id": str(mrow.get("id", "")), "row": mrow, "can": reason == "", "reason": reason})
+	return out
+
+
+## 己方上阵守卫羁绊人数（同 SynergyCalculator，含守卫转，同名只算 1 个）。
+func _player_guard_count() -> int:
+	var units: Array = []
+	for u: BattleUnit in _units:
+		if u != null and u.side == 0 and not u.summoned:
+			units.append(u)
+	var counts := SynergyCalculator.count_traits(units, DataLoader.table("characters"), _run.relics)
+	var bucket: Dictionary = (counts["class"] as Dictionary).get("守卫", {})
+	return int(bucket.get("count", 0))
+
+
+## 神话锻造候选：守誓王冠（EQP_044）在己方守卫不足 2 名时不出现；最多取 3 个，空列表正常返回。
+func _mythic_forge_candidates(rows: Array, guard_count: int) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for row_v: Variant in rows:
+		if out.size() >= 3:
+			break
+		if not (row_v is Dictionary):
+			continue
+		var mrow: Dictionary = row_v
+		if str(mrow.get("rarity", "")).strip_edges() != "神话":
+			continue
+		if str(mrow.get("id", "")) == "EQP_044" and guard_count < 2:
+			continue
+		out.append(mrow)
 	return out
 
 

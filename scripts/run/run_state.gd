@@ -552,7 +552,8 @@ func _char_row(unit: BattleUnit) -> Dictionary:
 
 
 ## 能否把 eqp_id 装到 unit 上：空串 = 可以，否则返回中文原因。
-## board_units 用于“每队最多 1 件神话 / 亡灵转”的团队检查（同 side 单位）。
+## board_units 用于“每队最多 1 件神话”的团队检查（同 side 单位）；
+## 转职装备不限制每队件数，但同一角色不能重复携带同一种转职。
 func can_equip(unit: BattleUnit, eqp_id: String, board_units: Array = []) -> String:
 	if unit == null:
 		return "单位不存在"
@@ -577,9 +578,6 @@ func can_equip(unit: BattleUnit, eqp_id: String, board_units: Array = []) -> Str
 				return "%s不能装备%s" % [gname, str(row.get("name_zh", "转职"))]
 			if _unit_has_grant_trait(unit, grant):
 				return "同一种转职装备不能重复携带"
-			for bu: BattleUnit in _team_units(unit, board_units):
-				if bu != unit and _unit_has_grant_trait(bu, grant):
-					return "每队最多携带 1 件同种转职装备"
 	if rarity == "传说" and _unit_has_rarity(unit, "传说"):
 		return "每名角色最多携带 1 件传说装备"
 	if rarity == "神话":

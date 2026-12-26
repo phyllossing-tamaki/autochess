@@ -280,21 +280,22 @@ func _cast_hellfire(sim: BattleSim, u: BattleUnit) -> void:
 		_cast_default_amp(sim, u)
 		return
 	sim.ashes[side] = 0
-	var dmg := maxi(1, int(round(float(u.atk) * HELLFIRE_ATK_MULT * u.skill_amp)))
+	var mult := sim.skill_damage_multiplier(u)
+	var dmg := maxi(1, int(round(float(u.atk) * HELLFIRE_ATK_MULT * mult)))
 	for _i: int in n:
 		var foes := _living_foes(sim, side)
 		if foes.is_empty():
 			break
 		var pick := int(sim.rng.randi()) % foes.size()
-		sim.deal_damage(u, foes[pick], dmg)
+		sim.deal_skill_damage(u, foes[pick], dmg)
 
 
 func _cast_default_amp(sim: BattleSim, u: BattleUnit) -> void:
-	var target: BattleUnit = BattleSim.select_move_target(u, sim.units)
+	var target := BattleSim.select_move_target(u, sim.units)
 	if target == null:
 		return
-	var dmg := maxi(1, int(round(float(u.atk) * DEFAULT_CAST_ATK_MULT * u.skill_amp)))
-	sim.deal_damage(u, target, dmg)
+	var dmg := maxi(1, int(round(float(u.atk) * DEFAULT_CAST_ATK_MULT * sim.skill_damage_multiplier(u))))
+	sim.deal_skill_damage(u, target, dmg)
 
 
 func _adjust(sim: BattleSim, u: BattleUnit, delta: Dictionary) -> void:

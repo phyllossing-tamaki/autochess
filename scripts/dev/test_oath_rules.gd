@@ -80,8 +80,8 @@ func _four_guards(sim: BattleSim, seed_pos: bool = true) -> Array:
 func _initialize() -> void:
 	_test_tiers_and_guard_hp()
 	_test_bearing_and_oath()
-	_test_counter_radius_boots_war_cry()
-	_test_equipment_and_crown()
+	_test_counter_radius_and_war_cry()
+	_test_crown()
 	_test_relic_and_revive_split()
 	_test_both_sides_and_smoke()
 	print("oath rules: %d passed, %d failed" % [_pass, _fail])
@@ -129,19 +129,6 @@ func _test_tiers_and_guard_hp() -> void:
 		and (guards[1] as BattleUnit).max_hp == 225 and (guards[2] as BattleUnit).max_hp == 169
 		and (guards[3] as BattleUnit).max_hp == 156,
 		"4 guards tier2: guards +25% max hp (same as 2-tier; 150/225/169/156)")
-	# 开战自带承誓盾一半誓言
-	var pair5 := _new_sim(14)
-	var sim5: BattleSim = pair5[0]
-	var oath5: OathRules = pair5[1]
-	var k5 := _mk("CH_001", 0, 2, 0, 1, ["EQP_019"])
-	var g5a := _mk("CH_006", 0, 0, 0)
-	var g5b := _mk("CH_019", 0, 0, 1)
-	var g5c := _mk("CH_017", 0, 0, 2)
-	sim5.add_unit(k5); sim5.add_unit(g5a); sim5.add_unit(g5b); sim5.add_unit(g5c)
-	sim5.start_battle()
-	var line5 := int(ceil(float(k5.max_hp) * oath5.oath_line_pct))
-	_check(oath5.get_oath(k5) == int(ceil(float(line5) * 0.5)),
-		"EQP_019 承誓盾: starts with half oath line")
 
 
 func _test_bearing_and_oath() -> void:
@@ -187,7 +174,7 @@ func _test_bearing_and_oath() -> void:
 	_check(p.hp == 225 and s.hp == 156, "non-covering guards untouched")
 
 
-func _test_counter_radius_boots_war_cry() -> void:
+func _test_counter_radius_and_war_cry() -> void:
 	# 4 守卫：誓言满 40% 反击 1 格内所有敌人，伤害为累计值 25%，2 格外不打
 	var pair := _new_sim(31)
 	var sim: BattleSim = pair[0]
@@ -210,7 +197,7 @@ func _test_counter_radius_boots_war_cry() -> void:
 	_check(oath.get_oath(pal) == 0 and oath.counter_count(pal) == 1
 		and oath.first_counter_tick(pal) == 0 and oath.counter_damage(pal) == 25,
 		"counter clears oath and tracks count/tick/damage")
-	# 赴誓靴：承担范围与反击范围各 +1
+	# 旧赴誓靴减配：装备 EQP_021 不再延长承担/反击范围（固定 1 格）
 	var pair2 := _new_sim(32)
 	var sim2: BattleSim = pair2[0]
 	var oath2: OathRules = pair2[1]
@@ -219,22 +206,20 @@ func _test_counter_radius_boots_war_cry() -> void:
 	var o2 := _mk("CH_019", 0, 0, 1)
 	var s2 := _mk("CH_017", 0, 0, 2)
 	var ally2 := _mk("CH_003", 0, 4, 1)  # 与 pal2 距离 2
-	var e3 := _dummy(1, 4, 2, 1000)      # 与 pal2 距离 2（穿靴后可反击）
-	var e4 := _dummy(1, 5, 1, 1000)      # 与 pal2 距离 3（仍打不到）
+	var e3 := _dummy(1, 4, 2, 1000)      # 与 pal2 距离 2
+	var e4 := _dummy(1, 5, 1, 1000)      # 与 pal2 距离 3
 	for u: BattleUnit in [pal2, k2, o2, s2, ally2, e3, e4]:
 		sim2.add_unit(u)
 	sim2.start_battle()
-	# 保护范围 2：pal2 承担 ally2 30% =30；目标剩 70，法师 90→20
-	sim2.deal_damage(e3, ally2, 100)
-	_check(oath2.get_oath(pal2) == 30 and ally2.hp == 20,
-		"EQP_021 赴誓靴: protect range +1 (distance 2 ally covered, 30 oath)")
-	# 反击半径 2：打出满誓（225×40%=90，已有30，再受60）→ 25%×90=round22.5=23
-	var max_hp2 := pal2.max_hp
-	var line2 := int(ceil(float(max_hp2) * oath2.oath_line_pct))
-	var need := line2 - oath2.get_oath(pal2)
-	sim2.deal_damage(e3, pal2, need)
-	_check(e3.hp == 1000 - 23 and e4.hp == 1000,
-		"EQP_021: counter radius +1 hits distance 2 enemy (23), distance 3 untouched")
+	# 保护范围固定 1：pal2 不承担距离 2 的 ally2 → ally 只受 30，pal2 誓言 0
+	sim2.deal_damage(e3, ally2, 30)
+	_check(oath2.get_oath(pal2) == 0 and ally2.hp == 60,
+		"EQP_021 不再延长承担范围（距离 2 不承担，pal 誓言 0）")
+	# 反击半径固定 1：pal2 自己受 90 满誓（225×40%=90）→ 25%×90=23，只打 1 格内敌人
+	var line2 := int(ceil(float(pal2.max_hp) * oath2.oath_line_pct))
+	sim2.deal_damage(e3, pal2, line2)
+	_check(e3.hp == 1000 and e4.hp == 1000 and oath2.counter_count(pal2) == 1,
+		"EQP_021 不再延长反击范围（距离 2/3 均未受伤）")
 
 	# 兽人盾卫战吼：星级永久生命 2/4/10、每场最多 5 次、嘲讽 2 秒
 	for star: int in [1, 2, 3]:
@@ -268,76 +253,8 @@ func _test_counter_radius_boots_war_cry() -> void:
 			"war cry %d★: max 5 uses per battle" % star)
 
 
-func _test_equipment_and_crown() -> void:
-	# 不渝之誓：基础属性（小圆盾+铁剑）+ 每次反击回复 8% 最大生命
-	var pair := _new_sim(41)
-	var sim: BattleSim = pair[0]
-	var oath: OathRules = pair[1]
-	var pal := _mk("CH_006", 0, 2, 1, 1, ["EQP_038"])
-	var k := _mk("CH_001", 0, 0, 0)
-	var o := _mk("CH_019", 0, 0, 1)
-	var s := _mk("CH_017", 0, 0, 2)
-	var e := _dummy(1, 4, 1, 1000)
-	for u: BattleUnit in [pal, k, o, s, e]:
-		sim.add_unit(u)
-	sim.start_battle()
-	# 180 + 40 (圆盾) = 220；4 守卫 +25% → round55 → 275
-	_check(pal.max_hp == 275 and pal.defense == 13 and pal.atk == 23,
-		"EQP_038 不渝之誓: inherits 小圆盾+铁剑 stats then guard +25% hp (275)")
-	# 门槛 ceil(275×40%)=110；反击后回复 8% 最大生命 round22=22：275-110+22=187
-	var line := int(ceil(float(pal.max_hp) * oath.oath_line_pct))
-	sim.deal_damage(e, pal, line)
-	var hp_after_dmg := 275 - line
-	var heal := int(round(float(pal.max_hp) * oath.legend_heal_pct))
-	_check(pal.hp == hp_after_dmg + heal and pal.hp == 187,
-		"EQP_038: heals 8% max hp after counter (187)")
-
-	# 回誓剑 + 猎印：+15% 与 +10% 相加 = +25%（不叠乘）；e2 需在 1 格反击范围内
-	var pair2 := _new_sim(42, false, true)
-	var sim2: BattleSim = pair2[0]
-	var oath2: OathRules = pair2[1]
-	var pal2 := _mk("CH_006", 0, 2, 1, 1, ["EQP_020"])
-	var k2 := _mk("CH_001", 0, 0, 0)
-	var o2 := _mk("CH_019", 0, 0, 1)
-	var s2 := _mk("CH_017", 0, 0, 2)
-	var hunter := _mk("CH_040", 0, 1, 1)
-	var e2 := _dummy(1, 3, 1, 5000)
-	for u: BattleUnit in [pal2, k2, o2, s2, hunter, e2]:
-		sim2.add_unit(u)
-	sim2.start_battle()
-	# 猎人标记 e2，再让 pal2 被 e2 打满誓（225×40%=90）反击命中 e2 标记回誓剑易伤
-	var human2: HumanRules = null
-	for r: BattleRule in sim2.rules:
-		if r is HumanRules:
-			human2 = r as HumanRules
-	human2.after_attack(sim2, hunter, e2, 0)
-	var line2 := int(ceil(float(pal2.max_hp) * oath2.oath_line_pct))
-	sim2.deal_damage(e2, pal2, line2)
-	# 此时 e2 有 猎印 +10% 与 回誓剑 +15%；队友打 100 → 125
-	var before := e2.hp
-	sim2.deal_damage(k2, e2, 100)
-	_check(e2.hp == before - 125, "回誓剑 +15% and 猎印 +10% are additive (damage +25%)")
-	# 单独 OathRules 时回誓剑仍可生效（+15%）；ea 在 1 格内
-	var sim_alone := BattleSim.new(43)
-	sim_alone.resolver = EffectResolver.new(RuleData.table("effects"))
-	sim_alone.rules.append(EquipRules.new())
-	var oa := OathRules.new()
-	sim_alone.rules.append(oa)
-	var pa := _mk("CH_006", 0, 2, 1, 1, ["EQP_020"])
-	var ga := _mk("CH_001", 0, 0, 0)
-	var gb := _mk("CH_019", 0, 0, 1)
-	var gc := _mk("CH_017", 0, 0, 2)
-	var ea := _dummy(1, 3, 1, 5000)
-	for u: BattleUnit in [pa, ga, gb, gc, ea]:
-		sim_alone.add_unit(u)
-	sim_alone.start_battle()
-	var linea := int(ceil(float(pa.max_hp) * oa.oath_line_pct))
-	sim_alone.deal_damage(ea, pa, linea)
-	var bfa := ea.hp
-	sim_alone.deal_damage(ga, ea, 100)
-	_check(ea.hp == bfa - 115, "回誓剑 +15% works with OathRules alone")
-
-	# 守誓王冠：每名守卫每场首次致命留 1 血，立刻以当前誓言反击，伤害翻倍（25%×2=50%），只一次
+func _test_crown() -> void:
+	# 守誓王冠：需 4 守卫；每名守卫每场首次致命留 1 血，立刻以当前誓言反击，伤害翻倍（25%×2=50%），只一次
 	var pair3 := _new_sim(44)
 	var sim3: BattleSim = pair3[0]
 	var oath3: OathRules = pair3[1]
@@ -363,6 +280,20 @@ func _test_equipment_and_crown() -> void:
 	sim3.deal_damage(e4, pal3, 999)
 	_check(not pal3.is_alive() and oath3.counter_count(pal3) == 1,
 		"crown only triggers once per guard per battle; second lethal kills")
+	# 2 守卫（1 档）时装王冠无效：致命直接倒下，不锁血不反击
+	var pair4 := _new_sim(45)
+	var sim4: BattleSim = pair4[0]
+	var oath4: OathRules = pair4[1]
+	var pal4 := _mk("CH_006", 0, 2, 1, 1, ["EQP_044"])
+	var k4 := _mk("CH_001", 0, 0, 0)
+	var e5 := _dummy(1, 3, 1, 5000)
+	for u: BattleUnit in [pal4, k4, e5]:
+		sim4.add_unit(u)
+	sim4.start_battle()
+	_check(oath4.guard_tier(0) == 1, "EQP_044 setup: 2 guards only tier1")
+	sim4.deal_damage(e5, pal4, 999)
+	_check(not pal4.is_alive() and pal4.hp == 0 and oath4.counter_count(pal4) == 0,
+		"EQP_044 守誓王冠 requires 4 guards (no lock/counter at 2 guards)")
 
 
 func _test_relic_and_revive_split() -> void:

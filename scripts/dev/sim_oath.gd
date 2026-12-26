@@ -2,8 +2,8 @@
 ## 守誓 / 人族 / 叠生命 v0.4 原型对比模拟（全部走真实 BattleSim + 规则类）。
 ## 运行（默认 40 种子 × 6 对手，不带光环）：
 ##   tools\godot\Godot_v4.7-stable_win64_console.exe --headless --path . -s res://scripts/dev/sim_oath.gd -- part=all
-## 可选参数 key=value：part=lineups|tiers|talents|vitality|guards|l6|all，seeds=40，
-##   fm_lineups / fm_tiers / fm_talents / fm_vitality / fm_guards / fm_l6
+## 可选参数 key=value：part=lineups|tiers|talents|vitality|guards|l6|gear|all，seeds=40，
+##   fm_lineups / fm_tiers / fm_talents / fm_vitality / fm_guards / fm_l6 / fm_gear
 extends SceneTree
 
 const FOES6 := {
@@ -18,8 +18,7 @@ const FOE_NAMES := ["兽人", "人族", "矮战", "刺野", "辅助", "恶魔"]
 const UNDEAD_IDS := ["CH_010", "CH_038", "CH_017", "CH_012", "CH_021", "CH_027", "CH_028", "CH_036"]
 
 const LINEUPS := [
-	{"key": "L1", "name": "铁壁反击", "ids": ["CH_001", "CH_006", "CH_019", "CH_017", "CH_003", "CH_040"],
-		"equips": {"CH_006": ["EQP_038"]}, "carrier": "CH_006"},
+	{"key": "L1", "name": "铁壁反击", "ids": ["CH_001", "CH_006", "CH_019", "CH_017", "CH_003", "CH_040"]},
 	{"key": "L2", "name": "人族联军", "ids": ["CH_001", "CH_007", "CH_039", "CH_003", "CH_040", "CH_006"]},
 	{"key": "L3", "name": "法系人族小队", "ids": ["CH_001", "CH_007", "CH_003", "CH_020", "CH_026", "CH_032"],
 		"note": "暂不评价：CH_020/026/032 尚无技能"},
@@ -27,6 +26,21 @@ const LINEUPS := [
 	{"key": "L5", "name": "不倒巨人", "ids": ["CH_001", "CH_006", "CH_019", "CH_029", "CH_007", "CH_037"],
 		"equips": {"CH_029": ["EQP_040", "EQP_025"], "CH_006": ["EQP_039"]}, "carrier": "CH_029"},
 	{"key": "L6", "name": "三星盾卫", "ids": ["CH_019", "CH_001", "CH_017", "CH_038", "CH_007"]},
+]
+
+const GEAR_CARRIERS := [
+	{"name": "巨熊(非守卫)", "carrier": "CH_029",
+		"ids": ["CH_001", "CH_006", "CH_019", "CH_029", "CH_007", "CH_037"]},
+	{"name": "剑士(人族)", "carrier": "CH_039",
+		"ids": ["CH_001", "CH_007", "CH_039", "CH_003", "CH_040", "CH_006"]},
+	{"name": "圣骑士(4守卫队)", "carrier": "CH_006",
+		"ids": ["CH_001", "CH_006", "CH_019", "CH_017", "CH_003", "CH_010"]},
+]
+const GEAR_ITEMS := [
+	{"id": "EQP_019", "name": "承誓盾", "rarity": "优质", "control": ["EQP_003"], "lo": 5.0, "hi": 20.0},
+	{"id": "EQP_020", "name": "回誓剑", "rarity": "优质", "control": ["EQP_001"], "lo": 5.0, "hi": 20.0},
+	{"id": "EQP_021", "name": "赴誓靴", "rarity": "优质", "control": ["EQP_006"], "lo": 5.0, "hi": 20.0},
+	{"id": "EQP_038", "name": "不渝之誓", "rarity": "传说", "control": ["EQP_003", "EQP_001"], "lo": 15.0, "hi": 35.0},
 ]
 
 var _chars_rows: Array = []
@@ -56,6 +70,7 @@ func _initialize() -> void:
 	var fm_vitality := float(_cli.get("fm_vitality", "1.9"))
 	var fm_guards := float(_cli.get("fm_guards", "1.4"))
 	var fm_l6 := float(_cli.get("fm_l6", "2.0"))
+	var fm_gear := float(_cli.get("fm_gear", "1.47"))
 	if part == "all" or part == "lineups":
 		_run_lineups(seeds, fm_lineups)
 	if part == "all" or part == "tiers":
@@ -68,6 +83,8 @@ func _initialize() -> void:
 		_run_guards(seeds, fm_guards)
 	if part == "all" or part == "l6":
 		_run_l6(seeds, fm_l6)
+	if part == "all" or part == "gear":
+		_run_gear(seeds, fm_gear)
 	if part == "probe":
 		_run_probe(seeds)
 	quit(0)
@@ -419,6 +436,29 @@ func _run_guards(seeds: int, fm: float) -> void:
 		var ag := _aggregate("%s %s" % [l["key"], l["name"]], _lineup_cfg(l), fm, seeds)
 		print("%s %-8s 胜率 %5.1f%% | 每守卫反击 %.2f 次/场 | 平均存活 %.1fs" % [
 			l["key"], l["name"], float(ag["win_rate"]), float(ag["guard_avg_counters"]), float(ag["guard_avg_survival_s"])])
+
+
+func _run_gear(seeds: int, fm: float) -> void:
+	print("== 7) 守誓通用装备：3 携带者 × 4 件（%d 种子 × %d 对手 / fm=%.2f） ==" % [seeds, FOE_NAMES.size(), fm])
+	for item: Dictionary in GEAR_ITEMS:
+		var eq_id := str(item["id"])
+		var control: Array = item["control"]
+		var lo := float(item["lo"])
+		var hi := float(item["hi"])
+		for c: Dictionary in GEAR_CARRIERS:
+			var carrier := str(c["carrier"])
+			var ids: Array = c["ids"]
+			var new_cfg := {"lineup": ids, "equips": {carrier: [eq_id]}, "carrier": carrier}
+			var ctl_cfg := {"lineup": ids, "equips": {carrier: control}, "carrier": carrier}
+			var ag := _aggregate(str(item["name"]), new_cfg, fm, seeds)
+			var cag := _aggregate(str(item["name"]) + " 对照", ctl_cfg, fm, seeds)
+			var new_w := float(ag["win_rate"])
+			var ctl_w := float(cag["win_rate"])
+			var delta := new_w - ctl_w
+			var ok := "达标" if delta >= lo - 0.0001 and delta <= hi + 0.0001 else "未达"
+			print("%s %-6s %-14s %-6s 新 %5.1f%% / 对照 %5.1f%% = %+5.1fpp（目标 +%s~+%s） %s" % [
+				str(item["rarity"]), str(item["name"]), str(c["name"]), eq_id,
+				new_w, ctl_w, delta, str(int(lo)), str(int(hi)), ok])
 
 
 func _run_l6(seeds: int, fm: float) -> void:

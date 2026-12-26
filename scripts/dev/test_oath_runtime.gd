@@ -90,10 +90,21 @@ func _run_tests() -> void:
 	_check(_has_line(tooltip, "圣骑士：护甲 +2"), "oath tooltip: paladin def 1.5x1.5 floor 2")
 	_check(_has_line(tooltip, "牧师：每秒法力 +3"), "oath tooltip: priest mana regen 2x1.5=3")
 	_check(_has_line(tooltip, "圣光主教：每秒回复最大生命 1.5%"), "oath tooltip: bishop hp regen 1.5%")
+	# 神话锻造候选：4 守卫时守誓王冠出现
+	_check(_scene._player_guard_count() == 4, "oath trial: own guard trait count 4")
+	_scene._open_forge("EQP_038")
+	var oath_ids: Array = []
+	for er: Dictionary in _scene._forge_entries():
+		oath_ids.append(str(er.get("id", "")))
+	_check(oath_ids.has("EQP_044"), "oath trial forge (4 guards): EQP_044 守誓王冠 appears")
+	_scene._close_forge()
 	_scene._on_start_battle()
 	_scene._tick_timer.stop()
 	var oath_rule: OathRules = _scene._oath_rule()
 	_check(oath_rule != null and oath_rule.guard_tier(0) == 2, "oath trial battle: 4 guards tier active")
+	# 承誓盾：开战按全部开战加成后的最大生命给 20% 护盾（兽人盾卫 1 件）
+	_check(orc != null and orc.shield == int(round(float(orc.max_hp) * 0.2)),
+		"oath trial: EQP_019 grants 20% max hp shield after battle-start bonuses")
 	_check(bool(_scene._oath_bar_state(bear).get("visible", false))
 		and bool(_scene._oath_bar_state(pal).get("visible", false)),
 		"oath bar visible for tier-4 guards in battle")
@@ -152,6 +163,14 @@ func _run_tests() -> void:
 		"human tooltip: mage skill amp +30% / +22.5%")
 	_check(_has_line(h_tip, "猎手：攻速 +16%（非人族 +12%）"),
 		"human tooltip: hunter speed +16% / +12%")
+	# 恰好 2 名守卫（边界 >=2）：守誓王冠仍出现在候选里；战斗内仍无 4 守卫王冠效果
+	_check(_scene._player_guard_count() == 2, "human trial: own guard trait count 2")
+	_scene._open_forge("EQP_038")
+	var human_ids: Array = []
+	for er: Dictionary in _scene._forge_entries():
+		human_ids.append(str(er.get("id", "")))
+	_check(human_ids.has("EQP_044"), "human trial forge (exactly 2 guards): EQP_044 appears")
+	_scene._close_forge()
 	_scene._on_start_battle()
 	_scene._tick_timer.stop()
 	_check(_scene._oath_rule().guard_tier(0) == 1
@@ -185,3 +204,17 @@ func _run_tests() -> void:
 			snap_ok = false
 	_check(snap_ok, "reroll snapshots: two CH_019 2-star (hp 243, atk 31)")
 	_check(_scene._human_talent_tooltip_lines().is_empty(), "reroll trial: no human talents")
+	# 同名 2 张 2 星盾卫只算 1 名不同守卫（<2）：神话候选隐藏守誓王冠，仍显示其他神话
+	_check(_scene._player_guard_count() == 1, "reroll trial: two same-id guards count as 1 guard trait")
+	_scene._open_forge("EQP_038")
+	var reroll_ids: Array = []
+	for er: Dictionary in _scene._forge_entries():
+		reroll_ids.append(str(er.get("id", "")))
+	_check(not reroll_ids.has("EQP_044") and reroll_ids.has("EQP_041") and reroll_ids.has("EQP_045"),
+		"reroll forge (1 guard): EQP_044 hidden, other mythics stay")
+	_scene._close_forge()
+	# 没有别的候选时（只剩 EQP_044 且守卫不足 2）正常返回空数组，不卡死
+	var only_crown: Array = [{"id": "EQP_044", "rarity": "神话"}]
+	_check(_scene._mythic_forge_candidates(only_crown, 1).is_empty()
+		and _scene._mythic_forge_candidates(only_crown, 2).size() == 1,
+		"mythic forge candidate filter: empty list when only hidden crown; shows at 2 guards")
