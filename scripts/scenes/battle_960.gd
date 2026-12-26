@@ -19,15 +19,10 @@ const SHADOW_COLOR := Color(0.10, 0.08, 0.17, 0.42)
 const GRID_COLOR := Color(0.33, 0.65, 0.76, 0.26)
 const TICK_SECONDS := 0.1
 
-const HERO_B := "res://assets/sprites/units/hero_sheet2_64.png"
 ## 怪物暂不降采样：使用原始 128/256 资产（尺寸会明显大于 64 格，后续再做 Boss 占位/缩放）
 const MON_DRAGON := "res://assets/sprites/units/monster_stone_dragon.png"
 const MON_HYDRA := "res://assets/sprites/units/monster_hydra.png"
 const MON_GOLEM := "res://assets/sprites/units/monster_golem.png"
-const PALADIN_VIEW := "res://scenes/battle/unit_view_64.tscn"
-const HERO_H := 4
-const HERO_V := 5
-const TOTAL_FRAMES := 20
 
 const ANIM_KNIGHT := "res://assets/sprites/units/anim/knight_idle/frames"
 const ANIM_RANGER := "res://assets/sprites/units/anim/ranger_attack/frames"
@@ -141,7 +136,6 @@ const RP_TAB_INFO := Rect2(812, 14, 67, 20)
 const RP_TAB_DMG := Rect2(881, 14, 67, 20)
 const INFO_SIZE := Vector2(320, 236)
 
-@export var paladin_override: Texture2D
 ## 界面皮肤：贴图/九宫格样式集中在这里，换皮改资源即可。
 @export var ui_skin: BattleUiSkin
 ## 透视棋盘投影；留空 = 旧的 64px 平面棋盘（历史对照场景）。
@@ -153,12 +147,6 @@ const INFO_SIZE := Vector2(320, 236)
 @export var anim_mode: bool = false
 ## 打印每次攻击/施法的 speed_scale（调试用）。
 @export var anim_debug: bool = false
-## 演示：两个游侠 1.5s / 1.0s 攻击间隔，验证 speed_scale。
-@export var speed_demo: bool = false
-## 演示：3 秒时给右侧游侠 +30% 攻速，验证间隔与动画实时变化。
-@export var equip_demo: bool = false
-## UnitView（paladin_view_64）的动画调试输出。
-@export var view_debug: bool = false
 ## 打开后绘制每个单位的占位框（Boss 2×2/3×3 校验用）。
 @export var show_footprints: bool = false
 ## 演示用：开战后不推进 tick，便于看清初始占位。
@@ -177,10 +165,8 @@ var _views: Array[Node2D] = []
 ## 跨回合保留的上阵快照（战斗结束时记录，下一回合按满血重建）。
 var _player_board: Array[Dictionary] = []
 var _has_board_snapshot: bool = false
-var _hero_tex: Array[Texture2D] = []
 var _mon_tex: Array[Texture2D] = []
 var _shadow_tex: Texture2D
-var _anim_frame: int = 0
 var _result_text: String = ""
 var _bbox_cache: Dictionary = {}
 var _anim_anchor: Dictionary = {}
@@ -189,10 +175,6 @@ var _anim_seq: Dictionary = {}
 var _move_anim: Dictionary = {}
 ## 跑动动画：BattleUnit -> AnimatedSprite2D（目前只有骑士）
 var _run_views: Dictionary = {}
-var _equip_target: BattleUnit = null
-var _equip_base_speed: float = 15.0
-var _equip_timer: Timer = null
-var _equip_buffed: bool = false
 ## 短暂提示（人口满/金币不足等）。
 var _hint_text: String = ""
 var _hint_timer: Timer
@@ -267,7 +249,6 @@ func _ready() -> void:
 	_build_stage()
 	_board_view.cell_clicked.connect(_on_board_cell_clicked)
 	_board_view.cell_hovered.connect(_on_board_cell_hovered)
-	_hero_tex = [_load(HERO_B)]
 	_mon_tex = [_load(MON_DRAGON), _load(MON_HYDRA), _load(MON_GOLEM)]
 	for card: Dictionary in SHOP_POOL:
 		var key := String(card["tex"])
@@ -295,11 +276,7 @@ func _ready() -> void:
 	add_child(_hint_timer)
 	_build_info_ui()
 	_start()
-	if _is_demo():
-		if not pause_sim:
-			_tick_timer.start()
-	else:
-		_enter_prepare()
+	_enter_prepare()
 
 
 ## 投影、备战席层、界面层。界面永远盖在单位上面。
@@ -416,18 +393,6 @@ func _apply_trial_setup() -> void:
 	_run.board = _player_board.duplicate(true)
 
 
-## 装备演示：+30% 攻速 = 每秒攻击次数 ×1.3，所以间隔 ÷1.3。
-func _apply_equip_buff() -> void:
-	if _equip_target == null or not _equip_target.is_alive():
-		return
-	var before := _equip_target.atk_speed
-	_equip_target.atk_speed = _equip_base_speed / 1.3
-	_equip_buffed = true
-	print("[equip] %s +30%% AS: %.3f -> %.3f tick (%.3fs -> %.3fs)" % [
-		_equip_target.id, before, _equip_target.atk_speed,
-		before * TICK_SECONDS, _equip_target.atk_speed * TICK_SECONDS])
-
-
 func _load(p: String) -> Texture2D:
 	if ResourceLoader.exists(p):
 		return load(p)
@@ -450,12 +415,6 @@ func _start() -> void:
 	_units.clear()
 	_anim_anchor.clear()
 	_anim_seq.clear()
-	_equip_target = null
-	_equip_buffed = false
-	if _equip_timer != null and is_instance_valid(_equip_timer):
-		_equip_timer.queue_free()
-		_equip_timer = null
-	_anim_frame = 0
 	_result_text = ""
 	_hint_text = ""
 	_close_forge()
@@ -486,20 +445,7 @@ func _start() -> void:
 	var relic_rules := RelicRules.new()
 	relic_rules.set_side_relics(0, _run.relics)
 	sim.rules.append(relic_rules)
-	if anim_mode and speed_demo:
-		_add_anim_unit("SLOW_1.5s", 1, 2, {"hp": 500, "atk": 5, "def": 2, "atk_speed": 15, "range": 8, "mana": 0}, ANIM_RANGER, &"attack", false)
-		_add_anim_unit("FAST_1.0s", 3, 2, {"hp": 500, "atk": 5, "def": 2, "atk_speed": 10, "range": 8, "mana": 0}, ANIM_RANGER, &"attack", false)
-	elif anim_mode and equip_demo:
-		_equip_base_speed = 15.0
-		_add_anim_unit("BASE", 1, 2, {"hp": 500, "atk": 5, "def": 2, "atk_speed": _equip_base_speed, "range": 8, "mana": 0}, ANIM_RANGER, &"attack", false)
-		_equip_target = _add_anim_unit("AS+30%", 3, 2, {"hp": 500, "atk": 5, "def": 2, "atk_speed": _equip_base_speed, "range": 8, "mana": 0}, ANIM_RANGER, &"attack", false)
-		_equip_timer = Timer.new()
-		_equip_timer.wait_time = 3.0
-		_equip_timer.one_shot = true
-		_equip_timer.timeout.connect(_apply_equip_buff)
-		add_child(_equip_timer)
-		_equip_timer.start()
-	elif _has_board_snapshot:
+	if _has_board_snapshot:
 		for snap: Dictionary in _player_board:
 			_spawn_snapshot(snap)
 	elif anim_mode:
@@ -509,7 +455,7 @@ func _start() -> void:
 			var mage := _add_anim_unit("CH_003", 2, 2, {"hp": 90, "atk": 12, "def": 2, "atk_speed": 12, "range": 3, "mana": 100, "skill_id": "SKL_demo"}, ANIM_MAGE, &"cast", false)
 			mage.cast_time = 15
 	else:
-		# 正式运行时：角色用新的 64 批次（units64），旧角色（hero_sheet2_64 / paladin_64）废弃
+		# 正式运行时：角色用新的 64 批次（units64）
 		_add_char("CH_001", "knight", 1, 1, {"hp": 120, "atk": 20, "def": 5, "atk_speed": 8, "range": 1, "mana": 0})
 		if demo_lineup:
 			_add_char("CH_002", "ranger", 0, 2, {"hp": 80, "atk": 14, "def": 2, "atk_speed": 10, "range": 3, "mana": 0})
@@ -538,21 +484,6 @@ func _make_unit(id: String, side: int, x: int, y: int, demo: Dictionary) -> Batt
 	sim.add_unit(u)
 	_units.append(u)
 	return u
-
-
-func _add_hero(id: String, x: int, y: int, demo: Dictionary, tex: Texture2D, offset_y: float) -> void:
-	_make_unit(id, 0, x, y, demo)
-	var spr := Sprite2D.new()
-	spr.texture = tex
-	spr.hframes = HERO_H
-	spr.vframes = HERO_V
-	spr.frame = 0
-	spr.centered = true
-	spr.offset = Vector2(0, offset_y)
-	spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	spr.z_index = 1
-	_units_root.add_child(spr)
-	_views.append(spr)
 
 
 ## 正式运行时角色：新 64 批次（units64），按内容包围盒居中 + 脚底对齐。
@@ -626,31 +557,6 @@ func _add_run_sprite(u: BattleUnit) -> void:
 	run.z_index = 2
 	_units_root.add_child(run)
 	_run_views[u] = run
-
-
-func _add_paladin(id: String, x: int, y: int, demo: Dictionary) -> void:
-	var u := _make_unit(id, 0, x, y, demo)
-	if paladin_override != null:
-		var spr := Sprite2D.new()
-		spr.texture = paladin_override
-		spr.centered = true
-		spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		spr.z_index = 1
-		_units_root.add_child(spr)
-		_views.append(spr)
-		return
-	var scene := load(PALADIN_VIEW) as PackedScene
-	if scene == null:
-		push_error("[Battle960] 无法加载 " + PALADIN_VIEW)
-		return
-	var view := scene.instantiate() as UnitView
-	view.name = "PaladinView"
-	view.z_index = 1
-	view.debug_anim = view_debug
-	_units_root.add_child(view)
-	view.bind(u)
-	view.set_facing(1)
-	_views.append(view)
 
 
 ## 怪物：原始纹理 1:1 摆放；占格由调用方显式给（普通 1 / Boss 2–3），不做尺寸推断。
@@ -858,15 +764,9 @@ func _on_tick() -> void:
 				"dur": maxf(0.05, float(u.move_ticks) * TICK_SECONDS),
 				"dir": signf(to.x - from.x),
 			}
-	_anim_frame = (_anim_frame + 2) % TOTAL_FRAMES
 	_update_visuals()
 	if _info_panel != null and _info_panel.visible:
 		_refresh_info()
-
-
-## 演示场景（speed/equip）仍自动开战；正式场景走准备/开战/结算。
-func _is_demo() -> bool:
-	return speed_demo or equip_demo
 
 
 func _show_hint(text: String) -> void:
@@ -1216,19 +1116,6 @@ func _update_visuals() -> void:
 		v.z_index = 1 + int(foot.y)
 		v.material = _unit_material
 		_update_run_sprite(u, foot)
-		if v is UnitView:
-			var view := v as UnitView
-			view.position = foot
-			view.set_facing(1 if u.side == 0 else -1)
-			if waiting:
-				view.visible = true
-				view.modulate = GHOST_TINT
-			else:
-				view.modulate = Color.WHITE
-				view.visible = u.is_alive()
-				if u.is_alive():
-					view.sync_from_unit(u)
-			continue
 		if v is AnimatedSprite2D:
 			var a := v as AnimatedSprite2D
 			var running: bool = _run_views.has(u) and not _move_anim.get(u, {}).is_empty()
@@ -1249,11 +1136,7 @@ func _update_visuals() -> void:
 		var running: bool = _run_views.has(u) and not _move_anim.get(u, {}).is_empty()
 		spr.visible = waiting or (u.is_alive() and not running)
 		spr.modulate = GHOST_TINT if waiting else Color.WHITE
-		if spr.centered and spr.hframes > 1:
-			spr.frame = _anim_frame
-			spr.position = _proj.cell_center(Vector2i(u.x, u.y))
-		else:
-			_place_by_content(spr, foot)
+		_place_by_content(spr, foot)
 	queue_redraw()
 
 
@@ -1268,23 +1151,6 @@ func _draw() -> void:
 		for u: BattleUnit in _units:
 			if u.is_alive():
 				_outline(_proj.cell_polygon(Vector2i(u.x, u.y), u.footprint), Color(0.32, 0.86, 1.0, 0.85))
-	if speed_demo or equip_demo:
-		for i in _units.size():
-			var u: BattleUnit = _units[i]
-			if not u.is_alive():
-				continue
-			var foot := _unit_draw_foot(u)
-			var eff := float(u.atk_speed) * TICK_SECONDS
-			var suffix := ""
-			if equip_demo and u == _equip_target and _equip_buffed:
-				suffix = " (+30%)"
-			draw_string(UI_FONT, Vector2(foot.x - 30, foot.y + 14),
-				"%s %.2fs%s" % [u.id, eff, suffix],
-				HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(1.0, 0.93, 0.55))
-	if equip_demo:
-		var status := "装备 +30% 攻速：已生效" if _equip_buffed else "装备 +30% 攻速：3s 后生效"
-		draw_string(UI_FONT, Vector2(600, 44), status,
-			HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(1.0, 0.88, 0.42))
 
 
 func _outline(poly: PackedVector2Array, color: Color, width: float = -1.0) -> void:
@@ -1312,7 +1178,7 @@ func _draw_grid() -> void:
 func _draw_shadows() -> void:
 	for i in _units.size():
 		var u: BattleUnit = _units[i]
-		if not u.is_alive() or _views[i] is UnitView or (_drag.is_dragging() and _drag.unit == u):
+		if not u.is_alive() or (_drag.is_dragging() and _drag.unit == u):
 			continue
 		var foot := _unit_draw_foot(u)
 		if _proj.perspective:
@@ -2706,8 +2572,6 @@ func _view_foot(i: int) -> Vector2:
 		return sp.position + Vector2(
 			(cr.position.x + cr.size.x * 0.5) * sp.scale.x,
 			(cr.position.y + cr.size.y) * sp.scale.y)
-	if v is UnitView:
-		return v.position
 	return v.position
 
 
@@ -2729,7 +2593,6 @@ func _draw_aura_cells() -> void:
 		draw_colored_polygon(poly, Color(0.98, 0.76, 0.30, 0.26) if hit else Color(0.32, 0.78, 0.92, 0.20))
 		_outline(poly, Color(1.0, 0.88, 0.50, 0.90) if hit else Color(0.55, 0.92, 1.0, 0.70))
 	_outline(_proj.cell_polygon(state["owner_cell"]), Color(0.60, 1.0, 0.62, 0.95), 2.0)
-
 
 
 # ---------------------------------------------------------------------------
@@ -2950,7 +2813,7 @@ func _display_name(u: BattleUnit) -> String:
 	return n
 
 
-## 从当前视图取立绘：Sprite2D / AnimatedSprite2D / UnitView 都兼容。
+## 从当前视图取立绘：Sprite2D / AnimatedSprite2D 都兼容。
 func _unit_texture(u: BattleUnit) -> Texture2D:
 	var i := _units.find(u)
 	if i < 0 or i >= _views.size():
@@ -2963,13 +2826,4 @@ func _unit_texture(u: BattleUnit) -> Texture2D:
 		var a := v as AnimatedSprite2D
 		if a.sprite_frames != null and a.sprite_frames.has_animation(a.animation):
 			return a.sprite_frames.get_frame_texture(a.animation, 0)
-	if v is UnitView:
-		for c in v.find_children("*", "Sprite2D", true, false):
-			var t := (c as Sprite2D).texture
-			if t != null:
-				return t
-		for c in v.find_children("*", "AnimatedSprite2D", true, false):
-			var a2 := c as AnimatedSprite2D
-			if a2.sprite_frames != null and a2.sprite_frames.has_animation(a2.animation):
-				return a2.sprite_frames.get_frame_texture(a2.animation, 0)
 	return null
