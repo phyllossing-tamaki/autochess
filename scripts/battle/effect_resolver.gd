@@ -399,6 +399,8 @@ func adjust_base(unit: BattleUnit, delta: Dictionary) -> void:
 		b["defense"] = float(b["defense"]) + float(delta["defense"])
 	if delta.has("atk_speed_mult"):
 		b["atk_speed"] = float(b["atk_speed"]) * float(delta["atk_speed_mult"])
+	if delta.has("mana_regen"):
+		b["mana_regen"] = float(b.get("mana_regen", 0.0)) + float(delta["mana_regen"])
 	_recompute(unit)
 
 

@@ -27,9 +27,9 @@ func _initialize() -> void:
 	var chars: Array = JSON.parse_string(FileAccess.get_file_as_string("res://data/characters.json")) as Array
 	var synergies := [
 		{
-			"id": "SYN_HUMAN", "name_zh": "人类", "category": "种族",
-			"tier1_count": 2, "tier1_effect_id": "EFF_SYN_HUMAN_2", "tier1_effect": "2 人类",
-			"tier2_count": 4, "tier2_effect_id": "EFF_SYN_HUMAN_4", "tier2_effect": "4 人类",
+			"id": "SYN_HUMAN", "name_zh": "人族", "category": "种族",
+			"tier1_count": 2, "tier1_effect_id": "EFF_SYN_HUMAN_2", "tier1_effect": "2 人族",
+			"tier2_count": 4, "tier2_effect_id": "EFF_SYN_HUMAN_4", "tier2_effect": "4 人族",
 		},
 		{
 			"id": "SYN_GUARD", "name_zh": "守卫", "category": "职业",
@@ -47,18 +47,18 @@ func _initialize() -> void:
 	var stars := SynergyCalculator.count_traits([_u("CH_001", 1), _u("CH_001", 2), _u("CH_001", 3)], chars)
 	_check(int(stars["class"].get("守卫", {}).get("count", 0)) == 1, "star does not duplicate ID")
 
-	# 不同 ID 同种族：CH_001 + CH_003 = 2 人类 -> 1 档。
+	# 不同 ID 同种族：CH_001 + CH_003 = 2 人族 -> 1 档。
 	var two := [_u("CH_001"), _u("CH_003")]
 	var human := SynergyCalculator.active(two, synergies, chars)
 	_check(human.size() == 1 and human[0]["id"] == "SYN_HUMAN", "2 humans activate tier1")
 	_check(int(human[0]["tier"]) == 1 and human[0]["effect_id"] == "EFF_SYN_HUMAN_2", "tier1 effect id")
 
-	# 重复 CH_001 + CH_003：人类仍 2，不因重复变 3。
+	# 重复 CH_001 + CH_003：人族仍 2，不因重复变 3。
 	var mixed := [_u("CH_001"), _u("CH_001"), _u("CH_003")]
 	var human2 := SynergyCalculator.active(mixed, synergies, chars)
 	_check(human2.size() == 1 and int(human2[0]["count"]) == 2, "duplicate does not inflate count")
 
-	# 4 个不同人类（CH_001 守卫 / CH_003 法师 / CH_007 辅助 / CH_037 辅助，未达到测试内 2 守卫）-> 2 档。
+	# 4 个不同人族（CH_001 守卫 / CH_003 法师 / CH_007 辅助 / CH_037 辅助，未达到测试内 2 守卫）-> 2 档。
 	var four := [_u("CH_001"), _u("CH_003"), _u("CH_007"), _u("CH_037")]
 	var human4 := SynergyCalculator.active(four, synergies, chars)
 	_check(human4.size() == 1 and int(human4[0]["tier"]) == 2, "4 humans activate tier2")
@@ -100,7 +100,7 @@ func _initialize() -> void:
 	_check(demon_count == 2, "mythic does not increase demon count")
 	_check(demon_plus_myth.any(func(a: Dictionary) -> bool: return a["id"] == "SYN_016"), "mythic own synergy still active")
 
-	# 新档位结构（14 条常规羁绊）：人类/精灵/兽人/恶魔/守卫/战士/刺客/法师 2/4；
+	# 新档位结构（14 条常规羁绊）：人族/精灵/兽人/恶魔/守卫/战士/刺客/法师 2/4；
 	# 亡灵 2/4/6；矮人/野兽 2/3；游侠/术士/辅助 2/3。
 	var one_orc := SynergyCalculator.active([_u("CH_004")], all_syn, all_chars)
 	_check(not one_orc.any(func(a: Dictionary) -> bool: return a["id"] == "SYN_002"), "1 orc does not activate (2/4)")
@@ -123,8 +123,8 @@ func _initialize() -> void:
 	for a: Dictionary in five_humans:
 		if a["id"] == "SYN_001":
 			human5 = a
-	_check(human5 != null and int(human5["tier"]) == 2 and human5["effect_id"] == "EFF_SYN_HUMAN_4",
-		"5 humans caps at tier2 (2/4)")
+	_check(human5 != null and int(human5["tier"]) == 3 and human5["effect_id"] == "EFF_SYN_HUMAN_5",
+		"5 humans activates tier3 (2/3/5)")
 	var five_elves := SynergyCalculator.active([_u("CH_002"), _u("CH_020"), _u("CH_022"), _u("CH_024"), _u("CH_030")], all_syn, all_chars)
 	var elf5: Variant = null
 	for a: Dictionary in five_elves:

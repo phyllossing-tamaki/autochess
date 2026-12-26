@@ -241,8 +241,12 @@ func _run_tests() -> void:
 	_check(_scene._forge_open and _scene._forge_eqp_id == "EQP_001", "right-click inventory opens forge panel")
 	_check(not (_scene.FORGE_RECT as Rect2).intersects(_scene.SHOP_RECT), "forge panel does not cover shop")
 	var entries: Array = _scene._forge_entries()
-	_check(entries.size() == 1 and str(entries[0].get("id", "")) == "EQP_013",
-		"basic forge panel lists quality option EQP_013")
+	var entry_ids := {}
+	for e: Variant in entries:
+		if e is Dictionary:
+			entry_ids[str((e as Dictionary).get("id", ""))] = true
+	_check(entries.size() == 2 and entry_ids.has("EQP_013") and entry_ids.has("EQP_020"),
+		"basic forge panel lists both quality options EQP_013 and EQP_020")
 	if entries.size() > 0:
 		_click(_scene._forge_row_rect(0).get_center())
 	_check(run.inventory.count("EQP_001") == 1 and run.inventory.count("EQP_013") == 2

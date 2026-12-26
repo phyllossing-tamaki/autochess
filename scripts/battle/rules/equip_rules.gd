@@ -84,10 +84,10 @@ func on_death(sim: BattleSim, u: BattleUnit, _src: Variant) -> void:
 	var boxes := _count_eqp(u, SOULBOX_ID)
 	if boxes > 0:
 		sim.ashes[side] = int(sim.ashes[side]) + boxes
-	# 裂骨杖：2 格内所有敌人受自身最大生命 25% 伤害（多件叠加）
+	# 裂骨杖：2 格内所有敌人受开战时/当前最大生命较高者的 25% 伤害（多件叠加）
 	var staffs := _count_eqp(u, BONE_STAFF_ID)
 	if staffs > 0:
-		var base_hp := u.start_max_hp if u.start_max_hp > 0 else u.max_hp
+		var base_hp := maxi(u.start_max_hp if u.start_max_hp > 0 else u.max_hp, u.max_hp)
 		var dmg := maxi(1, int(round(float(base_hp) * BONE_STAFF_MAXHP_PCT * float(staffs))))
 		for e: BattleUnit in _living_units(sim, side, false):
 			if u.distance_to(e) <= BONE_STAFF_RANGE:

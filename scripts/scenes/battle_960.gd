@@ -18,6 +18,8 @@ const SUN_DUSK := Vector2(0.80, -0.22)
 const SHADOW_COLOR := Color(0.10, 0.08, 0.17, 0.42)
 const GRID_COLOR := Color(0.33, 0.65, 0.76, 0.26)
 const TICK_SECONDS := 0.1
+## v0.4：所有角色格位光环先停用（代码/数据保留，光环测试仍可单独跑）
+const AURAS_ENABLED := false
 
 ## 怪物暂不降采样：使用原始 128/256 资产（尺寸会明显大于 64 格，后续再做 Boss 占位/缩放）
 const MON_DRAGON := "res://assets/sprites/units/monster_stone_dragon.png"
@@ -54,19 +56,19 @@ const SHOP_CARD_GAP := 4.0
 ## 定版价格（2026-12-10 面板）：普通 10 / 优秀 20 / 卓越 30 / 英雄 50 / 传说 100 / 神话 200。
 ## 射程按角色定位：近战 1 / 短程 2 / 远程 3 / 超远程 4~5，不按稀有度。
 const SHOP_POOL := [
-	{"id": "CH_001", "tex": "knight", "name": "骑士", "rarity": "普通", "cost": 10, "syn": "骑士 / 人类",
+	{"id": "CH_001", "tex": "knight", "name": "骑士", "rarity": "普通", "cost": 10, "syn": "骑士 / 人族",
 		"stats": {"hp": 120, "atk": 20, "def": 5, "atk_speed": 8, "range": 1, "mana": 0}},
 	{"id": "CH_002", "tex": "ranger", "name": "游侠", "rarity": "普通", "cost": 10, "syn": "游侠 / 精灵",
 		"stats": {"hp": 80, "atk": 14, "def": 2, "atk_speed": 10, "range": 3, "mana": 0}},
-	{"id": "CH_003", "tex": "mage", "name": "法师", "rarity": "卓越", "cost": 30, "syn": "法师 / 人类",
+	{"id": "CH_003", "tex": "mage", "name": "法师", "rarity": "卓越", "cost": 30, "syn": "法师 / 人族",
 		"stats": {"hp": 90, "atk": 12, "def": 2, "atk_speed": 12, "range": 3, "mana": 100, "skill_id": "SKL_demo"}},
 	{"id": "CH_004", "tex": "rogue", "name": "盗贼", "rarity": "优秀", "cost": 20, "syn": "盗贼 / 兽人",
 		"stats": {"hp": 90, "atk": 18, "def": 3, "atk_speed": 8, "range": 1, "mana": 0}},
 	{"id": "CH_005", "tex": "warrior", "name": "战士", "rarity": "卓越", "cost": 30, "syn": "战士 / 矮人",
 		"stats": {"hp": 150, "atk": 16, "def": 8, "atk_speed": 12, "range": 1, "mana": 0}},
-	{"id": "CH_006", "tex": "paladin", "name": "圣骑士", "rarity": "英雄", "cost": 50, "syn": "圣骑士 / 人类",
+	{"id": "CH_006", "tex": "paladin", "name": "圣骑士", "rarity": "英雄", "cost": 50, "syn": "圣骑士 / 人族",
 		"stats": {"hp": 180, "atk": 18, "def": 10, "atk_speed": 10, "range": 1, "mana": 100}},
-	{"id": "CH_007", "tex": "priest", "name": "牧师", "rarity": "优秀", "cost": 20, "syn": "牧师 / 人类",
+	{"id": "CH_007", "tex": "priest", "name": "牧师", "rarity": "优秀", "cost": 20, "syn": "牧师 / 人族",
 		"stats": {"hp": 85, "atk": 10, "def": 2, "atk_speed": 12, "range": 3, "mana": 100}},
 	{"id": "CH_008", "tex": "warlock", "name": "术士", "rarity": "英雄", "cost": 50, "syn": "术士 / 恶魔",
 		"stats": {"hp": 100, "atk": 22, "def": 3, "atk_speed": 12, "range": 3, "mana": 100}},
@@ -98,6 +100,34 @@ const UNDEAD_TRIAL_EQUIPS: Array[String] = [
 	"EQP_037", "EQP_041", "EQP_042",
 ]
 const BASIC_EQUIPS: Array[String] = ["EQP_001", "EQP_002", "EQP_003", "EQP_004", "EQP_005", "EQP_006"]
+const TRIAL_IDS: Array[String] = ["undead", "oath", "human", "reroll"]
+const OATH_TRIAL_EQUIPS: Array[String] = [
+	"EQP_019", "EQP_020", "EQP_021", "EQP_022", "EQP_023", "EQP_024", "EQP_025",
+	"EQP_038", "EQP_039", "EQP_040", "EQP_043", "EQP_044",
+]
+## 不倒巨人：4 守卫（巨熊带守卫转）+ 牧师/主教；圣骑士带巨像之心，巨熊带常青盾。
+const OATH_TRIAL_BOARD := [
+	{"id": "CH_001", "x": 2, "y": 0, "equips": []},
+	{"id": "CH_006", "x": 2, "y": 1, "equips": ["EQP_039"]},
+	{"id": "CH_019", "x": 2, "y": 2, "equips": ["EQP_024", "EQP_019"]},
+	{"id": "CH_029", "x": 2, "y": 3, "equips": ["EQP_040", "EQP_025"]},
+	{"id": "CH_007", "x": 0, "y": 1, "equips": []},
+	{"id": "CH_037", "x": 0, "y": 2, "equips": []},
+]
+## 人族联军：6 名人族（骑士、剑士、圣骑士、牧师、法师、猎手）。
+const HUMAN_TRIAL_BOARD := [
+	{"id": "CH_001", "x": 2, "y": 0, "equips": []},
+	{"id": "CH_039", "x": 2, "y": 1, "equips": []},
+	{"id": "CH_006", "x": 2, "y": 2, "equips": []},
+	{"id": "CH_007", "x": 0, "y": 1, "equips": []},
+	{"id": "CH_003", "x": 0, "y": 2, "equips": []},
+	{"id": "CH_040", "x": 0, "y": 3, "equips": []},
+]
+## 重刷进度：等级 2，场上 2 张 2 星兽人盾卫（同名，各写各自永久生命）。
+const REROLL_TRIAL_BOARD := [
+	{"id": "CH_019", "x": 2, "y": 1, "star": 2, "equips": []},
+	{"id": "CH_019", "x": 2, "y": 2, "star": 2, "equips": []},
+]
 const TRIAL_BOARD := [
 	["CH_010", 2, 0], ["CH_012", 2, 1], ["CH_017", 2, 2], ["CH_021", 2, 3],
 	["CH_027", 0, 1], ["CH_028", 1, 1], ["CH_036", 0, 2],
@@ -260,7 +290,7 @@ func _ready() -> void:
 		_shop_textures[key] = _load(CHAR_64 % key)
 		_card_by_id[String(card["id"])] = card
 	_parse_trial_args()
-	if _trial_bd == "undead":
+	if TRIAL_IDS.has(_trial_bd):
 		_apply_trial_setup()
 	_run.init_card_pool(_shop_pool)
 	_roll_shop()
@@ -330,7 +360,7 @@ func _on_board_cell_hovered(_cell: Vector2i) -> void:
 	queue_redraw()
 
 
-## 解析试玩入口参数：--bd=undead [--foe-scale=2.5]
+## 解析试玩入口参数：--bd=undead|oath|human|reroll [--foe-scale=2.5]
 func _parse_trial_args() -> void:
 	_trial_bd = ""
 	_foe_scale = 1.0
@@ -341,16 +371,21 @@ func _parse_trial_args() -> void:
 			_trial_bd = s.trim_prefix("--bd=").strip_edges()
 		elif s.begins_with("--foe-scale="):
 			foe_arg = s.trim_prefix("--foe-scale=").strip_edges()
-	if _trial_bd == "undead":
-		_foe_scale = DEFAULT_UNDEAD_FOE_SCALE
+	if TRIAL_IDS.has(_trial_bd):
+		_foe_scale = 1.0 if _trial_bd == "reroll" else DEFAULT_UNDEAD_FOE_SCALE
 		if foe_arg != "":
 			_foe_scale = maxf(0.1, foe_arg.to_float())
 
 
-func _trial_snapshot_stats(row: Dictionary) -> Dictionary:
+func _trial_snapshot_stats(row: Dictionary, star: int = 1) -> Dictionary:
+	var hp := int(row.get("hp", 1))
+	var atk := int(row.get("atk", 0))
+	if star > 1:
+		hp = maxi(1, int(round(float(hp) * Economy.star_hp_mult(star))))
+		atk = maxi(0, int(round(float(atk) * Economy.star_atk_mult(star))))
 	return {
-		"hp": int(row.get("hp", 1)),
-		"atk": int(row.get("atk", 0)),
+		"hp": hp,
+		"atk": atk,
 		"def": int(row.get("def", 0)),
 		"atk_speed": float(row.get("atk_speed", 10)),
 		"range": int(row.get("range", 1)),
@@ -360,14 +395,14 @@ func _trial_snapshot_stats(row: Dictionary) -> Dictionary:
 	}
 
 
-func _apply_trial_setup() -> void:
+func _trial_reset_common(p_level: int, p_gold: int, equips: Array) -> void:
 	_run.phase = RunState.Phase.PREPARE
-	_run.level = 7
+	_run.level = p_level
 	_run.exp = 0
-	_run.gold = 999
+	_run.gold = p_gold
 	_run.inventory.clear()
-	for eqp_id: String in UNDEAD_TRIAL_EQUIPS:
-		_run.inventory.append(eqp_id)
+	for eqp_id: Variant in equips:
+		_run.inventory.append(str(eqp_id))
 	for eqp_id: String in BASIC_EQUIPS:
 		_run.inventory.append(eqp_id)
 		_run.inventory.append(eqp_id)
@@ -375,6 +410,51 @@ func _apply_trial_setup() -> void:
 	_run.abyss_cores = 1
 	_run.forge_cache.clear()
 	_player_board.clear()
+
+
+func _apply_trial_setup() -> void:
+	match _trial_bd:
+		"oath":
+			_setup_lineup_trial(7, 999, OATH_TRIAL_BOARD)
+		"human":
+			_setup_lineup_trial(7, 999, HUMAN_TRIAL_BOARD)
+		"reroll":
+			_setup_lineup_trial(2, 300, REROLL_TRIAL_BOARD)
+		_:
+			_apply_undead_trial_setup()
+
+
+func _setup_lineup_trial(p_level: int, p_gold: int, rows: Array) -> void:
+	_trial_reset_common(p_level, p_gold, OATH_TRIAL_EQUIPS)
+	for raw: Variant in rows:
+		if not (raw is Dictionary):
+			continue
+		var item: Dictionary = raw
+		var id := str(item.get("id", ""))
+		var row: Dictionary = DataLoader.get_character(id)
+		var card: Dictionary = _card_by_id.get(id, {})
+		var tex := str(card.get("tex", row.get("icon", "knight")))
+		var star := maxi(1, int(item.get("star", 1)))
+		var eqs: Array = []
+		var raw_eq: Variant = item.get("equips", [])
+		if raw_eq is Array:
+			for e: Variant in raw_eq:
+				eqs.append(str(e))
+		_player_board.append({
+			"id": id,
+			"tex": tex,
+			"x": int(item.get("x", 0)),
+			"y": int(item.get("y", 0)),
+			"star": star,
+			"equips": eqs,
+			"stats": _trial_snapshot_stats(row, star),
+		})
+	_has_board_snapshot = true
+	_run.board = _player_board.duplicate(true)
+
+
+func _apply_undead_trial_setup() -> void:
+	_trial_reset_common(7, 999, UNDEAD_TRIAL_EQUIPS)
 	for item: Array in TRIAL_BOARD:
 		var id := str(item[0])
 		var row: Dictionary = DataLoader.get_character(id)
@@ -417,6 +497,8 @@ func _start() -> void:
 	_anim_seq.clear()
 	_result_text = ""
 	_hint_text = ""
+	if _hud != null:
+		_hud.reset_feedback()
 	_close_forge()
 	_equip_drag_id = ""
 	_equip_drag_active = false
@@ -440,8 +522,12 @@ func _start() -> void:
 	sim.resolver = _resolver
 	sim.event_sink = _on_sim_event
 	sim.before_action = _refresh_condition_mods
-	sim.rules.append(UndeadRules.new())
+	sim.relics_by_side[0] = _run.relics.duplicate()
 	sim.rules.append(EquipRules.new())
+	sim.rules.append(HumanRules.new())
+	sim.rules.append(OathRules.new())
+	sim.rules.append(VitalityRules.new())
+	sim.rules.append(UndeadRules.new())
 	var relic_rules := RelicRules.new()
 	relic_rules.set_side_relics(0, _run.relics)
 	sim.rules.append(relic_rules)
@@ -512,6 +598,8 @@ func _spawn_snapshot(snap: Dictionary) -> void:
 	)
 	if u != null:
 		u.star = maxi(1, int(snap.get("star", 1)))
+		u.perm_hp = maxi(0, int(snap.get("perm_hp", 0)))
+		u.perm_hp_relic = maxi(0, int(snap.get("perm_hp_relic", 0)))
 		var stats_raw: Variant = snap.get("stats", {})
 		if stats_raw is Dictionary and not (stats_raw as Dictionary).is_empty():
 			var st: Dictionary = stats_raw
@@ -828,7 +916,7 @@ func _apply_battle_effects() -> void:
 		return
 	# 1) 羁绊：命中最高档 effect_id，source = synergy:<SYN_ID>
 	var active := SynergyCalculator.active(
-		board_units, DataLoader.table("synergies"), DataLoader.table("characters"))
+		board_units, DataLoader.table("synergies"), DataLoader.table("characters"), _run.relics)
 	for s: Dictionary in active:
 		var effect_id := str(s.get("effect_id", "")).strip_edges()
 		if effect_id == "":
@@ -855,8 +943,8 @@ func _apply_battle_effects() -> void:
 				_resolver.apply(eid, "synergy:" + sid, {
 					"units": _units, "owner": board_units[0], "bounds": BATTLE_BOUNDS,
 				})
-	# 2) 角色格位光环（同 effect 同目标只叠一次；来源死亡时移除）
-	if _auras != null:
+	# 2) 角色格位光环（v0.4 先全部停用；代码/数据保留）
+	if AURAS_ENABLED and _auras != null:
 		var summary := _auras.apply_board(_units, DataLoader.table("characters"), BATTLE_BOUNDS)
 		print("[Battle960] auras applied: sources=%d entries=%d" % [
 			int(summary.get("sources", 0)), (summary.get("entries", []) as Array).size()])
@@ -865,8 +953,12 @@ func _apply_battle_effects() -> void:
 
 ## 战斗结束：还原战斗内效果（含光环/羁绊），避免把加成写进跨回合快照。
 func _end_battle_effects() -> void:
-	if _auras != null:
+	if AURAS_ENABLED and _auras != null:
 		_auras.remove_all()
+	if sim != null:
+		for r: BattleRule in sim.rules:
+			if r is VitalityRules:
+				(r as VitalityRules).clear_battle_transforms(sim)
 	if _resolver != null:
 		_resolver.on_battle_end()
 		_resolver.clear()
@@ -883,7 +975,7 @@ func _on_sim_event(event: String, payload: Dictionary) -> void:
 		_resolver.fire(event, payload)
 	if event == "on_death":
 		var dead: Variant = payload.get("owner", null)
-		if dead is BattleUnit and _auras != null:
+		if AURAS_ENABLED and dead is BattleUnit and _auras != null:
 			# 还会复生（等待复生）时保留光环，彻底倒下才移除。
 			if sim == null or not sim.will_return(dead as BattleUnit):
 				_auras.on_unit_died(dead as BattleUnit)
@@ -891,6 +983,66 @@ func _on_sim_event(event: String, payload: Dictionary) -> void:
 		var child: Variant = payload.get("unit", payload.get("owner", null))
 		if child is BattleUnit:
 			_attach_spawned_unit_view(child as BattleUnit)
+	elif event == "on_max_hp_gain":
+		var gain_unit: Variant = payload.get("unit", null)
+		var gain_amount := int(payload.get("amount", 0))
+		if gain_unit is BattleUnit and gain_amount > 0 and _hud != null:
+			_hud.add_hp_float(gain_unit as BattleUnit, gain_amount)
+
+
+func _oath_rule() -> OathRules:
+	if sim == null:
+		return null
+	for r: BattleRule in sim.rules:
+		if r is OathRules:
+			return r as OathRules
+	return null
+
+
+## 4 守卫档生效时，双方守卫都显示细誓言条。
+func _oath_bar_state(u: BattleUnit) -> Dictionary:
+	if u == null or sim == null or not _run.is_battle():
+		return {"visible": false, "fraction": 0.0}
+	var rule := _oath_rule()
+	if rule == null or not rule.is_oath_active(u.side) or not rule.is_oath_bearer(u):
+		return {"visible": false, "fraction": 0.0}
+	return {"visible": true, "fraction": rule.oath_ratio(u)}
+
+
+## 人族羁绊悬停：列出当前人族人数、档位与每项生效特长/数值。
+func _human_talent_tooltip_lines() -> Array[String]:
+	var lines: Array[String] = []
+	var units: Array = []
+	for u: BattleUnit in _units:
+		if u != null and u.side == 0 and not u.summoned:
+			units.append(u)
+	var rule: HumanRules = null
+	if sim != null:
+		for r: BattleRule in sim.rules:
+			if r is HumanRules:
+				rule = r as HumanRules
+				break
+	if rule == null:
+		rule = HumanRules.new()
+	var pv := rule.preview_talents(units, 0, _run.relics)
+	var tier := int(pv.get("tier", 0))
+	if tier <= 0:
+		return lines
+	var human_mult := 1.0 if tier == 1 else (1.5 if tier == 2 else 2.0)
+	var nonhuman_mult := 1.5 if tier == 3 else human_mult
+	var entries: Array = pv.get("entries", [])
+	lines.append("当前生效（%d 人族）" % int(pv.get("count", 0)))
+	for raw: Variant in entries:
+		var e: Dictionary = raw
+		var kind := str(e.get("kind", ""))
+		var base := float(e.get("base", 0.0))
+		var human_text := HumanRules.format_talent_value(kind, base * human_mult)
+		if absf(human_mult - nonhuman_mult) > 0.001:
+			var non_num := HumanRules.format_talent_number(kind, base * nonhuman_mult)
+			lines.append("%s：%s（非人族 %s）" % [str(e.get("name", "")), human_text, non_num])
+		else:
+			lines.append("%s：%s" % [str(e.get("name", "")), human_text])
+	return lines
 
 
 ## 战斗结束：先还原效果 → RunState 结算 → 显示结算遮罩（快照已开战时拍，不再覆盖）。
@@ -898,6 +1050,9 @@ func _finish_battle(win: bool) -> void:
 	_close_forge()
 	_equip_drag_id = ""
 	_equip_drag_active = false
+	# 战后写回永久生命快照（战吼 perm_hp / 巨人之血 perm_hp_relic），再清掉变身等临时效果
+	VitalityRules.write_back_snapshots(_player_board, _units, _run.relics.has("REL_005"))
+	_run.board = _player_board.duplicate(true)
 	_end_battle_effects()
 	_remove_summoned_units()
 	var settle := _run.settle_round(win, "battle")
@@ -972,6 +1127,8 @@ func _snapshot_player_board() -> void:
 			"y": u.y,
 			"star": u.star,
 			"equips": u.equips.duplicate(),
+			"perm_hp": u.perm_hp,
+			"perm_hp_relic": u.perm_hp_relic,
 			"stats": {
 				"hp": u.max_hp,
 				"atk": u.atk,
@@ -1029,7 +1186,7 @@ func _restart_run() -> void:
 	_run.reset()
 	_player_board.clear()
 	_has_board_snapshot = false
-	if _trial_bd == "undead":
+	if TRIAL_IDS.has(_trial_bd):
 		_apply_trial_setup()
 	_run.init_card_pool(_shop_pool)
 	_start()
@@ -1886,6 +2043,8 @@ func _player_unit_at_cell(cell: Vector2i) -> BattleUnit:
 
 ## 当前要预览的光环：拖动落点 > 鼠标悬停单位 > 选中格单位；无光环返回 {}。
 func _aura_preview_now() -> Dictionary:
+	if not AURAS_ENABLED:
+		return {}
 	if not _run.is_prepare():
 		return {}
 	var effects_rows: Array = DataLoader.table("effects")
@@ -1967,6 +2126,8 @@ func _aura_preview_line(state: Dictionary) -> String:
 
 ## 供右侧信息面板复用的光环说明文本。
 func _aura_text_for(u: BattleUnit) -> String:
+	if not AURAS_ENABLED:
+		return ""
 	if u == null:
 		return ""
 	var pv := InfluenceAuras.preview(
@@ -2577,6 +2738,8 @@ func _view_foot(i: int) -> Vector2:
 
 ## 布阵高亮：影响格半透明填充，来源格绿框，命中的友军金框。
 func _draw_aura_cells() -> void:
+	if not AURAS_ENABLED:
+		return
 	var state := _aura_preview_now()
 	if state.is_empty():
 		return
@@ -2739,8 +2902,9 @@ func _refresh_info() -> void:
 		who = "%s · %s" % [row_c.get("race", ""), row_c.get("class", "")]
 	_info_meta.text = "%s · %d★" % [who, u.star]
 	var per_sec := 1.0 / maxf(0.01, u.atk_speed * TICK_SECONDS)
-	_info_stats.text = "生命 %d / %d\n攻击 %d    护甲 %d\n射程 %d    攻速 %.2f 次/秒" % [
-		u.hp, u.max_hp, u.atk, u.defense, u.attack_range, per_sec]
+	var stack_note := "" if u.stacked_hp <= 0 else "  +%d" % u.stacked_hp
+	_info_stats.text = "生命 %d / %d%s\n攻击 %d    护甲 %d\n射程 %d    攻速 %.2f 次/秒" % [
+		u.hp, u.max_hp, stack_note, u.atk, u.defense, u.attack_range, per_sec]
 	_info_damage.text = "本场伤害：造成 %d    承受 %d" % [u.damage_dealt, u.damage_taken]
 	_refresh_info_equips(u)
 	var skill := u.skill_id if u.skill_id != "" else "无主动技能"

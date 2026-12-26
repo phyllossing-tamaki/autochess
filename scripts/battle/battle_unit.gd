@@ -37,6 +37,19 @@ var equips: Array[String] = []
 var summoned: bool = false
 ## 技能伤害倍率（法杖等技能伤害 % 乘区，默认 1.0）。
 var skill_amp: float = 1.0
+## 暴击率（<0 = 使用 BattleSim.CRIT_CHANCE 原常量）。
+var crit_chance: float = -1.0
+## 造成伤害转生命比例（0 = 无）。
+var lifesteal: float = 0.0
+## 被挑衅目标与到期 tick（<= tick 失效）。
+var taunt_target: BattleUnit = null
+var taunt_until: int = 0
+## 本场通过规则叠加的最大生命 / 跨场永久最大生命（战吼 / 巨人之血）。
+var stacked_hp: int = 0
+var perm_hp: int = 0
+var perm_hp_relic: int = 0
+## 变身/法术期间禁止回法力（自然、普攻、受击、装备都不回）。
+var no_mana_gain: bool = false
 ## 开战时数值快照（所有“按开战数值 x%”效果的基准）；0 = 尚未记录。
 var start_max_hp: int = 0
 var start_atk: int = 0
@@ -186,6 +199,11 @@ func to_dict() -> Dictionary:
 		"equips": equips.duplicate(),
 		"summoned": summoned,
 		"skill_amp": skill_amp,
+		"crit_chance": crit_chance,
+		"lifesteal": lifesteal,
+		"stacked_hp": stacked_hp,
+		"perm_hp": perm_hp,
+		"perm_hp_relic": perm_hp_relic,
 		"start_max_hp": start_max_hp,
 		"start_atk": start_atk,
 		"revives_left": revives_left,
@@ -235,6 +253,11 @@ static func from_dict(data: Dictionary) -> BattleUnit:
 				u.equips.append(eq_id)
 	u.summoned = bool(data.get("summoned", false))
 	u.skill_amp = float(data.get("skill_amp", 1.0))
+	u.crit_chance = float(data.get("crit_chance", -1.0))
+	u.lifesteal = float(data.get("lifesteal", 0.0))
+	u.stacked_hp = maxi(0, int(data.get("stacked_hp", 0)))
+	u.perm_hp = maxi(0, int(data.get("perm_hp", 0)))
+	u.perm_hp_relic = maxi(0, int(data.get("perm_hp_relic", 0)))
 	u.start_max_hp = int(data.get("start_max_hp", 0))
 	u.start_atk = int(data.get("start_atk", 0))
 	u.revives_left = maxi(0, int(data.get("revives_left", 0)))

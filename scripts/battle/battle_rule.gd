@@ -35,3 +35,15 @@ func modify_damage(_sim: BattleSim, _src: Variant, _target: BattleUnit, amount: 
 ## 施法时调用；返回 true = 技能已处理，跳过默认的 2 倍攻击伤害。
 func on_cast(_sim: BattleSim, _u: BattleUnit) -> bool:
 	return false
+
+## 每 tick 一次（sim.step 开头，tick 已 +1）。
+func on_tick(_sim: BattleSim) -> void:
+	pass
+
+## 治疗结算后调用；amount = 实际回复量，overflow = 溢出量（请求量 - 实际）。
+func on_heal(_sim: BattleSim, _src: Variant, _target: BattleUnit, _amount: int, _overflow: int) -> void:
+	pass
+
+## 普攻动作结算后调用（仅普通攻击动作；反击/附加伤害/火球溅射不触发）。
+func after_attack(_sim: BattleSim, _attacker: BattleUnit, _target: BattleUnit, _dealt: int) -> void:
+	pass

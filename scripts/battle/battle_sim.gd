@@ -35,6 +35,8 @@ var event_sink: Callable = Callable()
 var before_action: Callable = Callable()
 ## 棋盘格范围（960 / 1920 都是 8×4）；Boss 3×3 移动/占位不能越界。
 var bounds := Rect2i(0, 0, 8, 4)
+## 双方遗物 id 列表（规则读取：联军名册 / 殉誓徽 / 巨人之血等）。
+var relics_by_side: Array = [[], []]
 
 var _started: bool = false
 ## 复生队列：[{unit, at_tick, pct, origin}]
@@ -43,6 +45,7 @@ var _revives: Array = []
 var _spawns: Array = []
 ## 已经处理过倒下流程的单位（复生/重新入列时清除），保证每次倒下只处理一次。
 var _death_done: Dictionary = {}
+const TAUNT_TICKS := 20
 
 ## 8 方向候选（BFS 邻居 + 贪心回退共用）。
 const DIRS8 := [
@@ -198,6 +201,14 @@ func start_battle() -> void:
 	if _started:
 		return
 	_started = true
+	# 跨场永久生命（战吼 perm_hp + 巨人之血 perm_hp_relic）先于规则/装备计入基础生命。
+	for u: BattleUnit in units:
+		if u == null:
+			continue
+		var perm := u.perm_hp + u.perm_hp_relic
+		if perm > 0:
+			u.max_hp += perm
+			u.hp = mini(u.max_hp, u.hp + perm)
 	for r: BattleRule in rules.duplicate():
 		r.on_battle_start(self)
 	for u: BattleUnit in units:
@@ -266,6 +277,8 @@ func step() -> void:
 	tick += 1
 	if not _started:
 		start_battle()
+	for r: BattleRule in rules.duplicate():
+		r.on_tick(self)
 	_scan_deaths()
 	_settle_revives()
 	_settle_spawns()
@@ -281,9 +294,46 @@ func step() -> void:
 			_update_unit(u)
 
 
-## 每 tick 自然回蓝：只有 max_mana>0 的单位结算；小数部分累计到整数再入账。
+## 治疗统一入口：返回实际回复量，并触发 on_heal（amount=实际回复，overflow=溢出）。
+func heal(src: Variant, target: BattleUnit, amount: int) -> int:
+	if target == null or not target.is_alive() or amount <= 0:
+		return 0
+	var before := target.hp
+	target.hp = mini(target.max_hp, target.hp + amount)
+	var actual := target.hp - before
+	var overflow := maxi(0, amount - actual)
+	for r: BattleRule in rules.duplicate():
+		r.on_heal(self, src, target, actual, overflow)
+	return actual
+
+
+## 叠最大生命统一入口：受开战时最大生命 100% 上限约束，当前生命同加（不走 heal）。
+func gain_max_hp(u: BattleUnit, amount: int) -> int:
+	if u == null or amount == 0:
+		return 0
+	var cap := u.start_max_hp if u.start_max_hp > 0 else u.max_hp
+	var new_stacked := clampi(u.stacked_hp + amount, 0, cap)
+	var delta := new_stacked - u.stacked_hp
+	if delta == 0:
+		return 0
+	u.stacked_hp = new_stacked
+	var was_alive := u.hp > 0
+	if resolver != null:
+		resolver.adjust_base(u, {"max_hp": delta})
+	else:
+		u.max_hp = maxi(1, u.max_hp + delta)
+		if was_alive:
+			u.hp = clampi(u.hp + delta, 0, u.max_hp)
+	# resolver.adjust_base 已对存活单位同步当前生命；死亡单位保持 0。
+	if not was_alive:
+		u.hp = 0
+	if delta > 0:
+		_emit("on_max_hp_gain", {"units": units, "unit": u, "amount": delta, "source": "stack"})
+	return delta
+
+
 func _apply_mana_regen(u: BattleUnit) -> void:
-	if u.max_mana <= 0 or u.mana_regen == 0.0:
+	if u.no_mana_gain or u.max_mana <= 0 or u.mana_regen == 0.0:
 		return
 	u.mana_regen_acc += u.mana_regen
 	var gain := int(floor(u.mana_regen_acc))
@@ -294,6 +344,8 @@ func _apply_mana_regen(u: BattleUnit) -> void:
 
 
 func _update_unit(u: BattleUnit) -> void:
+	if u.taunt_target != null and (tick > u.taunt_until or not u.taunt_target.is_alive()):
+		u.taunt_target = null
 	if u.state == BattleUnit.State.CAST:
 		u.cast_cd -= 1
 		if u.cast_cd <= 0:
@@ -311,7 +363,7 @@ func _update_unit(u: BattleUnit) -> void:
 		u.cast_seq += 1
 		return
 
-	var target: BattleUnit = select_attack_target(u, units)
+	var target: BattleUnit = _select_attack_target(u)
 	if target != null:
 		if u.atk_cd <= 0.0:
 			_attack(u, target)
@@ -321,7 +373,7 @@ func _update_unit(u: BattleUnit) -> void:
 	else:
 		# 没有目标时不积攒负冷却，避免重新进入射程后连续爆发
 		u.atk_cd = maxf(u.atk_cd, 0.0)
-		var mover: BattleUnit = select_move_target(u, units)
+		var mover: BattleUnit = _select_move_target(u)
 		if mover != null and u.move_cd <= 0:
 			var n := _choose_step(u, mover)
 			if n != Vector2i(u.x, u.y):
@@ -332,15 +384,40 @@ func _update_unit(u: BattleUnit) -> void:
 				u.move_seq += 1
 
 
+## 挑衅优先：目标存活、在射程内则必打；否则按普通规则选最近敌人。
+func _select_attack_target(u: BattleUnit) -> BattleUnit:
+	var t := u.taunt_target
+	if t != null and t.is_alive() and t.side != u.side and u.distance_to(t) <= u.attack_range:
+		return t
+	return select_attack_target(u, units)
+
+
+## 移动目标：挑衅目标存活且确实能靠近时优先；否则忽略。
+func _select_move_target(u: BattleUnit) -> BattleUnit:
+	var t := u.taunt_target
+	if t != null and t.is_alive() and t.side != u.side:
+		if u.distance_to(t) <= u.attack_range:
+			return t
+		var step := _choose_step(u, t)
+		if step != Vector2i(u.x, u.y):
+			return t
+	return select_move_target(u, units)
+
+
 func _attack(attacker: BattleUnit, target: BattleUnit) -> void:
-	attacker.mana = mini(attacker.max_mana, attacker.mana + MANA_ON_ATTACK)
-	target.mana = mini(target.max_mana, target.mana + MANA_ON_HURT)
+	if not attacker.no_mana_gain:
+		attacker.mana = mini(attacker.max_mana, attacker.mana + MANA_ON_ATTACK)
+	if not target.no_mana_gain:
+		target.mana = mini(target.max_mana, target.mana + MANA_ON_HURT)
 	_emit("on_attack", {"units": units, "owner": attacker, "attacker": attacker, "target": target})
 	for r: BattleRule in rules.duplicate():
 		r.on_attack(self, attacker, target)
+	var dealt := 0
 	if target.is_alive():
 		var dmg: int = _compute_damage(attacker, target)
-		deal_damage(attacker, target, dmg)
+		dealt = deal_damage(attacker, target, dmg)
+	for r: BattleRule in rules.duplicate():
+		r.after_attack(self, attacker, target, dealt)
 	attacker.attack_seq += 1
 
 
@@ -369,6 +446,8 @@ func deal_damage(src: Variant, target: BattleUnit, amount: int) -> int:
 		"units": units, "owner": target, "attacker": attacker,
 		"target": target, "amount": dealt,
 	})
+	if attacker != null and attacker.lifesteal > 0.0 and attacker.is_alive() and dealt > 0:
+		heal(attacker, attacker, maxi(1, int(round(float(dealt) * attacker.lifesteal))))
 	if target.hp <= 0:
 		target.state = BattleUnit.State.DEAD
 		_handle_death(target, attacker)
@@ -518,7 +597,8 @@ func _perform_revive(u: BattleUnit, pct: float) -> void:
 
 
 func _compute_damage(attacker: BattleUnit, target: BattleUnit) -> int:
-	var crit := CRIT_MULT if rng.randf() < CRIT_CHANCE else 1.0
+	var cc := attacker.crit_chance if attacker.crit_chance >= 0.0 else CRIT_CHANCE
+	var crit := CRIT_MULT if rng.randf() < cc else 1.0
 	var raw := raw_damage(float(attacker.atk), float(target.defense), attacker.amp_mult, crit)
 	return maxi(1, int(round(raw)))
 

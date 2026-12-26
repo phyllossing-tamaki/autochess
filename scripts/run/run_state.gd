@@ -562,14 +562,24 @@ func can_equip(unit: BattleUnit, eqp_id: String, board_units: Array = []) -> Str
 	if unit.equips.size() >= EQUIP_SLOTS:
 		return "装备栏已满（最多 %d 件）" % EQUIP_SLOTS
 	var rarity := str(row.get("rarity", "")).strip_edges()
-	if eqp_id == TRANSFORM_UNDEAD_ID:
-		if str(_char_row(unit).get("race", "")).strip_edges() == UNDEAD_RACE:
-			return "亡灵不能装备亡灵转"
-		if unit.equips.has(TRANSFORM_UNDEAD_ID):
-			return "同一种转职装备不能重复携带"
-		for bu: BattleUnit in _team_units(unit, board_units):
-			if bu != unit and bu.equips.has(TRANSFORM_UNDEAD_ID):
-				return "每队最多携带 1 件亡灵转"
+	var grant := str(row.get("grant_trait", "")).strip_edges()
+	if grant == "" and eqp_id == TRANSFORM_UNDEAD_ID:
+		grant = "race:亡灵"
+	if grant != "":
+		var gp := grant.split(":", true, 1)
+		if gp.size() == 2:
+			var gcat := gp[0].strip_edges()
+			var gname := gp[1].strip_edges()
+			var crow := _char_row(unit)
+			if str(crow.get("class", "")).strip_edges() == "独立":
+				return "独立职业不能装备转职装备"
+			if str(crow.get(gcat, "")).strip_edges() == gname:
+				return "%s不能装备%s" % [gname, str(row.get("name_zh", "转职"))]
+			if _unit_has_grant_trait(unit, grant):
+				return "同一种转职装备不能重复携带"
+			for bu: BattleUnit in _team_units(unit, board_units):
+				if bu != unit and _unit_has_grant_trait(bu, grant):
+					return "每队最多携带 1 件同种转职装备"
 	if rarity == "传说" and _unit_has_rarity(unit, "传说"):
 		return "每名角色最多携带 1 件传说装备"
 	if rarity == "神话":
@@ -577,6 +587,19 @@ func can_equip(unit: BattleUnit, eqp_id: String, board_units: Array = []) -> Str
 			if _unit_has_rarity(bu, "神话"):
 				return "每队最多携带 1 件神话装备"
 	return ""
+
+
+func _unit_has_grant_trait(unit: BattleUnit, grant: String) -> bool:
+	if unit == null:
+		return false
+	for eqp_id: String in unit.equips:
+		var row := _equip_row(eqp_id)
+		var g := str(row.get("grant_trait", "")).strip_edges()
+		if g == "" and eqp_id == TRANSFORM_UNDEAD_ID:
+			g = "race:亡灵"
+		if g == grant:
+			return true
+	return false
 
 
 ## 同队单位（传入的 board_units + 备战席 + 单位自身，按单位去重且同 side）。
@@ -942,6 +965,9 @@ func merge_unit_equips(keep_unit: BattleUnit, donor_units: Array, board_units: A
 		var donor: BattleUnit = raw
 		if donor == keep_unit:
 			continue
+		# 三合一：永久生命（战吼 / 巨人之血）各取三者最高，不相加
+		keep_unit.perm_hp = maxi(keep_unit.perm_hp, donor.perm_hp)
+		keep_unit.perm_hp_relic = maxi(keep_unit.perm_hp_relic, donor.perm_hp_relic)
 		for eqp_id: String in donor.equips:
 			moved.append(eqp_id)
 		donor.equips.clear()

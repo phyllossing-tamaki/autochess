@@ -42,6 +42,12 @@ var b: Node2D
 var _run: RunState
 var _asc := 10.0
 var _last_mouse := Vector2.INF
+var _ui_time := 0.0
+## 叠最大生命飘字：BattleUnit -> {amount, last_t, start_t}
+var _hp_floaters: Dictionary = {}
+## 誓言条反击反馈：BattleUnit -> 上次反击次数 / 闪白到期时间
+var _oath_prev_counts: Dictionary = {}
+var _oath_flash_until: Dictionary = {}
 
 
 func setup(battle: Node2D) -> void:
@@ -50,10 +56,67 @@ func setup(battle: Node2D) -> void:
 	_asc = roundf(FONT.get_ascent(FS)) - 2.0   # 字形上方有 2px 留白
 
 
-func _process(_delta: float) -> void:
+func reset_feedback() -> void:
+	_ui_time = 0.0
+	_hp_floaters.clear()
+	_oath_prev_counts.clear()
+	_oath_flash_until.clear()
+
+
+## 同一单位 0.5 秒内多次叠生命合并成一个 +N。
+func add_hp_float(u: BattleUnit, amount: int) -> void:
+	if u == null or amount <= 0:
+		return
+	var now := _ui_time
+	if _hp_floaters.has(u):
+		var f: Dictionary = _hp_floaters[u]
+		if now - float(f.get("last_t", now)) <= 0.5001:
+			f["amount"] = int(f.get("amount", 0)) + amount
+			f["last_t"] = now
+			f["start_t"] = now
+			_hp_floaters[u] = f
+			queue_redraw()
+			return
+	_hp_floaters[u] = {"amount": amount, "last_t": now, "start_t": now}
+	queue_redraw()
+
+
+func _process(delta: float) -> void:
+	_tick_feedback(delta)
 	var m := get_local_mouse_position()
 	if m != _last_mouse:
 		_last_mouse = m
+		queue_redraw()
+
+
+func _tick_feedback(delta: float) -> void:
+	_ui_time += delta
+	var now := _ui_time
+	var changed := false
+	for u: Variant in _hp_floaters.keys():
+		var f: Dictionary = _hp_floaters[u]
+		if now - float(f.get("start_t", 0.0)) >= 1.0:
+			_hp_floaters.erase(u)
+			changed = true
+	if b != null:
+		var rule: OathRules = b._oath_rule() if b.has_method("_oath_rule") else null
+		if rule != null and b.sim != null:
+			for u: BattleUnit in b._units:
+				if u == null:
+					continue
+				var c := rule.counter_count(u)
+				if not _oath_prev_counts.has(u):
+					_oath_prev_counts[u] = c
+				else:
+					if c > int(_oath_prev_counts[u]):
+						_oath_flash_until[u] = now + 0.25
+						changed = true
+					_oath_prev_counts[u] = c
+	for u: Variant in _oath_flash_until.keys():
+		if now >= float(_oath_flash_until[u]):
+			_oath_flash_until.erase(u)
+			changed = true
+	if changed or not _hp_floaters.is_empty() or not _oath_flash_until.is_empty():
 		queue_redraw()
 
 
@@ -61,6 +124,7 @@ func _draw() -> void:
 	if b == null:
 		return
 	_draw_unit_bars()
+	_draw_floaters()
 	_draw_top()
 	_draw_synergy()
 	_draw_inventory()
@@ -231,7 +295,7 @@ func _synergy_rows() -> Array[Dictionary]:
 	for u: BattleUnit in b._units:
 		if u.side == 0 and not u.summoned:
 			allies.append(u)
-	var counts := SynergyCalculator.count_traits(allies, DataLoader.table("characters"))
+	var counts := SynergyCalculator.count_traits(allies, DataLoader.table("characters"), _run.relics)
 	var out: Array[Dictionary] = []
 	var table: Array = DataLoader.table("synergies")
 	for i in table.size():
@@ -413,7 +477,8 @@ func _draw_right_info() -> void:
 	_t(Vector2(x, y), sub, MUTED)
 	y += 18
 	_bar(Rect2(x, y, w, 8), float(u.hp) / maxi(1, u.max_hp), GREEN if u.side == 0 else RED)
-	_t(Vector2(x, y + 10), "生命", MUTED)
+	var hp_label := "生命" if u.stacked_hp <= 0 else "生命 +%d" % u.stacked_hp
+	_t(Vector2(x, y + 10), hp_label, GOLD if u.stacked_hp > 0 else MUTED)
 	_t(Vector2(x, y + 10), "%d/%d" % [u.hp, u.max_hp], TEXT, w, HORIZONTAL_ALIGNMENT_RIGHT)
 	y += 26
 	if u.max_mana > 0:
@@ -583,6 +648,13 @@ func _draw_unit_bars() -> void:
 			_bar(Rect2(top, Vector2(w, 5)), float(u.hp) / maxi(1, u.max_hp), GREEN if u.side == 0 else RED)
 			if u.max_mana > 0:
 				_bar(Rect2(top + Vector2(0, 4), Vector2(w, 4)), float(u.mana) / u.max_mana, BLUE)
+			var oath_state: Dictionary = b._oath_bar_state(u)
+			if bool(oath_state.get("visible", false)):
+				var by := top.y + (8.0 if u.max_mana > 0 else 5.0)
+				var flashing := _oath_flash_until.has(u) and _ui_time < float(_oath_flash_until[u])
+				var oath_frac := 1.0 if flashing else float(oath_state.get("fraction", 0.0))
+				_bar(Rect2(Vector2(top.x, by), Vector2(w, 4)), oath_frac,
+					Color.WHITE if flashing else GOLD)
 			if u.footprint > 1:
 				_t(top - Vector2(20, 14), b._display_name(u), TEXT, w + 40, HORIZONTAL_ALIGNMENT_CENTER, true)
 		if u.star > 1:
@@ -590,6 +662,32 @@ func _draw_unit_bars() -> void:
 				var sp := top + Vector2(w * 0.5 - u.star * 3.5 + k * 7, -7 if u.footprint == 1 else -20)
 				draw_rect(Rect2(sp - Vector2.ONE, Vector2(7, 7)), LINE_DARK)
 				_star(sp)
+
+
+## 叠最大生命飘字（+N）；同一单位 0.5 秒内合并后只画一个数字。
+func _draw_floaters() -> void:
+	if _hp_floaters.is_empty() or b == null:
+		return
+	for raw: Variant in _hp_floaters.keys():
+		if not (raw is BattleUnit):
+			continue
+		var u: BattleUnit = raw as BattleUnit
+		var f: Dictionary = _hp_floaters[raw]
+		var elapsed := _ui_time - float(f.get("start_t", 0.0))
+		if elapsed < 0.0 or elapsed > 1.0:
+			continue
+		var i: int = (b._units as Array).find(u)
+		if i < 0:
+			continue
+		var foot: Vector2 = b._unit_draw_foot(u)
+		var vh: float = b._unit_visual_height(i)
+		var w := 38.0 if u.footprint == 1 else 64.0
+		var rise := 12.0 * clampf(elapsed, 0.0, 1.0)
+		var p := Vector2(foot.x - w * 0.5, foot.y - vh - 25.0 - rise)
+		var alpha := 1.0 if elapsed <= 0.65 else clampf((1.0 - elapsed) / 0.35, 0.0, 1.0)
+		var col := Color("a8e36a")
+		col.a = alpha
+		_t(p, "+%d" % int(f.get("amount", 0)), col, w, HORIZONTAL_ALIGNMENT_CENTER, true)
 
 
 # ---------------------------------------------------------------------------
@@ -630,8 +728,8 @@ func _draw_drag() -> void:
 		_t(p + Vector2(-40, 22), b._drag_name, TEXT, 80, HORIZONTAL_ALIGNMENT_CENTER, true)
 
 
-func _tooltip(at: Vector2, title: String, title_col: Color, body: String) -> void:
-	var w := 190.0
+func _tooltip(at: Vector2, title: String, title_col: Color, body: String, p_width: float = 190.0) -> void:
+	var w := p_width
 	var h := _wrap_h(body, w - 20) + 30
 	var p := Vector2(at.x, clampf(at.y, 6, 534 - h))
 	_panel(Rect2(p, Vector2(w, h)), INK, GOLD)
@@ -652,7 +750,14 @@ func _draw_tooltips() -> void:
 				var text := str(rows[i]["row"].get("tier%d_effect" % k, ""))
 				if text != "":
 					lines.append(("▶ " if k == int(rows[i]["tier"]) else "") + text)
-			_tooltip(Vector2(sr.end.x + 4, _last_mouse.y - 10), rows[i]["name"], rows[i]["color"], "\n".join(lines))
+			var tooltip_w := 260.0 if String(rows[i]["name"]) == "人族" else 190.0
+			if String(rows[i]["name"]) == "人族":
+				var human_lines: Array = b._human_talent_tooltip_lines()
+				if not human_lines.is_empty():
+					for hl: Variant in human_lines:
+						lines.append(str(hl))
+			_tooltip(Vector2(sr.end.x + 4, _last_mouse.y - 10), rows[i]["name"], rows[i]["color"],
+				"\n".join(lines), tooltip_w)
 		return
 	var hit: Dictionary = b._inventory_row_at(_last_mouse)
 	if not hit.is_empty():

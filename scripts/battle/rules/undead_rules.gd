@@ -39,6 +39,7 @@ const LANTERN_ID := "EQP_037"
 const TRANSFORM_ID := "EQP_042"
 
 var _chars: Dictionary = {}
+var _char_rows: Array = []
 var _tier: Array[int] = [0, 0]
 ## unit -> { source_key -> stacks }
 var _stacks: Dictionary = {}
@@ -48,6 +49,7 @@ var _split_mothers: Dictionary = {}
 
 func _init(p_rows: Dictionary = {}) -> void:
 	var char_rows: Array = p_rows.get("characters", RuleData.table("characters"))
+	_char_rows = char_rows
 	_chars.clear()
 	for row: Variant in char_rows:
 		if row is Dictionary:
@@ -63,16 +65,17 @@ func _init(p_rows: Dictionary = {}) -> void:
 
 func on_battle_start(sim: BattleSim) -> void:
 	for s: int in [0, 1]:
-		var seen := {}
-		var count := 0
+		var units: Array = []
 		for u: BattleUnit in sim.units:
-			if u.side != s or seen.has(u.id):
-				continue
-			if _is_undead(u):
-				seen[u.id] = true
-				count += 1
+			if u != null and u.side == s:
+				units.append(u)
+		var relics: Array = []
+		if s < sim.relics_by_side.size() and sim.relics_by_side[s] is Array:
+			relics = sim.relics_by_side[s] as Array
+		var counts := SynergyCalculator.count_traits(units, _char_rows, relics)
+		var count := int((counts["race"] as Dictionary).get(UNDEAD_RACE, {}).get("count", 0))
 		var tier := 0
-		for i in TIER_COUNTS.size():
+		for i: int in TIER_COUNTS.size():
 			if count >= int(TIER_COUNTS[i]):
 				tier = i + 1
 		_tier[s] = tier
@@ -193,10 +196,7 @@ func _revive_charges(u: BattleUnit) -> int:
 
 
 func _is_undead(u: BattleUnit) -> bool:
-	if u.equips.has(TRANSFORM_ID):
-		return true
-	var row: Dictionary = _chars.get(u.id, {})
-	return str(row.get("race", "")).strip_edges() == UNDEAD_RACE
+	return SynergyCalculator.unit_has_trait(u, "race", UNDEAD_RACE, _char_rows)
 
 
 func _baby_row() -> Dictionary:

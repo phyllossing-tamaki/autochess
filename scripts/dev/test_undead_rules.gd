@@ -743,10 +743,10 @@ func _test_equipment_effects() -> void:
 		if s.get("id") == "SYN_006":
 			tier_with = int(s.get("tier", 0))
 	_check(tier_without == 2 and tier_with == 3, "EQP_042 亡灵转: +1 undead synergy count, activates 6 tier")
-	# 原羁绊保留（圣骑士仍有人类 + 职业）
+	# 原羁绊保留（圣骑士仍有人族 + 职业）
 	var has_human := false
 	for s: Dictionary in active_with:
-		if s.get("name_zh") == "人类":
+		if s.get("name_zh") == "人族":
 			has_human = true
 	_check(has_human, "亡灵转 keeps original race synergy")
 	# 亡灵转携带者被视为亡灵，可享受 4 档加攻

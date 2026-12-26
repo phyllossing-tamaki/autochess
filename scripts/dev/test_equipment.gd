@@ -81,7 +81,7 @@ func _test_limits() -> void:
 	var st := RunState.new()
 	st.inventory.clear()
 	# 传说每人最多 1 件
-	var pal := _u("CH_006") # 人类，非亡灵
+	var pal := _u("CH_006") # 人族，非亡灵
 	st.inventory.append("EQP_037")
 	_check(st.equip(pal, "EQP_037", [pal]), "first legend equips")
 	st.inventory.append("EQP_042")
@@ -121,15 +121,18 @@ func _test_forge_options() -> void:
 	st.inventory.clear()
 	st.gold = 100
 	var op := st.forge_options("EQP_001")
-	_check(op.size() == 1 and op[0] == "EQP_013", "forge_options(EQP_001) lists matching quality")
+	_check(op.size() == 2 and op.has("EQP_013") and op.has("EQP_020"),
+		"forge_options(EQP_001) lists 收魂镰 + 回誓剑")
 	var op_again := st.forge_options("EQP_001")
-	_check(op_again.size() == 1 and op_again[0] == "EQP_013", "forge_options keeps cached candidates")
+	_check(op_again.size() == 2 and op_again.has("EQP_013") and op_again.has("EQP_020"),
+		"forge_options keeps cached candidates")
 	var g := st.gold
 	var refreshed := st.refresh_forge_options("EQP_001")
-	_check(st.gold == g - 10 and refreshed.size() == 1 and refreshed[0] == "EQP_013",
+	_check(st.gold == g - 10 and refreshed.size() == 2 and refreshed.has("EQP_013") and refreshed.has("EQP_020"),
 		"refresh forge options costs 10 gold")
 	var op_spear := st.forge_options("EQP_002")
-	_check(op_spear.size() == 1 and op_spear[0] == "EQP_017", "forge_options(EQP_002) returns EQP_017")
+	_check(op_spear.size() == 2 and op_spear.has("EQP_017") and op_spear.has("EQP_022"),
+		"forge_options(EQP_002) returns 噬魂矛 + 誓师长枪")
 	st.gold = 5
 	var g_low := st.gold
 	st.refresh_forge_options("EQP_001")

@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-## 羁绊 -> EffectResolver 串联：2 人类 / 4 人类档，换档时先移除旧来源。
+## 羁绊 -> EffectResolver 串联：2 人族 / 4 人族档，换档时先移除旧来源。
 ## godot --headless --path . -s res://scripts/dev/test_synergy_effect.gd
 extends SceneTree
 
@@ -37,9 +37,9 @@ func _effect(id: String, value: float) -> Dictionary:
 func _initialize() -> void:
 	var chars: Array = JSON.parse_string(FileAccess.get_file_as_string("res://data/characters.json")) as Array
 	var synergies := [{
-		"id": "SYN_HUMAN", "name_zh": "人类", "category": "种族",
-		"tier1_count": 2, "tier1_effect_id": "EFF_HUMAN_2", "tier1_effect": "2 人类 +10 护甲",
-		"tier2_count": 4, "tier2_effect_id": "EFF_HUMAN_4", "tier2_effect": "4 人类 +25 护甲",
+		"id": "SYN_HUMAN", "name_zh": "人族", "category": "种族",
+		"tier1_count": 2, "tier1_effect_id": "EFF_HUMAN_2", "tier1_effect": "2 人族 +10 护甲",
+		"tier2_count": 4, "tier2_effect_id": "EFF_HUMAN_4", "tier2_effect": "4 人族 +25 护甲",
 	}]
 	var effects := [_effect("EFF_HUMAN_2", 10), _effect("EFF_HUMAN_4", 25)]
 
@@ -51,7 +51,7 @@ func _initialize() -> void:
 	r.apply(active[0]["effect_id"], "synergy:SYN_HUMAN", {"units": board, "owner": board[0]})
 	_check(board[0].defense == 15 and board[1].defense == 15, "tier1 applies +10 def")
 
-	# 升到 4 人类：先移除旧来源，再套 2 档
+	# 升到 4 人族：先移除旧来源，再套 2 档
 	board.append(_u("CH_006"))
 	board.append(_u("CH_007"))
 	r.remove_source("synergy:SYN_HUMAN")
