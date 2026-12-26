@@ -4,8 +4,12 @@
 class_name SynergyCalculator
 extends RefCounted
 
+const TRANSFORM_UNDEAD_ID := "EQP_042"
+const UNDEAD_RACE := "亡灵"
+
 ## 棋盘单位 -> {unique_ids, race: {trait: {count, ids}}, class: {...}}
 ## character_rows 由调用方传入（通常 DataLoader.table("characters")），保证纯逻辑可测。
+## 携带亡灵转（EQP_042）的单位额外视为亡灵（原羁绊保留；同名角色仍只计 1 次）。
 static func count_traits(board_units: Array, character_rows: Array) -> Dictionary:
 	var rows: Array = character_rows
 	var by_id := {}
@@ -15,23 +19,49 @@ static func count_traits(board_units: Array, character_rows: Array) -> Dictionar
 			by_id[rid] = row
 
 	var seen := {}
-	var traits := {"race": {}, "class": {}}
+	var order: Array[String] = []
+	var transform := {}
 	for unit: Variant in board_units:
 		var id := _unit_id(unit)
-		if id == "" or seen.has(id):
+		if id == "":
 			continue
-		seen[id] = true
+		if not seen.has(id):
+			seen[id] = true
+			order.append(id)
+		if _unit_has_equip(unit, TRANSFORM_UNDEAD_ID):
+			transform[id] = true
+	var traits := {"race": {}, "class": {}}
+	for id: String in order:
 		var row: Dictionary = by_id.get(id, {})
 		for key: String in ["race", "class"]:
 			var name := str(row.get(key, "")).strip_edges()
 			if name == "":
 				continue
-			var bucket: Dictionary = traits[key]
-			if not bucket.has(name):
-				bucket[name] = {"count": 0, "ids": []}
-			bucket[name]["count"] += 1
-			bucket[name]["ids"].append(id)
-	return {"unique_ids": seen.keys(), "race": traits["race"], "class": traits["class"]}
+			_add_trait(traits[key], name, id)
+		if transform.has(id):
+			var race := str(row.get("race", "")).strip_edges()
+			if race != UNDEAD_RACE:
+				_add_trait(traits["race"], UNDEAD_RACE, id)
+	return {"unique_ids": order, "race": traits["race"], "class": traits["class"]}
+
+
+static func _add_trait(bucket_in: Dictionary, trait_name: String, id: String) -> void:
+	if not bucket_in.has(trait_name):
+		bucket_in[trait_name] = {"count": 0, "ids": []}
+	bucket_in[trait_name]["count"] += 1
+	bucket_in[trait_name]["ids"].append(id)
+
+
+static func _unit_has_equip(unit: Variant, eqp_id: String) -> bool:
+	if unit == null:
+		return false
+	if unit is BattleUnit:
+		return (unit as BattleUnit).equips.has(eqp_id)
+	if unit is Dictionary:
+		var raw: Variant = (unit as Dictionary).get("equips", [])
+		if raw is Array:
+			return (raw as Array).has(eqp_id)
+	return false
 
 
 ## 命中档位的羁绊：[{id, name_zh, category, count, tier, effect_id, effect_text}]

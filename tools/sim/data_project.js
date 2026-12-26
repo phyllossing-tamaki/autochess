@@ -2,8 +2,8 @@
 window.SIM_DATA_PROJECT = {
   "meta": {
     "id": "project",
-    "name": "项目现状 · 37 棋 / 6 稀有度 / 7 级",
-    "note": "由 tools/sim/build_project_data.py 从 data/characters.json、probabilities.json、synergies.json 生成；口径见 scripts/data/economy.gd / docs/economy_values.md（2026-12-10 定版，2026-12-18 补：刷新 25、卡池副本 20/15/12/9/9/9、出售退池、每节点免费开 1 店）。已填 37/37 槽（普通8、优秀7、卓越7、英雄7、传说6、神话2）；羁绊 17 条。"
+    "name": "项目现状 · 38 棋 / 6 稀有度 / 7 级",
+    "note": "由 tools/sim/build_project_data.py 从 data/characters.json、probabilities.json、synergies.json 生成；口径见 scripts/data/economy.gd / docs/economy_values.md（2026-12-10 定版，2026-12-18 补：刷新 25、卡池副本 20/15/12/9/9/9、出售退池、每节点免费开 1 店）。已填 38/38 槽（普通8、优秀8、卓越9、英雄7、传说4、神话2）；羁绊 16 条。"
   },
   "rules": {
     "shopSlots": 5,
@@ -38,7 +38,7 @@ window.SIM_DATA_PROJECT = {
       },
       "freeShop": true
     },
-    "poolLabel": "已填 37/37 槽"
+    "poolLabel": "已填 38/38 槽"
   },
   "tiers": [
     {
@@ -158,13 +158,11 @@ window.SIM_DATA_PROJECT = {
       "name": "人类",
       "tiers": [
         2,
-        4,
-        6
+        4
       ],
       "effects": [
         "2 人类：全体友军攻击 +3",
-        "4 人类：全体友军攻击 +7",
-        "6 人类：全体友军攻击 +12"
+        "4 人类：全体友军攻击 +7"
       ]
     },
     {
@@ -172,31 +170,23 @@ window.SIM_DATA_PROJECT = {
       "name": "精灵",
       "tiers": [
         2,
-        4,
-        6
+        4
       ],
       "effects": [
         "2 精灵：全体友军伤害 +4%",
-        "4 精灵：全体友军伤害 +9%",
-        "6 精灵：全体友军伤害 +15%"
+        "4 精灵：全体友军伤害 +9%"
       ]
     },
     {
       "id": "race_兽人",
       "name": "兽人",
       "tiers": [
-        1,
         2,
-        3,
-        4,
-        5
+        4
       ],
       "effects": [
-        "1 兽人：全体友军防御 +1",
         "2 兽人：全体友军防御 +2",
-        "3 兽人：全体友军防御 +4",
-        "4 兽人：全体友军防御 +7",
-        "5 兽人：全体友军防御 +11"
+        "4 兽人：全体友军防御 +7"
       ]
     },
     {
@@ -215,28 +205,26 @@ window.SIM_DATA_PROJECT = {
       "id": "race_恶魔",
       "name": "恶魔",
       "tiers": [
-        1,
         2,
-        3
+        4
       ],
       "effects": [
-        "1 恶魔：全体友军伤害 +3%",
         "2 恶魔：全体友军伤害 +6%",
-        "3 恶魔：全体友军伤害 +10%"
+        "4 恶魔：全体友军伤害 +10%"
       ]
     },
     {
       "id": "race_亡灵",
       "name": "亡灵",
       "tiers": [
-        3,
-        5,
-        7
+        2,
+        4,
+        6
       ],
       "effects": [
-        "3 亡灵：全体友军攻击 +5",
-        "5 亡灵：全体友军攻击 +10",
-        "7 亡灵：全体友军攻击 +16"
+        "2 亡灵：亡灵每场可复生 1 次",
+        "4 亡灵：每有友军阵亡，存活的亡灵攻击 +6%（最多 10 次）",
+        "6 亡灵：全队都能复生；复生只需 1.5 秒，且生命上限不减半"
       ]
     },
     {
@@ -249,16 +237,6 @@ window.SIM_DATA_PROJECT = {
       "effects": [
         "2 野兽：全体友军生命 +40",
         "3 野兽：全体友军生命 +90"
-      ]
-    },
-    {
-      "id": "race_元素",
-      "name": "元素",
-      "tiers": [
-        2
-      ],
-      "effects": [
-        "2 元素：全体友军生命 +50"
       ]
     },
     {
@@ -288,12 +266,10 @@ window.SIM_DATA_PROJECT = {
       "name": "守卫",
       "tiers": [
         2,
-        3,
         4
       ],
       "effects": [
         "2 守卫：全体友军防御 +2",
-        "3 守卫：全体友军防御 +5",
         "4 守卫：全体友军防御 +9"
       ]
     },
@@ -302,13 +278,11 @@ window.SIM_DATA_PROJECT = {
       "name": "游侠",
       "tiers": [
         2,
-        3,
-        4
+        3
       ],
       "effects": [
         "2 游侠：全体友军伤害 +3%",
-        "3 游侠：全体友军伤害 +6%",
-        "4 游侠：全体友军伤害 +10%"
+        "3 游侠：全体友军伤害 +6%"
       ]
     },
     {
@@ -316,12 +290,10 @@ window.SIM_DATA_PROJECT = {
       "name": "法师",
       "tiers": [
         2,
-        3,
         4
       ],
       "effects": [
         "2 法师：全体友军伤害 +5%",
-        "3 法师：全体友军伤害 +10%",
         "4 法师：全体友军伤害 +16%"
       ]
     },
@@ -330,12 +302,10 @@ window.SIM_DATA_PROJECT = {
       "name": "刺客",
       "tiers": [
         2,
-        3,
         4
       ],
       "effects": [
         "2 刺客：全体友军攻击 +5",
-        "3 刺客：全体友军攻击 +8",
         "4 刺客：全体友军攻击 +13"
       ]
     },
@@ -344,12 +314,10 @@ window.SIM_DATA_PROJECT = {
       "name": "战士",
       "tiers": [
         2,
-        3,
         4
       ],
       "effects": [
         "2 战士：全体友军攻击 +3",
-        "3 战士：全体友军攻击 +6",
         "4 战士：全体友军攻击 +10"
       ]
     },
@@ -358,13 +326,11 @@ window.SIM_DATA_PROJECT = {
       "name": "辅助",
       "tiers": [
         2,
-        3,
-        4
+        3
       ],
       "effects": [
         "2 辅助：全体友军生命 +35",
-        "3 辅助：全体友军生命 +70",
-        "4 辅助：全体友军生命 +120"
+        "3 辅助：全体友军生命 +70"
       ]
     },
     {
@@ -372,13 +338,11 @@ window.SIM_DATA_PROJECT = {
       "name": "术士",
       "tiers": [
         2,
-        3,
-        4
+        3
       ],
       "effects": [
         "2 术士：全体友军伤害 +4%",
-        "3 术士：全体友军伤害 +8%",
-        "4 术士：全体友军伤害 +13%"
+        "3 术士：全体友军伤害 +8%"
       ]
     },
     {
@@ -416,8 +380,8 @@ window.SIM_DATA_PROJECT = {
     {
       "id": "CH_004",
       "name": "盗贼",
-      "tier": 2,
-      "price": 20,
+      "tier": 1,
+      "price": 10,
       "origin": "race_兽人",
       "class": "class_刺客"
     },
@@ -448,8 +412,8 @@ window.SIM_DATA_PROJECT = {
     {
       "id": "CH_008",
       "name": "术士",
-      "tier": 4,
-      "price": 50,
+      "tier": 2,
+      "price": 20,
       "origin": "race_恶魔",
       "class": "class_术士"
     },
@@ -480,25 +444,25 @@ window.SIM_DATA_PROJECT = {
     {
       "id": "CH_012",
       "name": "腐化史莱姆",
-      "tier": 1,
-      "price": 10,
+      "tier": 3,
+      "price": 30,
       "origin": "race_亡灵",
       "class": "class_守卫"
     },
     {
       "id": "CH_013",
-      "name": "剑士",
+      "name": "符文剑士",
       "tier": 2,
       "price": 20,
-      "origin": "race_人类",
+      "origin": "race_矮人",
       "class": "class_战士"
     },
     {
       "id": "CH_014",
-      "name": "精灵射手",
+      "name": "角鹰射手",
       "tier": 3,
       "price": 30,
-      "origin": "race_精灵",
+      "origin": "race_野兽",
       "class": "class_游侠"
     },
     {
@@ -519,9 +483,9 @@ window.SIM_DATA_PROJECT = {
     },
     {
       "id": "CH_017",
-      "name": "骷髅守卫",
-      "tier": 1,
-      "price": 10,
+      "name": "守陵骷髅",
+      "tier": 2,
+      "price": 20,
       "origin": "race_亡灵",
       "class": "class_守卫"
     },
@@ -592,14 +556,14 @@ window.SIM_DATA_PROJECT = {
     {
       "id": "CH_026",
       "name": "恶魔巫师",
-      "tier": 4,
-      "price": 50,
+      "tier": 3,
+      "price": 30,
       "origin": "race_恶魔",
       "class": "class_法师"
     },
     {
       "id": "CH_027",
-      "name": "骷髅法师",
+      "name": "唤骨法师",
       "tier": 4,
       "price": 50,
       "origin": "race_亡灵",
@@ -632,25 +596,25 @@ window.SIM_DATA_PROJECT = {
     {
       "id": "CH_031",
       "name": "影豹刺客",
-      "tier": 5,
-      "price": 100,
+      "tier": 4,
+      "price": 50,
       "origin": "race_野兽",
       "class": "class_刺客"
     },
     {
       "id": "CH_032",
-      "name": "元素法师",
+      "name": "焰狱法师",
       "tier": 5,
       "price": 100,
-      "origin": "race_元素",
+      "origin": "race_恶魔",
       "class": "class_法师"
     },
     {
       "id": "CH_033",
-      "name": "元素术士",
-      "tier": 5,
-      "price": 100,
-      "origin": "race_元素",
+      "name": "深渊术士",
+      "tier": 4,
+      "price": 50,
+      "origin": "race_恶魔",
       "class": "class_术士"
     },
     {
@@ -684,6 +648,14 @@ window.SIM_DATA_PROJECT = {
       "price": 50,
       "origin": "race_人类",
       "class": "class_辅助"
+    },
+    {
+      "id": "CH_038",
+      "name": "史莱姆幼体",
+      "tier": 1,
+      "price": 10,
+      "origin": "race_亡灵",
+      "class": "class_守卫"
     }
   ]
 };

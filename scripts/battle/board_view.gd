@@ -14,6 +14,9 @@ signal cell_clicked(cell: Vector2i)
 @export var rows: int = 4
 @export var line_width: float = 2.0
 
+## 由场景注入；不注入时按 origin / cell_size 生成平面棋盘。
+var projection: BoardProjection
+
 const HOVER := Color(0.33, 0.65, 0.76, 0.95)
 const HOVER_FILL := Color(0.33, 0.65, 0.76, 0.12)
 const SELECTED := Color(1.0, 0.9, 0.35, 0.95)
@@ -27,6 +30,8 @@ var blocked: Dictionary = {}
 
 
 func _ready() -> void:
+	if projection == null:
+		projection = BoardProjection.flat(origin, cell_size, cols, rows)
 	var vp := get_viewport()
 	# SubViewport（截图/预览）没有 mouse_exited 信号，跳过连接。
 	if vp != null and vp.has_signal("mouse_exited"):
@@ -58,27 +63,20 @@ func _on_mouse_exited() -> void:
 
 
 func _cell_at(pos: Vector2) -> Vector2i:
-	var local := pos - origin
-	if local.x < 0.0 or local.y < 0.0:
-		return Vector2i(-1, -1)
-	var cell := Vector2i(int(local.x / cell_size), int(local.y / cell_size))
-	return cell if _in_bounds(cell) else Vector2i(-1, -1)
+	return projection.cell_at(pos)
 
 
 func _in_bounds(cell: Vector2i) -> bool:
 	return cell.x >= 0 and cell.y >= 0 and cell.x < cols and cell.y < rows
 
 
-func _cell_rect(cell: Vector2i) -> Rect2:
-	return Rect2(origin + Vector2(cell) * cell_size, Vector2(cell_size, cell_size))
-
-
 func _draw_cell(cell: Vector2i, fill: Color, line: Color) -> void:
 	if not _in_bounds(cell):
 		return
-	var rect := _cell_rect(cell)
-	draw_rect(rect.grow(-line_width), fill, true)
-	draw_rect(rect.grow(-line_width), line, false, line_width)
+	var poly := projection.cell_polygon(cell)
+	draw_colored_polygon(poly, fill)
+	poly.append(poly[0])
+	draw_polyline(poly, line, line_width)
 
 
 func _draw() -> void:

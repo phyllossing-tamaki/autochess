@@ -31,6 +31,18 @@ var cast_time: int = 3       ## 施法前摇 tick
 var cast_cd: int = 0
 var skill_id: String = ""
 
+## 装备栏（装备 id，最多 3 件）；战斗中复制的幼体继承同一份 id 列表。
+var equips: Array[String] = []
+## 是否战斗中生成（分裂幼体等）：不占人口、不计羁绊、不进棋盘快照。
+var summoned: bool = false
+## 技能伤害倍率（法杖等技能伤害 % 乘区，默认 1.0）。
+var skill_amp: float = 1.0
+## 开战时数值快照（所有“按开战数值 x%”效果的基准）；0 = 尚未记录。
+var start_max_hp: int = 0
+var start_atk: int = 0
+## 本场剩余可复生次数。
+var revives_left: int = 0
+
 ## 本场战斗统计（右侧伤害面板 / 单位信息用）。
 var damage_dealt: int = 0    ## 造成的总伤害
 var damage_taken: int = 0    ## 承受的总伤害
@@ -171,6 +183,12 @@ func to_dict() -> Dictionary:
 		"cast_time": cast_time,
 		"cast_cd": cast_cd,
 		"skill_id": skill_id,
+		"equips": equips.duplicate(),
+		"summoned": summoned,
+		"skill_amp": skill_amp,
+		"start_max_hp": start_max_hp,
+		"start_atk": start_atk,
+		"revives_left": revives_left,
 		"damage_dealt": damage_dealt,
 		"damage_taken": damage_taken,
 		"x": x,
@@ -206,6 +224,20 @@ static func from_dict(data: Dictionary) -> BattleUnit:
 	u.cast_time = int(data.get("cast_time", 3))
 	u.cast_cd = int(data.get("cast_cd", 0))
 	u.skill_id = str(data.get("skill_id", ""))
+	u.equips.clear()
+	var saved_equips: Variant = data.get("equips", [])
+	if saved_equips is Array:
+		for raw_eq: Variant in saved_equips:
+			if u.equips.size() >= 3:
+				break
+			var eq_id := str(raw_eq).strip_edges()
+			if eq_id != "":
+				u.equips.append(eq_id)
+	u.summoned = bool(data.get("summoned", false))
+	u.skill_amp = float(data.get("skill_amp", 1.0))
+	u.start_max_hp = int(data.get("start_max_hp", 0))
+	u.start_atk = int(data.get("start_atk", 0))
+	u.revives_left = maxi(0, int(data.get("revives_left", 0)))
 	u.damage_dealt = int(data.get("damage_dealt", 0))
 	u.damage_taken = int(data.get("damage_taken", 0))
 	u.x = int(data.get("x", 0))

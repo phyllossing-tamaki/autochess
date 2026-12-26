@@ -381,7 +381,28 @@ func _snapshot(unit: BattleUnit) -> void:
 	}
 
 
-## 从 base 重算；会按 max_hp 变化同步当前 hp。
+## 调整单位的基础属性（改的是 _base，避免被下一次 _recompute 覆盖）。
+## delta 支持：{"atk": +n, "max_hp": +n, "atk_speed_mult": x, "defense": +n}。
+## 先快照，再改 _base，再重算。
+func adjust_base(unit: BattleUnit, delta: Dictionary) -> void:
+	if unit == null:
+		return
+	_snapshot(unit)
+	var b: Dictionary = _base.get(unit, {})
+	if b.is_empty():
+		return
+	if delta.has("atk"):
+		b["atk"] = float(b["atk"]) + float(delta["atk"])
+	if delta.has("max_hp"):
+		b["max_hp"] = float(b["max_hp"]) + float(delta["max_hp"])
+	if delta.has("defense"):
+		b["defense"] = float(b["defense"]) + float(delta["defense"])
+	if delta.has("atk_speed_mult"):
+		b["atk_speed"] = float(b["atk_speed"]) * float(delta["atk_speed_mult"])
+	_recompute(unit)
+
+
+## 从 base 重算；会按 max_hp 变化同步当前 hp（死者保持 hp=0，不会被加成活人）。
 func _recompute(unit: BattleUnit) -> void:
 	var b: Dictionary = _base.get(unit, {})
 	if b.is_empty():
@@ -412,6 +433,7 @@ func _recompute(unit: BattleUnit) -> void:
 				speed = _apply_float(speed, str(m["op"]), v)
 			"mana_regen":
 				mana_regen = _apply_float(mana_regen, str(m["op"]), v)
+	var was_dead := unit.hp <= 0
 	var old_max := unit.max_hp
 	unit.max_hp = maxi(1, max_hp)
 	unit.atk = maxi(0, atk)
@@ -419,7 +441,10 @@ func _recompute(unit: BattleUnit) -> void:
 	unit.amp_mult = maxf(0.0, amp)
 	unit.atk_speed = maxf(0.1, speed)
 	unit.mana_regen = maxf(0.0, mana_regen)
-	unit.hp = clampi(unit.hp + (unit.max_hp - old_max), 0, unit.max_hp)
+	if was_dead:
+		unit.hp = 0
+	else:
+		unit.hp = clampi(unit.hp + (unit.max_hp - old_max), 0, unit.max_hp)
 
 
 ## 护盾等动态条件变化后重算所有已快照单位的 modifier（has_shield 等）。

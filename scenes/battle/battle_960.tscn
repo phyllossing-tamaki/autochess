@@ -1,18 +1,28 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=9 format=3]
 
 [ext_resource type="Script" path="res://scripts/scenes/battle_960.gd" id="1_script"]
-[ext_resource type="Texture2D" path="res://assets/sprites/maps/a2_14_checkpoint_960/bg_sharp.png" id="2_bg"]
+[ext_resource type="Texture2D" path="res://assets/sprites/maps/hd2d_v6/bg_day.png" id="2_bg"]
 [ext_resource type="Script" path="res://scripts/battle/board_view.gd" id="3_board"]
 [ext_resource type="Resource" path="res://assets/ui/battle_ui_skin.tres" id="4_skin"]
+[ext_resource type="Shader" path="res://assets/shaders/stage_ambient.gdshader" id="5_ambient"]
+[ext_resource type="Texture2D" path="res://assets/sprites/maps/hd2d_v6/fx_mask.png" id="6_mask"]
+[ext_resource type="Texture2D" path="res://assets/sprites/maps/hd2d_v6/bg_dusk.png" id="7_dusk"]
+
+[sub_resource type="ShaderMaterial" id="mat_stage"]
+shader = ExtResource("5_ambient")
+shader_parameter/fx_mask = ExtResource("6_mask")
 
 [node name="Battle960" type="Node2D"]
 script = ExtResource("1_script")
 anim_mode = true
 ui_skin = ExtResource("4_skin")
+projection_path = "res://assets/sprites/maps/hd2d_v6/projection.json"
+dusk_background = ExtResource("7_dusk")
 
 [node name="Background" type="Sprite2D" parent="."]
 z_index = -20
 texture_filter = 1
+material = SubResource("mat_stage")
 centered = false
 texture = ExtResource("2_bg")
 

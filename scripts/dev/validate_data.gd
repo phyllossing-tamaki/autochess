@@ -17,11 +17,14 @@ const SCHEMA := {
 	},
 	"equipment": {
 		"prefix": "EQP_",
-		"required": ["id", "name_zh", "rarity", "cost", "effect_id"],
+		"required": ["id", "name_zh", "rarity", "cost"],
 		"refs": {"effect_id": "effects", "forge_from": "equipment"},
 		"enums": {"rarity": "equip_rarity"},
-		"ranges": {"cost": [0, 99999], "charges": [-1, 9999]},
-		"deprecated": ["stat_atk", "stat_ap", "stat_def", "stat_hp", "stat_mana", "stat_mana_regen", "mod_amp_pct"],
+		"ranges": {
+			"cost": [0, 99999], "charges": [-1, 9999],
+			"stat_atk_speed_pct": [-999, 999], "stat_skill_amp_pct": [-999, 999],
+		},
+		"deprecated": ["stat_ap", "stat_mana_regen", "mod_amp_pct"],
 	},
 	"items": {
 		"prefix": "ITM_",

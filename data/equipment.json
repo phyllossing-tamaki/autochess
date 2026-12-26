@@ -5,22 +5,24 @@
 		"name_en": "",
 		"name_ja": "",
 		"rarity": "基础",
-		"cost": 10,
+		"cost": 20,
 		"icon": "",
-		"stat_atk": "",
+		"stat_atk": 5,
 		"stat_ap": "",
 		"stat_def": "",
 		"stat_hp": "",
 		"stat_mana": "",
 		"stat_mana_regen": "",
 		"mod_amp_pct": "",
-		"effect_id": "EFF_ATK_UP",
-		"effect_zh": "",
+		"effect_id": "",
+		"effect_zh": "攻击 +5",
 		"tags": "",
-		"note": "M1 占位",
+		"note": "§11.6 基础装备",
 		"charges": -1,
 		"keyword": "",
-		"forge_from": ""
+		"forge_from": "",
+		"stat_atk_speed_pct": "",
+		"stat_skill_amp_pct": ""
 	},
 	{
 		"id": "EQP_002",
@@ -28,22 +30,24 @@
 		"name_en": "",
 		"name_ja": "",
 		"rarity": "基础",
-		"cost": 10,
+		"cost": 20,
 		"icon": "",
-		"stat_atk": "",
+		"stat_atk": 3,
 		"stat_ap": "",
 		"stat_def": "",
 		"stat_hp": "",
 		"stat_mana": "",
 		"stat_mana_regen": "",
 		"mod_amp_pct": "",
-		"effect_id": "EFF_ATK_UP",
-		"effect_zh": "",
+		"effect_id": "",
+		"effect_zh": "攻击 +3，攻速 +5%",
 		"tags": "",
-		"note": "M1 占位",
+		"note": "§11.6 基础装备",
 		"charges": -1,
 		"keyword": "",
-		"forge_from": ""
+		"forge_from": "",
+		"stat_atk_speed_pct": 5,
+		"stat_skill_amp_pct": ""
 	},
 	{
 		"id": "EQP_003",
@@ -51,52 +55,56 @@
 		"name_en": "",
 		"name_ja": "",
 		"rarity": "基础",
-		"cost": 10,
+		"cost": 20,
 		"icon": "",
 		"stat_atk": "",
 		"stat_ap": "",
-		"stat_def": "",
-		"stat_hp": "",
+		"stat_def": 3,
+		"stat_hp": 40,
 		"stat_mana": "",
 		"stat_mana_regen": "",
 		"mod_amp_pct": "",
-		"effect_id": "EFF_ARMOR",
-		"effect_zh": "",
+		"effect_id": "",
+		"effect_zh": "防御 +3，生命 +40",
 		"tags": "",
-		"note": "M1 占位",
+		"note": "§11.6 基础装备",
 		"charges": -1,
 		"keyword": "",
-		"forge_from": ""
+		"forge_from": "",
+		"stat_atk_speed_pct": "",
+		"stat_skill_amp_pct": ""
 	},
 	{
 		"id": "EQP_004",
 		"name_zh": "水晶球",
 		"name_en": "",
 		"name_ja": "",
-		"rarity": "优质",
+		"rarity": "基础",
 		"cost": 20,
 		"icon": "",
 		"stat_atk": "",
 		"stat_ap": "",
 		"stat_def": "",
 		"stat_hp": "",
-		"stat_mana": "",
+		"stat_mana": 20,
 		"stat_mana_regen": "",
 		"mod_amp_pct": "",
-		"effect_id": "EFF_AP_UP",
-		"effect_zh": "",
+		"effect_id": "",
+		"effect_zh": "初始法力 +20",
 		"tags": "",
-		"note": "M1 占位",
+		"note": "§11.6 基础装备",
 		"charges": -1,
 		"keyword": "",
-		"forge_from": ""
+		"forge_from": "",
+		"stat_atk_speed_pct": "",
+		"stat_skill_amp_pct": ""
 	},
 	{
 		"id": "EQP_005",
 		"name_zh": "法杖",
 		"name_en": "",
 		"name_ja": "",
-		"rarity": "优质",
+		"rarity": "基础",
 		"cost": 20,
 		"icon": "",
 		"stat_atk": "",
@@ -106,13 +114,15 @@
 		"stat_mana": "",
 		"stat_mana_regen": "",
 		"mod_amp_pct": "",
-		"effect_id": "EFF_AP_UP",
-		"effect_zh": "",
+		"effect_id": "",
+		"effect_zh": "技能伤害 +15%",
 		"tags": "",
-		"note": "M1 占位",
+		"note": "§11.6 基础装备",
 		"charges": -1,
 		"keyword": "",
-		"forge_from": ""
+		"forge_from": "",
+		"stat_skill_amp_pct": 15,
+		"stat_atk_speed_pct": ""
 	},
 	{
 		"id": "EQP_006",
@@ -120,7 +130,7 @@
 		"name_en": "",
 		"name_ja": "",
 		"rarity": "基础",
-		"cost": 10,
+		"cost": 20,
 		"icon": "",
 		"stat_atk": "",
 		"stat_ap": "",
@@ -129,13 +139,15 @@
 		"stat_mana": "",
 		"stat_mana_regen": "",
 		"mod_amp_pct": "",
-		"effect_id": "EFF_MOVE_UP",
-		"effect_zh": "",
+		"effect_id": "",
+		"effect_zh": "攻速 +10%",
 		"tags": "",
-		"note": "M1 占位",
+		"note": "§11.6 基础装备",
 		"charges": -1,
 		"keyword": "",
-		"forge_from": ""
+		"forge_from": "",
+		"stat_atk_speed_pct": 10,
+		"stat_skill_amp_pct": ""
 	},
 	{
 		"id": "EQP_007",
@@ -158,7 +170,9 @@
 		"note": "",
 		"charges": -1,
 		"keyword": "",
-		"forge_from": ""
+		"forge_from": "",
+		"stat_atk_speed_pct": "",
+		"stat_skill_amp_pct": ""
 	},
 	{
 		"id": "EQP_008",
@@ -181,7 +195,9 @@
 		"note": "",
 		"charges": -1,
 		"keyword": "",
-		"forge_from": ""
+		"forge_from": "",
+		"stat_atk_speed_pct": "",
+		"stat_skill_amp_pct": ""
 	},
 	{
 		"id": "EQP_009",
@@ -204,7 +220,9 @@
 		"note": "",
 		"charges": -1,
 		"keyword": "",
-		"forge_from": ""
+		"forge_from": "",
+		"stat_atk_speed_pct": "",
+		"stat_skill_amp_pct": ""
 	},
 	{
 		"id": "EQP_010",
@@ -227,7 +245,9 @@
 		"note": "",
 		"charges": -1,
 		"keyword": "",
-		"forge_from": ""
+		"forge_from": "",
+		"stat_atk_speed_pct": "",
+		"stat_skill_amp_pct": ""
 	},
 	{
 		"id": "EQP_011",
@@ -250,7 +270,9 @@
 		"note": "",
 		"charges": -1,
 		"keyword": "",
-		"forge_from": ""
+		"forge_from": "",
+		"stat_atk_speed_pct": "",
+		"stat_skill_amp_pct": ""
 	},
 	{
 		"id": "EQP_012",
@@ -273,15 +295,17 @@
 		"note": "",
 		"charges": -1,
 		"keyword": "",
-		"forge_from": ""
+		"forge_from": "",
+		"stat_atk_speed_pct": "",
+		"stat_skill_amp_pct": ""
 	},
 	{
 		"id": "EQP_013",
-		"name_zh": "",
+		"name_zh": "收魂镰",
 		"name_en": "",
 		"name_ja": "",
-		"rarity": "",
-		"cost": "",
+		"rarity": "优质",
+		"cost": 20,
 		"icon": "",
 		"stat_atk": "",
 		"stat_ap": "",
@@ -290,21 +314,23 @@
 		"stat_mana": "",
 		"stat_mana_regen": "",
 		"mod_amp_pct": "",
-		"effect_id": "",
-		"effect_zh": "",
-		"tags": "",
-		"note": "",
+		"effect_id": "EFF_PENDING",
+		"effect_zh": "每有友军阵亡，攻击 +7%（最多 10 次）",
+		"tags": "怨灵刺客",
+		"note": "占位，运行时未实现",
 		"charges": -1,
-		"keyword": "",
-		"forge_from": ""
+		"keyword": "亡语",
+		"forge_from": "EQP_001",
+		"stat_atk_speed_pct": "",
+		"stat_skill_amp_pct": ""
 	},
 	{
 		"id": "EQP_014",
-		"name_zh": "",
+		"name_zh": "魂匣",
 		"name_en": "",
 		"name_ja": "",
-		"rarity": "",
-		"cost": "",
+		"rarity": "优质",
+		"cost": 20,
 		"icon": "",
 		"stat_atk": "",
 		"stat_ap": "",
@@ -313,21 +339,23 @@
 		"stat_mana": "",
 		"stat_mana_regen": "",
 		"mod_amp_pct": "",
-		"effect_id": "",
-		"effect_zh": "",
-		"tags": "",
-		"note": "",
+		"effect_id": "EFF_PENDING",
+		"effect_zh": "开战时 +1 魂火，携带者阵亡时再 +1",
+		"tags": "冥火术士",
+		"note": "占位，运行时未实现",
 		"charges": -1,
-		"keyword": "",
-		"forge_from": ""
+		"keyword": "亡语",
+		"forge_from": "EQP_004",
+		"stat_atk_speed_pct": "",
+		"stat_skill_amp_pct": ""
 	},
 	{
 		"id": "EQP_015",
-		"name_zh": "",
+		"name_zh": "裹尸布",
 		"name_en": "",
 		"name_ja": "",
-		"rarity": "",
-		"cost": "",
+		"rarity": "优质",
+		"cost": 20,
 		"icon": "",
 		"stat_atk": "",
 		"stat_ap": "",
@@ -336,21 +364,23 @@
 		"stat_mana": "",
 		"stat_mana_regen": "",
 		"mod_amp_pct": "",
-		"effect_id": "",
-		"effect_zh": "",
-		"tags": "",
-		"note": "",
+		"effect_id": "EFF_PENDING",
+		"effect_zh": "携带者复生时生命 +30%，并得 40 护盾",
+		"tags": "幽魂盾卫",
+		"note": "占位，运行时未实现",
 		"charges": -1,
-		"keyword": "",
-		"forge_from": ""
+		"keyword": "亡语",
+		"forge_from": "EQP_003",
+		"stat_atk_speed_pct": "",
+		"stat_skill_amp_pct": ""
 	},
 	{
 		"id": "EQP_016",
-		"name_zh": "",
+		"name_zh": "葬仪铃",
 		"name_en": "",
 		"name_ja": "",
-		"rarity": "",
-		"cost": "",
+		"rarity": "优质",
+		"cost": 20,
 		"icon": "",
 		"stat_atk": "",
 		"stat_ap": "",
@@ -359,21 +389,23 @@
 		"stat_mana": "",
 		"stat_mana_regen": "",
 		"mod_amp_pct": "",
-		"effect_id": "",
-		"effect_zh": "",
-		"tags": "",
-		"note": "",
+		"effect_id": "EFF_PENDING",
+		"effect_zh": "携带者复生时，全队攻速 +8%",
+		"tags": "骷髅兵",
+		"note": "占位，运行时未实现",
 		"charges": -1,
-		"keyword": "",
-		"forge_from": ""
+		"keyword": "亡语",
+		"forge_from": "EQP_006",
+		"stat_atk_speed_pct": "",
+		"stat_skill_amp_pct": ""
 	},
 	{
 		"id": "EQP_017",
-		"name_zh": "",
+		"name_zh": "噬魂矛",
 		"name_en": "",
 		"name_ja": "",
-		"rarity": "",
-		"cost": "",
+		"rarity": "优质",
+		"cost": 20,
 		"icon": "",
 		"stat_atk": "",
 		"stat_ap": "",
@@ -382,21 +414,23 @@
 		"stat_mana": "",
 		"stat_mana_regen": "",
 		"mod_amp_pct": "",
-		"effect_id": "",
-		"effect_zh": "",
-		"tags": "",
-		"note": "",
+		"effect_id": "EFF_PENDING",
+		"effect_zh": "攻击时消耗 1 魂火，追加 40% 攻击的伤害；魂火为 0 时无效",
+		"tags": "怨灵刺客",
+		"note": "占位，运行时未实现",
 		"charges": -1,
-		"keyword": "",
-		"forge_from": ""
+		"keyword": "亡语",
+		"forge_from": "EQP_002",
+		"stat_atk_speed_pct": "",
+		"stat_skill_amp_pct": ""
 	},
 	{
 		"id": "EQP_018",
-		"name_zh": "",
+		"name_zh": "裂骨杖",
 		"name_en": "",
 		"name_ja": "",
-		"rarity": "",
-		"cost": "",
+		"rarity": "优质",
+		"cost": 20,
 		"icon": "",
 		"stat_atk": "",
 		"stat_ap": "",
@@ -405,13 +439,15 @@
 		"stat_mana": "",
 		"stat_mana_regen": "",
 		"mod_amp_pct": "",
-		"effect_id": "",
-		"effect_zh": "",
-		"tags": "",
-		"note": "",
+		"effect_id": "EFF_PENDING",
+		"effect_zh": "携带者阵亡时，对 2 格内所有敌人造成自身最大生命 25% 的伤害",
+		"tags": "腐化史莱姆、守陵骷髅",
+		"note": "占位，运行时未实现",
 		"charges": -1,
-		"keyword": "",
-		"forge_from": ""
+		"keyword": "亡语",
+		"forge_from": "EQP_005",
+		"stat_atk_speed_pct": "",
+		"stat_skill_amp_pct": ""
 	},
 	{
 		"id": "EQP_019",
@@ -434,7 +470,9 @@
 		"note": "",
 		"charges": -1,
 		"keyword": "",
-		"forge_from": ""
+		"forge_from": "",
+		"stat_atk_speed_pct": "",
+		"stat_skill_amp_pct": ""
 	},
 	{
 		"id": "EQP_020",
@@ -457,7 +495,9 @@
 		"note": "",
 		"charges": -1,
 		"keyword": "",
-		"forge_from": ""
+		"forge_from": "",
+		"stat_atk_speed_pct": "",
+		"stat_skill_amp_pct": ""
 	},
 	{
 		"id": "EQP_021",
@@ -480,7 +520,9 @@
 		"note": "",
 		"charges": -1,
 		"keyword": "",
-		"forge_from": ""
+		"forge_from": "",
+		"stat_atk_speed_pct": "",
+		"stat_skill_amp_pct": ""
 	},
 	{
 		"id": "EQP_022",
@@ -503,7 +545,9 @@
 		"note": "",
 		"charges": -1,
 		"keyword": "",
-		"forge_from": ""
+		"forge_from": "",
+		"stat_atk_speed_pct": "",
+		"stat_skill_amp_pct": ""
 	},
 	{
 		"id": "EQP_023",
@@ -526,7 +570,9 @@
 		"note": "",
 		"charges": -1,
 		"keyword": "",
-		"forge_from": ""
+		"forge_from": "",
+		"stat_atk_speed_pct": "",
+		"stat_skill_amp_pct": ""
 	},
 	{
 		"id": "EQP_024",
@@ -549,7 +595,9 @@
 		"note": "",
 		"charges": -1,
 		"keyword": "",
-		"forge_from": ""
+		"forge_from": "",
+		"stat_atk_speed_pct": "",
+		"stat_skill_amp_pct": ""
 	},
 	{
 		"id": "EQP_025",
@@ -572,7 +620,9 @@
 		"note": "",
 		"charges": -1,
 		"keyword": "",
-		"forge_from": ""
+		"forge_from": "",
+		"stat_atk_speed_pct": "",
+		"stat_skill_amp_pct": ""
 	},
 	{
 		"id": "EQP_026",
@@ -595,7 +645,9 @@
 		"note": "",
 		"charges": -1,
 		"keyword": "",
-		"forge_from": ""
+		"forge_from": "",
+		"stat_atk_speed_pct": "",
+		"stat_skill_amp_pct": ""
 	},
 	{
 		"id": "EQP_027",
@@ -618,7 +670,9 @@
 		"note": "",
 		"charges": -1,
 		"keyword": "",
-		"forge_from": ""
+		"forge_from": "",
+		"stat_atk_speed_pct": "",
+		"stat_skill_amp_pct": ""
 	},
 	{
 		"id": "EQP_028",
@@ -641,7 +695,9 @@
 		"note": "",
 		"charges": -1,
 		"keyword": "",
-		"forge_from": ""
+		"forge_from": "",
+		"stat_atk_speed_pct": "",
+		"stat_skill_amp_pct": ""
 	},
 	{
 		"id": "EQP_029",
@@ -664,7 +720,9 @@
 		"note": "",
 		"charges": -1,
 		"keyword": "",
-		"forge_from": ""
+		"forge_from": "",
+		"stat_atk_speed_pct": "",
+		"stat_skill_amp_pct": ""
 	},
 	{
 		"id": "EQP_030",
@@ -687,7 +745,9 @@
 		"note": "",
 		"charges": -1,
 		"keyword": "",
-		"forge_from": ""
+		"forge_from": "",
+		"stat_atk_speed_pct": "",
+		"stat_skill_amp_pct": ""
 	},
 	{
 		"id": "EQP_031",
@@ -710,7 +770,9 @@
 		"note": "",
 		"charges": -1,
 		"keyword": "",
-		"forge_from": ""
+		"forge_from": "",
+		"stat_atk_speed_pct": "",
+		"stat_skill_amp_pct": ""
 	},
 	{
 		"id": "EQP_032",
@@ -733,7 +795,9 @@
 		"note": "",
 		"charges": -1,
 		"keyword": "",
-		"forge_from": ""
+		"forge_from": "",
+		"stat_atk_speed_pct": "",
+		"stat_skill_amp_pct": ""
 	},
 	{
 		"id": "EQP_033",
@@ -756,7 +820,9 @@
 		"note": "",
 		"charges": -1,
 		"keyword": "",
-		"forge_from": ""
+		"forge_from": "",
+		"stat_atk_speed_pct": "",
+		"stat_skill_amp_pct": ""
 	},
 	{
 		"id": "EQP_034",
@@ -779,7 +845,9 @@
 		"note": "",
 		"charges": -1,
 		"keyword": "",
-		"forge_from": ""
+		"forge_from": "",
+		"stat_atk_speed_pct": "",
+		"stat_skill_amp_pct": ""
 	},
 	{
 		"id": "EQP_035",
@@ -802,7 +870,9 @@
 		"note": "",
 		"charges": -1,
 		"keyword": "",
-		"forge_from": ""
+		"forge_from": "",
+		"stat_atk_speed_pct": "",
+		"stat_skill_amp_pct": ""
 	},
 	{
 		"id": "EQP_036",
@@ -825,15 +895,17 @@
 		"note": "",
 		"charges": -1,
 		"keyword": "",
-		"forge_from": ""
+		"forge_from": "",
+		"stat_atk_speed_pct": "",
+		"stat_skill_amp_pct": ""
 	},
 	{
 		"id": "EQP_037",
-		"name_zh": "",
+		"name_zh": "冥灯",
 		"name_en": "",
 		"name_ja": "",
-		"rarity": "",
-		"cost": "",
+		"rarity": "传说",
+		"cost": 60,
 		"icon": "",
 		"stat_atk": "",
 		"stat_ap": "",
@@ -842,13 +914,15 @@
 		"stat_mana": "",
 		"stat_mana_regen": "",
 		"mod_amp_pct": "",
-		"effect_id": "",
-		"effect_zh": "",
-		"tags": "",
-		"note": "",
+		"effect_id": "EFF_PENDING",
+		"effect_zh": "携带者多 1 次复生，每次复生 +2 魂火",
+		"tags": "骷髅兵、腐化史莱姆",
+		"note": "占位，运行时未实现",
 		"charges": -1,
-		"keyword": "",
-		"forge_from": ""
+		"keyword": "亡语",
+		"forge_from": "EQP_014|EQP_015",
+		"stat_atk_speed_pct": "",
+		"stat_skill_amp_pct": ""
 	},
 	{
 		"id": "EQP_038",
@@ -871,7 +945,9 @@
 		"note": "",
 		"charges": -1,
 		"keyword": "",
-		"forge_from": ""
+		"forge_from": "",
+		"stat_atk_speed_pct": "",
+		"stat_skill_amp_pct": ""
 	},
 	{
 		"id": "EQP_039",
@@ -894,7 +970,9 @@
 		"note": "",
 		"charges": -1,
 		"keyword": "",
-		"forge_from": ""
+		"forge_from": "",
+		"stat_atk_speed_pct": "",
+		"stat_skill_amp_pct": ""
 	},
 	{
 		"id": "EQP_040",
@@ -917,15 +995,17 @@
 		"note": "纯数值道具",
 		"charges": -1,
 		"keyword": "",
-		"forge_from": ""
+		"forge_from": "",
+		"stat_atk_speed_pct": "",
+		"stat_skill_amp_pct": ""
 	},
 	{
 		"id": "EQP_041",
-		"name_zh": "",
+		"name_zh": "殉葬王冠",
 		"name_en": "",
 		"name_ja": "",
-		"rarity": "",
-		"cost": "",
+		"rarity": "神话",
+		"cost": 120,
 		"icon": "",
 		"stat_atk": "",
 		"stat_ap": "",
@@ -934,21 +1014,23 @@
 		"stat_mana": "",
 		"stat_mana_regen": "",
 		"mod_amp_pct": "",
-		"effect_id": "",
-		"effect_zh": "",
-		"tags": "",
-		"note": "",
+		"effect_id": "EFF_PENDING",
+		"effect_zh": "携带者阵亡时，随机 1 名敌人失去 30% 最大生命（对 Boss 为 10%）",
+		"tags": "腐化史莱姆、骷髅兵",
+		"note": "占位，运行时未实现；获得方式：任意传说 + 深渊核心（第 12、24 节点 Boss 掉落）锻造",
 		"charges": -1,
-		"keyword": "",
-		"forge_from": ""
+		"keyword": "亡语",
+		"forge_from": "",
+		"stat_atk_speed_pct": "",
+		"stat_skill_amp_pct": ""
 	},
 	{
 		"id": "EQP_042",
-		"name_zh": "",
+		"name_zh": "亡灵转",
 		"name_en": "",
 		"name_ja": "",
-		"rarity": "",
-		"cost": "",
+		"rarity": "传说",
+		"cost": 60,
 		"icon": "",
 		"stat_atk": "",
 		"stat_ap": "",
@@ -957,12 +1039,14 @@
 		"stat_mana": "",
 		"stat_mana_regen": "",
 		"mod_amp_pct": "",
-		"effect_id": "",
-		"effect_zh": "",
-		"tags": "",
-		"note": "",
+		"effect_id": "EFF_PENDING",
+		"effect_zh": "携带者获得亡灵羁绊；每有角色阵亡（敌我都算），携带者最大生命 +5%（最多 10 次）",
+		"tags": "圣骑士等非亡灵核心",
+		"note": "占位，运行时未实现；获得方式：不可锻造，事件获得",
 		"charges": -1,
-		"keyword": "",
-		"forge_from": ""
+		"keyword": "亡语",
+		"forge_from": "",
+		"stat_atk_speed_pct": "",
+		"stat_skill_amp_pct": ""
 	}
 ]

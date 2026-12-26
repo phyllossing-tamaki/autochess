@@ -94,7 +94,7 @@ func _process(_delta: float) -> bool:
 	var original_hover := Vector2i(0, 1)
 	_scene._drag.begin(DragController.Source.SHOP, 0, null, Vector2.ZERO)
 	_scene._drag.active = true
-	_scene.debug_drag_pos = Vector2(224.0 + 32.0, 121.0 + 64.0 + 32.0)
+	_scene.debug_drag_pos = _scene._proj.cell_center(Vector2i(0, 1))
 	var drag_state: Dictionary = _scene._aura_preview_now()
 	# 商店第 0 张卡可能是任意角色；无光环时为空，这里只校验拖动落点预览逻辑不报错
 	if not drag_state.is_empty():

@@ -23,12 +23,26 @@ const MANA_ON_HURT := 5
 var units: Array[BattleUnit] = []
 var tick: int = 0
 var rng: RandomNumberGenerator
+## 规则钩子（流派/装备/遗物）；默认空，无规则时行为与旧版完全一致。
+var rules: Array[BattleRule] = []
+## 可选的效果解析器（规则调整基础属性时走 adjust_base；可空）。
+var resolver: EffectResolver = null
+## 双方魂火（按 side 索引，每场清零）。
+var ashes := [0, 0]
 ## 事件出口：func(event: String, payload: Dictionary)。battle_960 可接到 EffectResolver。
 var event_sink: Callable = Callable()
 ## 每个单位行动前的可选回调（battle_960 用来刷新 EffectResolver 的 has_shield 条件 modifier）。
 var before_action: Callable = Callable()
 ## 棋盘格范围（960 / 1920 都是 8×4）；Boss 3×3 移动/占位不能越界。
 var bounds := Rect2i(0, 0, 8, 4)
+
+var _started: bool = false
+## 复生队列：[{unit, at_tick, pct, origin}]
+var _revives: Array = []
+## 生成队列：[{unit, origin, parent}]
+var _spawns: Array = []
+## 已经处理过倒下流程的单位（复生/重新入列时清除），保证每次倒下只处理一次。
+var _death_done: Dictionary = {}
 
 ## 8 方向候选（BFS 邻居 + 贪心回退共用）。
 const DIRS8 := [
@@ -150,6 +164,15 @@ func side_alive(side: int) -> int:
 	for u: BattleUnit in units:
 		if u.side == side and u.is_alive():
 			n += 1
+	# 等待复生 / 待生成的单位仍算存活（全员等待复生时不判负）。
+	for e: Dictionary in _revives:
+		var ru: BattleUnit = e.get("unit", null)
+		if ru != null and ru.side == side and not ru.is_alive():
+			n += 1
+	for e: Dictionary in _spawns:
+		var su: BattleUnit = e.get("unit", null)
+		if su != null and su.side == side and not units.has(su):
+			n += 1
 	return n
 
 
@@ -157,8 +180,78 @@ func is_over() -> bool:
 	return side_alive(0) == 0 or side_alive(1) == 0
 
 
+## 该单位是否还有排队中的复生 / 待生成（彻底倒下后为 false）。
+func will_return(u: BattleUnit) -> bool:
+	if u == null:
+		return false
+	for e: Dictionary in _revives:
+		if e.get("unit", null) == u:
+			return true
+	for e: Dictionary in _spawns:
+		if e.get("unit", null) == u:
+			return true
+	return false
+
+
+## 开战：触发所有规则的 on_battle_start，再记录开战时数值快照（start_*）。
+func start_battle() -> void:
+	if _started:
+		return
+	_started = true
+	for r: BattleRule in rules.duplicate():
+		r.on_battle_start(self)
+	for u: BattleUnit in units:
+		if u.start_max_hp <= 0:
+			u.start_max_hp = u.max_hp
+		if u.start_atk <= 0:
+			u.start_atk = u.atk
+
+
+## 排队复生：ticks 个 tick 后以 start_max_hp × pct 的生命复生；无空格则下 tick 重试。
+func schedule_revive(u: BattleUnit, ticks: int, pct: float) -> void:
+	if u == null:
+		return
+	var at_tick := tick + maxi(0, ticks)
+	for e: Dictionary in _revives:
+		if e.get("unit", null) == u:
+			if at_tick <= int(e.get("at_tick", 0)):
+				e["at_tick"] = at_tick
+				e["pct"] = pct
+				e["origin"] = Vector2i(u.x, u.y)
+			return
+	_revives.append({
+		"unit": u, "at_tick": at_tick, "pct": pct, "origin": Vector2i(u.x, u.y),
+	})
+
+
+## 排队生成单位：落到 near（BattleUnit / Vector2i）附近最近空格；无空格下 tick 重试。
+func queue_spawn(unit: BattleUnit, near: Variant = null) -> void:
+	if unit == null:
+		return
+	var origin := Vector2i(unit.x, unit.y)
+	var parent: BattleUnit = null
+	if near is BattleUnit:
+		parent = near
+		origin = Vector2i(parent.x, parent.y)
+	elif near is Vector2i:
+		origin = near
+	_spawns.append({"unit": unit, "origin": origin, "parent": parent})
+
+
+## 立即复生（唤骨 / 守墓人提灯等）：找不到空格返回 false，交由调用方排队重试。
+func revive_now(u: BattleUnit, pct: float) -> bool:
+	if u == null or u.is_alive():
+		return false
+	if not _place_unit_near(u, Vector2i(u.x, u.y)):
+		return false
+	_perform_revive(u, pct)
+	return true
+
+
 ## 推进一整场，返回胜方（0/1），超时或同归于尽返回 -1。
 func run() -> int:
+	if not _started:
+		start_battle()
 	while not is_over() and tick < MAX_TICKS:
 		step()
 	if side_alive(1) == 0 and side_alive(0) > 0:
@@ -171,12 +264,17 @@ func run() -> int:
 ## 推进一个 tick。
 func step() -> void:
 	tick += 1
+	if not _started:
+		start_battle()
+	_scan_deaths()
+	_settle_revives()
+	_settle_spawns()
 	if before_action.is_valid():
 		before_action.call()
-	for u: BattleUnit in units:
+	for u: BattleUnit in units.duplicate():
 		if u.is_alive():
 			_apply_mana_regen(u)
-	for u: BattleUnit in units:
+	for u: BattleUnit in units.duplicate():
 		if u.is_alive():
 			if before_action.is_valid():
 				before_action.call()
@@ -238,24 +336,60 @@ func _attack(attacker: BattleUnit, target: BattleUnit) -> void:
 	attacker.mana = mini(attacker.max_mana, attacker.mana + MANA_ON_ATTACK)
 	target.mana = mini(target.max_mana, target.mana + MANA_ON_HURT)
 	_emit("on_attack", {"units": units, "owner": attacker, "attacker": attacker, "target": target})
-	var dmg: int = _compute_damage(attacker, target)
-	var dealt := target.take_damage(dmg)
-	attacker.damage_dealt += dealt
-	target.damage_taken += dealt
+	for r: BattleRule in rules.duplicate():
+		r.on_attack(self, attacker, target)
+	if target.is_alive():
+		var dmg: int = _compute_damage(attacker, target)
+		deal_damage(attacker, target, dmg)
 	attacker.attack_seq += 1
+
+
+## 统一伤害入口：扣血、统计、发 on_damage_dealt / on_hurt；归零走统一死亡流程。
+## 返回实际造成的 HP 伤害（护盾吸收不算）。
+func deal_damage(src: Variant, target: BattleUnit, amount: int) -> int:
+	if target == null or not target.is_alive():
+		return 0
+	var dmg := maxi(0, amount)
+	if dmg <= 0:
+		return 0
+	for r: BattleRule in rules.duplicate():
+		dmg = r.modify_damage(self, src, target, dmg)
+		if dmg <= 0:
+			return 0
+	var dealt := target.take_damage(dmg)
+	var attacker: BattleUnit = src if src is BattleUnit else null
+	if attacker != null:
+		attacker.damage_dealt += dealt
+	target.damage_taken += dealt
 	_emit("on_damage_dealt", {
-		"units": units, "owner": attacker, "attacker": attacker,
-		"target": target, "amount": dealt,
+		"units": units, "owner": attacker if attacker != null else target,
+		"attacker": attacker, "target": target, "amount": dealt,
 	})
 	_emit("on_hurt", {
 		"units": units, "owner": target, "attacker": attacker,
 		"target": target, "amount": dealt,
 	})
-	if target.hp == 0:
+	if target.hp <= 0:
 		target.state = BattleUnit.State.DEAD
-		_emit("on_death", {
-			"units": units, "owner": target, "attacker": attacker, "target": target,
-		})
+		_handle_death(target, attacker)
+	return dealt
+
+
+## 统一死亡流程：每次倒下只处理一次。
+## before_death（可拦截，如分裂）→ on_death 钩子 → 原有 on_death 事件。
+func _handle_death(u: BattleUnit, src: Variant) -> void:
+	if u == null or _death_done.has(u) or u.is_alive():
+		return
+	_death_done[u] = true
+	u.state = BattleUnit.State.DEAD
+	for r: BattleRule in rules.duplicate():
+		if r.before_death(self, u, src):
+			return
+	for r: BattleRule in rules.duplicate():
+		r.on_death(self, u, src)
+	_emit("on_death", {"units": units, "owner": u, "attacker": src, "target": u})
+	# 立即复生（delay=0，例如守墓人提灯）：在死亡事件之后本 tick 内完成。
+	_settle_due_revive(u)
 
 
 func _resolve_cast(u: BattleUnit) -> void:
@@ -264,24 +398,123 @@ func _resolve_cast(u: BattleUnit) -> void:
 	u.mana = 0
 	var target: BattleUnit = select_move_target(u, units)
 	_emit("on_cast", {"units": units, "owner": u, "caster": u, "target": target})
-	if target != null:
-		var dmg: int = maxi(1, u.atk * 2)
-		var dealt := target.take_damage(dmg)
-		u.damage_dealt += dealt
-		target.damage_taken += dealt
-		_emit("on_damage_dealt", {
-			"units": units, "owner": u, "attacker": u,
-			"target": target, "amount": dealt,
-		})
-		_emit("on_hurt", {
-			"units": units, "owner": target, "attacker": u,
-			"target": target, "amount": dealt,
-		})
-		if target.hp == 0:
-			target.state = BattleUnit.State.DEAD
-			_emit("on_death", {
-				"units": units, "owner": target, "attacker": u, "target": target,
-			})
+	for r: BattleRule in rules.duplicate():
+		if r.on_cast(self, u):
+			return
+	if target != null and target.is_alive():
+		deal_damage(u, target, maxi(1, u.atk * 2))
+
+
+## 公开接口：外部系统（EffectResolver DOT 等）结算后，立刻让 sim 处理 hp=0 的死亡/复生排队。
+func process_pending_deaths() -> void:
+	_scan_deaths()
+
+
+## 扫描 hp 归零但尚未走死亡流程的单位（例如 DOT 致死）。
+func _scan_deaths() -> void:
+	for u: BattleUnit in units.duplicate():
+		if u == null or u.is_alive() or _death_done.has(u):
+			continue
+		u.state = BattleUnit.State.DEAD
+		_handle_death(u, null)
+
+
+## 寻找离 origin 最近的空格（固定环形扫描顺序，保证确定性）；无空格返回 (-1, -1)。
+func _nearest_free_cell(u: BattleUnit, origin: Vector2i) -> Vector2i:
+	var max_r := maxi(bounds.size.x, bounds.size.y) + 2
+	for r in range(0, max_r + 1):
+		for dy in range(-r, r + 1):
+			for dx in range(-r, r + 1):
+				if maxi(absi(dx), absi(dy)) != r:
+					continue
+				var nx := origin.x + dx
+				var ny := origin.y + dy
+				if can_occupy(u, nx, ny):
+					return Vector2i(nx, ny)
+	return Vector2i(-1, -1)
+
+
+func _place_unit_near(u: BattleUnit, origin: Vector2i) -> bool:
+	var cell := _nearest_free_cell(u, origin)
+	if cell.x < 0:
+		return false
+	u.x = cell.x
+	u.y = cell.y
+	return true
+
+
+func _settle_revives() -> void:
+	var i := 0
+	while i < _revives.size():
+		var e: Dictionary = _revives[i]
+		if int(e.get("at_tick", 0)) > tick:
+			i += 1
+			continue
+		var u: BattleUnit = e.get("unit", null)
+		if u == null or u.is_alive():
+			_revives.remove_at(i)
+			continue
+		if not _place_unit_near(u, Vector2i(e.get("origin", Vector2i(u.x, u.y)))):
+			i += 1
+			continue
+		_revives.remove_at(i)
+		_perform_revive(u, float(e.get("pct", 0.5)))
+
+
+## 本 tick 已到期（delay=0）的某个单位复生；无空格则继续留在队列。
+func _settle_due_revive(u: BattleUnit) -> void:
+	for i in _revives.size():
+		var e: Dictionary = _revives[i]
+		if e.get("unit", null) != u:
+			continue
+		if int(e.get("at_tick", 0)) > tick:
+			return
+		if not _place_unit_near(u, Vector2i(e.get("origin", Vector2i(u.x, u.y)))):
+			return
+		_revives.remove_at(i)
+		_perform_revive(u, float(e.get("pct", 0.5)))
+		return
+
+
+func _settle_spawns() -> void:
+	var i := 0
+	while i < _spawns.size():
+		var e: Dictionary = _spawns[i]
+		var u: BattleUnit = e.get("unit", null)
+		if u == null:
+			_spawns.remove_at(i)
+			continue
+		if not _place_unit_near(u, Vector2i(e.get("origin", Vector2i(u.x, u.y)))):
+			i += 1
+			continue
+		_spawns.remove_at(i)
+		u.state = BattleUnit.State.IDLE
+		_death_done.erase(u)
+		units.append(u)
+		var parent: BattleUnit = e.get("parent", null)
+		for r: BattleRule in rules.duplicate():
+			r.on_spawn(self, u, parent)
+		if u.start_max_hp <= 0:
+			u.start_max_hp = u.max_hp
+		if u.start_atk <= 0:
+			u.start_atk = u.atk
+		_emit("on_spawn", {"units": units, "owner": u, "unit": u, "parent": parent})
+
+
+func _perform_revive(u: BattleUnit, pct: float) -> void:
+	_death_done.erase(u)
+	u.state = BattleUnit.State.IDLE
+	u.mana = 0
+	u.cast_cd = 0
+	u.atk_cd = 0.0
+	u.move_cd = 0
+	var base_hp := u.start_max_hp if u.start_max_hp > 0 else u.max_hp
+	var desired_hp := maxi(1, int(round(float(base_hp) * pct)))
+	u.hp = desired_hp
+	for r: BattleRule in rules.duplicate():
+		r.on_revive(self, u)
+	u.hp = clampi(desired_hp, 1, maxi(1, u.max_hp))
+	_emit("on_revive", {"units": units, "owner": u, "unit": u, "target": u})
 
 
 func _compute_damage(attacker: BattleUnit, target: BattleUnit) -> int:

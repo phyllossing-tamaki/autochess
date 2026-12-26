@@ -64,14 +64,14 @@ func _process(_delta: float) -> bool:
 	var units: Array = _scene._units
 	_check(bench.size() == 9, "bench has 9 slots")
 	_check(_scene._run.gold == 50, "start gold 50")
-	_check(_scene._card_by_id.size() == 37, "shop pool has 37 characters")
-	_check(_scene._shop_pool.size() == 37, "shop pool built from data")
+	_check(_scene._card_by_id.size() == 38, "shop pool has 38 characters")
+	_check(_scene._shop_pool.size() == 38, "shop pool built from data")
 	_check(_scene._card_by_id.has("CH_012"), "data-only card CH_012 registered")
 	var all_tex := true
 	for card: Dictionary in _scene._card_by_id.values():
 		if _scene._shop_textures.get(String(card["tex"]), null) == null:
 			all_tex = false
-	_check(all_tex, "all 37 shop textures load")
+	_check(all_tex, "all 38 shop textures load")
 	# 后续交互测试不关心经济限制，直接给足金币；等级拉满避免人口拦截
 	_scene._run.gold = 10000
 	_scene._run.level = 6
@@ -96,7 +96,7 @@ func _process(_delta: float) -> bool:
 	var card1: Dictionary = _scene._run.shop[1]
 	var n0: int = units.size()
 	var cell := Vector2i(6, 0)
-	var cell_pos: Vector2 = Vector2(224, 121) + (Vector2(cell) + Vector2(0.5, 0.5)) * 64.0
+	var cell_pos: Vector2 = _scene._proj.cell_center(cell)
 	_drag(_scene._shop_card_rect(1).get_center(), cell_pos)
 	_check(_scene._run.gold == gold2 - int(card1["cost"]), "drag buy deducts gold")
 	_check(units.size() == n0 + 1, "drag buy spawns board unit")
@@ -110,7 +110,7 @@ func _process(_delta: float) -> bool:
 	# 3) 备战席 -> 棋盘
 	var bench_unit = bench[0]["unit"]
 	var target := Vector2i(7, 0)
-	var target_pos: Vector2 = Vector2(224, 121) + (Vector2(target) + Vector2(0.5, 0.5)) * 64.0
+	var target_pos: Vector2 = _scene._proj.cell_center(target)
 	_drag(Vector2(192 + 32, 384 + 32), target_pos)
 	_check(bench[0] == null, "bench slot cleared after deploy")
 	_check(units.has(bench_unit), "bench unit joins board")

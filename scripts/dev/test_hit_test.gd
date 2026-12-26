@@ -51,7 +51,7 @@ func _process(_delta: float) -> bool:
 
 	# 视图移到别处后，逻辑格兜底仍然能选中
 	views[0].position.x += 200.0
-	var cell_center: Vector2 = Vector2(224, 121) + Vector2(u0.x + 0.5, u0.y + 0.5) * 64.0
+	var cell_center: Vector2 = _scene._proj.cell_center(Vector2i(u0.x, u0.y))
 	_check(_scene._unit_at_screen(cell_center) == u0, "cell fallback")
 
 	# 远处空白不应命中

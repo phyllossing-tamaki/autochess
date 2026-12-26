@@ -8,9 +8,15 @@ const COLS := 8
 const ROWS := 4
 const BATTLE_BOUNDS := Rect2i(0, 0, COLS, ROWS)
 const ORIGIN := Vector2(224.0, 121.0)
-const FOOT_Y := 60.0
 const SHADOW_SIZE := Vector2(36, 12)
-const UI_FONT := preload("res://assets/fonts/pixel_ui_font.tres")
+const UI_FONT := preload("res://assets/fonts/fusion_pixel_12_zh_hans.woff2")
+const SHADOW_SHADER := preload("res://assets/shaders/unit_shadow.gdshader")
+const UNIT_SHADER := preload("res://assets/shaders/unit_lit.gdshader")
+## 每 1px 身高在地面的影子位移，与舞台太阳方向一致。
+const SUN_DAY := Vector2(0.55, -0.16)
+const SUN_DUSK := Vector2(0.80, -0.22)
+const SHADOW_COLOR := Color(0.10, 0.08, 0.17, 0.42)
+const GRID_COLOR := Color(0.33, 0.65, 0.76, 0.26)
 const TICK_SECONDS := 0.1
 
 const HERO_B := "res://assets/sprites/units/hero_sheet2_64.png"
@@ -36,27 +42,18 @@ const BOSS_NAMES := {
 	"MON_002": "九头蛇",
 	"MON_003": "石魔像",
 }
-const STATE_NAMES := ["待机", "移动", "攻击", "施法", "死亡"]
-const STATE_COLORS: Array[Color] = [
-	Color(0.62, 0.66, 0.70, 1.0),
-	Color(0.42, 0.70, 0.86, 1.0),
-	Color(0.94, 0.42, 0.34, 1.0),
-	Color(0.78, 0.52, 0.92, 1.0),
-	Color(0.30, 0.30, 0.34, 1.0),
-]
-
-const TOP_RECT := Rect2(12, 12, 936, 48)
-const RIGHT_RECT := Rect2(768, 72, 180, 456)
+const TOP_RECT := Rect2(285, 6, 390, 26)
+const RIGHT_RECT := Rect2(806, 8, 148, 280)
 const BENCH_RECT := Rect2(192, 384, 576, 64)
 const BENCH_SLOTS := RunState.BENCH_SLOTS
 const BENCH_SLOT_SIZE := Vector2(64, 64)
-const SHOP_RECT := Rect2(224, 448, 512, 92)
-const SHOP_XP_BTN := Rect2(231, 454, 76, 34)
-const SHOP_REFRESH_BTN := Rect2(231, 495, 76, 34)
-const SHOP_LOCK_BTN := Rect2(642, 454, 84, 29)
-const SHOP_START_BTN := Rect2(642, 495, 84, 43)
-const SHOP_CARD_ORIGIN := Vector2(315, 452)
-const SHOP_CARD_SIZE := Vector2(60, 88)
+const SHOP_RECT := Rect2(224, 448, 512, 90)
+const SHOP_XP_BTN := Rect2(231, 475, 78, 27)
+const SHOP_REFRESH_BTN := Rect2(231, 505, 78, 27)
+const SHOP_LOCK_BTN := Rect2(655, 454, 74, 22)
+const SHOP_START_BTN := Rect2(655, 480, 74, 52)
+const SHOP_CARD_ORIGIN := Vector2(315, 453)
+const SHOP_CARD_SIZE := Vector2(64, 80)
 const SHOP_CARD_GAP := 4.0
 ## 商店卡池：购买后按 id 生成单位（数据表未填数值时用这里的演示 stats）。
 ## 定版价格（2026-12-10 面板）：普通 10 / 优秀 20 / 卓越 30 / 英雄 50 / 传说 100 / 神话 200。
@@ -87,40 +84,42 @@ const SHOP_POOL := [
 	{"id": "CH_012", "tex": "slime", "name": "史莱姆", "rarity": "普通", "cost": 10, "syn": "史莱姆 / 元素",
 		"stats": {"hp": 130, "atk": 10, "def": 6, "atk_speed": 14, "range": 1, "mana": 0}},
 ]
-const COST_COLORS := {
-	10: Color(0.47, 0.44, 0.39),
-	20: Color(0.33, 0.50, 0.36),
-	30: Color(0.31, 0.43, 0.58),
-	50: Color(0.49, 0.36, 0.57),
-	100: Color(0.65, 0.53, 0.30),
-	200: Color(0.85, 0.45, 0.30),
-}
-const BOSS_PANEL_X := 800.0
-const BOSS_PANEL_W := 148.0
-const BOSS_PANEL_Y := 14.0
-const BOSS_ROW_H := 14.0
-const BOSS_ROW_GAP := 2.0
 ## 皮肤资源；留空时用本文件里的代码绘制样式。
 const DEFAULT_UI_SKIN := "res://assets/ui/battle_ui_skin.tres"
-const SYNERGY_PAGE_PREV_RECT := Rect2(138, 78, 14, 18)
-const SYNERGY_PAGE_NEXT_RECT := Rect2(174, 78, 14, 18)
-const INVENTORY_RECT := Rect2(12, 286, 180, 242)
-const INVENTORY_ITEM_TAB_RECT := Rect2(18, 296, 78, 20)
-const INVENTORY_EQUIP_TAB_RECT := Rect2(102, 296, 84, 20)
-const INVENTORY_GRID_ORIGIN := Vector2(22, 324)
-const INVENTORY_CELL_SIZE := 32.0
-const INVENTORY_COLUMNS := 5
-const INVENTORY_ROWS := 5
-const INVENTORY_PAGE_PREV_RECT := Rect2(54, 492, 22, 20)
-const INVENTORY_PAGE_NEXT_RECT := Rect2(132, 492, 22, 20)
-const SYNERGY_PAGE_NAMES := [
-	["骑士", "法师", "游侠", "人类", "兽人"],
-	["守护", "秘术", "迅捷", "暗影"],
+const INVENTORY_RECT := Rect2(6, 318, 130, 216)
+const INVENTORY_EQUIP_TAB_RECT := Rect2(12, 324, 58, 20)
+const INVENTORY_ITEM_TAB_RECT := Rect2(72, 324, 58, 20)
+const INVENTORY_GRID_ORIGIN := Vector2(12, 348)
+const INVENTORY_CELL_SIZE := 38.0
+const INVENTORY_CELL_GAP := 2.0
+const INVENTORY_COLUMNS := 3
+const INVENTORY_ROWS := 4
+const INVENTORY_PAGE_PREV_RECT := Rect2(12, 510, 26, 18)
+const INVENTORY_PAGE_NEXT_RECT := Rect2(104, 510, 26, 18)
+
+## 亡者行军试玩入口：-- --bd=undead [--foe-scale=2.5]
+const UNDEAD_TRIAL_EQUIPS: Array[String] = [
+	"EQP_013", "EQP_014", "EQP_015", "EQP_016", "EQP_017", "EQP_018",
+	"EQP_037", "EQP_041", "EQP_042",
 ]
-const SYNERGY_PAGE_COUNTS := [
-	[2, 1, 1, 2, 1],
-	[2, 1, 1, 1],
+const BASIC_EQUIPS: Array[String] = ["EQP_001", "EQP_002", "EQP_003", "EQP_004", "EQP_005", "EQP_006"]
+const TRIAL_BOARD := [
+	["CH_010", 2, 0], ["CH_012", 2, 1], ["CH_017", 2, 2], ["CH_021", 2, 3],
+	["CH_027", 0, 1], ["CH_028", 1, 1], ["CH_036", 0, 2],
 ]
+const DEFAULT_UNDEAD_FOE_SCALE := 2.5
+
+## 节点流程未做前，传说/神话在准备阶段也允许锻造（方便试玩验收）。
+const FORGE_ANYWHERE := true
+const FORGE_RECT := Rect2(230, 80, 336, 280)
+const FORGE_CLOSE_RECT := Rect2(540, 86, 20, 20)
+const FORGE_ROWS_ORIGIN := Vector2(242, 114)
+const FORGE_ROW_SIZE := Vector2(312, 56)
+const FORGE_ROW_STEP := 60.0
+const FORGE_REFRESH_RECT := Rect2(242, 304, 120, 24)
+const FORGE_HINT_POS := Vector2(242, 342)
+## 等待复生的残影：半透明冷色。
+const GHOST_TINT := Color(0.62, 0.82, 1.0, 0.5)
 
 const UNIT_NAMES := {
 	"CH_001": "骑士",
@@ -136,15 +135,20 @@ const UNIT_NAMES := {
 	"CH_011": "狼",
 	"CH_012": "史莱姆",
 }
-const DMG_TAB_TEAM := Rect2(776, 112, 84, 18)
-const DMG_TAB_ENEMY := Rect2(862, 112, 76, 18)
-const RP_TAB_INFO := Rect2(776, 84, 84, 22)
-const RP_TAB_DMG := Rect2(862, 84, 76, 22)
+const DMG_TAB_TEAM := Rect2(812, 38, 67, 20)
+const DMG_TAB_ENEMY := Rect2(881, 38, 67, 20)
+const RP_TAB_INFO := Rect2(812, 14, 67, 20)
+const RP_TAB_DMG := Rect2(881, 14, 67, 20)
 const INFO_SIZE := Vector2(320, 236)
 
 @export var paladin_override: Texture2D
 ## 界面皮肤：贴图/九宫格样式集中在这里，换皮改资源即可。
 @export var ui_skin: BattleUiSkin
+## 透视棋盘投影；留空 = 旧的 64px 平面棋盘（历史对照场景）。
+@export_file("*.json") var projection_path: String = ""
+## 黄昏舞台（影子更长、单位染冷色）。
+@export var dusk: bool = false
+@export var dusk_background: Texture2D
 ## true 时玩家侧改用网页 V2 动画（knight idle / ranger attack / mage cast）。
 @export var anim_mode: bool = false
 ## 打印每次攻击/施法的 speed_scale（调试用）。
@@ -212,10 +216,19 @@ var _drag_name: String = ""
 var _drag_sim_was_running: bool = false
 ## 抓图/调试用：拖动幽灵的绘制位置；ZERO 时跟随鼠标。
 var debug_drag_pos := Vector2.ZERO
-## 左侧羁绊与背包演示分页。
-var _synergy_page: int = 0
+## 背包：页签 0 装备（只显示拥有的装备）/ 1 道具。
 var _inventory_page: int = 0
 var _inventory_tab: int = 0
+## 拖拽装备（不占用 DragController，保持既有商店/备战席/棋盘拖动逻辑不变）。
+var _equip_drag_id: String = ""
+var _equip_drag_active: bool = false
+var _equip_drag_press := Vector2.ZERO
+## 锻造小面板。
+var _forge_open: bool = false
+var _forge_eqp_id: String = ""
+## 亡者行军试玩入口状态。
+var _trial_bd: String = ""
+var _foe_scale: float = 1.0
 ## 右键单位信息弹窗。
 var _info_unit: BattleUnit = null
 var _info_layer: CanvasLayer
@@ -226,6 +239,10 @@ var _info_meta: Label
 var _info_stats: Label
 var _info_damage: Label
 var _info_skill: Label
+var _info_equip_title: Label
+var _info_equip_labels: Array[Label] = []
+## 单位信息面板里可点击卸下的装备区域：[{id, rect}]
+var _info_equip_rects: Array[Dictionary] = []
 ## 调试/截图用：启动后自动打开某个单位的信息（如 "MON_001"）。
 @export var debug_info_id: String = ""
 ## 调试/截图用：启动时选中的伤害页签（0 我方 / 1 怪物）。
@@ -236,14 +253,18 @@ var _info_skill: Label
 @onready var _board_view: BoardView = $BoardView
 @onready var _units_root: Node2D = $Units
 var _skin: BattleUiSkin
+var _proj: BoardProjection
+var _unit_material: ShaderMaterial
+var _shadow_layer: Node2D
+var _bench_layer: Node2D
+var _hud: BattleHud960
 
 
 func _ready() -> void:
 	_skin = ui_skin
 	if _skin == null:
 		_skin = load(DEFAULT_UI_SKIN) as BattleUiSkin
-	_board_view.cell_size = CELL
-	_board_view.origin = ORIGIN
+	_build_stage()
 	_board_view.cell_clicked.connect(_on_board_cell_clicked)
 	_board_view.cell_hovered.connect(_on_board_cell_hovered)
 	_hero_tex = [_load(HERO_B)]
@@ -257,6 +278,9 @@ func _ready() -> void:
 		var key := String(card["tex"])
 		_shop_textures[key] = _load(CHAR_64 % key)
 		_card_by_id[String(card["id"])] = card
+	_parse_trial_args()
+	if _trial_bd == "undead":
+		_apply_trial_setup()
 	_run.init_card_pool(_shop_pool)
 	_roll_shop()
 	_shadow_tex = _load("res://assets/sprites/fx/shadow_ellipse_72x24.png")
@@ -278,6 +302,48 @@ func _ready() -> void:
 		_enter_prepare()
 
 
+## 投影、备战席层、界面层。界面永远盖在单位上面。
+func _build_stage() -> void:
+	if dusk and dusk_background != null:
+		($Background as Sprite2D).texture = dusk_background
+	if projection_path != "":
+		_proj = BoardProjection.from_file(projection_path)
+		if _proj == null:
+			push_error("[Battle960] 投影文件无效: " + projection_path)
+	if _proj == null:
+		_proj = BoardProjection.flat(ORIGIN, CELL, COLS, ROWS)
+	_board_view.projection = _proj
+	if _proj.perspective:
+		_unit_material = ShaderMaterial.new()
+		_unit_material.shader = UNIT_SHADER
+		if dusk:
+			_unit_material.set_shader_parameter("tint", Color(0.96, 0.86, 0.90))
+			_unit_material.set_shader_parameter("rim", Color(1.0, 0.71, 0.45))
+			_unit_material.set_shader_parameter("rim_amount", 0.42)
+	_shadow_layer = Node2D.new()
+	_shadow_layer.name = "ShadowLayer"
+	_shadow_layer.draw.connect(_draw_shadows)
+	if _proj.perspective:
+		var shadow_mat := ShaderMaterial.new()
+		shadow_mat.shader = SHADOW_SHADER
+		_shadow_layer.material = shadow_mat
+		# 黄昏本来就暗，云影只留一点流动感
+		for mat: ShaderMaterial in [shadow_mat, _unit_material, $Background.material]:
+			mat.set_shader_parameter("cloud_strength", 0.45 if dusk else 1.0)
+	add_child(_shadow_layer)
+	_bench_layer = Node2D.new()
+	_bench_layer.name = "BenchLayer"
+	_bench_layer.z_index = 2
+	_bench_layer.material = _unit_material
+	_bench_layer.draw.connect(_draw_bench)
+	add_child(_bench_layer)
+	_hud = BattleHud960.new()
+	_hud.name = "Hud"
+	_hud.z_index = 1000
+	add_child(_hud)
+	_hud.setup(self)
+
+
 func _on_board_cell_clicked(cell: Vector2i) -> void:
 	print("[Battle960] board click ", cell)
 
@@ -285,6 +351,69 @@ func _on_board_cell_clicked(cell: Vector2i) -> void:
 ## 悬停切格时刷新右侧信息面板与光环预览高亮。
 func _on_board_cell_hovered(_cell: Vector2i) -> void:
 	queue_redraw()
+
+
+## 解析试玩入口参数：--bd=undead [--foe-scale=2.5]
+func _parse_trial_args() -> void:
+	_trial_bd = ""
+	_foe_scale = 1.0
+	var foe_arg := ""
+	for arg: Variant in OS.get_cmdline_user_args():
+		var s := str(arg).strip_edges()
+		if s.begins_with("--bd="):
+			_trial_bd = s.trim_prefix("--bd=").strip_edges()
+		elif s.begins_with("--foe-scale="):
+			foe_arg = s.trim_prefix("--foe-scale=").strip_edges()
+	if _trial_bd == "undead":
+		_foe_scale = DEFAULT_UNDEAD_FOE_SCALE
+		if foe_arg != "":
+			_foe_scale = maxf(0.1, foe_arg.to_float())
+
+
+func _trial_snapshot_stats(row: Dictionary) -> Dictionary:
+	return {
+		"hp": int(row.get("hp", 1)),
+		"atk": int(row.get("atk", 0)),
+		"def": int(row.get("def", 0)),
+		"atk_speed": float(row.get("atk_speed", 10)),
+		"range": int(row.get("range", 1)),
+		"mana": int(row.get("mana", 0)),
+		"skill_id": str(row.get("skill_id", "")),
+		"footprint": int(row.get("footprint", 1)),
+	}
+
+
+func _apply_trial_setup() -> void:
+	_run.phase = RunState.Phase.PREPARE
+	_run.level = 7
+	_run.exp = 0
+	_run.gold = 999
+	_run.inventory.clear()
+	for eqp_id: String in UNDEAD_TRIAL_EQUIPS:
+		_run.inventory.append(eqp_id)
+	for eqp_id: String in BASIC_EQUIPS:
+		_run.inventory.append(eqp_id)
+		_run.inventory.append(eqp_id)
+	_run.relics.clear()
+	_run.abyss_cores = 1
+	_run.forge_cache.clear()
+	_player_board.clear()
+	for item: Array in TRIAL_BOARD:
+		var id := str(item[0])
+		var row: Dictionary = DataLoader.get_character(id)
+		var card: Dictionary = _card_by_id.get(id, {})
+		var tex := str(card.get("tex", row.get("icon", "knight")))
+		_player_board.append({
+			"id": id,
+			"tex": tex,
+			"x": int(item[1]),
+			"y": int(item[2]),
+			"star": 1,
+			"equips": [],
+			"stats": _trial_snapshot_stats(row),
+		})
+	_has_board_snapshot = true
+	_run.board = _player_board.duplicate(true)
 
 
 ## 装备演示：+30% 攻速 = 每秒攻击次数 ×1.3，所以间隔 ÷1.3。
@@ -307,6 +436,8 @@ func _load(p: String) -> Texture2D:
 
 
 func _start() -> void:
+	if _tick_timer != null:
+		_tick_timer.stop()
 	for v: Node2D in _views:
 		if is_instance_valid(v):
 			v.queue_free()
@@ -326,6 +457,10 @@ func _start() -> void:
 		_equip_timer = null
 	_anim_frame = 0
 	_result_text = ""
+	_hint_text = ""
+	_close_forge()
+	_equip_drag_id = ""
+	_equip_drag_active = false
 	# 读档后场景层还没有快照：从 RunState.board 恢复上一回合的棋盘。
 	if not _has_board_snapshot and not _run.board.is_empty():
 		_player_board.clear()
@@ -335,7 +470,6 @@ func _start() -> void:
 		_has_board_snapshot = true
 	_damage_tab = clampi(debug_damage_tab, 0, 1)
 	_right_tab = clampi(debug_right_tab, 0, 1)
-	_synergy_page = 0
 	_inventory_page = 0
 	_inventory_tab = 0
 	_close_info()
@@ -344,8 +478,14 @@ func _start() -> void:
 	sim.bounds = Rect2i(0, 0, COLS, ROWS)
 	_resolver = EffectResolver.new(DataLoader.table("effects"))
 	_auras = InfluenceAuras.new(_resolver)
+	sim.resolver = _resolver
 	sim.event_sink = _on_sim_event
 	sim.before_action = _refresh_condition_mods
+	sim.rules.append(UndeadRules.new())
+	sim.rules.append(EquipRules.new())
+	var relic_rules := RelicRules.new()
+	relic_rules.set_side_relics(0, _run.relics)
+	sim.rules.append(relic_rules)
 	if anim_mode and speed_demo:
 		_add_anim_unit("SLOW_1.5s", 1, 2, {"hp": 500, "atk": 5, "def": 2, "atk_speed": 15, "range": 8, "mana": 0}, ANIM_RANGER, &"attack", false)
 		_add_anim_unit("FAST_1.0s", 3, 2, {"hp": 500, "atk": 5, "def": 2, "atk_speed": 10, "range": 8, "mana": 0}, ANIM_RANGER, &"attack", false)
@@ -430,7 +570,7 @@ func _add_char(id: String, unit: String, x: int, y: int, demo: Dictionary) -> Ba
 	return u
 
 
-## 从跨回合快照重建一个上阵单位（满血）。
+## 从跨回合快照重建一个上阵单位（满血，属性/星级/装备按快照还原）。
 func _spawn_snapshot(snap: Dictionary) -> void:
 	var u := _add_char(
 		String(snap.get("id", "CH_000")),
@@ -441,6 +581,29 @@ func _spawn_snapshot(snap: Dictionary) -> void:
 	)
 	if u != null:
 		u.star = maxi(1, int(snap.get("star", 1)))
+		var stats_raw: Variant = snap.get("stats", {})
+		if stats_raw is Dictionary and not (stats_raw as Dictionary).is_empty():
+			var st: Dictionary = stats_raw
+			var hp := maxi(1, int(st.get("hp", u.max_hp)))
+			u.max_hp = hp
+			u.hp = hp
+			u.atk = int(st.get("atk", u.atk))
+			u.defense = int(st.get("def", u.defense))
+			u.atk_speed = maxf(0.1, float(st.get("atk_speed", u.atk_speed)))
+			u.attack_range = maxi(1, int(st.get("range", u.attack_range)))
+			u.max_mana = int(st.get("mana", u.max_mana))
+			u.mana = 0
+			u.skill_id = str(st.get("skill_id", u.skill_id))
+			u.footprint = maxi(1, int(st.get("footprint", u.footprint)))
+		u.equips.clear()
+		var raw_equips: Variant = snap.get("equips", [])
+		if raw_equips is Array:
+			for raw_eq: Variant in raw_equips:
+				if u.equips.size() >= RunState.EQUIP_SLOTS:
+					break
+				var eqp_id := str(raw_eq).strip_edges()
+				if eqp_id != "":
+					u.equips.append(eqp_id)
 
 
 func _new_char_sprite(tex: Texture2D) -> Sprite2D:
@@ -494,6 +657,10 @@ func _add_paladin(id: String, x: int, y: int, demo: Dictionary) -> void:
 func _add_monster(id: String, x: int, y: int, demo: Dictionary, tex: Texture2D, footprint: int = 1) -> void:
 	var u := _make_unit(id, 1, x, y, demo)
 	u.footprint = maxi(1, footprint)
+	if _foe_scale != 1.0:
+		u.max_hp = maxi(1, int(round(float(u.max_hp) * _foe_scale)))
+		u.hp = u.max_hp
+		u.atk = int(round(float(u.atk) * _foe_scale))
 	var spr := Sprite2D.new()
 	spr.texture = tex
 	spr.centered = true
@@ -650,16 +817,12 @@ func _place_by_content(spr: Sprite2D, foot: Vector2) -> void:
 
 
 func _on_tick() -> void:
+	if sim == null:
+		return
 	if sim.is_over() or sim.tick >= BattleSim.MAX_TICKS:
 		_tick_timer.stop()
-		var p := 0
-		var e := 0
-		for u: BattleUnit in _units:
-			if u.is_alive():
-				if u.side == 0:
-					p += 1
-				else:
-					e += 1
+		var p: int = sim.side_alive(0)
+		var e: int = sim.side_alive(1)
 		_finish_battle(e == 0 and p > 0)
 		return
 	var prev: Dictionary = {}
@@ -670,10 +833,12 @@ func _on_tick() -> void:
 	sim.step()
 	if _resolver != null:
 		_resolver.tick()
+		# DOT 致死必须立刻走死亡流程（否则等待复生的最后一人会被误判负）。
+		sim.process_pending_deaths()
 		_resolver.refresh_conditions()
 	for u: BattleUnit in _units:
 		if bool(alive_before.get(u, false)) and not u.is_alive():
-			if _auras != null:
+			if _auras != null and not sim.will_return(u):
 				_auras.on_unit_died(u)
 	for u: BattleUnit in _units:
 		if not u.is_alive():
@@ -715,11 +880,11 @@ func _clear_hint() -> void:
 	queue_redraw()
 
 
-## 我方上阵单位数（人口）。
+## 我方上阵单位数（人口）：生成的幼体不占人口。
 func _board_population() -> int:
 	var n := 0
 	for u: BattleUnit in _units:
-		if u.side == 0:
+		if u.side == 0 and not u.summoned:
 			n += 1
 	return n
 
@@ -738,7 +903,14 @@ func _enter_prepare() -> void:
 func _on_start_battle() -> void:
 	if not _run.begin_battle():
 		return
+	_close_forge()
+	_equip_drag_id = ""
+	_equip_drag_active = false
+	# 棋盘快照必须在开战那一刻、施加任何效果之前拍（复生减半/装备加成都不能写进存档）。
+	_snapshot_player_board()
 	_apply_battle_effects()
+	if sim != null:
+		sim.start_battle()
 	_result_text = ""
 	_tick_timer.start()
 	queue_redraw()
@@ -805,23 +977,84 @@ func _refresh_condition_mods() -> void:
 		_resolver.refresh_conditions()
 
 
-## BattleSim 事件出口：触发型效果 + 死亡时移除光环来源。
+## BattleSim 事件出口：触发型效果 + 死亡时移除光环来源 + 幼体建视图。
 func _on_sim_event(event: String, payload: Dictionary) -> void:
 	if _resolver != null:
 		_resolver.fire(event, payload)
-	if event == "on_death" and _auras != null:
+	if event == "on_death":
 		var dead: Variant = payload.get("owner", null)
-		if dead is BattleUnit:
-			_auras.on_unit_died(dead as BattleUnit)
+		if dead is BattleUnit and _auras != null:
+			# 还会复生（等待复生）时保留光环，彻底倒下才移除。
+			if sim == null or not sim.will_return(dead as BattleUnit):
+				_auras.on_unit_died(dead as BattleUnit)
+	elif event == "on_spawn":
+		var child: Variant = payload.get("unit", payload.get("owner", null))
+		if child is BattleUnit:
+			_attach_spawned_unit_view(child as BattleUnit)
 
 
-## 战斗结束：先还原效果再存快照 → RunState 结算 → 显示结算遮罩（不自动重开）。
+## 战斗结束：先还原效果 → RunState 结算 → 显示结算遮罩（快照已开战时拍，不再覆盖）。
 func _finish_battle(win: bool) -> void:
+	_close_forge()
+	_equip_drag_id = ""
+	_equip_drag_active = false
 	_end_battle_effects()
-	_snapshot_player_board()
+	_remove_summoned_units()
 	var settle := _run.settle_round(win, "battle")
 	_result_text = _settle_text(settle)
 	_update_visuals()
+	queue_redraw()
+
+
+## 战斗结束清理场上召唤物（幼体），保持 _units/_views/sim.units 对齐。
+func _remove_summoned_units() -> void:
+	var i := _units.size() - 1
+	while i >= 0:
+		var u: BattleUnit = _units[i]
+		if u != null and u.summoned:
+			if sim != null:
+				sim.units.erase(u)
+			if i < _views.size():
+				var v: Node2D = _views[i]
+				if is_instance_valid(v):
+					v.queue_free()
+				_views.remove_at(i)
+			_units.remove_at(i)
+			_move_anim.erase(u)
+			_run_views.erase(u)
+			_anim_seq.erase(u)
+			_anim_anchor.erase(u)
+		i -= 1
+
+
+## 给 sim 生成的新单位（分裂幼体）建视图，并同步所有平行容器；
+## 注意：sim.units 已由 BattleSim 加入该单位，这里只追加 _units，绝不重复 sim.add_unit。
+func _attach_spawned_unit_view(u: BattleUnit) -> void:
+	if u == null or _units.has(u):
+		return
+	_units.append(u)
+	var card: Dictionary = _card_by_id.get(u.id, {})
+	var key := str(card.get("tex", ""))
+	if key == "":
+		var row_c: Dictionary = DataLoader.get_character(u.id)
+		key = str(row_c.get("icon", ""))
+	var tex: Texture2D = _shop_textures.get(key, null)
+	if tex == null and key != "":
+		tex = _load(CHAR_64 % key)
+	var v: Node2D
+	if tex != null:
+		var spr := _new_char_sprite(tex)
+		_units_root.add_child(spr)
+		v = spr
+		if key == "knight":
+			_add_run_sprite(u)
+	else:
+		v = Node2D.new()
+		_units_root.add_child(v)
+	if v is AnimatedSprite2D:
+		_anim_seq[v] = {"atk": u.attack_seq, "cast": u.cast_seq}
+	_views.append(v)
+	_move_anim.erase(u)
 	queue_redraw()
 
 
@@ -829,7 +1062,7 @@ func _finish_battle(win: bool) -> void:
 func _snapshot_player_board() -> void:
 	_player_board.clear()
 	for u: BattleUnit in _units:
-		if u.side != 0:
+		if u.side != 0 or u.summoned:
 			continue
 		var card: Dictionary = _card_by_id.get(u.id, {})
 		_player_board.append({
@@ -838,6 +1071,7 @@ func _snapshot_player_board() -> void:
 			"x": u.x,
 			"y": u.y,
 			"star": u.star,
+			"equips": u.equips.duplicate(),
 			"stats": {
 				"hp": u.max_hp,
 				"atk": u.atk,
@@ -868,6 +1102,13 @@ func _settle_text(s: Dictionary) -> String:
 	if xp > 0:
 		lines.append("节点经验 +%d（Lv%d）" % [xp, int(s.get("level_after", 1))])
 	lines.append("剩余保险 %d" % _run.insurance)
+	var reward := str(s.get("equip_reward", ""))
+	if reward != "":
+		var erow: Dictionary = DataLoader.get_equipment(reward)
+		var ename := str(erow.get("name_zh", reward))
+		if ename == "":
+			ename = reward
+		lines.append("获得装备：%s" % ename)
 	if _run.is_game_over():
 		lines.append("保险耗尽，已出局。")
 	return "\n".join(lines)
@@ -886,27 +1127,23 @@ func _continue_after_settle() -> void:
 
 func _restart_run() -> void:
 	_run.reset()
-	_run.init_card_pool(_shop_pool)
 	_player_board.clear()
 	_has_board_snapshot = false
+	if _trial_bd == "undead":
+		_apply_trial_setup()
+	_run.init_card_pool(_shop_pool)
 	_start()
 	_roll_shop(true)
 	_enter_prepare()
 
 
-## 占位底边中点（脚底比格底高 4px）：1 格 = 格内 (32, 60)，3 格 = (96, 188)。
+## 占位最前一排的脚底中点。
 func _foot_point(u: BattleUnit) -> Vector2:
-	return ORIGIN + Vector2(
-		u.x * CELL + u.footprint * CELL * 0.5,
-		u.y * CELL + u.footprint * CELL - (CELL - FOOT_Y)
-	)
+	return _proj.foot_at(Vector2i(u.x, u.y), u.footprint)
 
 
 func _foot_at(cell: Vector2i, footprint: int) -> Vector2:
-	return ORIGIN + Vector2(
-		cell.x * CELL + footprint * CELL * 0.5,
-		cell.y * CELL + footprint * CELL - (CELL - FOOT_Y)
-	)
+	return _proj.foot_at(cell, footprint)
 
 
 ## 当前显示脚底：格间移动时按 move_ticks × 0.1s 插值，其余时间等于格子脚底。
@@ -919,6 +1156,8 @@ func _unit_draw_foot(u: BattleUnit) -> Vector2:
 
 
 func _process(delta: float) -> void:
+	if _proj.perspective:
+		_shadow_layer.queue_redraw()   # 剪影投影跟随动画帧
 	if _move_anim.is_empty():
 		return
 	for u: BattleUnit in _move_anim.keys():
@@ -936,6 +1175,8 @@ func _update_run_sprite(u: BattleUnit, foot: Vector2) -> void:
 		return
 	var moving: bool = u.is_alive() and not _move_anim.get(u, {}).is_empty()
 	run.visible = moving
+	run.z_index = 1 + int(foot.y)
+	run.material = _unit_material
 	if not moving:
 		if run.is_playing():
 			run.stop()
@@ -960,6 +1201,8 @@ func _update_run_sprite(u: BattleUnit, foot: Vector2) -> void:
 
 func _update_visuals() -> void:
 	for i in _units.size():
+		if i >= _views.size():
+			break
 		var u: BattleUnit = _units[i]
 		var v: Node2D = _views[i]
 		if not is_instance_valid(v):
@@ -967,54 +1210,64 @@ func _update_visuals() -> void:
 		if _drag.is_dragging() and _drag.unit != null and u == _drag.unit:
 			v.visible = false
 			continue
-		var left := ORIGIN + Vector2(u.x * CELL, u.y * CELL)
 		var foot := _unit_draw_foot(u)
+		var waiting: bool = not u.is_alive() and _run.is_battle() and sim != null and sim.will_return(u)
+		# 透视棋盘上近处的单位压住远处的
+		v.z_index = 1 + int(foot.y)
+		v.material = _unit_material
 		_update_run_sprite(u, foot)
 		if v is UnitView:
 			var view := v as UnitView
 			view.position = foot
 			view.set_facing(1 if u.side == 0 else -1)
-			view.sync_from_unit(u)
+			if waiting:
+				view.visible = true
+				view.modulate = GHOST_TINT
+			else:
+				view.modulate = Color.WHITE
+				view.visible = u.is_alive()
+				if u.is_alive():
+					view.sync_from_unit(u)
 			continue
 		if v is AnimatedSprite2D:
 			var a := v as AnimatedSprite2D
 			var running: bool = _run_views.has(u) and not _move_anim.get(u, {}).is_empty()
-			a.visible = u.is_alive() and not running
+			a.visible = (u.is_alive() or waiting) and not running
+			a.modulate = GHOST_TINT if waiting else Color.WHITE
 			_sync_anim(a, u, foot)
+			if waiting:
+				if a.animation != &"idle":
+					a.play(&"idle")
+				a.stop()
+				a.frame = 0
+				a.speed_scale = 1.0
+			elif u.is_alive() and a.animation == &"idle" and not a.is_playing():
+				a.speed_scale = 1.0
+				a.play(&"idle")
 			continue
 		var spr := v as Sprite2D
 		var running: bool = _run_views.has(u) and not _move_anim.get(u, {}).is_empty()
-		spr.visible = u.is_alive() and not running
+		spr.visible = waiting or (u.is_alive() and not running)
+		spr.modulate = GHOST_TINT if waiting else Color.WHITE
 		if spr.centered and spr.hframes > 1:
 			spr.frame = _anim_frame
-			spr.position = left + Vector2(CELL * 0.5, CELL * 0.5)
+			spr.position = _proj.cell_center(Vector2i(u.x, u.y))
 		else:
 			_place_by_content(spr, foot)
 	queue_redraw()
 
 
 func _draw() -> void:
-	_draw_ui()
-	_draw_aura_overlay()
-	_draw_boss_panel()
-	for i in _units.size():
-		var u: BattleUnit = _units[i]
-		if not u.is_alive() or _views[i] is UnitView:
-			continue
-		var foot := _unit_draw_foot(u)
-		if _shadow_tex:
-			var sw := SHADOW_SIZE.x * u.footprint
-			var sh := SHADOW_SIZE.y * u.footprint
-			draw_texture_rect(_shadow_tex, Rect2(foot.x - sw * 0.5, foot.y - sh * 0.5, sw, sh), false)
+	_draw_grid()
+	_draw_aura_cells()
+	_draw_drop_cell()
+	_shadow_layer.queue_redraw()
+	_bench_layer.queue_redraw()
+	_hud.queue_redraw()
 	if show_footprints:
 		for u: BattleUnit in _units:
-			if not u.is_alive():
-				continue
-			var r := Rect2(ORIGIN + Vector2(u.x, u.y) * CELL, Vector2(u.footprint, u.footprint) * CELL)
-			draw_rect(r, Color(0.32, 0.86, 1.0, 0.85), false, 1.0)
-			draw_string(UI_FONT, r.position + Vector2(2, 11),
-				"%d×%d" % [u.footprint, u.footprint],
-				HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(0.55, 0.95, 1.0))
+			if u.is_alive():
+				_outline(_proj.cell_polygon(Vector2i(u.x, u.y), u.footprint), Color(0.32, 0.86, 1.0, 0.85))
 	if speed_demo or equip_demo:
 		for i in _units.size():
 			var u: BattleUnit = _units[i]
@@ -1032,201 +1285,154 @@ func _draw() -> void:
 		var status := "装备 +30% 攻速：已生效" if _equip_buffed else "装备 +30% 攻速：3s 后生效"
 		draw_string(UI_FONT, Vector2(600, 44), status,
 			HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(1.0, 0.88, 0.42))
-	_draw_drag_feedback()
 
 
-## 拖动幽灵位置：调试可覆盖，默认跟随鼠标。
-func _drag_point() -> Vector2:
-	return debug_drag_pos if debug_drag_pos != Vector2.ZERO else get_local_mouse_position()
+func _outline(poly: PackedVector2Array, color: Color, width: float = -1.0) -> void:
+	var line := poly.duplicate()
+	line.append(poly[0])
+	draw_polyline(line, color, width)
 
 
-## 拖动反馈：落点高亮 + 跟随鼠标的半透明幽灵。
-func _draw_drag_feedback() -> void:
+## 准备阶段格线清楚一点，开战后几乎隐去，让位给角色。
+func _draw_grid() -> void:
+	var line := GRID_COLOR
+	line.a *= 1.0 if _run.is_prepare() else 0.35
+	if _proj.perspective:
+		for r in ROWS:
+			for c in COLS:
+				draw_colored_polygon(_proj.cell_polygon(Vector2i(c, r)),
+					Color(1, 0.95, 0.8, 0.045) if (c + r) % 2 == 0 else Color(0.18, 0.10, 0.12, 0.05))
+	for r in ROWS + 1:
+		draw_line(_proj.corner(0, r), _proj.corner(COLS, r), line)
+	for c in COLS + 1:
+		draw_line(_proj.corner(c, 0), _proj.corner(c, ROWS), line)
+
+
+## 影子：透视舞台用立牌剪影沿太阳方向压到地面，平面棋盘沿用椭圆贴图。
+func _draw_shadows() -> void:
+	for i in _units.size():
+		var u: BattleUnit = _units[i]
+		if not u.is_alive() or _views[i] is UnitView or (_drag.is_dragging() and _drag.unit == u):
+			continue
+		var foot := _unit_draw_foot(u)
+		if _proj.perspective:
+			_draw_cast_shadow(i, foot)
+		if _shadow_tex:
+			var size := SHADOW_SIZE * u.footprint
+			_shadow_layer.draw_texture_rect(_shadow_tex, Rect2(foot - size * 0.5, size), false)
+	if not _proj.perspective:
+		return
+	for i in BENCH_SLOTS:
+		var tex := _bench_texture(i)
+		if tex != null:
+			var foot := _bench_foot(i)
+			_cast_shadow(tex, foot, Rect2(foot - Vector2(32, 60), Vector2(64, 64)))
+			_shadow_layer.draw_texture_rect(_shadow_tex, Rect2(foot - SHADOW_SIZE * 0.5, SHADOW_SIZE), false)
+
+
+func _draw_cast_shadow(i: int, foot: Vector2) -> void:
+	var run: AnimatedSprite2D = _run_views.get(_units[i], null)
+	var v: Node2D = run if run != null and run.visible else _views[i]
+	var tex: Texture2D = null
+	var centered := false
+	var flip := false
+	if v is AnimatedSprite2D:
+		var a := v as AnimatedSprite2D
+		tex = a.sprite_frames.get_frame_texture(a.animation, a.frame)
+		centered = a.centered
+		flip = a.flip_h
+	elif v is Sprite2D and (v as Sprite2D).hframes == 1:
+		var sp := v as Sprite2D
+		tex = sp.texture
+		centered = sp.centered
+		flip = sp.flip_h
+	if tex == null:
+		return
+	var size := tex.get_size() * v.scale
+	var rect := Rect2(v.position - (size * 0.5 if centered else Vector2.ZERO), size)
+	if flip:
+		rect.size.x = -rect.size.x
+	_cast_shadow(tex, foot, rect)
+
+
+func _cast_shadow(tex: Texture2D, foot: Vector2, rect: Rect2) -> void:
+	var sun := SUN_DUSK if dusk else SUN_DAY
+	_shadow_layer.draw_set_transform_matrix(Transform2D(Vector2.RIGHT, -sun, foot))
+	_shadow_layer.draw_texture_rect(tex, Rect2(rect.position - foot, rect.size), false, SHADOW_COLOR)
+	_shadow_layer.draw_set_transform_matrix(Transform2D.IDENTITY)
+
+
+func _bench_foot(slot: int) -> Vector2:
+	return BENCH_RECT.position + Vector2((slot + 0.5) * BENCH_SLOT_SIZE.x, 56.0)
+
+
+func _bench_texture(slot: int) -> Texture2D:
+	var entry: Variant = _run.bench[slot]
+	if entry == null or (_drag.is_dragging() and _drag.source == DragController.Source.BENCH and _drag.index == slot):
+		return null
+	return _shop_textures.get(String(entry.get("tex_key", "")), null)
+
+
+## 备战席：石台已在舞台背景里，这里只画单位；平面场景仍铺旧贴图条。
+func _draw_bench() -> void:
+	if not _proj.perspective and _skin != null and _skin.bench_strip != null:
+		_bench_layer.draw_texture_rect(_skin.bench_strip, BENCH_RECT, false)
+	for i in BENCH_SLOTS:
+		var tex := _bench_texture(i)
+		if tex != null:
+			_bench_layer.draw_texture_rect(tex, Rect2(_bench_foot(i) - Vector2(32, 60), Vector2(64, 64)), false)
+
+
+## 单位内容高度（像素），头顶血条定位用。
+func _unit_visual_height(i: int) -> float:
+	var v: Node2D = _views[i]
+	if v is AnimatedSprite2D:
+		return float((_anim_anchor.get(v, Rect2i(0, 0, 52, 52)) as Rect2i).size.y) * v.scale.y
+	if v is Sprite2D and (v as Sprite2D).hframes == 1:
+		return _content_rect((v as Sprite2D).texture).size.y * v.scale.y
+	return 52.0
+
+
+## 拖动落点：绿色可放，红色不可放。
+func _draw_drop_cell() -> void:
 	if not _drag.is_dragging():
 		return
 	var p := _drag_point()
 	var slot := _bench_slot_at(p)
 	var cell := _board_cell_at(p)
+	var ok := true
+	var poly: PackedVector2Array
 	if slot >= 0:
-		var ok := _drag.source != DragController.Source.SHOP or _run.bench[slot] == null
-		if _drag.source == DragController.Source.SHOP and _run.bench[slot] != null:
-			ok = _run.first_empty_bench() >= 0
-		var r := Rect2(BENCH_RECT.position + Vector2(slot * BENCH_SLOT_SIZE.x, 0.0), BENCH_SLOT_SIZE)
-		draw_rect(r, Color(0.35, 0.85, 0.45, 0.28) if ok else Color(0.85, 0.30, 0.25, 0.28), true)
-		draw_rect(r, Color(0.45, 0.95, 0.55, 0.9) if ok else Color(0.95, 0.40, 0.32, 0.9), false, 1.0)
-	elif cell.x >= 0:
-		var ok := _cell_free_for(cell, _drag.unit)
-		draw_rect(Rect2(ORIGIN + Vector2(cell) * CELL, Vector2(CELL, CELL)),
-			Color(0.35, 0.85, 0.45, 0.22) if ok else Color(0.85, 0.30, 0.25, 0.22), true)
-		draw_rect(Rect2(ORIGIN + Vector2(cell) * CELL, Vector2(CELL, CELL)),
-			Color(0.45, 0.95, 0.55, 0.85) if ok else Color(0.95, 0.40, 0.32, 0.85), false, 1.0)
-	if _drag_tex != null:
-		draw_texture_rect(_drag_tex, Rect2(p - Vector2(32.0, 44.0), Vector2(64.0, 64.0)), false,
-			Color(1, 1, 1, 0.88))
-	if _drag_name != "":
-		draw_string(UI_FONT, p + Vector2(-34, 36), _drag_name,
-			HORIZONTAL_ALIGNMENT_LEFT, 68, 10, Color(1.0, 0.95, 0.82))
-	if SHOP_RECT.has_point(p) and (_drag.source == DragController.Source.BENCH
-			or _drag.source == DragController.Source.BOARD):
-		_draw_outlined_text(
-			SHOP_RECT.position + Vector2(0, SHOP_RECT.size.y * 0.5 + 6),
-			"拖动到此处解约", 16, Color(1.0, 0.94, 0.90),
-			SHOP_RECT.size.x, HORIZONTAL_ALIGNMENT_CENTER)
-
-
-## Boss 面板：TOP HUD 右上角（与设计稿一致，避免占用棋盘下方）。
-func _draw_boss_panel() -> void:
-	var bosses: Array[BattleUnit] = []
-	for u: BattleUnit in _units:
-		if u.is_alive() and u.footprint >= 2:
-			bosses.append(u)
-	if bosses.is_empty():
+		if _drag.source != DragController.Source.BENCH and _run.bench[slot] != null:
+			ok = _drag.source == DragController.Source.SHOP and _run.first_empty_bench() >= 0
+		var r := Rect2(BENCH_RECT.position + Vector2(slot * BENCH_SLOT_SIZE.x + 3, 13), Vector2(58, 43))
+		poly = PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)])
+	elif cell != BoardProjection.NONE:
+		ok = _cell_free_for(cell, _drag.unit)
+		if _drag.source != DragController.Source.BOARD and not _can_deploy_more():
+			ok = false
+		poly = _proj.cell_polygon(cell)
+	else:
 		return
-	var x := BOSS_PANEL_X
-	var w := BOSS_PANEL_W
-	for i in bosses.size():
-		var u := bosses[i]
-		var ry := BOSS_PANEL_Y + i * (BOSS_ROW_H + BOSS_ROW_GAP)
-		draw_rect(Rect2(x, ry, w, BOSS_ROW_H), Color(0.03, 0.04, 0.07, 0.90), true)
-		draw_rect(Rect2(x, ry, w, BOSS_ROW_H), Color(0.38, 0.46, 0.55, 0.85), false, 1.0)
-		draw_string(UI_FONT, Vector2(x + 5, ry + 10), _boss_name(u.id),
-			HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color(0.96, 0.97, 1.0))
-		var st := clampi(u.state, 0, STATE_NAMES.size() - 1)
-		draw_string(UI_FONT, Vector2(x + 34, ry + 10), STATE_NAMES[st],
-			HORIZONTAL_ALIGNMENT_LEFT, -1, 8, STATE_COLORS[st])
-		var bx := x + 62.0
-		var bw := w - 62.0 - 34.0
-		var by := ry + 5.0
-		var frac := clampf(float(u.hp) / float(maxi(1, u.max_hp)), 0.0, 1.0)
-		draw_rect(Rect2(bx - 1, by - 1, bw + 2, 6), Color(0.02, 0.02, 0.04, 0.95))
-		draw_rect(Rect2(bx, by, bw, 4), Color(0.20, 0.10, 0.14, 0.95))
-		var fill := int(round(bw * frac))
-		var col := Color(0.46, 0.84, 0.45)
-		if frac <= 0.50:
-			col = Color(0.96, 0.78, 0.30)
-		if frac <= 0.25:
-			col = Color(0.92, 0.35, 0.28)
-		if fill > 0:
-			draw_rect(Rect2(bx, by, fill, 4), col)
-		draw_string(UI_FONT, Vector2(x + w - 33, ry + 10), "%d/%d" % [u.hp, u.max_hp],
-			HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Color(0.85, 0.88, 0.92))
+	draw_colored_polygon(poly, Color(0.35, 0.85, 0.45, 0.26) if ok else Color(0.85, 0.30, 0.25, 0.28))
+	_outline(poly, Color(0.60, 1.0, 0.62, 0.95) if ok else Color(1.0, 0.48, 0.38, 0.95))
 
 
-func _panel(rect: Rect2, label: String, fill := Color(0.04, 0.06, 0.09, 0.78)) -> void:
-	var style: StyleBoxTexture = _skin.panel_style if _skin != null else null
-	if style != null:
-		draw_style_box(style, rect)
-	else:
-		draw_rect(rect, fill, true)
-		draw_rect(rect, Color(0.42, 0.52, 0.62, 0.9), false, 1.0)
-	if label != "":
-		draw_string(UI_FONT, rect.position + Vector2(8, 16), label,
-			HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(0.92, 0.95, 0.98))
+## 拖到商店能拿回多少金币。
+func _drag_refund() -> int:
+	if _drag.source == DragController.Source.BENCH:
+		var entry: Variant = _run.bench_at(_drag.index)
+		if entry is Dictionary:
+			var bu: BattleUnit = entry.get("unit", null)
+			return Economy.sell_refund(int(entry["cost"]), maxi(1, bu.star) if bu != null else 1)
+	elif _drag.unit != null:
+		return Economy.sell_refund(_unit_cost(_drag.unit), maxi(1, _drag.unit.star))
+	return 0
 
 
-func _draw_bench() -> void:
-	var strip: Texture2D = _skin.bench_strip if _skin != null else null
-	var art := Rect2(BENCH_RECT.position,
-		Vector2(BENCH_SLOT_SIZE.x * BENCH_SLOTS, BENCH_SLOT_SIZE.y))
-	if strip != null:
-		draw_texture_rect(strip, art, false)
-	else:
-		# 没有贴图时退回占位格；换皮只需给 ui_skin.bench_strip 赋值。
-		_panel(BENCH_RECT, "备战席")
-		for i in BENCH_SLOTS:
-			var slot := Rect2(Vector2(BENCH_RECT.position.x + i * BENCH_SLOT_SIZE.x, BENCH_RECT.position.y),
-				BENCH_SLOT_SIZE - Vector2(6, 6)).grow(0.0)
-			draw_rect(slot, Color(0.03, 0.05, 0.07, 0.7), true)
-			draw_rect(slot, Color(0.38, 0.48, 0.58, 0.8), false, 1.0)
-	_draw_bench_units()
-
-
-## 备战席单位：每槽一张 64 立绘；拖动中的槽暂时不画（由幽灵跟随鼠标）。
-func _draw_bench_units() -> void:
-	for i in BENCH_SLOTS:
-		var entry: Variant = _run.bench[i]
-		if entry == null:
-			continue
-		if _drag.is_dragging() and _drag.source == DragController.Source.BENCH and _drag.index == i:
-			continue
-		var tex: Texture2D = _shop_textures.get(String(entry.get("tex_key", "")), null)
-		if tex == null:
-			continue
-		draw_texture_rect(tex, Rect2(
-			BENCH_RECT.position + Vector2(i * BENCH_SLOT_SIZE.x, 0.0), BENCH_SLOT_SIZE), false)
-
-
-## 商店面板：布局对齐设计稿，目前是演示卡与演示按钮（无经济/抽卡逻辑）。
-func _draw_shop() -> void:
-	_panel(SHOP_RECT, "", Color(0.055, 0.045, 0.038, 0.98))
-	_draw_shop_button(SHOP_XP_BTN, "购买经验", str(Economy.XP_COST), false)
-	_draw_shop_button(SHOP_REFRESH_BTN, "刷新", str(Economy.REFRESH_COST), false)
-
-	for i in _run.shop.size():
-		var card: Dictionary = _run.shop[i]
-		var pos := SHOP_CARD_ORIGIN + Vector2(i * (SHOP_CARD_SIZE.x + SHOP_CARD_GAP), 0)
-		var rect := Rect2(pos, SHOP_CARD_SIZE)
-		if bool(card.get("sold", false)):
-			# 已售出：留空槽，避免卡片平移导致误点。
-			draw_rect(rect, Color(0.07, 0.065, 0.055, 1.0), true)
-			draw_rect(rect, Color(0.20, 0.17, 0.13, 1.0), false, 1.0)
-			continue
-		var col: Color = COST_COLORS.get(int(card["cost"]), COST_COLORS[10])
-		draw_rect(rect, Color(0.10, 0.09, 0.08, 1.0), true)
-		draw_rect(rect, col, false, 1.0)
-		var tex: Texture2D = _shop_textures.get(String(card["tex"]), null)
-		if tex != null:
-			# 立绘按 64 原生尺寸绘制并对齐卡片中心，保持像素锐利。
-			draw_texture_rect(tex, Rect2(pos.x - 2, pos.y, 64, 64), false)
-		draw_string(UI_FONT, Vector2(pos.x + 3, pos.y + 68), String(card["name"]),
-			HORIZONTAL_ALIGNMENT_LEFT, SHOP_CARD_SIZE.x - 6, 10, Color(0.93, 0.91, 0.88))
-		draw_string(UI_FONT, Vector2(pos.x + 3, pos.y + 81), String(card["syn"]),
-			HORIZONTAL_ALIGNMENT_LEFT, SHOP_CARD_SIZE.x - 6, 8, Color(0.70, 0.68, 0.63))
-		var badge := Rect2(pos.x + SHOP_CARD_SIZE.x - 26, pos.y + 2, 24, 14)
-		draw_rect(badge, Color(0.04, 0.035, 0.03, 1.0), true)
-		draw_rect(badge, col, false, 1.0)
-		draw_string(UI_FONT, badge.position + Vector2(0, 11), str(card["cost"]),
-			HORIZONTAL_ALIGNMENT_CENTER, badge.size.x, 8, Color(0.96, 0.84, 0.55))
-
-	_draw_shop_button(SHOP_LOCK_BTN, "锁定", "", _run.shop_locked)
-	var start_label := "开战"
-	if _run.is_battle():
-		start_label = "战斗中"
-	elif _run.is_settle():
-		start_label = "结算"
-	elif _run.is_game_over():
-		start_label = "已出局"
-	_draw_shop_button(SHOP_START_BTN, start_label, "", false, _run.is_prepare())
-
-	# 拖动已购买角色时，商店变成“解约/出售”落点（文字在幽灵之后绘制，保证可读）。
-	if _drag.is_dragging() and (_drag.source == DragController.Source.BENCH
-			or _drag.source == DragController.Source.BOARD):
-		var over := SHOP_RECT.has_point(_drag_point())
-		draw_rect(SHOP_RECT, Color(0.52, 0.10, 0.08, 0.88) if over
-			else Color(0.40, 0.08, 0.06, 0.70), true)
-		draw_rect(SHOP_RECT, Color(0.96, 0.58, 0.46, 1.0), false, 1.0)
-
-
-func _draw_shop_button(rect: Rect2, label: String, cost: String, active: bool, hot := false) -> void:
-	var fill := Color(0.16, 0.13, 0.11, 1.0)
-	var edge := Color(0.45, 0.37, 0.28, 1.0)
-	if hot:
-		fill = Color(0.44, 0.19, 0.14, 1.0)
-		edge = Color(0.81, 0.49, 0.36, 1.0)
-	if active:
-		fill = Color(0.30, 0.23, 0.15, 1.0)
-		edge = Color(0.88, 0.68, 0.33, 1.0)
-	draw_rect(rect, fill, true)
-	draw_rect(rect, edge, false, 1.0)
-	if cost == "":
-		draw_string(UI_FONT, rect.position + Vector2(0, rect.size.y * 0.5 + 4), label,
-			HORIZONTAL_ALIGNMENT_CENTER, rect.size.x, 11,
-			Color(0.97, 0.92, 0.84) if hot else Color(0.90, 0.86, 0.79))
-	else:
-		draw_string(UI_FONT, rect.position + Vector2(8, 14), label,
-			HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(0.90, 0.87, 0.80))
-		draw_string(UI_FONT, rect.position + Vector2(8, 28), cost,
-			HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.96, 0.82, 0.52))
+## 拖动幽灵位置：调试可覆盖，默认跟随鼠标。
+func _drag_point() -> Vector2:
+	return debug_drag_pos if debug_drag_pos != Vector2.ZERO else get_local_mouse_position()
 
 
 ## 抽卡：按等级概率从数据卡池抽 5 张；没有概率/卡池数据时回退轮换。
@@ -1348,13 +1554,7 @@ func _bench_slot_at(pos: Vector2) -> int:
 
 
 func _board_cell_at(pos: Vector2) -> Vector2i:
-	var local := pos - ORIGIN
-	if local.x < 0.0 or local.y < 0.0:
-		return Vector2i(-1, -1)
-	var cell := Vector2i(int(local.x / CELL), int(local.y / CELL))
-	if cell.x >= COLS or cell.y >= ROWS:
-		return Vector2i(-1, -1)
-	return cell
+	return _proj.cell_at(pos)
 
 
 func _cell_free_for(cell: Vector2i, ignore: BattleUnit = null) -> bool:
@@ -1485,7 +1685,7 @@ func _try_merge_all() -> void:
 				groups[bu.id].append({"where": "bench", "index": i, "unit": bu})
 			for i in _units.size():
 				var u: BattleUnit = _units[i]
-				if u.side != 0 or u.star != star:
+				if u.side != 0 or u.star != star or u.summoned:
 					continue
 				if not groups.has(u.id):
 					groups[u.id] = []
@@ -1512,9 +1712,11 @@ func _merge_three(picks: Array) -> void:
 	var old_star := keep_unit.star
 	var bench_removals: Array[int] = []
 	var board_removals: Array[int] = []
+	var donor_units: Array = []
 	for p: Dictionary in picks:
 		if p == keep:
 			continue
+		donor_units.append(p.get("unit", null))
 		if String(p["where"]) == "bench":
 			bench_removals.append(int(p["index"]))
 		else:
@@ -1532,6 +1734,7 @@ func _merge_three(picks: Array) -> void:
 	keep_unit.max_hp = int(round(float(keep_unit.max_hp) * ratio))
 	keep_unit.atk = int(round(float(keep_unit.atk) * ratio))
 	keep_unit.hp = keep_unit.max_hp
+	_run.merge_unit_equips(keep_unit, donor_units, _units)
 	if keep_unit.star >= 3:
 		_run.remove_card_from_pool(String(keep_unit.id))
 	print("[merge] %s %d★ -> %d★（HP %d / ATK %d）" % [
@@ -1599,6 +1802,10 @@ func _remove_board_unit(u: BattleUnit) -> void:
 	_move_anim.erase(u)
 	_anim_seq.erase(u)
 	_anim_anchor.erase(u)
+	if _info_unit == u:
+		_close_info()
+	if _forge_open:
+		_close_forge()
 
 
 func _sell_bench(slot: int) -> void:
@@ -1611,6 +1818,7 @@ func _sell_bench(slot: int) -> void:
 	if u != null:
 		star = maxi(1, u.star)
 	var refund := Economy.sell_refund(base_cost, star)
+	_run.return_unit_equips(u)
 	_run.gain(refund)
 	_run.return_copies_to_pool(String(entry["id"]), star)
 	print("[shop] 出售 %s（%d★，+%d 金币，剩余 %d）" % [entry["name"], star, refund, _run.gold])
@@ -1622,6 +1830,7 @@ func _sell_board(u: BattleUnit) -> void:
 		return
 	var refund := Economy.sell_refund(_unit_cost(u), maxi(1, u.star))
 	var name := _display_name(u)
+	_run.return_unit_equips(u)
 	_remove_board_unit(u)
 	_run.gain(refund)
 	_run.return_copies_to_pool(u.id, maxi(1, u.star))
@@ -1887,7 +2096,7 @@ func _aura_preview_line(state: Dictionary) -> String:
 	var suffix := "（含自身）" if include_self else ""
 	var prefix := "落点预览" if bool(state.get("dragging", false)) else "格位光环"
 	return "%s · %s → 覆盖 %d 名%s%s：%s" % [
-		prefix, shape_text, count, target_label, suffix, str(pv.get("text", ""))]
+		prefix, shape_text, count, target_label, suffix, str(pv.get("text", "")).replace("（占位）", "")]
 
 
 ## 供右侧信息面板复用的光环说明文本。
@@ -1905,322 +2114,391 @@ func _aura_text_for(u: BattleUnit) -> String:
 		if label != "" and not labels.has(label):
 			labels.append(label)
 	var count := (pv.get("targets", []) as Array).size()
-	return "%s（覆盖 %d 名友军）：%s" % [
-		" / ".join(labels), count, str(pv.get("text", ""))]
-
-
-## 布阵高亮：影响格半透明填充 + 来源格/被覆盖目标描边 + 顶部说明条。
-func _draw_aura_overlay() -> void:
-	var state := _aura_preview_now()
-	if state.is_empty():
-		return
-	var pv: Dictionary = state["preview"]
-	var owner_cell: Vector2i = state["owner_cell"]
-	var cells: Array = pv.get("cells", [])
-	var targets: Array = pv.get("targets", [])
-	var target_cells := {}
-	for t: BattleUnit in targets:
-		var r := t.cell_rect()
-		for ty in range(r.position.y, r.end.y):
-			for tx in range(r.position.x, r.end.x):
-				target_cells[Vector2i(tx, ty)] = true
-	for cell: Vector2i in cells:
-		var rect := Rect2(ORIGIN + Vector2(cell) * CELL, Vector2(CELL, CELL))
-		var hit: bool = target_cells.has(cell)
-		draw_rect(rect.grow(-1.0),
-			Color(0.96, 0.74, 0.32, 0.22) if hit else Color(0.32, 0.78, 0.92, 0.16), true)
-		draw_rect(rect.grow(-1.5),
-			Color(1.0, 0.88, 0.50, 0.90) if hit else Color(0.45, 0.88, 1.0, 0.72), false, 1.0)
-	var owner_rect := Rect2(ORIGIN + Vector2(owner_cell) * CELL, Vector2(CELL, CELL))
-	draw_rect(owner_rect.grow(-1.5), Color(0.55, 1.0, 0.62, 0.95), false, 2.0)
-	for t: BattleUnit in targets:
-		if t == pv.get("owner", null):
-			continue
-		var tr := Rect2(ORIGIN + Vector2(t.x, t.y) * CELL, Vector2(t.footprint, t.footprint) * CELL)
-		draw_rect(tr.grow(-3.0), Color(1.0, 0.94, 0.60, 0.95), false, 1.0)
-	var line := _aura_preview_line(state)
-	if line != "":
-		var bar := Rect2(ORIGIN.x, ORIGIN.y - 22.0, COLS * CELL, 16.0)
-		draw_rect(bar, Color(0.04, 0.06, 0.09, 0.90), true)
-		draw_rect(bar, Color(0.38, 0.56, 0.66, 0.90), false, 1.0)
-		draw_string(UI_FONT, bar.position + Vector2(6, 11), line,
-			HORIZONTAL_ALIGNMENT_LEFT, bar.size.x - 12, 10, Color(0.90, 0.97, 1.0))
-
-
-func _draw_ui() -> void:
-	# 棋盘边界：960 下 1px 原生（显示 2px）
-	draw_rect(Rect2(ORIGIN, Vector2(COLS * CELL, ROWS * CELL)), Color(1, 1, 1, 0.16), false, 1.0)
-
-	_panel(TOP_RECT, "TOP HUD")
-	var xp_text := "满级" if _run.level >= Economy.LEVEL_MAX else "%d/%d" % [_run.exp, _run.xp_to_next_level()]
-	draw_string(UI_FONT, Vector2(20, 44),
-		"回合 %d    等级 %d (%s)    人口 %d/%d    保险 %d    金币 %d" % [
-			_run.round_num, _run.level, xp_text,
-			_board_population(), _run.population_cap(), _run.insurance, _run.gold],
-		HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(0.92, 0.95, 0.98))
-	if _hint_text != "":
-		_draw_outlined_text(Vector2(ORIGIN.x, ORIGIN.y - 8), _hint_text, 12, Color(1.0, 0.82, 0.40))
-
-	_draw_synergy_panel()
-	_draw_inventory_panel()
-
-	_draw_right_panel()
-	_draw_bench()
-	_draw_shop()
-	if _run.is_settle() or _run.is_game_over():
-		_draw_settle_overlay()
-
-
-func _draw_settle_overlay() -> void:
-	draw_rect(Rect2(0, 0, 960, 540), Color(0.02, 0.025, 0.03, 0.58), true)
-	var rect := Rect2(200, 120, 560, 280)
-	draw_rect(rect, Color(0.06, 0.07, 0.09, 0.97), true)
-	draw_rect(rect, Color(0.78, 0.64, 0.40, 1.0), false, 1.0)
-	var title := "战斗结算"
-	if _run.is_game_over():
-		title = "本局结束"
-	draw_string(UI_FONT, rect.position + Vector2(18, 27), title,
-		HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(0.97, 0.91, 0.78))
-	draw_multiline_string(UI_FONT, rect.position + Vector2(18, 58), _result_text,
-		HORIZONTAL_ALIGNMENT_LEFT, rect.size.x - 36, 12, -1, Color(0.86, 0.90, 0.94))
-	draw_string(UI_FONT, rect.position + Vector2(18, rect.size.y - 16),
-		"点击继续" if _run.is_settle() else "点击或按 R 重新开始",
-		HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(0.66, 0.71, 0.76))
-
-
-func _draw_synergy_panel() -> void:
-	# 羁绊区直接叠在场景上，不铺不透明底；文字加近黑描边保证可读。
-	_draw_outlined_text(Vector2(20, 94), "羁绊", 16, Color(0.96, 0.93, 0.86))
-	_draw_page_arrow(SYNERGY_PAGE_PREV_RECT, true, _synergy_page > 0, false)
-	_draw_page_arrow(SYNERGY_PAGE_NEXT_RECT, false, _synergy_page < 1, false)
-	_draw_outlined_text(Vector2(153, 93), "%d/2" % (_synergy_page + 1), 9,
-		Color(0.9, 0.88, 0.8), 20, HORIZONTAL_ALIGNMENT_CENTER)
-
-	var page_names: Array = SYNERGY_PAGE_NAMES[_synergy_page]
-	var page_counts: Array = SYNERGY_PAGE_COUNTS[_synergy_page]
-	var marker_colors: Array[Color] = [
-		Color(0.83, 0.64, 0.30),
-		Color(0.48, 0.67, 0.85),
-		Color(0.57, 0.76, 0.48),
-		Color(0.76, 0.64, 0.84),
-		Color(0.78, 0.54, 0.39),
-	]
-	for i in page_names.size():
-		var row_y := 119.0 + i * 24.0
-		var marker := marker_colors[i % marker_colors.size()]
-		draw_rect(Rect2(20, row_y - 9, 8, 8), marker.darkened(0.38), true)
-		draw_rect(Rect2(22, row_y - 7, 4, 4), marker, true)
-		var label := String(page_names[i])
-		_draw_outlined_text(Vector2(33, row_y), label, 15, Color(0.95, 0.94, 0.88))
-		_draw_outlined_text(Vector2(166, row_y), str(page_counts[i]), 13,
-			Color(0.98, 0.80, 0.39), 18, HORIZONTAL_ALIGNMENT_RIGHT)
-
-
-func _draw_outlined_text(
-	position: Vector2,
-	text: String,
-	font_size: int,
-	color: Color,
-	width: float = -1.0,
-	alignment: int = HORIZONTAL_ALIGNMENT_LEFT
-) -> void:
-	var outline := Color(0.035, 0.03, 0.025, 1.0)
-	for ox in range(-1, 2):
-		for oy in range(-1, 2):
-			if ox == 0 and oy == 0:
-				continue
-			draw_string(UI_FONT, position + Vector2(ox, oy), text,
-				alignment, width, font_size, outline)
-	draw_string(UI_FONT, position, text, alignment, width, font_size, color)
-
-
-func _draw_inventory_panel() -> void:
-	# 背包是独立不透明底；格子 32×32 紧贴成阵列。
-	var panel_style: StyleBoxTexture = _skin.panel_style if _skin != null else null
-	if panel_style != null:
-		draw_style_box(panel_style, INVENTORY_RECT)
-	else:
-		draw_rect(INVENTORY_RECT, Color(0.085, 0.068, 0.052, 1.0), true)
-		draw_rect(INVENTORY_RECT, Color(0.52, 0.42, 0.30, 1.0), false, 1.0)
-	_draw_tab(INVENTORY_ITEM_TAB_RECT, "道具", _inventory_tab == 0)
-	_draw_tab(INVENTORY_EQUIP_TAB_RECT, "装备", _inventory_tab == 1)
-
-	var item_count := _inventory_item_count()
-	var slot_style: StyleBoxTexture = _skin.slot_style if _skin != null else null
-	for i in INVENTORY_COLUMNS * INVENTORY_ROWS:
-		var col := i % INVENTORY_COLUMNS
-		var row := i / INVENTORY_COLUMNS
-		var cell := Rect2(
-			INVENTORY_GRID_ORIGIN + Vector2(col, row) * INVENTORY_CELL_SIZE,
-			Vector2(INVENTORY_CELL_SIZE, INVENTORY_CELL_SIZE)
-		)
-		var occupied := i < item_count
-		if slot_style != null:
-			draw_style_box(slot_style, cell)
-		else:
-			var fill := Color(0.17, 0.14, 0.11, 1.0) if occupied else Color(0.105, 0.09, 0.075, 1.0)
-			draw_rect(cell, fill, true)
-			var edge := Color(0.36, 0.31, 0.24, 1.0) if occupied else Color(0.24, 0.21, 0.18, 1.0)
-			draw_rect(cell, edge, false, 1.0)
-		if occupied:
-			_draw_inventory_icon(cell, (i + _inventory_page * 3 + _inventory_tab * 4) % 8)
-			if _inventory_tab == 0 and i % 9 == 0:
-				draw_string(UI_FONT, cell.position + Vector2(24, 30), "2",
-					HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Color(1.0, 0.91, 0.66))
-		if i == 0 and occupied:
-			draw_rect(cell.grow(-1), Color(0.94, 0.72, 0.32), false, 1.0)
-
-	_draw_page_arrow(INVENTORY_PAGE_PREV_RECT, true, _inventory_page > 0, true)
-	_draw_page_arrow(INVENTORY_PAGE_NEXT_RECT, false, _inventory_page < 2, true)
-	draw_string(UI_FONT, Vector2(78, 506), "%d / 3" % (_inventory_page + 1),
-		HORIZONTAL_ALIGNMENT_CENTER, 48, 10, Color(0.9, 0.87, 0.8))
-
-
-func _draw_tab(rect: Rect2, label: String, active: bool) -> void:
-	var style: StyleBoxTexture = null
-	if _skin != null:
-		style = _skin.tab_active_style if active else _skin.tab_style
-	if style != null:
-		draw_style_box(style, rect)
-	else:
-		var fill := Color(0.30, 0.23, 0.15, 1.0) if active else Color(0.09, 0.10, 0.11, 1.0)
-		var edge := Color(0.88, 0.68, 0.33, 1.0) if active else Color(0.32, 0.34, 0.35, 1.0)
-		draw_rect(rect, fill, true)
-		draw_rect(rect, edge, false, 1.0)
-	draw_string(UI_FONT, rect.position + Vector2(0, 15), label,
-		HORIZONTAL_ALIGNMENT_CENTER, rect.size.x, 10,
-		Color(0.97, 0.92, 0.82) if active else Color(0.68, 0.69, 0.68))
-
-
-func _draw_page_arrow(rect: Rect2, points_left: bool, enabled: bool, button_bg: bool) -> void:
-	if button_bg:
-		var button_style: StyleBoxTexture = _skin.tab_style if _skin != null else null
-		if button_style != null:
-			draw_style_box(button_style, rect)
-		else:
-			draw_rect(rect, Color(0.09, 0.10, 0.11, 1.0), true)
-			draw_rect(rect, Color(0.36, 0.34, 0.30, 1.0), false, 1.0)
-	var arrow_tex: Texture2D = null
-	if _skin != null:
-		arrow_tex = _skin.arrow_left if points_left else _skin.arrow_right
-	var color := Color(1, 1, 1, 1) if enabled else Color(0.42, 0.42, 0.42, 1)
-	if arrow_tex != null:
-		draw_texture_rect(arrow_tex, rect.grow(-2.0), false, color)
-		return
-	color = Color(0.91, 0.82, 0.62) if enabled else Color(0.38, 0.39, 0.39)
-	var cx := rect.position.x + rect.size.x * 0.5
-	var cy := rect.position.y + rect.size.y * 0.5
-	var points := PackedVector2Array()
-	if points_left:
-		points = PackedVector2Array([
-			Vector2(cx + 2, cy - 4),
-			Vector2(cx - 2, cy),
-			Vector2(cx + 2, cy + 4),
-		])
-	else:
-		points = PackedVector2Array([
-			Vector2(cx - 2, cy - 4),
-			Vector2(cx + 2, cy),
-			Vector2(cx - 2, cy + 4),
-		])
-	draw_colored_polygon(points, color)
-
-
-func _inventory_item_count() -> int:
-	if _inventory_tab == 0:
-		match _inventory_page:
-			0:
-				return 19
-			1:
-				return 12
-			_:
-				return 6
-	match _inventory_page:
-		0:
-			return 14
-		1:
-			return 8
-		_:
-			return 4
-
-
-func _draw_inventory_icon(cell: Rect2, icon_type: int) -> void:
-	# Keep the icon art at 24px, centered in a larger 32px inventory slot.
-	var x := cell.position.x + (cell.size.x - 24.0) * 0.5
-	var y := cell.position.y + (cell.size.y - 24.0) * 0.5
-	if _skin != null and _skin.item_icon_atlas != null:
-		draw_texture_rect_region(_skin.item_icon_atlas, Rect2(x, y, 24, 24),
-			Rect2(icon_type * 24, 0, 24, 24))
-		return
-	match icon_type:
-		0: # 短剑
-			draw_colored_polygon(PackedVector2Array([
-				Vector2(x + 14, y + 3), Vector2(x + 18, y + 7),
-				Vector2(x + 10, y + 16), Vector2(x + 7, y + 13),
-			]), Color(0.78, 0.84, 0.88))
-			draw_rect(Rect2(x + 5, y + 13, 9, 2), Color(0.91, 0.68, 0.31), true)
-			draw_rect(Rect2(x + 9, y + 15, 3, 5), Color(0.48, 0.27, 0.16), true)
-		1: # 护盾
-			draw_colored_polygon(PackedVector2Array([
-				Vector2(x + 5, y + 4), Vector2(x + 19, y + 4),
-				Vector2(x + 18, y + 14), Vector2(x + 12, y + 20),
-				Vector2(x + 6, y + 14),
-			]), Color(0.50, 0.65, 0.72))
-			draw_colored_polygon(PackedVector2Array([
-				Vector2(x + 10, y + 6), Vector2(x + 14, y + 6),
-				Vector2(x + 14, y + 15), Vector2(x + 12, y + 17),
-				Vector2(x + 10, y + 15),
-			]), Color(0.88, 0.68, 0.32))
-		2: # 药水
-			draw_rect(Rect2(x + 9, y + 3, 6, 3), Color(0.83, 0.72, 0.47), true)
-			draw_rect(Rect2(x + 10, y + 6, 4, 3), Color(0.70, 0.31, 0.25), true)
-			draw_rect(Rect2(x + 7, y + 9, 10, 10), Color(0.64, 0.20, 0.19), true)
-			draw_rect(Rect2(x + 8, y + 10, 3, 6), Color(0.92, 0.48, 0.34), true)
-			draw_rect(Rect2(x + 8, y + 19, 8, 2), Color(0.40, 0.19, 0.16), true)
-		3: # 戒指
-			draw_rect(Rect2(x + 6, y + 8, 12, 10), Color(0.82, 0.65, 0.32), false, 2.0)
-			draw_rect(Rect2(x + 10, y + 11, 4, 4), Color(0.12, 0.14, 0.15), true)
-			draw_rect(Rect2(x + 10, y + 4, 4, 4), Color(0.49, 0.77, 0.84), true)
-		4: # 卷轴
-			draw_rect(Rect2(x + 6, y + 5, 12, 14), Color(0.70, 0.54, 0.32), true)
-			draw_rect(Rect2(x + 8, y + 7, 8, 10), Color(0.86, 0.76, 0.56), true)
-			draw_rect(Rect2(x + 9, y + 9, 6, 1), Color(0.44, 0.34, 0.24), true)
-			draw_rect(Rect2(x + 9, y + 12, 5, 1), Color(0.44, 0.34, 0.24), true)
-			draw_rect(Rect2(x + 9, y + 15, 6, 1), Color(0.44, 0.34, 0.24), true)
-		5: # 水晶
-			draw_colored_polygon(PackedVector2Array([
-				Vector2(x + 12, y + 3), Vector2(x + 18, y + 9),
-				Vector2(x + 15, y + 18), Vector2(x + 9, y + 18),
-				Vector2(x + 6, y + 9),
-			]), Color(0.40, 0.69, 0.81))
-			draw_colored_polygon(PackedVector2Array([
-				Vector2(x + 12, y + 4), Vector2(x + 12, y + 16),
-				Vector2(x + 8, y + 9),
-			]), Color(0.77, 0.91, 0.92))
-			draw_rect(Rect2(x + 9, y + 19, 7, 2), Color(0.36, 0.45, 0.54), true)
-		6: # 齿轮
-			draw_rect(Rect2(x + 9, y + 3, 6, 18), Color(0.70, 0.55, 0.35), true)
-			draw_rect(Rect2(x + 3, y + 9, 18, 6), Color(0.70, 0.55, 0.35), true)
-			draw_rect(Rect2(x + 6, y + 6, 12, 12), Color(0.80, 0.67, 0.46), true)
-			draw_rect(Rect2(x + 10, y + 10, 4, 4), Color(0.16, 0.17, 0.17), true)
-		_: # 护符
-			draw_rect(Rect2(x + 10, y + 3, 4, 3), Color(0.89, 0.73, 0.39), true)
-			draw_colored_polygon(PackedVector2Array([
-				Vector2(x + 12, y + 6), Vector2(x + 18, y + 12),
-				Vector2(x + 12, y + 20), Vector2(x + 6, y + 12),
-			]), Color(0.62, 0.46, 0.73))
-			draw_rect(Rect2(x + 11, y + 10, 3, 5), Color(0.90, 0.78, 0.49), true)
+	return "%s · 覆盖 %d 名\n%s" % [
+		" / ".join(labels), count,
+		str(pv.get("text", "")).replace("（占位）", "").replace(" +", "+")]
 
 
 # ---------------------------------------------------------------------------
 # 输入：左栏页签/翻页、右栏页签 + 右键单位信息
 # ---------------------------------------------------------------------------
 
+func _inventory_rows() -> Array:
+	var out: Array = []
+	if _inventory_tab == 0:
+		# 装备栏只显示拥有的装备，同名叠加显示数量。
+		var counts := {}
+		for eqp_id: String in _run.inventory:
+			counts[eqp_id] = int(counts.get(eqp_id, 0)) + 1
+		for row: Dictionary in DataLoader.table("equipment"):
+			if str(row.get("name_zh", "")) == "":
+				continue
+			var id := str(row.get("id", ""))
+			var n := int(counts.get(id, 0))
+			if n <= 0:
+				continue
+			var copy: Dictionary = row.duplicate(true)
+			copy["count"] = n
+			out.append(copy)
+		return out
+	for row: Dictionary in DataLoader.table("items"):
+		if str(row.get("name_zh", "")) != "":
+			out.append(row)
+	return out
+
+
+func _inventory_pages() -> int:
+	var pages := maxi(1, ceili(float(_inventory_rows().size()) / (INVENTORY_COLUMNS * INVENTORY_ROWS)))
+	_inventory_page = clampi(_inventory_page, 0, pages - 1)
+	return pages
+
+
+func _clamp_inventory_page() -> void:
+	var pages := maxi(1, ceili(float(_inventory_rows().size()) / (INVENTORY_COLUMNS * INVENTORY_ROWS)))
+	_inventory_page = clampi(_inventory_page, 0, pages - 1)
+
+
+func _inventory_cell_rect(i: int) -> Rect2:
+	var step := INVENTORY_CELL_SIZE + INVENTORY_CELL_GAP
+	return Rect2(INVENTORY_GRID_ORIGIN + Vector2(i % INVENTORY_COLUMNS, i / INVENTORY_COLUMNS) * step,
+		Vector2(INVENTORY_CELL_SIZE, INVENTORY_CELL_SIZE))
+
+
+func _inventory_row_at(pos: Vector2) -> Dictionary:
+	if not INVENTORY_RECT.has_point(pos):
+		return {}
+	var per_page := INVENTORY_COLUMNS * INVENTORY_ROWS
+	var rows := _inventory_rows()
+	for i in per_page:
+		var idx := _inventory_page * per_page + i
+		if idx < rows.size() and _inventory_cell_rect(i).has_point(pos):
+			return rows[idx]
+	return {}
+
+
+## 装备悬停说明：属性（沿 forge_from 递归求和）+ 效果。
+func _equip_tooltip_text(row: Dictionary) -> String:
+	var lines: Array[String] = []
+	var rarity := str(row.get("rarity", "")).strip_edges()
+	if rarity != "":
+		lines.append("【%s】" % rarity)
+	var totals := {}
+	_accumulate_equip_stats(str(row.get("id", "")), totals, 0)
+	if not is_zero_approx(float(totals.get("atk", 0.0))):
+		lines.append("攻击 +%d" % int(round(float(totals["atk"]))))
+	if not is_zero_approx(float(totals.get("defense", 0.0))):
+		lines.append("防御 +%d" % int(round(float(totals["defense"]))))
+	if not is_zero_approx(float(totals.get("max_hp", 0.0))):
+		lines.append("生命 +%d" % int(round(float(totals["max_hp"]))))
+	if not is_zero_approx(float(totals.get("mana", 0.0))):
+		lines.append("初始法力 +%d" % int(round(float(totals["mana"]))))
+	if not is_zero_approx(float(totals.get("atk_speed_pct", 0.0))):
+		lines.append("攻速 +%d%%" % int(round(float(totals["atk_speed_pct"]))))
+	if not is_zero_approx(float(totals.get("skill_amp_pct", 0.0))):
+		lines.append("技能伤害 +%d%%" % int(round(float(totals["skill_amp_pct"]))))
+	var fx := str(row.get("effect_zh", "")).strip_edges()
+	if fx == "":
+		var fx_row: Dictionary = DataLoader.get_effect(str(row.get("effect_id", "")))
+		fx = str(fx_row.get("desc_zh", "")).strip_edges()
+	if fx != "" and not lines.has(fx):
+		lines.append(fx)
+	if lines.size() == 0:
+		lines.append("无属性")
+	return "\n".join(lines)
+
+
+func _accumulate_equip_stats(eqp_id: String, out: Dictionary, depth: int) -> void:
+	if depth > 5 or eqp_id == "":
+		return
+	var row: Dictionary = DataLoader.get_equipment(eqp_id)
+	if row.is_empty():
+		return
+	for pair: Array in [
+		["stat_atk", "atk"], ["stat_def", "defense"], ["stat_hp", "max_hp"],
+		["stat_mana", "mana"], ["stat_atk_speed_pct", "atk_speed_pct"],
+		["stat_skill_amp_pct", "skill_amp_pct"],
+	]:
+		var raw: Variant = row.get(str(pair[0]), 0.0)
+		var v := 0.0
+		if raw is int or raw is float:
+			v = float(raw)
+		elif raw != null:
+			v = str(raw).strip_edges().to_float()
+		if not is_zero_approx(v):
+			out[pair[1]] = float(out.get(pair[1], 0.0)) + v
+	var forge := str(row.get("forge_from", "")).strip_edges()
+	if forge == "":
+		return
+	for token: String in forge.split("|"):
+		var child := token.strip_edges()
+		if child != "" and child != eqp_id:
+			_accumulate_equip_stats(child, out, depth + 1)
+
+
+# ---------------------------------------------------------------------------
+# 装备拖拽 / 卸下
+# ---------------------------------------------------------------------------
+
+func _begin_equip_drag(eqp_id: String, pos: Vector2) -> void:
+	if not _run.is_prepare() or eqp_id == "":
+		return
+	if _run.inventory.find(eqp_id) < 0:
+		return
+	_equip_drag_id = eqp_id
+	_equip_drag_press = pos
+	_equip_drag_active = false
+	_close_info()
+	queue_redraw()
+
+
+func _on_equip_drag_release(pos: Vector2) -> void:
+	var eqp_id := _equip_drag_id
+	var was_active := _equip_drag_active
+	_equip_drag_id = ""
+	_equip_drag_active = false
+	if was_active and _run.is_prepare():
+		var target: BattleUnit = _unit_at_screen(pos)
+		if target == null or target.side != 0:
+			target = _bench_unit_at_screen(pos)
+		if target == null or target.side != 0:
+			_show_hint("请拖到棋盘或备战席的我方单位上")
+		else:
+			var reason := _run.can_equip(target, eqp_id, _units)
+			if reason != "":
+				_show_hint(reason)
+			elif _run.equip(target, eqp_id, _units):
+				_clamp_inventory_page()
+				if _info_unit == target:
+					_refresh_info()
+	queue_redraw()
+
+
+func _try_info_equip_click(pos: Vector2) -> bool:
+	if _info_unit == null or _info_panel == null or not _info_panel.visible:
+		return false
+	for item: Dictionary in _info_equip_rects:
+		var rect: Rect2 = item.get("rect", Rect2())
+		if not rect.has_point(pos):
+			continue
+		if not _run.is_prepare():
+			_show_hint("仅准备阶段可调整装备")
+			return true
+		var eqp_id := str(item.get("id", ""))
+		if _run.unequip(_info_unit, eqp_id):
+			_clamp_inventory_page()
+			_refresh_info()
+			queue_redraw()
+		return true
+	return false
+
+
+# ---------------------------------------------------------------------------
+# 锻造小面板（数据查询与点击）
+# ---------------------------------------------------------------------------
+
+func _equip_name(eqp_id: String) -> String:
+	var row: Dictionary = DataLoader.get_equipment(eqp_id)
+	var nm := str(row.get("name_zh", ""))
+	return nm if nm != "" else eqp_id
+
+
+func _forge_row_rect(i: int) -> Rect2:
+	return Rect2(FORGE_ROWS_ORIGIN + Vector2(0.0, float(i) * FORGE_ROW_STEP), FORGE_ROW_SIZE)
+
+
+func _forge_entries() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	if _forge_eqp_id == "":
+		return out
+	var base_row: Dictionary = DataLoader.get_equipment(_forge_eqp_id)
+	if base_row.is_empty():
+		return out
+	var rarity := str(base_row.get("rarity", "")).strip_edges()
+	if rarity == "基础":
+		var options: Array[String] = _run.forge_options(_forge_eqp_id)
+		for opt_id: String in options:
+			if out.size() >= 3:
+				break
+			var orow: Dictionary = DataLoader.get_equipment(opt_id)
+			var reason := ""
+			if _run.inventory.find(_forge_eqp_id) < 0:
+				reason = "缺少基础装备"
+			elif not _run.can_afford(RunState.FORGE_QUALITY_COST):
+				reason = "金币不足"
+			out.append({"kind": "quality", "id": opt_id, "row": orow, "can": reason == "", "reason": reason})
+	elif rarity == "优质":
+		for row_v: Variant in DataLoader.table("equipment"):
+			if out.size() >= 3:
+				break
+			if not (row_v is Dictionary):
+				continue
+			var erow: Dictionary = row_v
+			if str(erow.get("rarity", "")).strip_edges() != "传说":
+				continue
+			var forge := str(erow.get("forge_from", "")).strip_edges()
+			if forge == "":
+				continue
+			var tokens: Array[String] = []
+			for tok: String in forge.split("|"):
+				var t := tok.strip_edges()
+				if t != "":
+					tokens.append(t)
+			if tokens.size() != 2 or not tokens.has(_forge_eqp_id):
+				continue
+			var other := tokens[0] if tokens[1] == _forge_eqp_id else tokens[1]
+			if other == _forge_eqp_id:
+				continue
+			var missing := ""
+			if _run.inventory.count(_forge_eqp_id) <= 0:
+				missing = _forge_eqp_id
+			elif _run.inventory.count(other) <= 0:
+				missing = other
+			var reason := ""
+			if missing != "":
+				reason = "还差 %s" % _equip_name(missing)
+			elif not _run.can_afford(RunState.FORGE_LEGEND_COST):
+				reason = "金币不足"
+			out.append({
+				"kind": "legend", "id": str(erow.get("id", "")), "row": erow,
+				"other_id": other, "missing_id": missing, "can": reason == "", "reason": reason,
+			})
+	elif rarity == "传说":
+		for row_v: Variant in DataLoader.table("equipment"):
+			if out.size() >= 3:
+				break
+			if not (row_v is Dictionary):
+				continue
+			var mrow: Dictionary = row_v
+			if str(mrow.get("rarity", "")).strip_edges() != "神话":
+				continue
+			var reason := ""
+			if _run.inventory.find(_forge_eqp_id) < 0:
+				reason = "缺少传说装备"
+			elif _run.abyss_cores <= 0:
+				reason = "缺少深渊核心"
+			elif not _run.can_afford(RunState.FORGE_MYTHIC_COST):
+				reason = "金币不足"
+			out.append({"kind": "mythic", "id": str(mrow.get("id", "")), "row": mrow, "can": reason == "", "reason": reason})
+	return out
+
+
+func _forge_entry_status(er: Dictionary) -> String:
+	if bool(er.get("can", false)):
+		return "可锻造" if str(er.get("kind", "")) == "quality" else "材料齐备"
+	var reason := str(er.get("reason", ""))
+	return reason if reason != "" else "无法锻造"
+
+
+func _forge_entry_recipe_text(er: Dictionary) -> String:
+	var kind := str(er.get("kind", ""))
+	if kind == "legend":
+		var row: Dictionary = er.get("row", {})
+		var names := PackedStringArray()
+		for tok: String in str(row.get("forge_from", "")).split("|"):
+			var t := tok.strip_edges()
+			if t != "":
+				names.append(_equip_name(t))
+		return " + ".join(names)
+	if kind == "mythic":
+		return "任意传说 + 深渊核心"
+	return ""
+
+
+func _open_forge(eqp_id: String) -> void:
+	if not _run.is_prepare():
+		return
+	var row: Dictionary = DataLoader.get_equipment(eqp_id)
+	if row.is_empty() or _run.inventory.find(eqp_id) < 0:
+		return
+	_close_info()
+	_forge_open = true
+	_forge_eqp_id = eqp_id
+	queue_redraw()
+
+
+func _close_forge() -> void:
+	_forge_open = false
+	_forge_eqp_id = ""
+	if is_inside_tree():
+		queue_redraw()
+
+
+func _handle_forge_click(pos: Vector2) -> bool:
+	if not _forge_open:
+		return false
+	if FORGE_CLOSE_RECT.has_point(pos):
+		_close_forge()
+		return true
+	if not FORGE_RECT.has_point(pos):
+		_close_forge()
+		return true
+	var entries := _forge_entries()
+	for i in entries.size():
+		if i >= 3:
+			break
+		if _forge_row_rect(i).has_point(pos):
+			_try_forge_entry(entries[i])
+			return true
+	var row: Dictionary = DataLoader.get_equipment(_forge_eqp_id)
+	if str(row.get("rarity", "")).strip_edges() == "基础" and FORGE_REFRESH_RECT.has_point(pos):
+		_refresh_forge_panel()
+		return true
+	return true
+
+
+func _try_forge_entry(er: Dictionary) -> void:
+	if not bool(er.get("can", false)):
+		_show_hint("无法锻造：%s" % _forge_entry_status(er))
+		return
+	var kind := str(er.get("kind", ""))
+	if (kind == "legend" or kind == "mythic") and not FORGE_ANYWHERE:
+		_show_hint("需要在休息处或锻造事件中锻造")
+		return
+	var target_id := str(er.get("id", ""))
+	var ok := false
+	if kind == "quality":
+		ok = _run.forge_quality(_forge_eqp_id, target_id)
+	elif kind == "legend":
+		ok = _run.forge_legend(_forge_eqp_id, str(er.get("other_id", "")))
+	elif kind == "mythic":
+		ok = _run.forge_mythic(_forge_eqp_id, target_id)
+	if not ok:
+		_show_hint("锻造失败（材料或金币不足）")
+		return
+	_show_hint("锻造成功：%s" % _equip_name(target_id))
+	_clamp_inventory_page()
+	if _run.inventory.find(_forge_eqp_id) < 0:
+		_close_forge()
+	if _info_panel != null and _info_panel.visible:
+		_refresh_info()
+	queue_redraw()
+
+
+func _refresh_forge_panel() -> void:
+	if not _run.can_refresh_forge(_forge_eqp_id):
+		_show_hint("已显示全部可锻造装备")
+		return
+	if not _run.can_afford(RunState.FORGE_REFRESH_COST):
+		_show_hint("金币不足：刷新需要 %d，当前 %d" % [RunState.FORGE_REFRESH_COST, _run.gold])
+		return
+	_run.refresh_forge_options(_forge_eqp_id)
+	queue_redraw()
+
+
 func _unhandled_input(event: InputEvent) -> void:
-	# 快捷键：R 重开（出局后）；E 出售鼠标下的我方单位（仅准备阶段）。
+	# 快捷键：Esc 关锻造面板；R 重开（出局后）；E 出售鼠标下的我方单位（仅准备阶段）。
 	if event is InputEventKey:
 		var key := event as InputEventKey
 		if key.pressed and not key.echo:
+			if key.keycode == KEY_ESCAPE:
+				if _forge_open:
+					_close_forge()
+					return
+				if _equip_drag_id != "":
+					_equip_drag_id = ""
+					_equip_drag_active = false
+					queue_redraw()
+					return
 			if key.keycode == KEY_R and _run.is_game_over():
 				_restart_run()
 			elif key.keycode == KEY_E and _run.is_prepare():
@@ -2228,10 +2506,16 @@ func _unhandled_input(event: InputEvent) -> void:
 					_cancel_drag()
 				_sell_at(get_viewport().get_mouse_position())
 		return
-	# 拖动跟随：超过阈值才真正进入拖拽，避免点击被误判。
+	# 拖动跟随：装备拖拽或既有单位拖拽。
 	if event is InputEventMouseMotion:
+		var motion := event as InputEventMouseMotion
+		if _equip_drag_id != "":
+			if not _equip_drag_active and motion.position.distance_to(_equip_drag_press) >= DragController.THRESHOLD:
+				_equip_drag_active = true
+			queue_redraw()
+			return
 		if _drag.is_pressed():
-			_update_press((event as InputEventMouseMotion).position)
+			_update_press(motion.position)
 		return
 	if not (event is InputEventMouseButton):
 		return
@@ -2246,40 +2530,46 @@ func _unhandled_input(event: InputEvent) -> void:
 		_cancel_drag()
 		return
 	if mb.button_index == MOUSE_BUTTON_LEFT and not mb.pressed:
+		if _equip_drag_id != "":
+			_on_equip_drag_release(mb.position)
+			return
 		_on_left_release(mb.position)
 		return
 	if not mb.pressed:
 		return
 	if mb.button_index == MOUSE_BUTTON_LEFT:
-		if _info_panel != null and _info_panel.visible and not _info_panel.get_global_rect().has_point(mb.position):
-			_close_info()
+		if _forge_open:
+			if _handle_forge_click(mb.position):
+				return
+		if _info_panel != null and _info_panel.visible:
+			if _try_info_equip_click(mb.position):
+				return
+			if not _info_panel.get_global_rect().has_point(mb.position):
+				_close_info()
 		# 商店卡 / 备战席单位 / 棋盘单位：按下先记 pending，抬起时再分点击或拖拽。
 		if _on_left_press(mb.position):
 			return
-		if SYNERGY_PAGE_PREV_RECT.has_point(mb.position):
-			_synergy_page = maxi(0, _synergy_page - 1)
-			queue_redraw()
-			return
-		if SYNERGY_PAGE_NEXT_RECT.has_point(mb.position):
-			_synergy_page = mini(1, _synergy_page + 1)
-			queue_redraw()
-			return
 		if INVENTORY_ITEM_TAB_RECT.has_point(mb.position):
-			_inventory_tab = 0
-			_inventory_page = 0
-			queue_redraw()
-			return
-		if INVENTORY_EQUIP_TAB_RECT.has_point(mb.position):
 			_inventory_tab = 1
 			_inventory_page = 0
 			queue_redraw()
 			return
+		if INVENTORY_EQUIP_TAB_RECT.has_point(mb.position):
+			_inventory_tab = 0
+			_inventory_page = 0
+			queue_redraw()
+			return
+		if _run.is_prepare() and _inventory_tab == 0:
+			var hit_eq: Dictionary = _inventory_row_at(mb.position)
+			if not hit_eq.is_empty():
+				_begin_equip_drag(str(hit_eq.get("id", "")), mb.position)
+				return
 		if INVENTORY_PAGE_PREV_RECT.has_point(mb.position):
 			_inventory_page = maxi(0, _inventory_page - 1)
 			queue_redraw()
 			return
 		if INVENTORY_PAGE_NEXT_RECT.has_point(mb.position):
-			_inventory_page = mini(2, _inventory_page + 1)
+			_inventory_page = mini(_inventory_pages() - 1, _inventory_page + 1)
 			queue_redraw()
 			return
 		if SHOP_START_BTN.has_point(mb.position):
@@ -2321,6 +2611,15 @@ func _unhandled_input(event: InputEvent) -> void:
 		if _info_panel != null and _info_panel.visible and not _info_panel.get_global_rect().has_point(mb.position):
 			_close_info()
 	elif mb.button_index == MOUSE_BUTTON_RIGHT:
+		# 右键装备栏里的装备打开锻造小面板（仅准备阶段）。
+		if _run.is_prepare() and _inventory_tab == 0:
+			var hit_forge: Dictionary = _inventory_row_at(mb.position)
+			if not hit_forge.is_empty():
+				_open_forge(str(hit_forge.get("id", "")))
+				return
+		if _forge_open:
+			_close_forge()
+			return
 		if _info_panel != null and _info_panel.visible:
 			_close_info()
 			return
@@ -2355,10 +2654,9 @@ func _unit_at_screen(pos: Vector2) -> BattleUnit:
 
 ## 逻辑格子兜底（Boss 2×2 的 cell_rect 一并覆盖）。
 func _unit_at_cell(pos: Vector2) -> BattleUnit:
-	var local := pos - ORIGIN
-	if local.x < 0.0 or local.y < 0.0:
+	var cell := _proj.cell_at(pos)
+	if cell == BoardProjection.NONE:
 		return null
-	var cell := Vector2i(int(local.x / CELL), int(local.y / CELL))
 	for u: BattleUnit in _units:
 		if u.is_alive() and u.cell_rect().has_point(cell):
 			return u
@@ -2413,6 +2711,27 @@ func _view_foot(i: int) -> Vector2:
 	return v.position
 
 
+## 布阵高亮：影响格半透明填充，来源格绿框，命中的友军金框。
+func _draw_aura_cells() -> void:
+	var state := _aura_preview_now()
+	if state.is_empty():
+		return
+	var pv: Dictionary = state["preview"]
+	var target_cells := {}
+	for t: BattleUnit in pv.get("targets", []):
+		var r := t.cell_rect()
+		for ty in range(r.position.y, r.end.y):
+			for tx in range(r.position.x, r.end.x):
+				target_cells[Vector2i(tx, ty)] = true
+	for cell: Vector2i in pv.get("cells", []):
+		var hit: bool = target_cells.has(cell)
+		var poly := _proj.cell_polygon(cell)
+		draw_colored_polygon(poly, Color(0.98, 0.76, 0.30, 0.26) if hit else Color(0.32, 0.78, 0.92, 0.20))
+		_outline(poly, Color(1.0, 0.88, 0.50, 0.90) if hit else Color(0.55, 0.92, 1.0, 0.70))
+	_outline(_proj.cell_polygon(state["owner_cell"]), Color(0.60, 1.0, 0.62, 0.95), 2.0)
+
+
+
 # ---------------------------------------------------------------------------
 # 右侧面板：信息（默认）/ 伤害
 # ---------------------------------------------------------------------------
@@ -2427,27 +2746,16 @@ func _damage_row_layout() -> Array[Dictionary]:
 	list.sort_custom(func(a, b):
 		return a.damage_dealt > b.damage_dealt)
 	var out: Array[Dictionary] = []
-	var y := 164.0
+	var y := RIGHT_RECT.position.y + 74.0
 	for u: BattleUnit in list:
 		if y > RIGHT_RECT.end.y - 24.0:
 			break
 		out.append({
 			"unit": u,
-			"y": y,
-			"rect": Rect2(RIGHT_RECT.position.x + 4, y - 2, RIGHT_RECT.size.x - 8, 24),
+			"rect": Rect2(RIGHT_RECT.position.x + 4, y, RIGHT_RECT.size.x - 8, 23),
 		})
-		y += 26.0
+		y += 24.0
 	return out
-
-
-func _draw_right_panel() -> void:
-	_panel(RIGHT_RECT, "", Color(0.03, 0.045, 0.06, 0.94))
-	_draw_tab(RP_TAB_INFO, "信息", _right_tab == 0)
-	_draw_tab(RP_TAB_DMG, "伤害", _right_tab == 1)
-	if _right_tab == 1:
-		_draw_right_damage()
-	else:
-		_draw_right_info()
 
 
 ## 信息面板显示谁：信息弹窗单位 > 棋盘悬停单位 > 选中单位 > 第一个玩家单位。
@@ -2473,92 +2781,6 @@ func _stat_unit() -> BattleUnit:
 	return null
 
 
-func _draw_right_info() -> void:
-	var x0 := RIGHT_RECT.position.x + 10.0
-	var w := RIGHT_RECT.size.x - 26.0
-	var u := _stat_unit()
-	if u == null:
-		draw_string(UI_FONT, Vector2(x0, 140), "无单位",
-			HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.58, 0.64, 0.70))
-		return
-
-	_draw_outlined_text(Vector2(x0, 136), _display_name(u), 15, Color(0.96, 0.92, 0.84))
-
-	var frac := clampf(float(u.hp) / float(maxi(1, u.max_hp)), 0.0, 1.0)
-	var bar := Rect2(x0, 146, w, 6)
-	draw_rect(bar, Color(0.10, 0.10, 0.12, 1.0), true)
-	draw_rect(Rect2(bar.position, Vector2(bar.size.x * frac, bar.size.y)),
-		Color(0.46, 0.80, 0.44), true)
-	draw_rect(bar, Color(0.32, 0.34, 0.36, 1.0), false, 1.0)
-	draw_string(UI_FONT, Vector2(x0, 168), "生命 %d / %d" % [u.hp, u.max_hp],
-		HORIZONTAL_ALIGNMENT_LEFT, w, 10, Color(0.82, 0.86, 0.90))
-
-	var rows := [
-		["攻击", str(u.atk)],
-		["护甲", str(u.defense)],
-		["攻速", "%.1f" % (10.0 / maxf(0.1, u.atk_speed))],
-		["射程", str(u.attack_range)],
-		["星级", "%d ★" % u.star],
-	]
-	var y := 196.0
-	for row in rows:
-		draw_string(UI_FONT, Vector2(x0, y), String(row[0]),
-			HORIZONTAL_ALIGNMENT_LEFT, w - 44, 12, Color(0.76, 0.81, 0.86))
-		draw_string(UI_FONT, Vector2(x0, y), String(row[1]),
-			HORIZONTAL_ALIGNMENT_RIGHT, w, 12, Color(0.97, 0.85, 0.55))
-		y += 24.0
-
-	var aura_text := _aura_text_for(u)
-	if aura_text != "":
-		draw_string(UI_FONT, Vector2(x0, 322), "格位光环",
-			HORIZONTAL_ALIGNMENT_LEFT, w, 10, Color(0.52, 0.88, 0.96))
-		draw_multiline_string(UI_FONT, Vector2(x0, 338), aura_text,
-			HORIZONTAL_ALIGNMENT_LEFT, w, 9, 3, Color(0.80, 0.88, 0.92))
-
-	draw_string(UI_FONT, Vector2(x0, RIGHT_RECT.end.y - 14), "右键单位查看详情",
-		HORIZONTAL_ALIGNMENT_LEFT, w, 9, Color(0.52, 0.57, 0.62))
-
-
-func _draw_right_damage() -> void:
-	_draw_tab(DMG_TAB_TEAM, "我方", _damage_tab == 0)
-	_draw_tab(DMG_TAB_ENEMY, "怪物", _damage_tab == 1)
-
-	var layout := _damage_row_layout()
-	var total := 0
-	var maxd := 1
-	for row in layout:
-		var u: BattleUnit = row["unit"]
-		total += u.damage_dealt
-		maxd = maxi(maxd, u.damage_dealt)
-	var secs := 1.0
-	if sim != null:
-		secs = maxf(0.1, float(sim.tick) * TICK_SECONDS)
-	draw_string(UI_FONT, Vector2(RIGHT_RECT.position.x + 8, 152),
-		"总伤害 %d   DPS %.1f" % [total, float(total) / secs],
-		HORIZONTAL_ALIGNMENT_LEFT, RIGHT_RECT.size.x - 16, 10, Color(0.78, 0.85, 0.92))
-
-	if layout.is_empty():
-		draw_string(UI_FONT, Vector2(RIGHT_RECT.position.x + 8, 188), "暂无数据",
-			HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.58, 0.64, 0.70))
-		return
-
-	var bar_w := RIGHT_RECT.size.x - 16.0
-	for row in layout:
-		var u: BattleUnit = row["unit"]
-		var y: float = row["y"]
-		var col := Color(0.90, 0.93, 0.97) if u.is_alive() else Color(0.55, 0.60, 0.66)
-		draw_string(UI_FONT, Vector2(RIGHT_RECT.position.x + 8, y + 12), _display_name(u),
-			HORIZONTAL_ALIGNMENT_LEFT, 100, 11, col)
-		draw_string(UI_FONT, Vector2(RIGHT_RECT.position.x + 8, y + 12), str(u.damage_dealt),
-			HORIZONTAL_ALIGNMENT_RIGHT, bar_w, 11, col)
-		draw_rect(Rect2(RIGHT_RECT.position.x + 8, y + 16, bar_w, 3),
-			Color(0.12, 0.15, 0.19), true)
-		var frac := clampf(float(u.damage_dealt) / float(maxd), 0.0, 1.0)
-		if frac > 0.0:
-			draw_rect(Rect2(RIGHT_RECT.position.x + 8, y + 16, bar_w * frac, 3),
-				Color(0.42, 0.72, 0.86), true)
-
-
 # ---------------------------------------------------------------------------
 # 单位信息弹窗（右键）
 # ---------------------------------------------------------------------------
@@ -2573,8 +2795,8 @@ func _build_info_ui() -> void:
 	_info_panel.size = INFO_SIZE
 	_info_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.035, 0.05, 0.08, 0.97)
-	sb.border_color = Color(0.42, 0.52, 0.62, 1.0)
+	sb.bg_color = Color("171420")
+	sb.border_color = Color("b8904f")
 	sb.set_border_width_all(2)
 	_info_panel.add_theme_stylebox_override("panel", sb)
 	_info_layer.add_child(_info_panel)
@@ -2588,11 +2810,17 @@ func _build_info_ui() -> void:
 	_info_portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_info_panel.add_child(_info_portrait)
 
-	_info_name = _mk_info_label(Vector2(152, 10), Vector2(156, 26), 16, Color(0.96, 0.97, 1.0))
-	_info_meta = _mk_info_label(Vector2(152, 38), Vector2(156, 18), 10, Color(0.68, 0.76, 0.84))
-	_info_stats = _mk_info_label(Vector2(152, 60), Vector2(156, 92), 11, Color(0.86, 0.90, 0.95))
-	_info_damage = _mk_info_label(Vector2(12, 148), Vector2(296, 18), 11, Color(0.92, 0.82, 0.48))
-	_info_skill = _mk_info_label(Vector2(12, 172), Vector2(296, 56), 10, Color(0.72, 0.82, 0.92))
+	_info_name = _mk_info_label(Vector2(152, 10), Vector2(156, 26), 12, Color(0.96, 0.97, 1.0))
+	_info_meta = _mk_info_label(Vector2(152, 30), Vector2(156, 18), 12, Color(0.68, 0.76, 0.84))
+	_info_stats = _mk_info_label(Vector2(152, 50), Vector2(156, 62), 12, Color(0.86, 0.90, 0.95))
+	_info_damage = _mk_info_label(Vector2(12, 130), Vector2(296, 18), 12, Color(0.92, 0.82, 0.48))
+	_info_equip_title = _mk_info_label(Vector2(12, 150), Vector2(40, 18), 12, Color(0.67, 0.62, 0.56))
+	_info_equip_labels.clear()
+	for _i: int in RunState.EQUIP_SLOTS:
+		var el := _mk_info_label(Vector2(46, 150), Vector2(60, 18), 12, Color("f6d27c"))
+		el.visible = false
+		_info_equip_labels.append(el)
+	_info_skill = _mk_info_label(Vector2(12, 172), Vector2(296, 56), 12, Color(0.72, 0.82, 0.92))
 	_info_skill.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 
 	var close := Button.new()
@@ -2620,7 +2848,7 @@ func _mk_info_label(pos: Vector2, size: Vector2, font_size: int, color: Color) -
 func _open_info(u: BattleUnit) -> void:
 	_info_unit = u
 	_info_panel.visible = true
-	_info_portrait.texture = _unit_texture(u)
+	_info_portrait.texture = _info_texture(u)
 	var p := get_viewport().get_mouse_position()
 	if p == Vector2.ZERO:
 		p = Vector2(320, 90)
@@ -2640,25 +2868,68 @@ func _refresh_info() -> void:
 	var u := _info_unit
 	if u == null or _info_panel == null or not _info_panel.visible:
 		return
-	_info_portrait.texture = _unit_texture(u)
+	_info_portrait.texture = _info_texture(u)
 	_info_name.text = _display_name(u)
-	_info_meta.text = "%s · %d★ · %s" % [_side_text(u), u.star, u.id]
+	var who := _side_text(u)
+	var row_c: Dictionary = DataLoader.get_character(u.id) if u.side == 0 else {}
+	if not row_c.is_empty():
+		who = "%s · %s" % [row_c.get("race", ""), row_c.get("class", "")]
+	_info_meta.text = "%s · %d★" % [who, u.star]
 	var per_sec := 1.0 / maxf(0.01, u.atk_speed * TICK_SECONDS)
-	_info_stats.text = "HP %d / %d\n攻击 %d\n护甲 %d\n射程 %d\n攻速 %.2f 次/秒" % [
+	_info_stats.text = "生命 %d / %d\n攻击 %d    护甲 %d\n射程 %d    攻速 %.2f 次/秒" % [
 		u.hp, u.max_hp, u.atk, u.defense, u.attack_range, per_sec]
 	_info_damage.text = "本场伤害：造成 %d    承受 %d" % [u.damage_dealt, u.damage_taken]
-	var skill := u.skill_id if u.skill_id != "" else "—"
-	var desc := "技能数据未接入（空模板）"
+	_refresh_info_equips(u)
+	var skill := u.skill_id if u.skill_id != "" else "无主动技能"
+	var desc := ""
 	if u.skill_id != "":
 		var row := DataLoader.get_skill(u.skill_id)
 		if not row.is_empty():
 			var nm := str(row.get("name_zh", ""))
 			if nm != "":
-				skill = "%s（%s）" % [nm, u.skill_id]
+				skill = nm
 			var d := str(row.get("desc_zh", ""))
 			if d != "":
 				desc = d
 	_info_skill.text = "技能：%s\n%s" % [skill, desc]
+
+
+func _refresh_info_equips(u: BattleUnit) -> void:
+	_info_equip_rects.clear()
+	for l: Label in _info_equip_labels:
+		l.visible = false
+		l.text = ""
+	if _info_equip_title == null:
+		return
+	var has_any := not u.equips.is_empty()
+	_info_equip_title.text = "装备：" if has_any else "装备：无"
+	var x := 12.0 + UI_FONT.get_string_size("装备：", HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
+	for i in mini(u.equips.size(), _info_equip_labels.size()):
+		var eqp_id := u.equips[i]
+		var row: Dictionary = DataLoader.get_equipment(eqp_id)
+		var nm := str(row.get("name_zh", eqp_id))
+		if nm == "":
+			nm = eqp_id
+		var l := _info_equip_labels[i]
+		var tw := UI_FONT.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
+		l.position = Vector2(x, 150)
+		l.size = Vector2(tw + 4.0, 18)
+		l.text = nm
+		l.visible = true
+		l.add_theme_color_override("font_color", _hud._equip_color(row).lightened(0.25) if _hud != null else Color("f6d27c"))
+		x += tw + 10.0
+		if _info_panel != null:
+			_info_equip_rects.append({
+				"id": eqp_id,
+				"rect": Rect2(_info_panel.position + l.position, l.size),
+			})
+
+
+## 弹窗立绘：我方用 64 画布原图（放大 2 倍正好填满），敌方用场上贴图。
+func _info_texture(u: BattleUnit) -> Texture2D:
+	var card: Dictionary = _card_by_id.get(u.id, {})
+	var tex: Texture2D = _shop_textures.get(String(card.get("tex", "")), null)
+	return tex if u.side == 0 and tex != null else _unit_texture(u)
 
 
 func _side_text(u: BattleUnit) -> String:
