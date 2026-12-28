@@ -312,6 +312,22 @@ func _check_equipment_row(row: Dictionary, id: String, loader: Node, errors: Arr
 				continue
 			if DataEnums.keyword(kw) < 0:
 				errors.append("[equipment] %s keyword 非法: %s" % [id, kw])
+	# grant_trait（转职装备）：格式 race/class:羁绊名，且羁绊必须存在于 synergies 对应分类。
+	var grant_text := str(row.get("grant_trait", "")).strip_edges()
+	if grant_text != "":
+		var gp := grant_text.split(":", true, 1)
+		var gcat := str(gp[0]).strip_edges() if gp.size() == 2 else ""
+		var gname := str(gp[1]).strip_edges() if gp.size() == 2 else ""
+		var want_cat := "种族" if gcat == "race" else ("职业" if gcat == "class" else "")
+		var found := false
+		if want_cat != "" and gname != "":
+			for srow: Dictionary in loader.table("synergies"):
+				if str(srow.get("name_zh", "")).strip_edges() == gname \
+						and str(srow.get("category", "")).strip_edges() == want_cat:
+					found = true
+					break
+		if not found:
+			errors.append("[equipment] %s grant_trait 非法或对应羁绊不存在: %s" % [id, grant_text])
 
 	var forge_text := str(row.get("forge_from", "")).strip_edges()
 	if forge_text == "":

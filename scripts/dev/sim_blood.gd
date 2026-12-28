@@ -6,6 +6,8 @@
 ## 公平性：双方同一布阵函数（近战前排/远程后排）；测试开关只作用 side0；对手不继承玩家星级/装备/遗物。
 extends SceneTree
 
+const LegacyOrc = preload("res://scripts/dev/sim_legacy_orc.gd")
+
 const FOES6 := {
 	"兽人": ["CH_004", "CH_009", "CH_018", "CH_019", "CH_023", "CH_011"],
 	"人族": ["CH_001", "CH_003", "CH_006", "CH_007", "CH_037", "CH_013"],
@@ -148,6 +150,8 @@ func _fight(cfg: Dictionary) -> Dictionary:
 				var s := str(eq)
 				if s != "":
 					u.equips.append(s)
+	# side 1 冻结成旧兽人（新 skill_id 清空、萨满 100 法力、旧 2/4 兽人全队防御 +2/+7、CH_009 还原 90/16），再做 fm 缩放。
+	LegacyOrc.freeze_old_orc_side(b, _chars_rows, 1)
 	for u: BattleUnit in b:
 		u.max_hp = maxi(1, int(round(float(u.max_hp) * fm)))
 		u.hp = u.max_hp
@@ -173,6 +177,8 @@ func _fight(cfg: Dictionary) -> Dictionary:
 	sim.relics_by_side[0] = relics0.duplicate()
 	sim.relics_by_side[1] = relics1.duplicate()
 	sim.rules.append(RelicRules.new(sim.relics_by_side))
+	# 战帮：side 0 启用新规则，side 1 保持旧兽人（冻结）。
+	sim.rules.append(LegacyOrc.make_orc_rule(true))
 	for ov: Array in [
 		[human_r, cfg.get("human_override", {})],
 		[oath_r, cfg.get("oath_override", {})],

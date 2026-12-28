@@ -812,7 +812,11 @@ func _draw_tooltips() -> void:
 				var text := str(rows[i]["row"].get("tier%d_effect" % k, ""))
 				if text != "":
 					lines.append(("▶ " if k == int(rows[i]["tier"]) else "") + text)
-			var tooltip_w := 260.0 if String(rows[i]["name"]) == "人族" else 190.0
+			var tooltip_w := 190.0
+			if String(rows[i]["name"]) == "人族":
+				tooltip_w = 260.0
+			elif String(rows[i]["name"]) == "兽人":
+				tooltip_w = 400.0
 			if String(rows[i]["name"]) == "人族":
 				var human_lines: Array = b._human_talent_tooltip_lines()
 				if not human_lines.is_empty():

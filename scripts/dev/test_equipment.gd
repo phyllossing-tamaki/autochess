@@ -374,9 +374,13 @@ func _test_forge_options() -> void:
 	var refreshed := st.refresh_forge_options("EQP_001")
 	_check(st.gold == g - 10 and refreshed.size() == 3 and refreshed.has("EQP_013") and refreshed.has("EQP_020") and refreshed.has("EQP_028"),
 		"refresh forge options costs 10 gold")
+	# 2026-12-28 战帮：长矛新增 领军旗枪(EQP_007) / 围猎矛(EQP_008)，池子变为 4 件，三选一可刷新。
 	var op_spear := st.forge_options("EQP_002")
-	_check(op_spear.size() == 2 and op_spear.has("EQP_017") and op_spear.has("EQP_022"),
-		"forge_options(EQP_002) returns 噬魂矛 + 誓师长枪")
+	var spear_pool_ok := op_spear.size() == 3 and st.can_refresh_forge("EQP_002")
+	for sid: String in op_spear:
+		if not ["EQP_007", "EQP_008", "EQP_017", "EQP_022"].has(sid):
+			spear_pool_ok = false
+	_check(spear_pool_ok, "forge_options(EQP_002) returns 3 of 4 spear quality options and can refresh")
 	st.gold = 5
 	var g_low := st.gold
 	st.refresh_forge_options("EQP_001")
@@ -448,9 +452,16 @@ func _test_forge_mythic() -> void:
 	st.abyss_cores = 1
 	st.inventory.append("EQP_037")
 	var ok := st.forge_mythic("EQP_037")
+	# 2026-12-28 战帮：新增 EQP_035 万军王冠（神话），未指定目标时默认取第一件神话。
 	_check(ok and st.gold == 80 and st.abyss_cores == 0 and st.inventory.size() == 1
-		and st.inventory[0] == "EQP_041",
-		"forge_mythic: 1 legend + 1 abyss core + 120 gold -> EQP_041")
+		and st.inventory[0] == "EQP_035",
+		"forge_mythic: 1 legend + 1 abyss core + 120 gold -> first mythic EQP_035")
+	st.inventory.clear()
+	st.inventory.append("EQP_037")
+	st.gold = 200
+	st.abyss_cores = 1
+	_check(st.forge_mythic("EQP_037", "EQP_041") and st.inventory == ["EQP_041"],
+		"forge_mythic can request a specific mythic EQP_041")
 	# 失败不扣
 	st.inventory.clear()
 	st.inventory.append("EQP_037")

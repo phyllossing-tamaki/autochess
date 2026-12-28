@@ -60,6 +60,8 @@ func on_battle_start(sim: BattleSim) -> void:
 
 
 func on_death(sim: BattleSim, u: BattleUnit, _src: Variant) -> void:
+	if u == null or u.is_token:
+		return
 	var side := u.side
 	if side < 0 or side >= 2:
 		return

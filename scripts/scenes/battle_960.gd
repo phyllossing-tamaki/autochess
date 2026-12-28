@@ -60,30 +60,34 @@ const SHOP_CARD_GAP := 4.0
 ## 定版价格（2026-12-10 面板）：普通 10 / 优秀 20 / 卓越 30 / 英雄 50 / 传说 100 / 神话 200。
 ## 射程按角色定位：近战 1 / 短程 2 / 远程 3 / 超远程 4~5，不按稀有度。
 const SHOP_POOL := [
-	{"id": "CH_001", "tex": "knight", "name": "骑士", "rarity": "普通", "cost": 10, "syn": "骑士 / 人族",
+	{"id": "CH_001", "tex": "knight", "name": "骑士", "rarity": "普通", "cost": 10, "syn": "守卫 / 人族",
 		"stats": {"hp": 120, "atk": 20, "def": 5, "atk_speed": 8, "range": 1, "mana": 0}},
 	{"id": "CH_002", "tex": "ranger", "name": "游侠", "rarity": "普通", "cost": 10, "syn": "游侠 / 精灵",
 		"stats": {"hp": 80, "atk": 14, "def": 2, "atk_speed": 10, "range": 3, "mana": 0}},
 	{"id": "CH_003", "tex": "mage", "name": "法师", "rarity": "卓越", "cost": 30, "syn": "法师 / 人族",
 		"stats": {"hp": 90, "atk": 12, "def": 2, "atk_speed": 12, "range": 3, "mana": 100, "skill_id": "SKL_demo"}},
-	{"id": "CH_004", "tex": "rogue", "name": "盗贼", "rarity": "优秀", "cost": 20, "syn": "盗贼 / 兽人",
+	{"id": "CH_004", "tex": "rogue", "name": "盗贼", "rarity": "普通", "cost": 10, "syn": "刺客 / 兽人",
 		"stats": {"hp": 90, "atk": 18, "def": 3, "atk_speed": 8, "range": 1, "mana": 0}},
 	{"id": "CH_005", "tex": "warrior", "name": "战士", "rarity": "卓越", "cost": 30, "syn": "战士 / 矮人",
 		"stats": {"hp": 150, "atk": 16, "def": 8, "atk_speed": 12, "range": 1, "mana": 0}},
-	{"id": "CH_006", "tex": "paladin", "name": "圣骑士", "rarity": "英雄", "cost": 50, "syn": "圣骑士 / 人族",
+	{"id": "CH_006", "tex": "paladin", "name": "圣骑士", "rarity": "英雄", "cost": 50, "syn": "守卫 / 人族",
 		"stats": {"hp": 180, "atk": 18, "def": 10, "atk_speed": 10, "range": 1, "mana": 100}},
-	{"id": "CH_007", "tex": "priest", "name": "牧师", "rarity": "优秀", "cost": 20, "syn": "牧师 / 人族",
+	{"id": "CH_007", "tex": "priest", "name": "牧师", "rarity": "优秀", "cost": 20, "syn": "辅助 / 人族",
 		"stats": {"hp": 85, "atk": 10, "def": 2, "atk_speed": 12, "range": 3, "mana": 100}},
 	{"id": "CH_008", "tex": "warlock", "name": "暗精灵咒师", "rarity": "优秀", "cost": 20, "syn": "术士 / 精灵",
 		"stats": {"hp": 100, "atk": 22, "def": 3, "atk_speed": 12, "range": 3, "mana": 80, "skill_id": "SKL_019"}},
-	{"id": "CH_009", "tex": "goblin", "name": "哥布林", "rarity": "普通", "cost": 10, "syn": "哥布林 / 兽人",
-		"stats": {"hp": 90, "atk": 16, "def": 3, "atk_speed": 9, "range": 1, "mana": 0}},
-	{"id": "CH_010", "tex": "skeleton", "name": "骷髅兵", "rarity": "普通", "cost": 10, "syn": "骷髅 / 亡灵",
+	{"id": "CH_009", "tex": "goblin", "name": "哥布林", "rarity": "普通", "cost": 10, "syn": "刺客 / 兽人",
+		"stats": {"hp": 80, "atk": 14, "def": 3, "atk_speed": 9, "range": 1, "mana": 0}},
+	{"id": "CH_010", "tex": "skeleton", "name": "骷髅兵", "rarity": "普通", "cost": 10, "syn": "战士 / 亡灵",
 		"stats": {"hp": 85, "atk": 15, "def": 4, "atk_speed": 9, "range": 1, "mana": 0}},
-	{"id": "CH_011", "tex": "wolf", "name": "狼", "rarity": "优秀", "cost": 20, "syn": "狼 / 野兽",
+	{"id": "CH_011", "tex": "wolf", "name": "狼", "rarity": "优秀", "cost": 20, "syn": "刺客 / 野兽",
 		"stats": {"hp": 95, "atk": 20, "def": 2, "atk_speed": 7, "range": 1, "mana": 0}},
-	{"id": "CH_012", "tex": "slime", "name": "史莱姆", "rarity": "普通", "cost": 10, "syn": "史莱姆 / 元素",
+	{"id": "CH_012", "tex": "slime", "name": "史莱姆", "rarity": "普通", "cost": 10, "syn": "守卫 / 亡灵",
 		"stats": {"hp": 130, "atk": 10, "def": 6, "atk_speed": 14, "range": 1, "mana": 0}},
+	{"id": "CH_042", "tex": "ranger", "name": "兽人投掷手", "rarity": "英雄", "cost": 50, "syn": "游侠 / 兽人",
+		"stats": {"hp": 140, "atk": 22, "def": 6, "atk_speed": 10, "range": 3, "mana": 80, "skill_id": "SKL_028"}},
+	{"id": "CH_043", "tex": "warrior", "name": "战争酋长", "rarity": "传说", "cost": 100, "syn": "战士 / 兽人",
+		"stats": {"hp": 165, "atk": 21, "def": 8, "atk_speed": 10, "range": 1, "mana": 120, "skill_id": "SKL_029"}},
 ]
 ## 皮肤资源；留空时用本文件里的代码绘制样式。
 const DEFAULT_UI_SKIN := "res://assets/ui/battle_ui_skin.tres"
@@ -104,7 +108,12 @@ const UNDEAD_TRIAL_EQUIPS: Array[String] = [
 	"EQP_037", "EQP_041", "EQP_042",
 ]
 const BASIC_EQUIPS: Array[String] = ["EQP_001", "EQP_002", "EQP_003", "EQP_004", "EQP_005", "EQP_006"]
-const TRIAL_IDS: Array[String] = ["undead", "oath", "human", "reroll", "curse", "blood"]
+const WARBAND_TRIAL_EQUIPS: Array[String] = [
+	"EQP_007", "EQP_008", "EQP_009", "EQP_010", "EQP_033", "EQP_034", "EQP_035",
+]
+const TRIAL_IDS: Array[String] = [
+	"undead", "oath", "human", "reroll", "curse", "blood", "warband", "warchief", "goblin",
+]
 const BLOOD_TRIAL_EQUIPS: Array[String] = [
 	"EQP_026", "EQP_027", "EQP_028", "EQP_029",
 	"EQP_030", "EQP_031", "EQP_032", "EQP_045",
@@ -154,6 +163,33 @@ const REROLL_TRIAL_BOARD := [
 	{"id": "CH_019", "x": 2, "y": 1, "star": 2, "equips": []},
 	{"id": "CH_019", "x": 2, "y": 2, "star": 2, "equips": []},
 ]
+## 战帮·铺满棋盘（6 兽人，6 人口，140 金）
+const WARBAND_TRIAL_BOARD := [
+	{"id": "CH_004", "x": 2, "y": 0, "equips": []},
+	{"id": "CH_009", "x": 2, "y": 1, "equips": []},
+	{"id": "CH_018", "x": 2, "y": 2, "equips": []},
+	{"id": "CH_019", "x": 2, "y": 3, "equips": []},
+	{"id": "CH_023", "x": 0, "y": 1, "equips": []},
+	{"id": "CH_042", "x": 0, "y": 2, "equips": []},
+]
+## 战帮·酋长冲锋（4 兽人，6 人口，190 金）
+const WARCHIEF_TRIAL_BOARD := [
+	{"id": "CH_001", "x": 2, "y": 0, "equips": []},
+	{"id": "CH_009", "x": 2, "y": 1, "equips": []},
+	{"id": "CH_043", "x": 2, "y": 2, "equips": []},
+	{"id": "CH_018", "x": 2, "y": 3, "equips": []},
+	{"id": "CH_007", "x": 0, "y": 1, "equips": []},
+	{"id": "CH_023", "x": 0, "y": 2, "equips": []},
+]
+## 战帮·哥布林（三星哥布林 + 三星盾卫带战帮大旗，配步兵、萨满、骑士、守陵骷髅）
+const GOBLIN_TRIAL_BOARD := [
+	{"id": "CH_001", "x": 2, "y": 0, "star": 2, "equips": []},
+	{"id": "CH_019", "x": 2, "y": 1, "star": 3, "equips": ["EQP_033"]},
+	{"id": "CH_018", "x": 2, "y": 2, "star": 1, "equips": []},
+	{"id": "CH_009", "x": 2, "y": 3, "star": 3, "equips": []},
+	{"id": "CH_017", "x": 1, "y": 2, "star": 1, "equips": []},
+	{"id": "CH_023", "x": 0, "y": 1, "star": 1, "equips": []},
+]
 const TRIAL_BOARD := [
 	["CH_010", 2, 0], ["CH_012", 2, 1], ["CH_017", 2, 2], ["CH_021", 2, 3],
 	["CH_027", 0, 1], ["CH_028", 1, 1], ["CH_036", 0, 2],
@@ -161,6 +197,9 @@ const TRIAL_BOARD := [
 const DEFAULT_UNDEAD_FOE_SCALE := 2.5
 const DEFAULT_CURSE_FOE_SCALE := 2.5
 const DEFAULT_BLOOD_FOE_SCALE := 2.5
+const DEFAULT_WARBAND_FOE_SCALE := 2.5
+const DEFAULT_WARCHIEF_FOE_SCALE := 2.5
+const DEFAULT_GOBLIN_FOE_SCALE := 4.2
 
 ## 节点流程未做前，传说/神话在准备阶段也允许锻造（方便试玩验收）。
 const FORGE_ANYWHERE := true
@@ -187,6 +226,9 @@ const UNIT_NAMES := {
 	"CH_010": "骷髅兵",
 	"CH_011": "狼",
 	"CH_012": "史莱姆",
+	"CH_042": "兽人投掷手",
+	"CH_043": "战争酋长",
+	"TOK_GOBLIN": "哥布林杂兵",
 }
 const DMG_TAB_TEAM := Rect2(812, 38, 67, 20)
 const DMG_TAB_ENEMY := Rect2(881, 38, 67, 20)
@@ -388,7 +430,7 @@ func _on_board_cell_hovered(_cell: Vector2i) -> void:
 	queue_redraw()
 
 
-## 解析试玩入口参数：--bd=undead|oath|human|reroll|curse|blood [--foe-scale=2.5]
+## 解析试玩入口参数：--bd=undead|oath|human|reroll|curse|blood|warband|warchief|goblin [--foe-scale=2.5]
 func _parse_trial_args() -> void:
 	_trial_bd = ""
 	_foe_scale = 1.0
@@ -413,6 +455,12 @@ func _trial_default_foe_scale(bd: String) -> float:
 			return DEFAULT_CURSE_FOE_SCALE
 		"blood":
 			return DEFAULT_BLOOD_FOE_SCALE
+		"warband":
+			return DEFAULT_WARBAND_FOE_SCALE
+		"warchief":
+			return DEFAULT_WARCHIEF_FOE_SCALE
+		"goblin":
+			return DEFAULT_GOBLIN_FOE_SCALE
 		_:
 			return DEFAULT_UNDEAD_FOE_SCALE
 
@@ -464,6 +512,12 @@ func _apply_trial_setup() -> void:
 			_setup_lineup_trial(7, 999, CURSE_TRIAL_BOARD, BLOOD_TRIAL_EQUIPS)
 		"blood":
 			_setup_lineup_trial(7, 999, BLOOD_TRIAL_BOARD, BLOOD_TRIAL_EQUIPS)
+		"warband":
+			_setup_lineup_trial(7, 999, WARBAND_TRIAL_BOARD, WARBAND_TRIAL_EQUIPS)
+		"warchief":
+			_setup_lineup_trial(7, 999, WARCHIEF_TRIAL_BOARD, WARBAND_TRIAL_EQUIPS)
+		"goblin":
+			_setup_lineup_trial(7, 999, GOBLIN_TRIAL_BOARD, WARBAND_TRIAL_EQUIPS)
 		_:
 			_apply_undead_trial_setup()
 
@@ -577,6 +631,8 @@ func _start() -> void:
 	var relic_rules := RelicRules.new()
 	relic_rules.set_side_relics(0, _run.relics)
 	sim.rules.append(relic_rules)
+	# 战帮规则放最后（杂兵清零亡灵复生次数、回合末还原动态加成）。
+	sim.rules.append(OrcRules.new())
 	if _has_board_snapshot:
 		for snap: Dictionary in _player_board:
 			_spawn_snapshot(snap)
@@ -918,7 +974,7 @@ func _clear_hint() -> void:
 func _board_population() -> int:
 	var n := 0
 	for u: BattleUnit in _units:
-		if u.side == 0 and not u.summoned:
+		if u.side == 0 and not u.summoned and not u.is_token:
 			n += 1
 	return n
 
@@ -1009,6 +1065,8 @@ func _end_battle_effects() -> void:
 				(r as VitalityRules).clear_battle_transforms(sim)
 			elif r is EquipRules:
 				(r as EquipRules).clear_battle_effects(sim)
+			elif r is OrcRules:
+				(r as OrcRules).clear_battle_effects(sim)
 	if _resolver != null:
 		_resolver.on_battle_end()
 		_resolver.clear()
@@ -1043,6 +1101,15 @@ func _on_sim_event(event: String, payload: Dictionary) -> void:
 		var pay_amount := int(payload.get("amount", 0))
 		if pay_unit is BattleUnit and pay_amount > 0 and _hud != null:
 			_hud.add_blood_float(pay_unit as BattleUnit, pay_amount)
+
+
+func _orc_rule() -> OrcRules:
+	if sim == null:
+		return null
+	for r: BattleRule in sim.rules:
+		if r is OrcRules:
+			return r as OrcRules
+	return null
 
 
 func _oath_rule() -> OathRules:
@@ -1160,6 +1227,29 @@ func _attach_spawned_unit_view(u: BattleUnit) -> void:
 	if u == null or _units.has(u):
 		return
 	_units.append(u)
+	var v: Node2D
+	if u.is_token:
+		# 战帮杂兵：现有 goblin 图按 75% 缩小 + 最近邻，和 64 画布哥布林区分。
+		var gtex: Texture2D = _shop_textures.get("goblin", null)
+		if gtex == null:
+			gtex = _load(CHAR_64 % "goblin")
+		if gtex != null:
+			var tspr := Sprite2D.new()
+			tspr.texture = gtex
+			tspr.centered = true
+			tspr.scale = Vector2(0.75, 0.75)
+			tspr.flip_h = u.side == 1
+			tspr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			tspr.z_index = 1
+			_units_root.add_child(tspr)
+			v = tspr
+		else:
+			v = Node2D.new()
+			_units_root.add_child(v)
+		_views.append(v)
+		_move_anim.erase(u)
+		queue_redraw()
+		return
 	var card: Dictionary = _card_by_id.get(u.id, {})
 	var key := str(card.get("tex", ""))
 	if key == "":
@@ -1168,7 +1258,6 @@ func _attach_spawned_unit_view(u: BattleUnit) -> void:
 	var tex: Texture2D = _shop_textures.get(key, null)
 	if tex == null and key != "":
 		tex = _load(CHAR_64 % key)
-	var v: Node2D
 	if tex != null:
 		var spr := _new_char_sprite(tex)
 		_units_root.add_child(spr)
@@ -1189,7 +1278,7 @@ func _attach_spawned_unit_view(u: BattleUnit) -> void:
 func _snapshot_player_board() -> void:
 	_player_board.clear()
 	for u: BattleUnit in _units:
-		if u.side != 0 or u.summoned:
+		if u.side != 0 or u.summoned or u.is_token:
 			continue
 		var card: Dictionary = _card_by_id.get(u.id, {})
 		_player_board.append({
@@ -1364,7 +1453,7 @@ func _update_visuals() -> void:
 		var spr := v as Sprite2D
 		var running: bool = _run_views.has(u) and not _move_anim.get(u, {}).is_empty()
 		spr.visible = waiting or (u.is_alive() and not running)
-		spr.modulate = GHOST_TINT if waiting else Color.WHITE
+		spr.modulate = GHOST_TINT if waiting else _unit_tint(u)
 		_place_by_content(spr, foot)
 	queue_redraw()
 
@@ -1557,6 +1646,8 @@ func _drag_refund() -> int:
 			var bu: BattleUnit = entry.get("unit", null)
 			return Economy.sell_refund(int(entry["cost"]), maxi(1, bu.star) if bu != null else 1)
 	elif _drag.unit != null:
+		if _drag.unit.is_token or _drag.unit.summoned:
+			return 0
 		return Economy.sell_refund(_unit_cost(_drag.unit), maxi(1, _drag.unit.star))
 	return 0
 
@@ -1816,14 +1907,14 @@ func _try_merge_all() -> void:
 				if entry == null:
 					continue
 				var bu: BattleUnit = entry.get("unit", null)
-				if bu == null or bu.star != star:
+				if bu == null or bu.star != star or bu.is_token:
 					continue
 				if not groups.has(bu.id):
 					groups[bu.id] = []
 				groups[bu.id].append({"where": "bench", "index": i, "unit": bu})
 			for i in _units.size():
 				var u: BattleUnit = _units[i]
-				if u.side != 0 or u.star != star or u.summoned:
+				if u.side != 0 or u.star != star or u.summoned or u.is_token:
 					continue
 				if not groups.has(u.id):
 					groups[u.id] = []
@@ -2037,7 +2128,7 @@ func _sell_bench(slot: int) -> void:
 
 
 func _sell_board(u: BattleUnit) -> void:
-	if u == null or u.side != 0:
+	if u == null or u.side != 0 or u.is_token or u.summoned:
 		return
 	var refund := Economy.sell_refund(_unit_cost(u), maxi(1, u.star))
 	var name := _display_name(u)
@@ -3186,7 +3277,21 @@ func _side_text(u: BattleUnit) -> String:
 	return "我方" if u.side == 0 else "敌方"
 
 
+## 杂兵：普通灰白，6 档暴徒略微偏暖色。
+func _unit_tint(u: BattleUnit) -> Color:
+	if u != null and u.is_token:
+		var rule := _orc_rule()
+		if rule != null and rule.is_brute(u):
+			return Color(1.0, 0.78, 0.68)
+	return Color.WHITE
+
+
 func _display_name(u: BattleUnit) -> String:
+	if u.is_token:
+		var rule := _orc_rule()
+		if rule != null and rule.is_brute(u):
+			return OrcRules.BRUTE_NAME
+		return OrcRules.TOKEN_NAME
 	var row: Dictionary = DataLoader.get_character(u.id) if u.side == 0 else DataLoader.get_monster(u.id)
 	var n := ""
 	if not row.is_empty():

@@ -2,8 +2,8 @@
 window.SIM_DATA_PROJECT = {
   "meta": {
     "id": "project",
-    "name": "项目现状 · 41 棋 / 6 稀有度 / 7 级",
-    "note": "由 tools/sim/build_project_data.py 从 data/characters.json、probabilities.json、synergies.json 生成；口径见 scripts/data/economy.gd / docs/economy_values.md（2026-12-10 定版，2026-12-18 补：刷新 25、卡池副本 20/15/12/9/9/9、出售退池、每节点免费开 1 店）。已填 41/41 槽（普通8、优秀10、卓越10、英雄7、传说4、神话2）；羁绊 16 条。"
+    "name": "项目现状 · 43 棋 / 6 稀有度 / 7 级",
+    "note": "由 tools/sim/build_project_data.py 从 data/characters.json、probabilities.json、synergies.json 生成；口径见 scripts/data/economy.gd / docs/economy_values.md（2026-12-10 定版，2026-12-18 补：刷新 25、卡池副本 20/15/12/9/9/9、出售退池、每节点免费开 1 店）。已填 43/43 槽（普通8、优秀10、卓越10、英雄8、传说5、神话2）；羁绊 16 条。"
   },
   "rules": {
     "shopSlots": 5,
@@ -38,7 +38,7 @@ window.SIM_DATA_PROJECT = {
       },
       "freeShop": true
     },
-    "poolLabel": "已填 41/41 槽"
+    "poolLabel": "已填 43/43 槽"
   },
   "tiers": [
     {
@@ -184,11 +184,13 @@ window.SIM_DATA_PROJECT = {
       "name": "兽人",
       "tiers": [
         2,
-        4
+        4,
+        6
       ],
       "effects": [
-        "2 兽人：全体友军防御 +2",
-        "4 兽人：全体友军防御 +7"
+        "2 兽人：兽人和杂兵最大生命 +25%、攻击 +15%；开战时召来 2 名杂兵",
+        "4 兽人：之后每 3 秒再召来 1 名杂兵",
+        "6 兽人：杂兵换成哥布林暴徒：生命、攻击再 +35%"
       ]
     },
     {
@@ -681,6 +683,22 @@ window.SIM_DATA_PROJECT = {
       "tier": 2,
       "price": 20,
       "origin": "race_恶魔",
+      "class": "class_战士"
+    },
+    {
+      "id": "CH_042",
+      "name": "兽人投掷手",
+      "tier": 4,
+      "price": 50,
+      "origin": "race_兽人",
+      "class": "class_游侠"
+    },
+    {
+      "id": "CH_043",
+      "name": "战争酋长",
+      "tier": 5,
+      "price": 100,
+      "origin": "race_兽人",
       "class": "class_战士"
     }
   ]

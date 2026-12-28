@@ -522,6 +522,9 @@ func _collect_coverers(sim: BattleSim, target: BattleUnit) -> Array:
 	var out: Array = []
 	if _guard_tier[target.side] < 2:
 		return out
+	# 4 守卫不替战帮杂兵承担伤害。
+	if target.is_token:
+		return out
 	for u: BattleUnit in sim.units:
 		if u == null or u == target or not u.is_alive() or u.side != target.side:
 			continue

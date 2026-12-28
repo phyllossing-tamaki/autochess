@@ -6,6 +6,8 @@
 ##   fm_lineups / fm_tiers / fm_talents / fm_vitality / fm_guards / fm_l6 / fm_gear
 extends SceneTree
 
+const LegacyOrc = preload("res://scripts/dev/sim_legacy_orc.gd")
+
 const FOES6 := {
 	"兽人": ["CH_004", "CH_009", "CH_018", "CH_019", "CH_023", "CH_011"],
 	"人族": ["CH_001", "CH_003", "CH_006", "CH_007", "CH_037", "CH_013"],
@@ -162,6 +164,9 @@ func _fight(cfg: Dictionary) -> Dictionary:
 	sim.rules.append(vit_r)
 	sim.rules.append(UndeadRules.new())
 	sim.rules.append(RelicRules.new())
+	# 战帮：side 0 启用新规则，side 1 保持旧兽人（冻结）。
+	LegacyOrc.freeze_old_orc_side(b, _chars_rows, 1)
+	sim.rules.append(LegacyOrc.make_orc_rule(true))
 	var hov: Dictionary = cfg.get("human_override", {})
 	for k: String in hov.keys():
 		human_r.set(k, hov[k])

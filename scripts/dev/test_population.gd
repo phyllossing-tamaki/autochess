@@ -50,6 +50,10 @@ func _process(_delta: float) -> bool:
 
 	_scene._run.gold = 10000
 	_scene._run.level = 1
+	# 固定 5 张不同的牌：随机商店出 3 张同名会自动合成，人数断言会偶发失败
+	var ids := ["CH_001", "CH_002", "CH_004", "CH_009", "CH_010"]
+	for i: int in ids.size():
+		_scene._run.shop[i] = (_scene._card_by_id[ids[i]] as Dictionary).duplicate()
 	_check(_scene._run.population_cap() == 4, "level 1 pop 4")
 	_check(_scene._buy_card_to_board(0, Vector2i(4, 0)), "deploy 1st unit at pop 4")
 	_check(_scene._buy_card_to_board(1, Vector2i(5, 0)), "deploy 2nd unit at pop 4")
@@ -70,7 +74,7 @@ func _process(_delta: float) -> bool:
 	_scene._run.level = 3
 	_check(_scene._run.population_cap() == 6, "level 3 pop 6")
 	_scene._roll_shop()
-	var card: Dictionary = _scene._run.shop[0]
+	var card: Dictionary = (_scene._card_by_id["CH_015"] as Dictionary).duplicate()
 	_scene._run.put_bench(0, _scene._run.new_bench_entry(card))
 	_check(_scene._bench_to_board(0, Vector2i(2, 0)), "bench deploy at pop 6")
 	_check(_player_count() == 6, "board has 6 units")

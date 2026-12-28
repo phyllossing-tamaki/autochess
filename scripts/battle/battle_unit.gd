@@ -35,6 +35,8 @@ var skill_id: String = ""
 var equips: Array[String] = []
 ## 是否战斗中生成（分裂幼体等）：不占人口、不计羁绊、不进棋盘快照。
 var summoned: bool = false
+## 战帮杂兵（哥布林）：倒下不算阵亡（群葬坑除外）；不占人口/不算羁绊/不进快照。
+var is_token: bool = false
 ## 技能伤害倍率（法杖等技能伤害 % 乘区，默认 1.0）。
 var skill_amp: float = 1.0
 ## 暴击率（<0 = 使用 BattleSim.CRIT_CHANCE 原常量）。
@@ -198,6 +200,7 @@ func to_dict() -> Dictionary:
 		"skill_id": skill_id,
 		"equips": equips.duplicate(),
 		"summoned": summoned,
+		"is_token": is_token,
 		"skill_amp": skill_amp,
 		"crit_chance": crit_chance,
 		"lifesteal": lifesteal,
@@ -252,6 +255,7 @@ static func from_dict(data: Dictionary) -> BattleUnit:
 			if eq_id != "":
 				u.equips.append(eq_id)
 	u.summoned = bool(data.get("summoned", false))
+	u.is_token = bool(data.get("is_token", false))
 	u.skill_amp = float(data.get("skill_amp", 1.0))
 	u.crit_chance = float(data.get("crit_chance", -1.0))
 	u.lifesteal = float(data.get("lifesteal", 0.0))

@@ -237,6 +237,48 @@ func schedule_revive(u: BattleUnit, ticks: int, pct: float) -> void:
 	})
 
 
+## 公开：当前棋盘剩余可站 1×1 的格子数（只按当前存活单位占位计算）。
+func free_cell_slots() -> int:
+	var n := 0
+	for y in range(bounds.position.y, bounds.end.y):
+		for x in range(bounds.position.x, bounds.end.x):
+			var cell := Rect2i(x, y, 1, 1)
+			var blocked := false
+			for u: BattleUnit in units:
+				if u != null and u.is_alive() and cell.intersects(u.cell_rect()):
+					blocked = true
+					break
+			if not blocked:
+				n += 1
+	return n
+
+
+## 公开：生成队列中尚未入场的单位（side = -1 表示双方）。
+func pending_spawn_units(side: int = -1) -> Array:
+	var out: Array = []
+	for e: Dictionary in _spawns:
+		var u: BattleUnit = e.get("unit", null)
+		if u != null and (side < 0 or u.side == side):
+			out.append(u)
+	return out
+
+
+## 公开：等待复生入场、仍占用格子的单位数。
+func pending_revive_count() -> int:
+	var n := 0
+	for e: Dictionary in _revives:
+		var u: BattleUnit = e.get("unit", null)
+		if u != null and not u.is_alive():
+			n += 1
+	return n
+
+
+## 公开：清除“已处理倒下”标记（万军王冠让杂兵满血站起后，之后还能正常倒下）。
+func clear_death_mark(u: BattleUnit) -> void:
+	if u != null:
+		_death_done.erase(u)
+
+
 ## 排队生成单位：落到 near（BattleUnit / Vector2i）附近最近空格；无空格下 tick 重试。
 func queue_spawn(unit: BattleUnit, near: Variant = null) -> void:
 	if unit == null:
@@ -689,6 +731,11 @@ func _perform_revive(u: BattleUnit, pct: float) -> void:
 
 
 func _compute_damage(attacker: BattleUnit, target: BattleUnit) -> int:
+	return compute_basic_damage(attacker, target)
+
+
+## 公开：普攻伤害公式（含暴击；每次调用消耗一次固定随机源，与普攻一致）。
+func compute_basic_damage(attacker: BattleUnit, target: BattleUnit) -> int:
 	var cc := attacker.crit_chance if attacker.crit_chance >= 0.0 else CRIT_CHANCE
 	var crit := CRIT_MULT if rng.randf() < cc else 1.0
 	var raw := raw_damage(float(attacker.atk), float(target.defense), attacker.amp_mult, crit)

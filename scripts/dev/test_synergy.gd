@@ -100,24 +100,31 @@ func _initialize() -> void:
 	_check(demon_count == 2, "mythic does not increase demon count")
 	_check(demon_plus_myth.any(func(a: Dictionary) -> bool: return a["id"] == "SYN_016"), "mythic own synergy still active")
 
-	# 新档位结构（14 条常规羁绊）：人族/精灵/兽人/恶魔/守卫/战士/刺客/法师 2/4；
-	# 亡灵 2/4/6；矮人/野兽 2/3；游侠/术士/辅助 2/3。
+	# 新档位结构（14 条常规羁绊）：人族/精灵/恶魔/守卫/战士/刺客/法师 2/4；兽人/亡灵 2/4/6；
+	# 矮人/野兽 2/3；游侠/术士/辅助 2/3。
 	var one_orc := SynergyCalculator.active([_u("CH_004")], all_syn, all_chars)
-	_check(not one_orc.any(func(a: Dictionary) -> bool: return a["id"] == "SYN_002"), "1 orc does not activate (2/4)")
+	_check(not one_orc.any(func(a: Dictionary) -> bool: return a["id"] == "SYN_002"), "1 orc does not activate (2/4/6)")
 	var two_orcs := SynergyCalculator.active([_u("CH_004"), _u("CH_009")], all_syn, all_chars)
 	var orc2: Variant = null
 	for a: Dictionary in two_orcs:
 		if a["id"] == "SYN_002":
 			orc2 = a
 	_check(orc2 != null and int(orc2["tier"]) == 1 and orc2["effect_id"] == "EFF_SYN_ORC_2",
-		"2 orcs activates tier1 (2/4)")
-	var five_orcs := SynergyCalculator.active([_u("CH_004"), _u("CH_009"), _u("CH_018"), _u("CH_019"), _u("CH_023")], all_syn, all_chars)
-	var orc5: Variant = null
-	for a: Dictionary in five_orcs:
+		"2 orcs activates tier1 (2/4/6)")
+	var four_orcs := SynergyCalculator.active([_u("CH_004"), _u("CH_009"), _u("CH_018"), _u("CH_019")], all_syn, all_chars)
+	var orc4: Variant = null
+	for a: Dictionary in four_orcs:
 		if a["id"] == "SYN_002":
-			orc5 = a
-	_check(orc5 != null and int(orc5["tier"]) == 2 and orc5["effect_id"] == "EFF_SYN_ORC_4",
-		"5 orcs caps at tier2 (2/4)")
+			orc4 = a
+	_check(orc4 != null and int(orc4["tier"]) == 2 and orc4["effect_id"] == "EFF_SYN_ORC_4",
+		"4 orcs activates tier2 (2/4/6)")
+	var six_orcs := SynergyCalculator.active([_u("CH_004"), _u("CH_009"), _u("CH_018"), _u("CH_019"), _u("CH_023"), _u("CH_042")], all_syn, all_chars)
+	var orc6: Variant = null
+	for a: Dictionary in six_orcs:
+		if a["id"] == "SYN_002":
+			orc6 = a
+	_check(orc6 != null and int(orc6["tier"]) == 3 and orc6["effect_id"] == "EFF_SYN_ORC_6",
+		"6 orcs activates tier3 (2/4/6)")
 	var five_humans := SynergyCalculator.active([_u("CH_001"), _u("CH_003"), _u("CH_006"), _u("CH_007"), _u("CH_037")], all_syn, all_chars)
 	var human5: Variant = null
 	for a: Dictionary in five_humans:

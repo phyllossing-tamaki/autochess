@@ -185,6 +185,8 @@ func _tier_of(side: int) -> int:
 
 
 func _revive_charges(u: BattleUnit) -> int:
+	if u.is_token:
+		return 0
 	var tier := _tier_of(u.side)
 	var n := 0
 	if tier >= 3:

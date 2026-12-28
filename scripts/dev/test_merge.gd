@@ -52,8 +52,8 @@ func _process(_delta: float) -> bool:
 	_check(kept != null and int(kept["unit"].star) == 2, "bench merge upgrades to 2 star")
 	_check(_scene._run.bench[1] == null and _scene._run.bench[2] == null,
 		"bench merge clears other slots")
-	_check(kept != null and kept["unit"].max_hp == 162 and kept["unit"].atk == 29,
-		"2 star stats use 1.8x")
+	_check(kept != null and kept["unit"].max_hp == 144 and kept["unit"].atk == 25,
+		"2 star stats use 1.8x (CH_009 80/14 -> 144/25)")
 
 	# 棋盘三合一（CH_009 不在初始阵容里）
 	var n0 := _player_count()

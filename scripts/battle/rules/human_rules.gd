@@ -94,6 +94,24 @@ func on_spawn(sim: BattleSim, u: BattleUnit, _parent: BattleUnit) -> void:
 		return
 	_apply_talents_to_unit(sim, u)
 	_apply_spear(sim, u)
+	_apply_inherited_horn(sim, u)
+
+
+## 战帮杂兵等战斗中生成的友军也能享受正在持续的传令号角（不刷新时间）。
+func _apply_inherited_horn(sim: BattleSim, u: BattleUnit) -> void:
+	if u == null or _horn_active.has(u):
+		return
+	var until := -1
+	for a: BattleUnit in sim.units:
+		if a == null or a.side != u.side:
+			continue
+		if bool(_horn_active.get(a, false)):
+			until = maxi(until, int(_horn_until.get(a, 0)))
+	if until < sim.tick:
+		return
+	_horn_active[u] = true
+	_horn_until[u] = until
+	_adjust(sim, u, {"atk_speed_mult": 1.0 / (1.0 + HORN_SPEED_PCT)})
 
 
 func on_tick(sim: BattleSim) -> void:
@@ -124,6 +142,9 @@ func on_tick(sim: BattleSim) -> void:
 			continue
 		for a: BattleUnit in sim.units:
 			if a == null or a == k or not a.is_alive() or a.side != k.side:
+				continue
+			# 骑士援护不对战帮杂兵触发。
+			if a.is_token:
 				continue
 			if k.distance_to(a) > 1:
 				continue
