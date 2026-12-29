@@ -1,13 +1,13 @@
 # -*- coding: utf-8 -*-
-## 运行时自检：确认逻辑分辨率与主场景，并截一张 root viewport。
+## 运行时自检：确认逻辑分辨率与战场场景，并截一张 root viewport。
 ## godot --path . --script res://scripts/dev/check_runtime.gd
 extends SceneTree
 
 
 func _initialize() -> void:
-	var packed := load("res://scenes/main.tscn") as PackedScene
+	var packed := load("res://scenes/battle/battle_960.tscn") as PackedScene
 	if packed == null:
-		push_error("[runtime] main.tscn 加载失败")
+		push_error("[runtime] battle_960.tscn 加载失败")
 		quit(1)
 		return
 	root.add_child(packed.instantiate())

@@ -1,10 +1,10 @@
 # -*- coding: utf-8 -*-
-## 运行时探针：实例化主场景并截 root viewport，用来确认 stretch 模式的实际渲染分辨率。
+## 运行时探针：实例化战场场景并截 root viewport，用来确认 stretch 模式的实际渲染分辨率。
 extends Node
 
 
 func _ready() -> void:
-	var packed := load("res://scenes/main.tscn") as PackedScene
+	var packed := load("res://scenes/battle/battle_960.tscn") as PackedScene
 	if packed:
 		add_child(packed.instantiate())
 

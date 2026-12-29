@@ -1,0 +1,203 @@
+# -*- coding: utf-8 -*-
+## 960×540 界面绘制基类：通用颜色/字体常量、面板与文字绘制函数、鼠标位置。
+## HUD、选路面板、结局画面都继承它；只搬通用件，不改画面。
+class_name PixelCanvas960
+extends Node2D
+
+const FONT := preload("res://assets/fonts/fusion_pixel_12_zh_hans.woff2")
+const FS := 12
+
+const INK := Color("171420e6")
+const INK_SOFT := Color("241e2ce6")
+const LINE_DARK := Color("0c0a12")
+const BRONZE := Color("7d5f3c")
+const BRONZE_HI := Color("b8904f")
+const GOLD := Color("f6d27c")
+const TEXT := Color("f4ead6")
+const MUTED := Color("ab9f8e")
+const CYAN := Color("86d3d6")
+const GREEN := Color("83c95c")
+const RED := Color("d9583f")
+const BLUE := Color("5fa4e0")
+const CURSE_COLOR := Color("c48cff")
+const HP_FLOAT_COLOR := Color("a8e36a")
+const BLOOD_FLOAT_COLOR := Color("ff7a6a")
+const EXEC_FLOAT_COLOR := Color("ffd166")
+const CHAIN_FLOAT_COLOR := Color("8fe3ff")       ## 连放：冰蓝
+const BACKLASH_FLOAT_COLOR := Color("ff9d3f")    ## 反噬：橙色
+const SHIELDED_FLOAT_COLOR := Color("dcdce4")    ## 反噬被护盾全挡：灰白
+const ARCANE_HEAL_FLOAT_COLOR := Color("4fe3b5") ## 4 档回血：青绿
+const DODGE_FLOAT_COLOR := Color("dcdce4")       ## 闪避：灰白
+const ROOT_FLOAT_COLOR := Color("9cab62")        ## 缠住：褐绿
+const GLOVE_FLOAT_COLOR := Color("ffd166")       ## 点金手套：金色
+const ARROW_DMG_FLOAT_COLOR := Color("ffe6b0")   ## 齐射箭伤：暖白
+const HEAVY_FLOAT_COLOR := Color("ffb347")       ## 重击伤害：橙金（与普通区分）
+const SWEEP_FX_COLOR := Color("ffd27a")
+const FLOAT_ROW_STEP := 14.0
+
+const RARITY_COLORS := {
+	"普通": Color("a39a8c"),
+	"优秀": Color("76b85a"),
+	"卓越": Color("5b9ddb"),
+	"英雄": Color("b57ad6"),
+	"传说": Color("efb545"),
+	"神话": Color("ee6f4c"),
+}
+const TRAIT_COLORS: Array[Color] = [
+	Color("d9a44c"), Color("6fa8dc"), Color("7fbf62"), Color("b98ad4"),
+	Color("dc7b55"), Color("5fc0b4"), Color("d884a4"), Color("a9b36a"),
+]
+
+var b: Node2D
+var _run: RunState
+var _asc := 10.0
+var _last_mouse := Vector2.INF
+
+
+func setup(battle: Node2D) -> void:
+	b = battle
+	_run = b._run
+	_asc = roundf(FONT.get_ascent(FS)) - 2.0   # 字形上方留 2px 留白
+
+
+## 轮询本地鼠标位置，变化时重绘并返回是否有变化。
+func _update_mouse() -> bool:
+	var m := get_local_mouse_position()
+	if m != _last_mouse:
+		_last_mouse = m
+		queue_redraw()
+		return true
+	return false
+
+
+## pos 是文字左上角。
+func _t(pos: Vector2, text: String, color := TEXT, width := -1.0,
+		align := HORIZONTAL_ALIGNMENT_LEFT, outline := false, fs := FS) -> void:
+	var p := Vector2(roundf(pos.x), roundf(pos.y) + _asc * (float(fs) / FS))
+	if outline:
+		for o: Vector2 in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
+			draw_string(FONT, p + o, text, align, width, fs, LINE_DARK)
+	draw_string(FONT, p, text, align, width, fs, color)
+
+
+func _tw(text: String, fs := FS) -> float:
+	return FONT.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+
+
+func _wrap_h(text: String, width: float) -> float:
+	return FONT.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, width, FS,
+		-1, TextServer.BREAK_MANDATORY | TextServer.BREAK_GRAPHEME_BOUND).y
+
+
+func _tm(pos: Vector2, text: String, width: float, color := TEXT) -> void:
+	draw_multiline_string(FONT, pos + Vector2(0, _asc), text, HORIZONTAL_ALIGNMENT_LEFT, width, FS,
+		-1, color, TextServer.BREAK_MANDATORY | TextServer.BREAK_GRAPHEME_BOUND)
+
+
+## 深色底 + 铜边 + 缺角，所有面板共用。
+func _panel(r: Rect2, fill := INK, edge := BRONZE) -> void:
+	var skin: BattleUiSkin = b._skin
+	if skin != null and skin.panel_style != null:
+		draw_style_box(skin.panel_style, r)
+		return
+	draw_rect(Rect2(r.position + Vector2(2, 0), r.size - Vector2(4, 0)), LINE_DARK)
+	draw_rect(Rect2(r.position + Vector2(0, 2), r.size - Vector2(0, 4)), LINE_DARK)
+	var i := r.grow(-1.0)
+	draw_rect(Rect2(i.position + Vector2(2, 0), i.size - Vector2(4, 0)), edge)
+	draw_rect(Rect2(i.position + Vector2(0, 2), i.size - Vector2(0, 4)), edge)
+	draw_rect(r.grow(-2.0), Color(fill, 1.0))
+	draw_rect(Rect2(r.position + Vector2(4, 1), Vector2(r.size.x - 8, 1)), BRONZE_HI if edge == BRONZE else edge)
+
+
+func _box(r: Rect2, fill: Color, edge: Color) -> void:
+	draw_rect(r, edge)
+	draw_rect(r.grow(-1.0), fill)
+
+
+func _bar(r: Rect2, frac: float, col: Color) -> void:
+	draw_rect(r, LINE_DARK)
+	var i := r.grow(-1.0)
+	draw_rect(i, Color("3a2f3a"))
+	var w := roundf(i.size.x * clampf(frac, 0.0, 1.0))
+	if w > 0.0:
+		draw_rect(Rect2(i.position, Vector2(w, i.size.y)), col)
+		if i.size.y >= 3.0:
+			draw_rect(Rect2(i.position, Vector2(w, 1)), col.lightened(0.35))
+
+
+func _coin(p: Vector2) -> void:
+	draw_rect(Rect2(p + Vector2(1, 0), Vector2(6, 8)), Color("8a5424"))
+	draw_rect(Rect2(p + Vector2(0, 1), Vector2(8, 6)), Color("8a5424"))
+	draw_rect(Rect2(p + Vector2(1, 1), Vector2(6, 6)), Color("eab14a"))
+	draw_rect(Rect2(p + Vector2(2, 1), Vector2(3, 1)), Color("ffeaa6"))
+	draw_rect(Rect2(p + Vector2(3, 3), Vector2(2, 3)), Color("a86a2b"))
+
+
+## 保险单 = 生命；失去的画成空框。
+func _policy(p: Vector2, on: bool) -> void:
+	draw_rect(Rect2(p, Vector2(9, 11)), LINE_DARK)
+	draw_rect(Rect2(p + Vector2(1, 1), Vector2(7, 9)), Color("f0e2c0") if on else Color("3a323c"))
+	if on:
+		draw_rect(Rect2(p + Vector2(2, 3), Vector2(5, 1)), Color("b39a72"))
+		draw_rect(Rect2(p + Vector2(2, 5), Vector2(3, 1)), Color("b39a72"))
+		draw_rect(Rect2(p + Vector2(5, 7), Vector2(2, 2)), RED)
+
+
+func _star(p: Vector2, col := GOLD) -> void:
+	draw_rect(Rect2(p + Vector2(2, 0), Vector2(1, 5)), col)
+	draw_rect(Rect2(p + Vector2(0, 1), Vector2(5, 2)), col)
+	draw_rect(Rect2(p + Vector2(1, 3), Vector2(3, 1)), col)
+
+
+func _tab(r: Rect2, label: String, active: bool) -> void:
+	var skin: BattleUiSkin = b._skin
+	var style: StyleBoxTexture = null
+	if skin != null:
+		style = skin.tab_active_style if active else skin.tab_style
+	if style != null:
+		draw_style_box(style, r)
+	else:
+		var hot := r.has_point(_last_mouse)
+		_box(r, Color("4a3626") if active else Color("2b2431"),
+			GOLD if active else (BRONZE_HI if hot else Color("4b3f45")))
+	_t(r.position + Vector2(0, (r.size.y - 12) * 0.5), label, GOLD if active else MUTED,
+		r.size.x, HORIZONTAL_ALIGNMENT_CENTER)
+
+
+func _arrow(r: Rect2, left: bool, enabled: bool) -> void:
+	_box(r, Color("2b2431"), Color("4b3f45"))
+	var col := GOLD if enabled else Color("5a5058")
+	var c := (r.position + r.size * 0.5).floor()
+	for i in 4:
+		var x := c.x + (i - 2 if left else 1 - i)
+		draw_rect(Rect2(x, c.y - i, 1, i * 2 + 1), col)
+
+
+func _button(r: Rect2, label: String, cost := -1, active := false, enabled := true) -> void:
+	var hot := enabled and r.has_point(_last_mouse)
+	var edge := GOLD if active or hot else BRONZE
+	_box(r, Color("5a4128") if active else (Color("43332f") if hot else Color("302632")), edge if enabled else Color("4b3f45"))
+	var ty := r.position.y + floorf((r.size.y - 12) * 0.5)
+	var col := TEXT if enabled else Color("857a7a")
+	if cost < 0:
+		_t(Vector2(r.position.x, ty), label, GOLD if active else col, r.size.x, HORIZONTAL_ALIGNMENT_CENTER)
+		return
+	_t(Vector2(r.position.x + 7, ty), label, col)
+	_price(Vector2(r.end.x - 6, ty), cost)
+
+
+## 右对齐的「金币图标 + 数字」；买不起时变红。
+func _price(right_top: Vector2, cost: int) -> void:
+	var s := str(cost)
+	var w := _tw(s)
+	_t(right_top - Vector2(w, 0), s, GOLD if _run.can_afford(cost) else Color("ff7a5c"))
+	_coin(right_top + Vector2(-w - 10, 2))
+
+
+func _tooltip(at: Vector2, title: String, title_col: Color, body: String, p_width: float = 190.0) -> void:
+	var w := p_width
+	var h := _wrap_h(body, w - 20) + 30
+	var p := Vector2(at.x, clampf(at.y, 6, 534 - h))
+	_panel(Rect2(p, Vector2(w, h)), INK, GOLD)
+	_t(p + Vector2(10, 7), title, title_col)
+	_tm(p + Vector2(10, 23), body, w - 20)

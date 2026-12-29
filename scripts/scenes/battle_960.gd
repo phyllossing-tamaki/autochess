@@ -429,6 +429,10 @@ const INFO_SIZE := Vector2(320, 236)
 @export var pause_sim: bool = false
 ## 演示阵容：开局放 3 个角色（knight/ranger/mage）；正式场景只放 1 个（Lv1 初始人口 4）。
 @export var demo_lineup: bool = false
+## 正式流程开关（默认关；关着时保持旧的 3 只固定怪 / 种子 12345）。
+@export var run_flow: bool = false
+## 调试/测试用固定本局种子；空串时每局随机。
+@export var debug_run_seed: String = ""
 
 var sim: BattleSim
 ## 战斗效果运行时（光环/羁绊 modifier + 触发）；每回合 _start 重建。
@@ -520,6 +524,10 @@ var _shadow_layer: Node2D
 var _bench_layer: Node2D
 var _rune_aura_layer: Node2D
 var _hud: BattleHud960
+var _route_panel: RoutePanel960
+var _run_end: RunEnd960
+## 分裂幼体等召唤物 -> 本体 id（结算伤害时算回本体）。
+var _spawn_parent_id: Dictionary = {}
 
 
 func _ready() -> void:
@@ -541,7 +549,12 @@ func _ready() -> void:
 		_card_by_id[String(card["id"])] = card
 	_parse_trial_args()
 	if TRIAL_IDS.has(_trial_bd):
+		run_flow = false
 		_apply_trial_setup()
+	if run_flow:
+		var seed_val: int = debug_run_seed.strip_edges().to_int() \
+			if debug_run_seed.strip_edges() != "" else randi()
+		_run.start_flow(seed_val)
 	_run.init_card_pool(_shop_pool)
 	_roll_shop()
 	_shadow_tex = _load("res://assets/sprites/fx/shadow_ellipse_72x24.png")
@@ -557,6 +570,8 @@ func _ready() -> void:
 	_build_info_ui()
 	_start()
 	_enter_prepare()
+	if _run.run_flow and _run.is_choosing():
+		_open_route_panel()
 
 
 ## 投影、备战席层、界面层。界面永远盖在单位上面。
@@ -605,6 +620,18 @@ func _build_stage() -> void:
 	_hud.z_index = 1000
 	add_child(_hud)
 	_hud.setup(self)
+	_route_panel = RoutePanel960.new()
+	_route_panel.name = "RoutePanel"
+	_route_panel.z_index = 500
+	_route_panel.visible = false
+	add_child(_route_panel)
+	_route_panel.setup(self)
+	_run_end = RunEnd960.new()
+	_run_end.name = "RunEnd"
+	_run_end.z_index = 2000
+	_run_end.visible = false
+	add_child(_run_end)
+	_run_end.setup(self)
 
 
 func _on_board_cell_clicked(cell: Vector2i) -> void:
@@ -831,6 +858,7 @@ func _start() -> void:
 		if is_instance_valid(r):
 			r.queue_free()
 	_run_views.clear()
+	_spawn_parent_id.clear()
 	_move_anim.clear()
 	_jump_fade.clear()
 	_jump_dust.clear()
@@ -857,7 +885,8 @@ func _start() -> void:
 	_inventory_tab = 0
 	_close_info()
 	_reset_press()
-	sim = BattleSim.new(12345)
+	var sim_seed: int = RunRoute.battle_seed(_run.run_seed, _run.battle_index) if _run.run_flow else 12345
+	sim = BattleSim.new(sim_seed)
 	sim.bounds = Rect2i(0, 0, COLS, ROWS)
 	_resolver = EffectResolver.new(DataLoader.table("effects"))
 	_auras = InfluenceAuras.new(_resolver)
@@ -884,6 +913,9 @@ func _start() -> void:
 	if _has_board_snapshot:
 		for snap: Dictionary in _player_board:
 			_spawn_snapshot(snap)
+	elif _run.run_flow:
+		# 正式流程：开局骑士用角色表（带 SKL_009），角色用 units64 图。
+		_add_char("CH_001", "knight", 1, 1, DataLoader.get_character("CH_001"))
 	elif anim_mode:
 		_add_anim_unit("CH_001", 1, 1, {"hp": 120, "atk": 20, "def": 5, "atk_speed": 8, "range": 1, "mana": 0}, ANIM_KNIGHT, &"idle", true)
 		if demo_lineup:
@@ -896,11 +928,16 @@ func _start() -> void:
 		if demo_lineup:
 			_add_char("CH_002", "ranger", 0, 2, {"hp": 80, "atk": 14, "def": 2, "atk_speed": 10, "range": 3, "mana": 0})
 			_add_char("CH_003", "mage", 2, 2, {"hp": 90, "atk": 12, "def": 2, "atk_speed": 12, "range": 3, "mana": 100, "skill_id": "SKL_demo"})
-	# 怪物原始 128/256 不降采样，按占位落子：龙 3×3、九头蛇 2×2、魔像 1×1（内容约 1.2 格）
-	# Boss 统一 2×2（拍板）：3×3 在 4 行棋盘会被 row 1 单位卡死；2×2 可绕行。
-	_add_monster("MON_001", 5, 1, {"hp": 180, "atk": 22, "def": 8, "atk_speed": 9, "range": 1, "mana": 0}, _mon_tex[0], 2)
-	_add_monster("MON_002", 3, 2, {"hp": 150, "atk": 18, "def": 5, "atk_speed": 10, "range": 2, "mana": 0}, _mon_tex[1], 2)
-	_add_monster("MON_003", 3, 1, {"hp": 120, "atk": 16, "def": 10, "atk_speed": 8, "range": 1, "mana": 0}, _mon_tex[2], 1)
+	if _run.run_flow:
+		var option := _run.current_option()
+		if not option.is_empty():
+			_spawn_foes(option)
+	else:
+		# 怪物原始 128/256 不降采样，按占位落子：龙 3×3、九头蛇 2×2、魔像 1×1（内容约 1.2 格）
+		# Boss 统一 2×2（拍板）：3×3 在 4 行棋盘会被 row 1 单位卡死；2×2 可绕行。
+		_add_monster("MON_001", 5, 1, {"hp": 180, "atk": 22, "def": 8, "atk_speed": 9, "range": 1, "mana": 0}, _mon_tex[0], 2)
+		_add_monster("MON_002", 3, 2, {"hp": 150, "atk": 18, "def": 5, "atk_speed": 10, "range": 2, "mana": 0}, _mon_tex[1], 2)
+		_add_monster("MON_003", 3, 1, {"hp": 120, "atk": 16, "def": 10, "atk_speed": 8, "range": 1, "mana": 0}, _mon_tex[2], 1)
 	_update_visuals()
 	if debug_info_id != "":
 		for u: BattleUnit in _units:
@@ -935,6 +972,42 @@ func _add_char(id: String, unit: String, x: int, y: int, demo: Dictionary) -> Ba
 	if unit == "knight":
 		_add_run_sprite(u)
 	return u
+
+
+## 正式流程对手上场：数值/站位直接取 RunRoute.build_foes，不加倍率；视图朝左。
+func _spawn_foes(option: Dictionary) -> void:
+	for u: BattleUnit in RunRoute.build_foes(option):
+		sim.add_unit(u)
+		_units.append(u)
+		if u.id == "MON_002":
+			var mspr := Sprite2D.new()
+			mspr.texture = _mon_tex[1]
+			mspr.centered = true
+			mspr.flip_h = true
+			mspr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			mspr.z_index = 1
+			_units_root.add_child(mspr)
+			_views.append(mspr)
+			continue
+		var card: Dictionary = _card_by_id.get(u.id, {})
+		var key := str(card.get("tex", ""))
+		if key == "":
+			key = str(DataLoader.get_character(u.id).get("icon", ""))
+		var tex: Texture2D = _shop_textures.get(key, null)
+		if tex == null and key != "":
+			tex = _load(CHAR_64 % key)
+		if tex != null:
+			var spr := _new_char_sprite(tex)
+			spr.flip_h = true
+			_units_root.add_child(spr)
+			_views.append(spr)
+			if key == "knight":
+				_add_run_sprite(u)
+		else:
+			var empty := Sprite2D.new()
+			empty.z_index = 1
+			_units_root.add_child(empty)
+			_views.append(empty)
 
 
 ## 从跨回合快照重建一个上阵单位（满血，属性/星级/装备按快照还原）。
@@ -993,6 +1066,7 @@ func _add_run_sprite(u: BattleUnit) -> void:
 	run.speed_scale = 1.0
 	run.visible = false
 	run.z_index = 2
+	run.flip_h = u.side == 1
 	_units_root.add_child(run)
 	_run_views[u] = run
 
@@ -1142,9 +1216,12 @@ func _place_by_content(spr: Sprite2D, foot: Vector2) -> void:
 		return
 	var cr := _content_rect(tex)
 	if not spr.centered:
-		# units64 的 64 画布：按内容包围盒中心 x + 底边 y 对齐
+		# units64 的 64 画布：按内容包围盒中心 x + 底边 y 对齐；翻转时中心镜像
+		var ncx := cr.position.x + cr.size.x * 0.5
+		if spr.flip_h:
+			ncx = tex.get_size().x - ncx
 		spr.position = Vector2(
-			roundf(foot.x - (cr.position.x + cr.size.x * 0.5)),
+			roundf(foot.x - ncx),
 			roundf(foot.y - (cr.position.y + cr.size.y))
 		)
 		return
@@ -1261,19 +1338,39 @@ func _on_start_battle() -> void:
 	queue_redraw()
 
 
-## 开战按棋盘站位结算效果：先羁绊（最小接线），再角色格位光环（布阵锁定）。
+## 开战按棋盘站位结算效果：先羁绊（我方/敌方各一次），再角色格位光环（布阵锁定）。
 func _apply_battle_effects() -> void:
 	if _resolver == null:
 		return
-	var board_units: Array = []
-	for u: BattleUnit in _units:
-		if u.side == 0 and u.is_alive():
-			board_units.append(u)
-	if board_units.is_empty():
+	var allies: Array = _side_units(0)
+	if allies.is_empty():
 		return
-	# 1) 羁绊：命中最高档 effect_id，source = synergy:<SYN_ID>
+	_apply_side_synergy(0, allies)
+	_apply_side_synergy(1, _side_units(1))
+	# 2) 角色格位光环（v0.4 先全部停用；代码/数据保留）
+	if AURAS_ENABLED and _auras != null:
+		var summary := _auras.apply_board(_units, DataLoader.table("characters"), BATTLE_BOUNDS)
+		print("[Battle960] auras applied: sources=%d entries=%d" % [
+			int(summary.get("sources", 0)), (summary.get("entries", []) as Array).size()])
+	_refresh_condition_mods()
+
+
+func _side_units(side: int) -> Array:
+	var out: Array = []
+	for u: BattleUnit in _units:
+		if u.side == side and u.is_alive():
+			out.append(u)
+	return out
+
+
+func _apply_side_synergy(side: int, side_units: Array) -> void:
+	if side_units.is_empty():
+		return
+	var relics: Array = _run.relics if side == 0 else []
+	var source_prefix := "synergy:" if side == 0 else "synergy:1:"
+	# 1) 羁绊：命中最高档 effect_id，我方 source = synergy:<SYN_ID>，敌方 synergy:1:<SYN_ID>
 	var active := SynergyCalculator.active(
-		board_units, DataLoader.table("synergies"), DataLoader.table("characters"), _run.relics)
+		side_units, DataLoader.table("synergies"), DataLoader.table("characters"), relics)
 	for s: Dictionary in active:
 		var effect_id := str(s.get("effect_id", "")).strip_edges()
 		if effect_id == "":
@@ -1290,22 +1387,16 @@ func _apply_battle_effects() -> void:
 			if str(row.get("target", "")) == "self":
 				# 自身档（例如独立羁绊）：只对命中该羁绊的成员自身生效
 				var key := "race" if str(s.get("category", "")) == "种族" else "class"
-				for u: BattleUnit in board_units:
+				for u: BattleUnit in side_units:
 					var char_row := DataLoader.get_character(u.id)
 					if str(char_row.get(key, "")) == sname:
-						_resolver.apply(eid, "synergy:" + sid, {
+						_resolver.apply(eid, source_prefix + sid, {
 							"units": _units, "owner": u, "target": u, "bounds": BATTLE_BOUNDS,
 						})
 			else:
-				_resolver.apply(eid, "synergy:" + sid, {
-					"units": _units, "owner": board_units[0], "bounds": BATTLE_BOUNDS,
+				_resolver.apply(eid, source_prefix + sid, {
+					"units": _units, "owner": side_units[0], "bounds": BATTLE_BOUNDS,
 				})
-	# 2) 角色格位光环（v0.4 先全部停用；代码/数据保留）
-	if AURAS_ENABLED and _auras != null:
-		var summary := _auras.apply_board(_units, DataLoader.table("characters"), BATTLE_BOUNDS)
-		print("[Battle960] auras applied: sources=%d entries=%d" % [
-			int(summary.get("sources", 0)), (summary.get("entries", []) as Array).size()])
-	_refresh_condition_mods()
 
 
 ## 战斗结束：还原战斗内效果（含光环/羁绊），避免把加成写进跨回合快照。
@@ -1353,6 +1444,9 @@ func _on_sim_event(event: String, payload: Dictionary) -> void:
 	elif event == "on_spawn":
 		var child: Variant = payload.get("unit", payload.get("owner", null))
 		if child is BattleUnit:
+			var parent_v: Variant = payload.get("parent", null)
+			if parent_v is BattleUnit:
+				_spawn_parent_id[child] = (parent_v as BattleUnit).id
 			_attach_spawned_unit_view(child as BattleUnit)
 	elif event == "on_max_hp_gain":
 		var gain_unit: Variant = payload.get("unit", null)
@@ -1666,10 +1760,18 @@ func _finish_battle(win: bool) -> void:
 	# 战后写回永久生命快照（战吼 perm_hp / 巨人之血 perm_hp_relic），再清掉变身等临时效果
 	VitalityRules.write_back_snapshots(_player_board, _units, _run.relics.has("REL_005"))
 	_run.board = _player_board.duplicate(true)
+	if _run.run_flow:
+		_accumulate_run_damage()
 	_end_battle_effects()
 	_remove_summoned_units()
 	_clear_jump_fx()
-	var settle := _run.settle_round(win, "battle")
+	var settle: Dictionary
+	if _run.run_flow:
+		var opt := _run.current_option()
+		settle = _run.settle_round(win, str(opt.get("type", "battle")), int(opt.get("reward_gold", 0)))
+		settle["timeout"] = sim != null and sim.tick >= BattleSim.MAX_TICKS and not sim.is_over()
+	else:
+		settle = _run.settle_round(win, "battle")
 	if hunt_bounty > 0:
 		_run.gain(hunt_bounty)
 		settle["bounty"] = hunt_bounty
@@ -1699,6 +1801,19 @@ func _finish_battle(win: bool) -> void:
 	_result_text = _settle_text(settle)
 	_update_visuals()
 	queue_redraw()
+
+
+## 本局累计伤害：我方每人 damage_dealt；杂兵不算，分裂幼体算回本体 id。
+func _accumulate_run_damage() -> void:
+	for u: BattleUnit in _units:
+		if u.side != 0 or u.is_token:
+			continue
+		var id := u.id
+		if u.summoned:
+			var pid := str(_spawn_parent_id.get(u, ""))
+			if pid != "":
+				id = pid
+		_run.damage_by_id[id] = int(_run.damage_by_id.get(id, 0)) + u.damage_dealt
 
 
 ## 战斗结束清理场上召唤物（幼体），保持 _units/_views/sim.units 对齐。
@@ -1761,6 +1876,7 @@ func _attach_spawned_unit_view(u: BattleUnit) -> void:
 		tex = _load(CHAR_64 % key)
 	if tex != null:
 		var spr := _new_char_sprite(tex)
+		spr.flip_h = u.side == 1
 		_units_root.add_child(spr)
 		v = spr
 		if key == "knight":
@@ -1809,8 +1925,25 @@ func _snapshot_player_board() -> void:
 func _settle_text(s: Dictionary) -> String:
 	if s.is_empty():
 		return ""
+	var win := bool(s.get("win", false))
 	var lines := PackedStringArray()
-	lines.append("第 %d 回合 · %s" % [int(s.get("round", 0)), "胜利" if bool(s.get("win", false)) else "失败"])
+	if _run.run_flow:
+		var opt := _run.current_option()
+		var enc := RunRoute.encounter(str(opt.get("encounter", "")))
+		var tier := str(opt.get("tier", RunRoute.TIER_NORMAL))
+		var tier_name := RunFlowText.ROUTE_TIER_HARD if tier == RunRoute.TIER_HARD \
+			else (RunFlowText.ROUTE_TIER_BOSS if tier == RunRoute.TIER_BOSS else RunFlowText.ROUTE_TIER_NORMAL)
+		var total := RunRoute.cell_count(_run.stage)
+		lines.append(RunFlowText.SETTLE_HEADER % [_run.cell, total,
+			RunFlowText.SETTLE_WIN if win else RunFlowText.SETTLE_LOSE,
+			str(enc.get("name_zh", "")), tier_name])
+		if bool(s.get("timeout", false)):
+			lines.append(RunFlowText.SETTLE_TIMEOUT)
+		var reward_n := int(s.get("reward_gold", 0))
+		if win and reward_n > 0:
+			lines.append(RunFlowText.SETTLE_HARD_BONUS % reward_n)
+	else:
+		lines.append("第 %d 回合 · %s" % [int(s.get("round", 0)), "胜利" if win else "失败"])
 	lines.append("基础收入 +%d    利息 +%d    事件 +%d" % [
 		int(s.get("base", 0)), int(s.get("interest", 0)), int(s.get("event", 0))])
 	var comp := int(s.get("compensation", 0))
@@ -1843,6 +1976,20 @@ func _settle_text(s: Dictionary) -> String:
 
 
 func _continue_after_settle() -> void:
+	if _run.run_flow:
+		if _run.is_game_over():
+			_open_run_end()
+			return
+		if not _run.leave_node():
+			return
+		if _run.is_run_over():
+			_open_run_end()
+			return
+		_start()
+		_roll_shop()
+		_enter_prepare()
+		_open_route_panel()
+		return
 	if _run.is_game_over():
 		_restart_run()
 		return
@@ -1854,6 +2001,18 @@ func _continue_after_settle() -> void:
 
 
 func _restart_run() -> void:
+	if _run.run_flow:
+		_run.start_flow(randi())
+		_player_board.clear()
+		_has_board_snapshot = false
+		if _run_end != null:
+			_run_end.close()
+		_run.init_card_pool(_shop_pool)
+		_roll_shop(true)
+		_start()
+		_enter_prepare()
+		_open_route_panel()
+		return
 	_run.reset()
 	_player_board.clear()
 	_has_board_snapshot = false
@@ -1863,6 +2022,40 @@ func _restart_run() -> void:
 	_start()
 	_roll_shop(true)
 	_enter_prepare()
+
+
+## 选定对手：重建战场（对手由状态生成）→ 准备阶段 → 收起选路面板。
+func _on_route_chosen(i: int) -> void:
+	if not _run.run_flow:
+		return
+	if not _run.choose_option(i):
+		return
+	_board_view.clear_selected()
+	_start()
+	_enter_prepare()
+	if _route_panel != null:
+		_route_panel.close()
+	queue_redraw()
+
+
+func _open_route_panel() -> void:
+	if _route_panel == null:
+		return
+	_close_info()
+	_route_panel.open()
+	if _hud != null:
+		_hud.queue_redraw()
+
+
+func _open_run_end() -> void:
+	_close_info()
+	if _route_panel != null:
+		_route_panel.close()
+	if _run_end != null:
+		_run_end.open()
+	if _hud != null:
+		_hud.queue_redraw()
+	queue_redraw()
 
 
 ## 占位最前一排的脚底中点。
@@ -2283,6 +2476,8 @@ func _level_probabilities(level: int) -> Array:
 
 ## 购买经验：50 金 / 50 经验；基础 6 级封顶，7 级只走彩蛋/事件。
 func _buy_xp() -> void:
+	if not _run.is_prepare():
+		return
 	if _run.level >= Economy.LEVEL_MAX:
 		_show_hint("已满级（%d 级）" % Economy.LEVEL_MAX)
 		print("[shop] 已满级（%d 级）" % _run.level)
@@ -2300,6 +2495,8 @@ func _buy_xp() -> void:
 
 ## 刷新商店：25 金；锁定状态下先提示解锁。
 func _reroll_shop() -> void:
+	if not _run.is_prepare():
+		return
 	if _run.shop_locked:
 		_show_hint("商店已锁定，先解锁再刷新")
 		print("[shop] 商店已锁定，先解锁再刷新")
@@ -2340,6 +2537,8 @@ func _board_cell_at(pos: Vector2) -> Vector2i:
 
 
 func _cell_free_for(cell: Vector2i, ignore: BattleUnit = null) -> bool:
+	if _run.run_flow and cell.x >= RunRoute.FRONT_COL:
+		return false
 	for u: BattleUnit in _units:
 		if u == ignore or not u.is_alive():
 			continue
@@ -2359,6 +2558,8 @@ func _unit_cost(u: BattleUnit) -> int:
 
 ## 点击购买：扣钱 -> 最左侧空备战席。
 func _buy_card_to_bench(index: int) -> void:
+	if not _run.is_prepare():
+		return
 	var slot := _run.first_empty_bench()
 	if slot < 0:
 		_show_hint("备战席已满")
@@ -2368,6 +2569,8 @@ func _buy_card_to_bench(index: int) -> void:
 
 
 func _buy_card_to_slot(index: int, slot: int) -> bool:
+	if not _run.is_prepare():
+		return false
 	var card := _run.shop_card(index)
 	if card.is_empty():
 		return false
@@ -2388,12 +2591,17 @@ func _buy_card_to_slot(index: int, slot: int) -> bool:
 
 ## 拖动购买到棋盘：直接生成到该格并加入战斗。
 func _buy_card_to_board(index: int, cell: Vector2i) -> bool:
+	if not _run.is_prepare():
+		return false
 	var card := _run.shop_card(index)
 	if card.is_empty():
 		return false
 	if not _can_deploy_more():
 		_show_hint("人口已满（%d/%d），先升级或下阵" % [_board_population(), _run.population_cap()])
 		print("[shop] 人口已满，无法上阵")
+		return false
+	if _run.run_flow and cell.x >= RunRoute.FRONT_COL:
+		_show_hint(RunFlowText.HINT_LEFT_HALF)
 		return false
 	if not _cell_free_for(cell):
 		print("[shop] 目标格已被占用")
@@ -2412,6 +2620,8 @@ func _buy_card_to_board(index: int, cell: Vector2i) -> bool:
 
 
 func _bench_to_board(slot: int, cell: Vector2i) -> bool:
+	if not _run.is_prepare():
+		return false
 	var entry: Variant = _run.bench_at(slot)
 	if entry == null or not (entry is Dictionary) or entry.is_empty():
 		return false
@@ -2426,6 +2636,9 @@ func _bench_to_board(slot: int, cell: Vector2i) -> bool:
 	if not _can_deploy_more():
 		_show_hint("人口已满（%d/%d），先升级或下阵" % [_board_population(), _run.population_cap()])
 		print("[bench] 人口已满，无法上阵")
+		return false
+	if _run.run_flow and cell.x >= RunRoute.FRONT_COL:
+		_show_hint(RunFlowText.HINT_LEFT_HALF)
 		return false
 	if not _cell_free_for(cell):
 		return false
@@ -2671,6 +2884,8 @@ func _remove_board_unit(u: BattleUnit) -> void:
 
 
 func _sell_bench(slot: int) -> void:
+	if not _run.is_prepare():
+		return
 	var entry: Variant = _run.take_bench(slot)
 	if entry == null or not (entry is Dictionary) or entry.is_empty():
 		return
@@ -2688,6 +2903,8 @@ func _sell_bench(slot: int) -> void:
 
 
 func _sell_board(u: BattleUnit) -> void:
+	if not _run.is_prepare():
+		return
 	if u == null or u.side != 0 or u.is_token or u.summoned:
 		return
 	var refund := Economy.sell_refund(_unit_cost(u), maxi(1, u.star))
@@ -2873,6 +3090,9 @@ func _drop_board(pos: Vector2) -> void:
 	if target != null:
 		if target != u:
 			_swap_board_units(u, target)
+		return
+	if _run.run_flow and cell.x >= RunRoute.FRONT_COL:
+		_show_hint(RunFlowText.HINT_LEFT_HALF)
 		return
 	if _cell_free_for(cell, u):
 		_move_board_unit(u, cell)
@@ -3408,7 +3628,11 @@ func _refresh_forge_panel() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	# 快捷键：Esc 关锻造面板；R 重开（出局后）；E 出售鼠标下的我方单位（仅准备阶段）。
+	# 结局画面开着时，点击和按键只交给它。
+	if _run.run_flow and _run_end != null and _run_end.is_open():
+		_run_end.handle_input(event)
+		return
+	# 快捷键：Esc 关锻造面板；R 重开（老路出局后；正式流程在结局画面）；E 出售（仅准备阶段）。
 	if event is InputEventKey:
 		var key := event as InputEventKey
 		if key.pressed and not key.echo:
@@ -3421,7 +3645,7 @@ func _unhandled_input(event: InputEvent) -> void:
 					_equip_drag_active = false
 					queue_redraw()
 					return
-			if key.keycode == KEY_R and _run.is_game_over():
+			if key.keycode == KEY_R and _run.is_game_over() and not _run.run_flow:
 				_restart_run()
 			elif key.keycode == KEY_E and _run.is_prepare():
 				if _drag.is_pressed():
@@ -3442,6 +3666,11 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not (event is InputEventMouseButton):
 		return
 	var mb := event as InputEventMouseButton
+	# 选路面板打开时，面板范围内的点击吃掉；信息弹窗盖在上面时先归弹窗，免得误选对手。
+	var on_info := _info_panel != null and _info_panel.visible \
+		and _info_panel.get_global_rect().has_point(mb.position)
+	if _run.run_flow and not on_info and _route_panel != null and _route_panel.handle_input(event):
+		return
 	# 结算遮罩：左键继续/重开。
 	if mb.button_index == MOUSE_BUTTON_LEFT and mb.pressed \
 			and (_run.is_settle() or _run.is_game_over()):
@@ -3625,8 +3854,11 @@ func _view_foot(i: int) -> Vector2:
 			return Vector2(
 				top_left.x + cx * sp.scale.x,
 				top_left.y + (cr.position.y + cr.size.y) * sp.scale.y)
+		var ncx := cr.position.x + cr.size.x * 0.5
+		if sp.flip_h:
+			ncx = ts.x - ncx
 		return sp.position + Vector2(
-			(cr.position.x + cr.size.x * 0.5) * sp.scale.x,
+			ncx * sp.scale.x,
 			(cr.position.y + cr.size.y) * sp.scale.y)
 	return v.position
 
@@ -3792,9 +4024,12 @@ func _refresh_info() -> void:
 	_info_portrait.texture = _info_texture(u)
 	_info_name.text = _display_name(u)
 	var who := _side_text(u)
-	var row_c: Dictionary = DataLoader.get_character(u.id) if u.side == 0 else {}
+	var row_c: Dictionary = DataLoader.get_character(u.id)
 	if not row_c.is_empty():
-		who = "%s · %s" % [row_c.get("race", ""), row_c.get("class", "")]
+		if u.side == 0:
+			who = "%s · %s" % [row_c.get("race", ""), row_c.get("class", "")]
+		else:
+			who = "%s · %s / %s" % [_side_text(u), row_c.get("race", ""), row_c.get("class", "")]
 	_info_meta.text = "%s · %d★" % [who, u.star]
 	var per_sec := 1.0 / maxf(0.01, u.atk_speed * TICK_SECONDS)
 	var stack_note := "" if u.stacked_hp <= 0 else "  +%d" % u.stacked_hp
@@ -3874,6 +4109,8 @@ func _display_name(u: BattleUnit) -> String:
 			return OrcRules.BRUTE_NAME
 		return OrcRules.TOKEN_NAME
 	var row: Dictionary = DataLoader.get_character(u.id) if u.side == 0 else DataLoader.get_monster(u.id)
+	if u.side == 1 and row.is_empty():
+		row = DataLoader.get_character(u.id)
 	var n := ""
 	if not row.is_empty():
 		n = str(row.get("name_zh", ""))

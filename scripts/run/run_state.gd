@@ -31,8 +31,8 @@ const HUNT_REPEAT_STEP := 40
 const HUNT_GOLD_REWARD := 50
 const HUNT_RELIC_ID := "REL_010"
 
-## 一局内的阶段：准备（买/上阵）→ 战斗 → 结算 → 下一回合准备。
-enum Phase { PREPARE, BATTLE, SETTLE, GAME_OVER }
+## 一局内的阶段：准备（买/上阵）→ 战斗 → 结算 → 下一回合准备；正式流程另有选对手/通关/结束。
+enum Phase { PREPARE, BATTLE, SETTLE, GAME_OVER, CHOOSE, CLEARED, STAGE_END }
 
 var phase: Phase = Phase.PREPARE
 
@@ -77,6 +77,18 @@ var forge_cache: Dictionary = {}
 var hunt_ledger_signed: bool = false
 var hunt_points: int = 0
 var hunt_reward_tier: int = 0
+## 正式流程（阶段 1 第 2 步）：整局种子、段/格、选路选项与累计统计。
+var run_flow: bool = false
+var run_seed: int = 0
+var stage: int = 1
+var cell: int = 1
+var battle_index: int = 0
+var route_options: Array[Dictionary] = []
+var route_pick: int = -1
+var last_theme: String = ""
+var battles_lost: int = 0
+## 角色 id -> 本局累计伤害（含分裂幼体算回本体）。
+var damage_by_id: Dictionary = {}
 
 
 func _init() -> void:
@@ -110,6 +122,16 @@ func reset() -> void:
 	hunt_ledger_signed = false
 	hunt_points = 0
 	hunt_reward_tier = 0
+	run_flow = false
+	run_seed = 0
+	stage = 1
+	cell = 1
+	battle_index = 0
+	route_options.clear()
+	route_pick = -1
+	last_theme = ""
+	battles_lost = 0
+	damage_by_id.clear()
 	# 开局 1 件随机基础装备
 	grant_random_basic_equipment()
 
@@ -177,6 +199,7 @@ func record_round(win: bool) -> int:
 		return 0
 	loss_streak += 1
 	win_streak = 0
+	battles_lost += 1
 	if defeated:
 		return 0
 	if insurance <= 0:
@@ -217,6 +240,14 @@ func is_settle() -> bool:
 
 func is_game_over() -> bool:
 	return phase == Phase.GAME_OVER
+
+
+func is_choosing() -> bool:
+	return phase == Phase.CHOOSE
+
+
+func is_run_over() -> bool:
+	return phase == Phase.GAME_OVER or phase == Phase.CLEARED or phase == Phase.STAGE_END
 
 
 ## 利息：每 100 金 +10，上限 50；按结算前手头金币计算。
@@ -287,6 +318,74 @@ func advance_round() -> bool:
 	if phase != Phase.SETTLE:
 		return false
 	phase = Phase.PREPARE
+	return true
+
+
+# ---------------------------------------------------------------------------
+# 正式流程：进入节点 → 处理（战斗等）→ 离开节点
+# ---------------------------------------------------------------------------
+
+## 新开一局：先固定商店/奖励随机源，再重置，进入第 1 段第 1 格选路。
+func start_flow(p_seed: int) -> void:
+	rng.seed = p_seed
+	reset()
+	run_flow = true
+	run_seed = p_seed
+	stage = 1
+	cell = 1
+	enter_node()
+
+
+## 进入当前段/格：抽出本格选项，等待玩家选择。
+func enter_node() -> void:
+	route_options = RunRoute.options(run_seed, stage, cell, last_theme)
+	route_pick = -1
+	phase = Phase.CHOOSE
+
+
+## 选定一个选项（只能选一次）；战斗/ Boss 进入准备阶段。
+func choose_option(i: int) -> bool:
+	if phase != Phase.CHOOSE or route_pick != -1:
+		return false
+	if i < 0 or i >= route_options.size():
+		return false
+	var option: Dictionary = route_options[i]
+	var type := str(option.get("type", ""))
+	if type != RunRoute.TYPE_BATTLE and type != RunRoute.TYPE_BOSS:
+		push_error("[RunState] 还没做的选项类型：%s" % type)
+		return false
+	route_pick = i
+	battle_index += 1
+	phase = Phase.PREPARE
+	return true
+
+
+func current_option() -> Dictionary:
+	if route_pick < 0 or route_pick >= route_options.size():
+		return {}
+	return route_options[route_pick]
+
+
+## 离开当前节点（只允许在结算后）：更新上一场类别，走到下一格或结束本局。
+func leave_node() -> bool:
+	if phase != Phase.SETTLE:
+		return false
+	var option := current_option()
+	var type := str(option.get("type", ""))
+	if type == RunRoute.TYPE_BATTLE or type == RunRoute.TYPE_BOSS:
+		var enc := RunRoute.encounter(str(option.get("encounter", "")))
+		last_theme = str(enc.get("theme", ""))
+	var next := RunRoute.next_cell(stage, cell)
+	if next != Vector2i.ZERO:
+		stage = next.x
+		cell = next.y
+		enter_node()
+		return true
+	var won := bool(last_settle.get("win", false))
+	if type == RunRoute.TYPE_BOSS and won:
+		phase = Phase.CLEARED
+	else:
+		phase = Phase.STAGE_END
 	return true
 
 
@@ -1128,6 +1227,16 @@ func to_dict() -> Dictionary:
 		"hunt_ledger_signed": hunt_ledger_signed,
 		"hunt_points": hunt_points,
 		"hunt_reward_tier": hunt_reward_tier,
+		"run_flow": run_flow,
+		"run_seed": str(run_seed),
+		"stage": stage,
+		"cell": cell,
+		"battle_index": battle_index,
+		"route_options": route_options.duplicate(true),
+		"route_pick": route_pick,
+		"last_theme": last_theme,
+		"battles_lost": battles_lost,
+		"damage_by_id": damage_by_id.duplicate(true),
 		"rng_state": str(rng.state),
 	}
 
@@ -1186,6 +1295,8 @@ func from_dict(data: Dictionary) -> bool:
 
 	var saved_settle: Variant = data.get("last_settle", {})
 	last_settle = (saved_settle as Dictionary).duplicate(true) if typeof(saved_settle) == TYPE_DICTIONARY else {}
+	if last_settle.has("reward_gold"):
+		last_settle["reward_gold"] = int(last_settle["reward_gold"])
 
 	# 装备 / 遗物 / 深渊核心 / 锻造候选（旧存档缺字段按空处理）
 	inventory.clear()
@@ -1213,6 +1324,37 @@ func from_dict(data: Dictionary) -> bool:
 	hunt_ledger_signed = bool(data.get("hunt_ledger_signed", false))
 	hunt_points = maxi(0, int(data.get("hunt_points", 0)))
 	hunt_reward_tier = maxi(0, int(data.get("hunt_reward_tier", 0)))
+	# 正式流程（旧存档缺字段按默认值）
+	run_flow = bool(data.get("run_flow", false))
+	var raw_seed: Variant = data.get("run_seed", "0")
+	if raw_seed is String:
+		run_seed = (raw_seed as String).strip_edges().to_int()
+	else:
+		run_seed = int(raw_seed)
+	stage = maxi(1, int(data.get("stage", 1)))
+	cell = maxi(1, int(data.get("cell", 1)))
+	battle_index = maxi(0, int(data.get("battle_index", 0)))
+	route_options.clear()
+	var saved_opts: Variant = data.get("route_options", [])
+	if saved_opts is Array:
+		for raw_opt: Variant in saved_opts:
+			if not (raw_opt is Dictionary):
+				continue
+			var opt: Dictionary = (raw_opt as Dictionary).duplicate(true)
+			opt["power"] = float(opt.get("power", 1.0))
+			opt["reward_gold"] = int(opt.get("reward_gold", 0))
+			route_options.append(opt)
+	route_pick = int(data.get("route_pick", -1))
+	if route_pick >= route_options.size():
+		route_pick = -1
+	last_theme = str(data.get("last_theme", ""))
+	battles_lost = maxi(0, int(data.get("battles_lost", 0)))
+	damage_by_id.clear()
+	var saved_damage: Variant = data.get("damage_by_id", {})
+	if saved_damage is Dictionary:
+		var dd: Dictionary = saved_damage
+		for k: Variant in dd:
+			damage_by_id[str(k)] = int(dd[k])
 
 	var rng_state := str(data.get("rng_state", ""))
 	if rng_state != "":

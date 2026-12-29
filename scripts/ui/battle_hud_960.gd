@@ -2,61 +2,16 @@
 ## 960×540 战斗界面：只负责画，点击区域常量和状态都在 battle_960.gd。
 ## 全部文字用 12px 像素字体的整数倍（12 / 24），保证 2× 显示时锐利。
 class_name BattleHud960
-extends Node2D
+extends PixelCanvas960
 
-const FONT := preload("res://assets/fonts/fusion_pixel_12_zh_hans.woff2")
-const FS := 12
-
-const INK := Color("171420e6")
-const INK_SOFT := Color("241e2ce6")
-const LINE_DARK := Color("0c0a12")
-const BRONZE := Color("7d5f3c")
-const BRONZE_HI := Color("b8904f")
-const GOLD := Color("f6d27c")
-const TEXT := Color("f4ead6")
-const MUTED := Color("ab9f8e")
-const CYAN := Color("86d3d6")
-const GREEN := Color("83c95c")
-const RED := Color("d9583f")
-const BLUE := Color("5fa4e0")
-const CURSE_COLOR := Color("c48cff")
-const HP_FLOAT_COLOR := Color("a8e36a")
-const BLOOD_FLOAT_COLOR := Color("ff7a6a")
-const EXEC_FLOAT_COLOR := Color("ffd166")
-const CHAIN_FLOAT_COLOR := Color("8fe3ff")       ## 连放：冰蓝
-const BACKLASH_FLOAT_COLOR := Color("ff9d3f")    ## 反噬：橙色
-const SHIELDED_FLOAT_COLOR := Color("dcdce4")    ## 反噬被护盾全挡：灰白
-const ARCANE_HEAL_FLOAT_COLOR := Color("4fe3b5") ## 4 档回血：青绿
-const DODGE_FLOAT_COLOR := Color("dcdce4")       ## 闪避：灰白
-const ROOT_FLOAT_COLOR := Color("9cab62")        ## 缠住：褐绿
-const GLOVE_FLOAT_COLOR := Color("ffd166")       ## 点金手套：金色
-const ARROW_DMG_FLOAT_COLOR := Color("ffe6b0")   ## 齐射箭伤：暖白
-const HEAVY_FLOAT_COLOR := Color("ffb347")       ## 重击伤害：橙金（与普通区分）
-const SWEEP_FX_COLOR := Color("ffd27a")
-const FLOAT_ROW_STEP := 14.0
-
-const RARITY_COLORS := {
-	"普通": Color("a39a8c"),
-	"优秀": Color("76b85a"),
-	"卓越": Color("5b9ddb"),
-	"英雄": Color("b57ad6"),
-	"传说": Color("efb545"),
-	"神话": Color("ee6f4c"),
-}
-const TRAIT_COLORS: Array[Color] = [
-	Color("d9a44c"), Color("6fa8dc"), Color("7fbf62"), Color("b98ad4"),
-	Color("dc7b55"), Color("5fc0b4"), Color("d884a4"), Color("a9b36a"),
-]
 const PHASE_NAMES := ["准备", "战斗", "结算", "出局"]
+const FLOW_PHASE_NAMES := ["准备", "战斗", "结算", "出局", "选对手", "通关", "结束"]
 const SYNERGY_POS := Vector2(6, 8)
 const SYNERGY_W := 130.0
 const SYNERGY_ROW := 21.0
 const SYNERGY_MAX_ROWS := 12
+const TOP_RECT_FLOW := Rect2(267, 6, 426, 26)
 
-var b: Node2D
-var _run: RunState
-var _asc := 10.0
-var _last_mouse := Vector2.INF
 var _ui_time := 0.0
 ## 叠最大生命飘字：BattleUnit -> {amount, last_t, start_t}
 var _hp_floaters: Dictionary = {}
@@ -84,12 +39,6 @@ var _arrow_flights: Array = []
 ## 符文工坊：重击伤害飘字（0.5 秒合并）与横扫弧光（约 0.2 秒）。
 var _heavy_floaters: Dictionary = {}
 var _sweep_fx: Array = []
-
-
-func setup(battle: Node2D) -> void:
-	b = battle
-	_run = b._run
-	_asc = roundf(FONT.get_ascent(FS)) - 2.0   # 字形上方有 2px 留白
 
 
 func reset_feedback() -> void:
@@ -262,10 +211,7 @@ func add_arrow_fired(shooter: BattleUnit, target: BattleUnit, amount: int) -> vo
 
 func _process(delta: float) -> void:
 	_tick_feedback(delta)
-	var m := get_local_mouse_position()
-	if m != _last_mouse:
-		_last_mouse = m
-		queue_redraw()
+	_update_mouse()
 
 
 func _tick_feedback(delta: float) -> void:
@@ -370,7 +316,8 @@ func _tick_feedback(delta: float) -> void:
 func _draw() -> void:
 	if b == null:
 		return
-	_draw_unit_bars()
+	if b._route_panel == null or not b._route_panel.is_expanded():
+		_draw_unit_bars()
 	_draw_sweep_fx()
 	_draw_arrow_flights()
 	_draw_floaters()
@@ -385,7 +332,7 @@ func _draw() -> void:
 		return
 	if _run.hunt_ledger_signed:
 		var score_text: String = _run.hunt_score_text()
-		_t(Vector2(b.TOP_RECT.end.x + 8.0, b.TOP_RECT.position.y + 7.0), score_text, GOLD, -1,
+		_t(Vector2(_top_rect().end.x + 8.0, _top_rect().position.y + 7.0), score_text, GOLD, -1,
 			HORIZONTAL_ALIGNMENT_LEFT, true)
 	if b._drag.is_dragging() or b._equip_drag_active:
 		_draw_drag()
@@ -396,128 +343,35 @@ func _draw() -> void:
 
 
 # ---------------------------------------------------------------------------
-# 基础件
-# ---------------------------------------------------------------------------
-
-## pos 是文字左上角。
-func _t(pos: Vector2, text: String, color := TEXT, width := -1.0,
-		align := HORIZONTAL_ALIGNMENT_LEFT, outline := false, fs := FS) -> void:
-	var p := Vector2(roundf(pos.x), roundf(pos.y) + _asc * (float(fs) / FS))
-	if outline:
-		for o: Vector2 in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
-			draw_string(FONT, p + o, text, align, width, fs, LINE_DARK)
-	draw_string(FONT, p, text, align, width, fs, color)
-
-
-func _tw(text: String, fs := FS) -> float:
-	return FONT.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-
-
-func _wrap_h(text: String, width: float) -> float:
-	return FONT.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, width, FS,
-		-1, TextServer.BREAK_MANDATORY | TextServer.BREAK_GRAPHEME_BOUND).y
-
-
-func _tm(pos: Vector2, text: String, width: float, color := TEXT) -> void:
-	draw_multiline_string(FONT, pos + Vector2(0, _asc), text, HORIZONTAL_ALIGNMENT_LEFT, width, FS,
-		-1, color, TextServer.BREAK_MANDATORY | TextServer.BREAK_GRAPHEME_BOUND)
-
-
-## 深色底 + 铜边 + 缺角，所有面板共用。
-func _panel(r: Rect2, fill := INK, edge := BRONZE) -> void:
-	var skin: BattleUiSkin = b._skin
-	if skin != null and skin.panel_style != null:
-		draw_style_box(skin.panel_style, r)
-		return
-	draw_rect(Rect2(r.position + Vector2(2, 0), r.size - Vector2(4, 0)), LINE_DARK)
-	draw_rect(Rect2(r.position + Vector2(0, 2), r.size - Vector2(0, 4)), LINE_DARK)
-	var i := r.grow(-1.0)
-	draw_rect(Rect2(i.position + Vector2(2, 0), i.size - Vector2(4, 0)), edge)
-	draw_rect(Rect2(i.position + Vector2(0, 2), i.size - Vector2(0, 4)), edge)
-	draw_rect(r.grow(-2.0), Color(fill, 1.0))
-	draw_rect(Rect2(r.position + Vector2(4, 1), Vector2(r.size.x - 8, 1)), BRONZE_HI if edge == BRONZE else edge)
-
-
-func _box(r: Rect2, fill: Color, edge: Color) -> void:
-	draw_rect(r, edge)
-	draw_rect(r.grow(-1.0), fill)
-
-
-func _bar(r: Rect2, frac: float, col: Color) -> void:
-	draw_rect(r, LINE_DARK)
-	var i := r.grow(-1.0)
-	draw_rect(i, Color("3a2f3a"))
-	var w := roundf(i.size.x * clampf(frac, 0.0, 1.0))
-	if w > 0.0:
-		draw_rect(Rect2(i.position, Vector2(w, i.size.y)), col)
-		if i.size.y >= 3.0:
-			draw_rect(Rect2(i.position, Vector2(w, 1)), col.lightened(0.35))
-
-
-func _coin(p: Vector2) -> void:
-	draw_rect(Rect2(p + Vector2(1, 0), Vector2(6, 8)), Color("8a5424"))
-	draw_rect(Rect2(p + Vector2(0, 1), Vector2(8, 6)), Color("8a5424"))
-	draw_rect(Rect2(p + Vector2(1, 1), Vector2(6, 6)), Color("eab14a"))
-	draw_rect(Rect2(p + Vector2(2, 1), Vector2(3, 1)), Color("ffeaa6"))
-	draw_rect(Rect2(p + Vector2(3, 3), Vector2(2, 3)), Color("a86a2b"))
-
-
-## 保险单 = 生命；失去的画成空框。
-func _policy(p: Vector2, on: bool) -> void:
-	draw_rect(Rect2(p, Vector2(9, 11)), LINE_DARK)
-	draw_rect(Rect2(p + Vector2(1, 1), Vector2(7, 9)), Color("f0e2c0") if on else Color("3a323c"))
-	if on:
-		draw_rect(Rect2(p + Vector2(2, 3), Vector2(5, 1)), Color("b39a72"))
-		draw_rect(Rect2(p + Vector2(2, 5), Vector2(3, 1)), Color("b39a72"))
-		draw_rect(Rect2(p + Vector2(5, 7), Vector2(2, 2)), RED)
-
-
-func _star(p: Vector2, col := GOLD) -> void:
-	draw_rect(Rect2(p + Vector2(2, 0), Vector2(1, 5)), col)
-	draw_rect(Rect2(p + Vector2(0, 1), Vector2(5, 2)), col)
-	draw_rect(Rect2(p + Vector2(1, 3), Vector2(3, 1)), col)
-
-
-func _tab(r: Rect2, label: String, active: bool) -> void:
-	var skin: BattleUiSkin = b._skin
-	var style: StyleBoxTexture = null
-	if skin != null:
-		style = skin.tab_active_style if active else skin.tab_style
-	if style != null:
-		draw_style_box(style, r)
-	else:
-		var hot := r.has_point(_last_mouse)
-		_box(r, Color("4a3626") if active else Color("2b2431"),
-			GOLD if active else (BRONZE_HI if hot else Color("4b3f45")))
-	_t(r.position + Vector2(0, (r.size.y - 12) * 0.5), label, GOLD if active else MUTED,
-		r.size.x, HORIZONTAL_ALIGNMENT_CENTER)
-
-
-func _arrow(r: Rect2, left: bool, enabled: bool) -> void:
-	_box(r, Color("2b2431"), Color("4b3f45"))
-	var col := GOLD if enabled else Color("5a5058")
-	var c := (r.position + r.size * 0.5).floor()
-	for i in 4:
-		var x := c.x + (i - 2 if left else 1 - i)
-		draw_rect(Rect2(x, c.y - i, 1, i * 2 + 1), col)
-
-
-# ---------------------------------------------------------------------------
 # 顶部：回合 / 等级 / 人口 / 保险
 # ---------------------------------------------------------------------------
 
+func _top_rect() -> Rect2:
+	return TOP_RECT_FLOW if _run.run_flow else b.TOP_RECT
+
+
+## 顶栏第一段：正式流程显示第 N/12 回合，老路线保持第 N 回合。
+func _top_round_label() -> String:
+	if _run.run_flow:
+		return "第 %d/%d 回合" % [_run.cell, RunRoute.cell_count(_run.stage)]
+	# 结算时 round_num 已经进位，这里仍显示刚打完的那一回合
+	var shown: int = int(_run.last_settle.get("round", _run.round_num)) if _run.is_settle() else _run.round_num
+	return "第 %d 回合" % shown
+
+
 func _draw_top() -> void:
-	var r: Rect2 = b.TOP_RECT
+	var r: Rect2 = _top_rect()
 	_panel(r)
 	var y := r.position.y + 7
 	var x := r.position.x + 10
-	# 结算时 round_num 已经进位，这里仍显示刚打完的那一回合
-	var shown: int = int(_run.last_settle.get("round", _run.round_num)) if _run.is_settle() else _run.round_num
-	_t(Vector2(x, y), "第 %d 回合" % shown)
-	x += _tw("第 %d 回合" % shown) + 6
-	var phase := String(PHASE_NAMES[clampi(int(_run.phase), 0, 3)])
+	var round_label := _top_round_label()
+	_t(Vector2(x, y), round_label)
+	x += _tw(round_label) + 6
+	var phase_idx := int(_run.phase)
+	var phase := String(FLOW_PHASE_NAMES[clampi(phase_idx, 0, 6)]) if _run.run_flow \
+		else String(PHASE_NAMES[clampi(phase_idx, 0, 3)])
 	_t(Vector2(x, y), phase, CYAN if _run.is_prepare() else Color("f0936c"))
-	x = r.position.x + 112
+	x = r.position.x + (148 if _run.run_flow else 112)
 	draw_rect(Rect2(x - 9, y, 1, 12), Color("4b3f45"))
 	var lv := "等级 %d" % _run.level
 	_t(Vector2(x, y), lv)
@@ -525,13 +379,13 @@ func _draw_top() -> void:
 	var need := _run.xp_to_next_level()
 	_bar(Rect2(x, y + 3, 42, 7), 1.0 if need <= 0 else float(_run.exp) / need, BLUE)
 	_t(Vector2(x + 46, y), "满级" if need <= 0 else "%d/%d" % [_run.exp, need], MUTED)
-	x = r.position.x + 252
+	x = r.position.x + (288 if _run.run_flow else 252)
 	draw_rect(Rect2(x - 9, y, 1, 12), Color("4b3f45"))
 	var pop: int = b._board_population()
 	var cap := _run.population_cap()
 	_t(Vector2(x, y), "人口", MUTED)
 	_t(Vector2(x + 28, y), "%d/%d" % [pop, cap], GOLD if pop >= cap else TEXT)
-	x = r.position.x + 326
+	x = r.position.x + (362 if _run.run_flow else 326)
 	draw_rect(Rect2(x - 9, y, 1, 12), Color("4b3f45"))
 	_t(Vector2(x, y), "保险", MUTED)
 	for i in maxi(RunState.START_INSURANCE, _run.insurance):
@@ -711,6 +565,18 @@ func _draw_right() -> void:
 	_tab(b.RP_TAB_DMG, "伤害", b._right_tab == 1)
 
 
+## 右栏种族/职业行：我方「种族 / 职业」；敌方角色「敌方 · 种族 / 职业」，怪物仍是「敌方」。
+func _right_sub_text(u: BattleUnit) -> String:
+	if u == null:
+		return ""
+	var row: Dictionary = DataLoader.get_character(u.id)
+	if u.side == 1:
+		if row.is_empty():
+			return "敌方"
+		return "敌方 · %s / %s" % [row.get("race", ""), row.get("class", "")]
+	return "%s / %s" % [row.get("race", "—"), row.get("class", "—")]
+
+
 func _draw_right_info() -> void:
 	var base: Rect2 = b.RIGHT_RECT
 	var x := base.position.x + 10
@@ -729,9 +595,7 @@ func _draw_right_info() -> void:
 	for i in u.star:
 		_star(Vector2(x + w - 6 - i * 7, y + 4))
 	y += 16
-	var row: Dictionary = DataLoader.get_character(u.id) if u.side == 0 else {}
-	var sub := "敌方" if u.side == 1 else "%s / %s" % [row.get("race", "—"), row.get("class", "—")]
-	_t(Vector2(x, y), sub, MUTED)
+	_t(Vector2(x, y), _right_sub_text(u), MUTED)
 	y += 18
 	_bar(Rect2(x, y, w, 8), float(u.hp) / maxi(1, u.max_hp), GREEN if u.side == 0 else RED)
 	var hp_label := "生命" if u.stacked_hp <= 0 else "生命 +%d" % u.stacked_hp
@@ -788,27 +652,6 @@ func _draw_right_damage(layout: Array) -> void:
 # 底部：商店（金币放在花钱的按钮旁边）
 # ---------------------------------------------------------------------------
 
-func _button(r: Rect2, label: String, cost := -1, active := false, enabled := true) -> void:
-	var hot := enabled and r.has_point(_last_mouse)
-	var edge := GOLD if active or hot else BRONZE
-	_box(r, Color("5a4128") if active else (Color("43332f") if hot else Color("302632")), edge if enabled else Color("4b3f45"))
-	var ty := r.position.y + floorf((r.size.y - 12) * 0.5)
-	var col := TEXT if enabled else Color("857a7a")
-	if cost < 0:
-		_t(Vector2(r.position.x, ty), label, GOLD if active else col, r.size.x, HORIZONTAL_ALIGNMENT_CENTER)
-		return
-	_t(Vector2(r.position.x + 7, ty), label, col)
-	_price(Vector2(r.end.x - 6, ty), cost)
-
-
-## 右对齐的「金币图标 + 数字」；买不起时变红。
-func _price(right_top: Vector2, cost: int) -> void:
-	var s := str(cost)
-	var w := _tw(s)
-	_t(right_top - Vector2(w, 0), s, GOLD if _run.can_afford(cost) else Color("ff7a5c"))
-	_coin(right_top + Vector2(-w - 10, 2))
-
-
 func _draw_shop() -> void:
 	var r: Rect2 = b.SHOP_RECT
 	_panel(r)
@@ -831,6 +674,8 @@ func _draw_shop() -> void:
 func _draw_start() -> void:
 	var r: Rect2 = b.SHOP_START_BTN
 	var labels := ["开战", "战斗中", "结算", "出局"]
+	if _run.run_flow:
+		labels = ["开战", "战斗中", "结算", "出局", "选对手", "通关", "结束"]
 	var prep := _run.is_prepare()
 	var hot := prep and r.has_point(_last_mouse)
 	_box(r, Color("a8402c") if hot else (Color("8a3226") if prep else Color("302632")),
@@ -838,8 +683,10 @@ func _draw_start() -> void:
 	if prep:
 		draw_rect(Rect2(r.position + Vector2(1, 1), Vector2(r.size.x - 2, 1)), Color("d9704e"))
 	var fs := 24 if prep else 12
+	var label := String(labels[clampi(int(_run.phase), 0, 6)]) if _run.run_flow \
+		else String(labels[clampi(int(_run.phase), 0, 3)])
 	_t(Vector2(r.position.x, r.position.y + floorf((r.size.y - fs) * 0.5)),
-		labels[clampi(int(_run.phase), 0, 3)], Color("fff0cf") if prep else MUTED,
+		label, Color("fff0cf") if prep else MUTED,
 		r.size.x, HORIZONTAL_ALIGNMENT_CENTER, prep, fs)
 
 
@@ -1190,15 +1037,6 @@ func _draw_drag() -> void:
 		_t(p + Vector2(-40, 22), b._drag_name, TEXT, 80, HORIZONTAL_ALIGNMENT_CENTER, true)
 
 
-func _tooltip(at: Vector2, title: String, title_col: Color, body: String, p_width: float = 190.0) -> void:
-	var w := p_width
-	var h := _wrap_h(body, w - 20) + 30
-	var p := Vector2(at.x, clampf(at.y, 6, 534 - h))
-	_panel(Rect2(p, Vector2(w, h)), INK, GOLD)
-	_t(p + Vector2(10, 7), title, title_col)
-	_tm(p + Vector2(10, 23), body, w - 20)
-
-
 func _draw_tooltips() -> void:
 	if b._forge_open:
 		return
@@ -1247,7 +1085,7 @@ func _draw_tooltips() -> void:
 			_tooltip(Vector2(b.INVENTORY_RECT.end.x + 4, _last_mouse.y - 20), str(hit.get("name_zh", "")),
 				_equip_color(hit).lightened(0.25), "%s\n%s" % [hit.get("rarity", ""), fx.get("desc_zh", "")], 220.0)
 		return
-	if _run.is_prepare():
+	if _run.is_prepare() or _run.is_choosing():
 		var card_i: int = b._shop_card_at(_last_mouse)
 		if card_i >= 0 and card_i < _run.shop.size():
 			_draw_shop_card_tooltip(_run.shop[card_i], card_i)
@@ -1365,5 +1203,5 @@ func _draw_settle() -> void:
 		r.size.x, HORIZONTAL_ALIGNMENT_CENTER, false, 24)
 	draw_rect(Rect2(r.position + Vector2(30, 50), Vector2(r.size.x - 60, 1)), BRONZE)
 	_tm(r.position + Vector2(30, 60), b._result_text, 300)
-	_t(Vector2(r.position.x, r.end.y - 24), "点击继续" if _run.is_settle() else "点击或按 R 重新开始", CYAN,
-		r.size.x, HORIZONTAL_ALIGNMENT_CENTER)
+	var hint := "点击继续" if (_run.is_settle() or _run.run_flow) else "点击或按 R 重新开始"
+	_t(Vector2(r.position.x, r.end.y - 24), hint, CYAN, r.size.x, HORIZONTAL_ALIGNMENT_CENTER)
