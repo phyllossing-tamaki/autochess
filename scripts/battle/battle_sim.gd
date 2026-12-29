@@ -44,6 +44,8 @@ var _started: bool = false
 ## 本次施法的技能暴击倍率与是否暴击（会心法典；每次施法只判定一次）。
 var _cast_crit_mult: float = 1.0
 var _cast_skill_crit: bool = false
+## 连放（recast）中的施法者 -> 伤害倍率；只在 recast 执行技能期间存在。
+var _recast_scale: Dictionary = {}
 ## 复生队列：[{unit, at_tick, pct, origin}]
 var _revives: Array = []
 ## 生成队列：[{unit, origin, parent}]
@@ -624,8 +626,9 @@ func deal_skill_damage(caster: BattleUnit, target: BattleUnit, amount: int, trig
 	if target == null or not target.is_alive() or amount <= 0:
 		return 0
 	var final_amount := amount
-	if absf(_cast_crit_mult - 1.0) > 1e-9:
-		final_amount = maxi(1, int(round(float(amount) * _cast_crit_mult)))
+	var scale := cast_scale(caster)
+	if absf(_cast_crit_mult - 1.0) > 1e-9 or absf(scale - 1.0) > 1e-9:
+		final_amount = maxi(1, int(round(float(amount) * _cast_crit_mult * scale)))
 	var dealt := deal_damage(caster, target, final_amount)
 	if trigger_hit and caster != null:
 		notify_skill_hit(caster, target, dealt)
@@ -669,6 +672,17 @@ func _resolve_cast(u: BattleUnit) -> void:
 	for r: BattleRule in rules.duplicate():
 		r.on_cast_start(self, u)
 	_emit("on_cast", {"units": units, "owner": u, "caster": u, "target": target})
+	_execute_cast_skill(u, target)
+	# 正常施法全部结算完后调用一次 after_cast（连放只在这里触发，不会递归）。
+	for r: BattleRule in rules.duplicate():
+		r.after_cast(self, u)
+	# 连放全部结束：通知规则关闭本次施法窗口。
+	for r2: BattleRule in rules.duplicate():
+		r2.after_cast_end(self, u)
+
+
+## 判技能暴击 → 走各规则 on_cast → 默认 2 倍伤害。正常施法与连放（recast）共用。
+func _execute_cast_skill(u: BattleUnit, target: BattleUnit) -> void:
 	# 技能暴击（会心法典）：每次施法只判定一次；只有携带者消耗随机数。
 	_cast_crit_mult = 1.0
 	_cast_skill_crit = false
@@ -687,6 +701,50 @@ func _resolve_cast(u: BattleUnit) -> void:
 		deal_skill_damage(u, target, maxi(1, u.atk * 2))
 	_cast_crit_mult = 1.0
 	_cast_skill_crit = false
+
+
+## 公开：连放（recast）：不清法力、不调用 on_cast_start、不发 on_cast 事件；
+## 重新选目标、重新判一次技能暴击、执行技能，最后发 on_chain_cast 给界面。
+func recast(u: BattleUnit, scale: float) -> void:
+	if u == null or not u.is_alive():
+		return
+	var target: BattleUnit = select_move_target(u, units)
+	_recast_scale[u] = scale
+	_execute_cast_skill(u, target)
+	_recast_scale.erase(u)
+	_emit("on_chain_cast", {
+		"units": units, "owner": u, "caster": u, "target": target, "scale": scale,
+	})
+
+
+## 公开：正在连放的施法者返回 scale，其他情况返回 1.0。
+func cast_scale(u: BattleUnit) -> float:
+	if u == null:
+		return 1.0
+	return float(_recast_scale.get(u, 1.0))
+
+
+## 公开：反噬入口：先扣护盾，再扣生命（最少留 1），返回实际扣掉的生命。
+## 不走 deal_damage / pay_blood：不回法力、不给誓言、不能被分担、不计受伤统计、不触发 after_damage。
+func apply_backlash(u: BattleUnit, amount: int) -> int:
+	if u == null or not u.is_alive() or amount <= 0:
+		return 0
+	var was_low := u.hp * 2 < u.max_hp
+	var absorbed := mini(u.shield, amount)
+	u.shield -= absorbed
+	var remaining := amount - absorbed
+	var hp_loss := mini(remaining, maxi(0, u.hp - 1))
+	u.hp -= hp_loss
+	if not was_low and u.hp * 2 < u.max_hp:
+		# 与献血一致：防止 HumanRules 骑士援护把这个血线误当成受击触发。
+		u.set_meta("blood_no_knight_aid", true)
+	for r: BattleRule in rules.duplicate():
+		r.on_backlash(self, u, hp_loss, absorbed)
+	_emit("on_backlash", {
+		"units": units, "unit": u, "owner": u, "amount": hp_loss,
+		"hp_loss": hp_loss, "absorbed": absorbed, "requested": amount,
+	})
+	return hp_loss
 
 
 ## 公开接口：外部系统（EffectResolver DOT 等）结算后，立刻让 sim 处理 hp=0 的死亡/复生排队。

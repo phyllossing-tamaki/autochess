@@ -120,6 +120,12 @@ func _initialize() -> void:
 			_check_row(table_name, row, spec, loader, seen, errors, warnings)
 		print("  %-12s %d 行（已填 %d）" % [table_name, rows.size(), filled_count])
 
+	# 奥术超载版本：角色 49 名（+3 新法师）、装备 61 件（+5 新装备 + 汲魔宝珠）。
+	if loader.table("characters").size() != 49:
+		errors.append("[characters] 角色总数应为 49（当前 %d）" % loader.table("characters").size())
+	if loader.table("equipment").size() != 61:
+		errors.append("[equipment] 装备总数应为 61（当前 %d）" % loader.table("equipment").size())
+
 	if not warnings.is_empty():
 		print("---- 警告 %d 处（不阻塞） ----" % warnings.size())
 		for w: String in warnings:

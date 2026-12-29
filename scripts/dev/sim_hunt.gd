@@ -125,6 +125,7 @@ func _fight_hunt(ids: Array, seed: int, cfg: Dictionary = {}) -> Dictionary:
 		u2.hp = u2.max_hp
 		u2.atk = int(round(float(u2.atk) * fm))
 	LegacyHunt.freeze_old_hunt_side(b, _chars_rows, 1)
+	LegacyMage.freeze_old_mage_side(b, _chars_rows, 1)
 	var sim := BattleSim.new(seed)
 	sim.bounds = Rect2i(0, 0, 8, 4)
 	var res := EffectResolver.new(_effects)
@@ -151,6 +152,7 @@ func _fight_hunt(ids: Array, seed: int, cfg: Dictionary = {}) -> Dictionary:
 	for k: String in (cfg.get("hunt_override", {}) as Dictionary).keys():
 		hunt_r.set(k, cfg["hunt_override"][k])
 	sim.rules.append(hunt_r)
+	sim.rules.append(LegacyMage.make_mage_rule(true))
 	if cfg.has("place"):
 		_place_side0(a, str(cfg["place"]))
 	_apply_synergies(res, a)

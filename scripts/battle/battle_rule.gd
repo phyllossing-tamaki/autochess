@@ -126,3 +126,18 @@ func after_damage(_sim: BattleSim, _src: BattleUnit, _target: BattleUnit, _actua
 ## 献血实际扣血后回调（血咒契约累计等；amount = 实际扣掉的生命）。
 func on_pay_blood(_sim: BattleSim, _u: BattleUnit, _amount: int) -> void:
 	pass
+
+
+## 正常施法全部结算完后调用一次（连放不会调用；连放循环在这里触发）。
+func after_cast(_sim: BattleSim, _u: BattleUnit) -> void:
+	pass
+
+
+## 一次正常施法连同它触发的全部连放彻底结束后调用一次（关闭施法窗口用）。
+func after_cast_end(_sim: BattleSim, _u: BattleUnit) -> void:
+	pass
+
+
+## 反噬实际结算后回调：hp_loss = 实际扣掉的生命，absorbed = 护盾吸收量。
+func on_backlash(_sim: BattleSim, _u: BattleUnit, _hp_loss: int, _absorbed: int) -> void:
+	pass

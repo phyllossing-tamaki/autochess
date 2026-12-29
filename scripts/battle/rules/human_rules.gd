@@ -459,8 +459,12 @@ func _cast_priest(sim: BattleSim, u: BattleUnit) -> void:
 			best = a
 	if best == null:
 		return
-	var actual := sim.heal(u, best, priest_heal)
-	var overflow := maxi(0, priest_heal - actual)
+	var amount := priest_heal
+	var scale := sim.cast_scale(u)
+	if absf(scale - 1.0) > 1e-9:
+		amount = maxi(1, int(round(float(amount) * scale)))
+	var actual := sim.heal(u, best, amount)
+	var overflow := maxi(0, amount - actual)
 	if overflow > 0:
 		best.shield += overflow
 
@@ -489,7 +493,11 @@ func _cast_paladin(sim: BattleSim, u: BattleUnit) -> void:
 			continue
 		if u.distance_to(e) <= 1:
 			sim.deal_skill_damage(u, e, dmg)
-	sim.gain_max_hp(u, u.atk)
+	var hp_gain := u.atk
+	var scale := sim.cast_scale(u)
+	if absf(scale - 1.0) > 1e-9:
+		hp_gain = maxi(0, int(round(float(hp_gain) * scale)))
+	sim.gain_max_hp(u, hp_gain)
 
 
 func _cast_bishop(sim: BattleSim, u: BattleUnit) -> void:
@@ -499,7 +507,7 @@ func _cast_bishop(sim: BattleSim, u: BattleUnit) -> void:
 			allies.append(a)
 	var counts := SynergyCalculator.count_traits(allies, _chars_rows, _relics[u.side])
 	var hcount := int((counts["race"] as Dictionary).get(HUMAN_RACE, {}).get("count", 0))
-	var pct := bishop_base_pct + bishop_per_human_pct * float(hcount)
+	var pct := (bishop_base_pct + bishop_per_human_pct * float(hcount)) * sim.cast_scale(u)
 	for a: BattleUnit in allies:
 		var amount := int(round(float(a.max_hp) * pct))
 		if amount > 0:

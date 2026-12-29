@@ -23,6 +23,11 @@ const CURSE_COLOR := Color("c48cff")
 const HP_FLOAT_COLOR := Color("a8e36a")
 const BLOOD_FLOAT_COLOR := Color("ff7a6a")
 const EXEC_FLOAT_COLOR := Color("ffd166")
+const CHAIN_FLOAT_COLOR := Color("8fe3ff")       ## 连放：冰蓝
+const BACKLASH_FLOAT_COLOR := Color("ff9d3f")    ## 反噬：橙色
+const SHIELDED_FLOAT_COLOR := Color("dcdce4")    ## 反噬被护盾全挡：灰白
+const ARCANE_HEAL_FLOAT_COLOR := Color("4fe3b5") ## 4 档回血：青绿
+const FLOAT_ROW_STEP := 14.0
 
 const RARITY_COLORS := {
 	"普通": Color("a39a8c"),
@@ -53,6 +58,13 @@ var _hp_floaters: Dictionary = {}
 var _blood_floaters: Dictionary = {}
 ## 斩杀飘字（金色“斩杀”）。
 var _exec_floaters: Dictionary = {}
+## 连放飘字（冰蓝“连放 / 连放×N”，0.5 秒合并）与短暂闪亮到期时间。
+var _chain_floaters: Dictionary = {}
+var _chain_flash_until: Dictionary = {}
+## 反噬飘字（橙色 -N；被护盾全挡时灰白 -N；0.5 秒合并）。
+var _backlash_floaters: Dictionary = {}
+## 4 档回血飘字（青绿 +N，0.5 秒合并）。
+var _arcane_heal_floaters: Dictionary = {}
 ## 誓言条反击反馈：BattleUnit -> 上次反击次数 / 闪白到期时间
 var _oath_prev_counts: Dictionary = {}
 var _oath_flash_until: Dictionary = {}
@@ -69,6 +81,10 @@ func reset_feedback() -> void:
 	_hp_floaters.clear()
 	_blood_floaters.clear()
 	_exec_floaters.clear()
+	_chain_floaters.clear()
+	_chain_flash_until.clear()
+	_backlash_floaters.clear()
+	_arcane_heal_floaters.clear()
 	_oath_prev_counts.clear()
 	_oath_flash_until.clear()
 
@@ -108,6 +124,51 @@ func add_execute_float(u: BattleUnit) -> void:
 	queue_redraw()
 
 
+## 连放飘字：同一轮 0.5 秒内多次合并为“连放×N”（冰蓝），并短暂闪亮。
+func add_chain_float(u: BattleUnit) -> void:
+	if u == null:
+		return
+	var now := _ui_time
+	var count := 1
+	if _chain_floaters.has(u):
+		var f: Dictionary = _chain_floaters[u]
+		if now - float(f.get("last_t", now)) <= 0.5001:
+			count = int(f.get("count", 1)) + 1
+	_chain_floaters[u] = {"count": count, "last_t": now, "start_t": now}
+	_chain_flash_until[u] = now + 0.25
+	queue_redraw()
+
+
+## 反噬飘字：hp_loss / absorbed 各自累计，0.5 秒内合并（橙色 -N，被护盾全挡时灰白 -N）。
+func add_backlash_float(u: BattleUnit, hp_loss: int, absorbed: int) -> void:
+	if u == null:
+		return
+	var add := maxi(0, hp_loss) + maxi(0, absorbed)
+	if add <= 0:
+		return
+	var now := _ui_time
+	if _backlash_floaters.has(u):
+		var f: Dictionary = _backlash_floaters[u]
+		if now - float(f.get("last_t", now)) <= 0.5001:
+			f["hp_loss"] = int(f.get("hp_loss", 0)) + maxi(0, hp_loss)
+			f["absorbed"] = int(f.get("absorbed", 0)) + maxi(0, absorbed)
+			f["last_t"] = now
+			f["start_t"] = now
+			_backlash_floaters[u] = f
+			queue_redraw()
+			return
+	_backlash_floaters[u] = {
+		"hp_loss": maxi(0, hp_loss), "absorbed": maxi(0, absorbed),
+		"last_t": now, "start_t": now,
+	}
+	queue_redraw()
+
+
+## 4 档回血飘字（青绿 +N）：同一单位 0.5 秒内合并。
+func add_arcane_heal_float(u: BattleUnit, amount: int) -> void:
+	_add_merged_float(_arcane_heal_floaters, u, amount)
+
+
 func _process(delta: float) -> void:
 	_tick_feedback(delta)
 	var m := get_local_mouse_position()
@@ -135,6 +196,25 @@ func _tick_feedback(delta: float) -> void:
 		if now - float(f3.get("start_t", 0.0)) >= 1.0:
 			_exec_floaters.erase(u3)
 			changed = true
+	for u4: Variant in _chain_floaters.keys():
+		var f4: Dictionary = _chain_floaters[u4]
+		if now - float(f4.get("start_t", 0.0)) >= 1.0:
+			_chain_floaters.erase(u4)
+			changed = true
+	for u5: Variant in _backlash_floaters.keys():
+		var f5: Dictionary = _backlash_floaters[u5]
+		if now - float(f5.get("start_t", 0.0)) >= 1.0:
+			_backlash_floaters.erase(u5)
+			changed = true
+	for u6: Variant in _arcane_heal_floaters.keys():
+		var f6: Dictionary = _arcane_heal_floaters[u6]
+		if now - float(f6.get("start_t", 0.0)) >= 1.0:
+			_arcane_heal_floaters.erase(u6)
+			changed = true
+	for u7: Variant in _chain_flash_until.keys():
+		if now >= float(_chain_flash_until[u7]):
+			_chain_flash_until.erase(u7)
+			changed = true
 	if b != null:
 		var rule: OathRules = b._oath_rule() if b.has_method("_oath_rule") else null
 		if rule != null and b.sim != null:
@@ -154,7 +234,9 @@ func _tick_feedback(delta: float) -> void:
 			_oath_flash_until.erase(u)
 			changed = true
 	if changed or not _hp_floaters.is_empty() or not _blood_floaters.is_empty() \
-			or not _exec_floaters.is_empty() or not _oath_flash_until.is_empty():
+			or not _exec_floaters.is_empty() or not _oath_flash_until.is_empty() \
+			or not _chain_floaters.is_empty() or not _backlash_floaters.is_empty() \
+			or not _arcane_heal_floaters.is_empty() or not _chain_flash_until.is_empty():
 		queue_redraw()
 
 
@@ -688,6 +770,16 @@ func _draw_unit_bars() -> void:
 		top.y = maxf(top.y, 46.0)
 		if _run.is_battle() or hovered:
 			_bar(Rect2(top, Vector2(w, 5)), float(u.hp) / maxi(1, u.max_hp), GREEN if u.side == 0 else RED)
+			# 奥术过半线：能连放的单位血条正中画 1px 竖线；生命过半亮，跌破变暗（双方都画）。
+			if b.has_method("_arcane_bar_state"):
+				var arc: Dictionary = b._arcane_bar_state(u)
+				if bool(arc.get("visible", false)):
+					var lx := roundf(top.x + w * 0.5)
+					var lcol := Color("fffdf0") if bool(arc.get("bright", false)) else Color("5f5966")
+					draw_rect(Rect2(lx, top.y, 1.0, 5.0), lcol)
+			# 连放短暂闪亮：血条外框一圈冰蓝。
+			if _chain_flash_until.has(u) and _ui_time < float(_chain_flash_until[u]):
+				draw_rect(Rect2(top.x - 1.0, top.y - 1.0, w + 2.0, 7.0), Color(0.56, 0.89, 1.0, 0.72), false, 1.0)
 			if u.max_mana > 0:
 				_bar(Rect2(top + Vector2(0, 4), Vector2(w, 4)), float(u.mana) / u.max_mana, BLUE)
 			var oath_state: Dictionary = b._oath_bar_state(u)
@@ -716,14 +808,20 @@ func _draw_unit_bars() -> void:
 				_star(sp)
 
 
-## 飘字列表（绘制与测试共用）：+N 绿色、献血 -N 红色；同时出现时红色上移一列。
+## 飘字列表（绘制与测试共用）：叠生命 +N 绿、献血 -N 红、连放 冰蓝、反噬 -N 橙（全挡灰白）、
+## 4 档回血 +N 青绿、斩杀 金；同一单位同时出现时按列上下错开不重叠。
 func _floater_views() -> Array[Dictionary]:
 	var views: Array[Dictionary] = []
 	if b == null:
 		return views
-	for store_idx: int in 2:
-		var store: Dictionary = _hp_floaters if store_idx == 0 else _blood_floaters
-		var is_hp := store_idx == 0
+	var stores: Array = [
+		["hp", _hp_floaters], ["blood", _blood_floaters],
+		["chain", _chain_floaters], ["backlash", _backlash_floaters],
+		["arcane_heal", _arcane_heal_floaters], ["exec", _exec_floaters],
+	]
+	for entry: Array in stores:
+		var kind := str(entry[0])
+		var store: Dictionary = entry[1]
 		for raw: Variant in store.keys():
 			if not (raw is BattleUnit):
 				continue
@@ -738,57 +836,73 @@ func _floater_views() -> Array[Dictionary]:
 			var foot: Vector2 = b._unit_draw_foot(u)
 			var vh: float = b._unit_visual_height(i)
 			var w := 38.0 if u.footprint == 1 else 64.0
-			var rise := 12.0 * clampf(elapsed, 0.0, 1.0)
+			var rise := (10.0 if kind == "exec" else 12.0) * clampf(elapsed, 0.0, 1.0)
 			var p := Vector2(foot.x - w * 0.5, foot.y - vh - 25.0 - rise)
 			var alpha := 1.0 if elapsed <= 0.65 else clampf((1.0 - elapsed) / 0.35, 0.0, 1.0)
-			var col := HP_FLOAT_COLOR if is_hp else BLOOD_FLOAT_COLOR
+			var col := TEXT
+			var text := ""
+			match kind:
+				"hp":
+					col = HP_FLOAT_COLOR
+					text = "+%d" % int(f.get("amount", 0))
+				"blood":
+					col = BLOOD_FLOAT_COLOR
+					text = "-%d" % int(f.get("amount", 0))
+				"chain":
+					col = CHAIN_FLOAT_COLOR
+					var cnt := int(f.get("count", 1))
+					text = "连放" if cnt <= 1 else ("连放×%d" % cnt)
+				"backlash":
+					var hp_loss := int(f.get("hp_loss", 0))
+					var absorbed := int(f.get("absorbed", 0))
+					col = BACKLASH_FLOAT_COLOR if hp_loss > 0 else SHIELDED_FLOAT_COLOR
+					text = "-%d" % (hp_loss if hp_loss > 0 else absorbed)
+				"arcane_heal":
+					col = ARCANE_HEAL_FLOAT_COLOR
+					text = "+%d" % int(f.get("amount", 0))
+				"exec":
+					col = EXEC_FLOAT_COLOR
+					text = "斩杀"
 			col.a = alpha
-			var text := ("+%d" % int(f.get("amount", 0))) if is_hp else ("-%d" % int(f.get("amount", 0)))
 			views.append({
-				"unit": u, "kind": "hp" if is_hp else "blood",
-				"text": text, "color": col, "pos": p, "width": w,
+				"unit": u, "kind": kind, "text": text, "color": col, "pos": p, "width": w,
 			})
-	# 斩杀飘字：在目标头顶下方一列显示金色“斩杀”
-	for raw3: Variant in _exec_floaters.keys():
-		if not (raw3 is BattleUnit):
-			continue
-		var u3: BattleUnit = raw3 as BattleUnit
-		var i3: int = (b._units as Array).find(u3)
-		if i3 < 0:
-			continue
-		var f3: Dictionary = _exec_floaters[raw3]
-		var elapsed3 := _ui_time - float(f3.get("start_t", 0.0))
-		if elapsed3 < 0.0 or elapsed3 > 1.0:
-			continue
-		var foot3: Vector2 = b._unit_draw_foot(u3)
-		var vh3: float = b._unit_visual_height(i3)
-		var w3 := 38.0 if u3.footprint == 1 else 64.0
-		var rise3 := 10.0 * clampf(elapsed3, 0.0, 1.0)
-		var p3 := Vector2(foot3.x - w3 * 0.5, foot3.y - vh3 - 41.0 - rise3)
-		var alpha3 := 1.0 if elapsed3 <= 0.65 else clampf((1.0 - elapsed3) / 0.35, 0.0, 1.0)
-		var col3 := EXEC_FLOAT_COLOR
-		col3.a = alpha3
-		views.append({
-			"unit": u3, "kind": "exec", "text": "斩杀", "color": col3, "pos": p3, "width": w3,
-		})
-	var kinds_by_unit := {}
+	# 上下错开：同一单位同时出现的飘字各占一行（血条上方从下往上）。
+	var present := {}
+	for v0: Dictionary in views:
+		var uu: BattleUnit = v0["unit"]
+		if not present.has(uu):
+			present[uu] = {}
+		(present[uu] as Dictionary)[str(v0["kind"])] = true
+	var row_order := ["hp", "blood", "backlash", "arcane_heal", "chain"]
 	for v: Dictionary in views:
-		var u: BattleUnit = v["unit"]
-		if not kinds_by_unit.has(u):
-			kinds_by_unit[u] = {}
-		(kinds_by_unit[u] as Dictionary)[str(v["kind"])] = true
-	for v: Dictionary in views:
-		var kinds: Dictionary = kinds_by_unit.get(v["unit"], {})
-		if kinds.has("hp") and kinds.has("blood") and str(v["kind"]) == "blood":
-			v["pos"] = (v["pos"] as Vector2) - Vector2(0, 14)
+		var unit_v: BattleUnit = v["unit"]
+		var kinds: Dictionary = present.get(unit_v, {})
+		var slot := 0
+		if str(v["kind"]) == "exec":
+			var others := 0
+			for kk: String in row_order:
+				if kinds.has(kk):
+					others += 1
+			slot = maxi(1, others)
+		else:
+			slot = 0
+			for kk: String in row_order:
+				if kk == str(v["kind"]):
+					break
+				if kinds.has(kk):
+					slot += 1
+		v["pos"] = (v["pos"] as Vector2) - Vector2(0, float(slot) * FLOAT_ROW_STEP)
 	return views
 
 
-## 飘字：+N 绿色，献血 -N 红色；同单位同时出现时上下错开。
+## 飘字绘制：各颜色区分；同单位同时出现时上下错开。
 func _draw_floaters() -> void:
 	if b == null:
 		return
-	if _hp_floaters.is_empty() and _blood_floaters.is_empty() and _exec_floaters.is_empty():
+	if _hp_floaters.is_empty() and _blood_floaters.is_empty() and _exec_floaters.is_empty() \
+			and _chain_floaters.is_empty() and _backlash_floaters.is_empty() \
+			and _arcane_heal_floaters.is_empty():
 		return
 	for raw: Dictionary in _floater_views():
 		var p: Vector2 = raw["pos"]
@@ -865,6 +979,8 @@ func _draw_tooltips() -> void:
 				tooltip_w = 400.0
 			elif String(rows[i]["name"]) == "野兽":
 				tooltip_w = 360.0
+			elif String(rows[i]["name"]) == "法师":
+				tooltip_w = 400.0
 			if String(rows[i]["name"]) == "人族":
 				var human_lines: Array = b._human_talent_tooltip_lines()
 				if not human_lines.is_empty():

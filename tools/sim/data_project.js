@@ -2,8 +2,8 @@
 window.SIM_DATA_PROJECT = {
   "meta": {
     "id": "project",
-    "name": "项目现状 · 46 棋 / 6 稀有度 / 7 级",
-    "note": "由 tools/sim/build_project_data.py 从 data/characters.json、probabilities.json、synergies.json 生成；口径见 scripts/data/economy.gd / docs/economy_values.md（2026-12-10 定版，2026-12-18 补：刷新 25、卡池副本 20/15/12/9/9/9、出售退池、每节点免费开 1 店）。已填 46/46 槽（普通9、优秀11、卓越10、英雄8、传说6、神话2）；羁绊 16 条。"
+    "name": "项目现状 · 49 棋 / 6 稀有度 / 7 级",
+    "note": "由 tools/sim/build_project_data.py 从 data/characters.json、probabilities.json、synergies.json 生成；口径见 scripts/data/economy.gd / docs/economy_values.md（2026-12-10 定版，2026-12-18 补：刷新 25、卡池副本 20/15/12/9/9/9、出售退池、每节点免费开 1 店）。已填 49/49 槽（普通10、优秀11、卓越11、英雄8、传说7、神话2）；羁绊 16 条。"
   },
   "rules": {
     "shopSlots": 5,
@@ -38,7 +38,7 @@ window.SIM_DATA_PROJECT = {
       },
       "freeShop": true
     },
-    "poolLabel": "已填 46/46 槽"
+    "poolLabel": "已填 49/49 槽"
   },
   "tiers": [
     {
@@ -294,11 +294,13 @@ window.SIM_DATA_PROJECT = {
       "name": "法师",
       "tiers": [
         2,
-        4
+        4,
+        6
       ],
       "effects": [
-        "2 法师：全体友军伤害 +5%",
-        "4 法师：全体友军伤害 +16%"
+        "2 法师：法师每秒 +5 法力；施法后若生命高于一半，立刻连放 1 次（60% 伤害），然后反噬 8% 最大生命",
+        "4 法师：法师造成实际扣血时，将 15% 治疗给生命比例最低的存活队友（含自己，满血不算）",
+        "6 法师：每次施法最多连放 2 次（伤害仍为 60%）"
       ]
     },
     {
@@ -726,6 +728,30 @@ window.SIM_DATA_PROJECT = {
       "price": 10,
       "origin": "race_矮人",
       "class": "class_刺客"
+    },
+    {
+      "id": "CH_047",
+      "name": "符文学徒",
+      "tier": 1,
+      "price": 10,
+      "origin": "race_矮人",
+      "class": "class_法师"
+    },
+    {
+      "id": "CH_048",
+      "name": "剑咏者",
+      "tier": 3,
+      "price": 30,
+      "origin": "race_精灵",
+      "class": "class_法师"
+    },
+    {
+      "id": "CH_049",
+      "name": "奥术宗师",
+      "tier": 5,
+      "price": 100,
+      "origin": "race_人族",
+      "class": "class_法师"
     }
   ]
 };

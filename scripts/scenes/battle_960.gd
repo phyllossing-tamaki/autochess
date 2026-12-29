@@ -94,6 +94,12 @@ const SHOP_POOL := [
 		"stats": {"hp": 160, "atk": 25, "def": 7, "atk_speed": 10, "range": 1, "mana": 60, "skill_id": "SKL_036"}},
 	{"id": "CH_046", "tex": "rogue", "name": "掘地矮人", "rarity": "普通", "cost": 10, "syn": "刺客 / 矮人",
 		"stats": {"hp": 90, "atk": 16, "def": 4, "atk_speed": 8, "range": 1, "mana": 0, "skill_id": "SKL_030"}},
+	{"id": "CH_047", "tex": "mage", "name": "符文学徒", "rarity": "普通", "cost": 10, "syn": "法师 / 矮人",
+		"stats": {"hp": 90, "atk": 12, "def": 3, "atk_speed": 10, "range": 3, "mana": 60, "skill_id": "SKL_037"}},
+	{"id": "CH_048", "tex": "mage", "name": "剑咏者", "rarity": "卓越", "cost": 30, "syn": "法师 / 精灵",
+		"stats": {"hp": 165, "atk": 13, "def": 7, "atk_speed": 10, "range": 1, "mana": 60, "skill_id": "SKL_039"}},
+	{"id": "CH_049", "tex": "mage", "name": "奥术宗师", "rarity": "传说", "cost": 100, "syn": "法师 / 人族",
+		"stats": {"hp": 150, "atk": 23, "def": 6, "atk_speed": 10, "range": 3, "mana": 80, "skill_id": "SKL_040"}},
 ]
 ## 皮肤资源；留空时用本文件里的代码绘制样式。
 const DEFAULT_UI_SKIN := "res://assets/ui/battle_ui_skin.tres"
@@ -119,7 +125,7 @@ const WARBAND_TRIAL_EQUIPS: Array[String] = [
 ]
 const TRIAL_IDS: Array[String] = [
 	"undead", "oath", "human", "reroll", "curse", "blood", "warband", "warchief", "goblin",
-	"hunt", "nightmare", "wolf",
+	"hunt", "nightmare", "wolf", "arcane", "overload", "elfmage",
 ]
 const BLOOD_TRIAL_EQUIPS: Array[String] = [
 	"EQP_026", "EQP_027", "EQP_028", "EQP_029",
@@ -132,6 +138,11 @@ const OATH_TRIAL_EQUIPS: Array[String] = [
 const HUNT_TRIAL_EQUIPS: Array[String] = [
 	"EQP_011", "EQP_012", "EQP_036", "EQP_046", "EQP_047", "EQP_048", "EQP_049",
 	"EQP_050", "EQP_051", "EQP_052", "EQP_053", "EQP_054", "EQP_055",
+]
+## 奥术超载试玩入口：-- --bd=arcane|overload|elfmage [--foe-scale=2.5]
+## 背包：5 件新装备 + 汲魔宝珠 + 鹰眼护符 + 会心法典，外加每种基础装备 2 件与 1 个深渊核心。
+const ARCANE_TRIAL_EQUIPS: Array[String] = [
+	"EQP_056", "EQP_057", "EQP_058", "EQP_059", "EQP_060", "EQP_061", "EQP_011", "EQP_047",
 ]
 ## 诅咒蔓延：恶魔术士、暗精灵咒师、深渊术士 + 骑士、圣骑士、牧师。
 const CURSE_TRIAL_BOARD := [
@@ -231,6 +242,32 @@ const WOLF_TRIAL_BOARD := [
 	{"id": "CH_046", "x": 0, "y": 3, "equips": []},
 	{"id": "CH_022", "x": 0, "y": 1, "equips": []},
 ]
+## 奥术洪流：奥术宗师、符文学徒、精灵法师、剑咏者 + 骑士、牧师（4 法师 + 3 人族，不带装备）。
+const ARCANE_TRIAL_BOARD := [
+	{"id": "CH_048", "x": 2, "y": 1, "equips": []},
+	{"id": "CH_001", "x": 2, "y": 2, "equips": []},
+	{"id": "CH_047", "x": 1, "y": 1, "equips": []},
+	{"id": "CH_020", "x": 1, "y": 2, "equips": []},
+	{"id": "CH_049", "x": 1, "y": 0, "equips": []},
+	{"id": "CH_007", "x": 0, "y": 1, "equips": []},
+]
+## 全面超载：6 法师（符文学徒、精灵法师、法师、剑咏者、恶魔巫师、奥术宗师，不带装备）。
+const OVERLOAD_TRIAL_BOARD := [
+	{"id": "CH_048", "x": 2, "y": 1, "equips": []},
+	{"id": "CH_047", "x": 1, "y": 1, "equips": []},
+	{"id": "CH_020", "x": 1, "y": 2, "equips": []},
+	{"id": "CH_003", "x": 1, "y": 0, "equips": []},
+	{"id": "CH_026", "x": 0, "y": 1, "equips": []},
+	{"id": "CH_049", "x": 0, "y": 2, "equips": []},
+]
+## 三星精灵法师：3★ 精灵法师带无尽回响 + 秘银法袍，配符文学徒、法师、剑咏者、骑士。
+const ELFMAGE_TRIAL_BOARD := [
+	{"id": "CH_020", "x": 1, "y": 2, "star": 3, "equips": ["EQP_058", "EQP_057"]},
+	{"id": "CH_047", "x": 1, "y": 1, "equips": []},
+	{"id": "CH_003", "x": 1, "y": 0, "equips": []},
+	{"id": "CH_048", "x": 2, "y": 1, "equips": []},
+	{"id": "CH_001", "x": 2, "y": 2, "equips": []},
+]
 const DEFAULT_UNDEAD_FOE_SCALE := 2.5
 const DEFAULT_CURSE_FOE_SCALE := 2.5
 const DEFAULT_BLOOD_FOE_SCALE := 2.5
@@ -240,6 +277,9 @@ const DEFAULT_GOBLIN_FOE_SCALE := 4.2
 const DEFAULT_HUNT_FOE_SCALE := 2.5
 const DEFAULT_NIGHTMARE_FOE_SCALE := 2.5
 const DEFAULT_WOLF_FOE_SCALE := 3.7
+const DEFAULT_ARCANE_FOE_SCALE := 3.0
+const DEFAULT_OVERLOAD_FOE_SCALE := 2.6
+const DEFAULT_ELFMAGE_FOE_SCALE := 11.3
 
 ## 节点流程未做前，传说/神话在准备阶段也允许锻造（方便试玩验收）。
 const FORGE_ANYWHERE := true
@@ -271,6 +311,9 @@ const UNIT_NAMES := {
 	"CH_044": "野猪",
 	"CH_045": "梦魇",
 	"CH_046": "掘地矮人",
+	"CH_047": "符文学徒",
+	"CH_048": "剑咏者",
+	"CH_049": "奥术宗师",
 	"TOK_GOBLIN": "哥布林杂兵",
 }
 const DMG_TAB_TEAM := Rect2(812, 38, 67, 20)
@@ -476,7 +519,7 @@ func _on_board_cell_hovered(_cell: Vector2i) -> void:
 	queue_redraw()
 
 
-## 解析试玩入口参数：--bd=undead|oath|human|reroll|curse|blood|warband|warchief|goblin [--foe-scale=2.5]
+## 解析试玩入口参数：--bd=undead|oath|human|reroll|curse|blood|warband|warchief|goblin|hunt|nightmare|wolf|arcane|overload|elfmage [--foe-scale=2.5]
 func _parse_trial_args() -> void:
 	_trial_bd = ""
 	_foe_scale = 1.0
@@ -513,6 +556,12 @@ func _trial_default_foe_scale(bd: String) -> float:
 			return DEFAULT_NIGHTMARE_FOE_SCALE
 		"wolf":
 			return DEFAULT_WOLF_FOE_SCALE
+		"arcane":
+			return DEFAULT_ARCANE_FOE_SCALE
+		"overload":
+			return DEFAULT_OVERLOAD_FOE_SCALE
+		"elfmage":
+			return DEFAULT_ELFMAGE_FOE_SCALE
 		_:
 			return DEFAULT_UNDEAD_FOE_SCALE
 
@@ -580,6 +629,12 @@ func _apply_trial_setup() -> void:
 			_setup_lineup_trial(7, 999, NIGHTMARE_TRIAL_BOARD, HUNT_TRIAL_EQUIPS)
 		"wolf":
 			_setup_lineup_trial(7, 999, WOLF_TRIAL_BOARD, HUNT_TRIAL_EQUIPS)
+		"arcane":
+			_setup_lineup_trial(7, 999, ARCANE_TRIAL_BOARD, ARCANE_TRIAL_EQUIPS)
+		"overload":
+			_setup_lineup_trial(7, 999, OVERLOAD_TRIAL_BOARD, ARCANE_TRIAL_EQUIPS)
+		"elfmage":
+			_setup_lineup_trial(7, 999, ELFMAGE_TRIAL_BOARD, ARCANE_TRIAL_EQUIPS)
 		_:
 			_apply_undead_trial_setup()
 
@@ -695,9 +750,10 @@ func _start() -> void:
 	var relic_rules := RelicRules.new()
 	relic_rules.set_side_relics(0, _run.relics)
 	sim.rules.append(relic_rules)
-	# 战帮规则在狩猎之前；狩猎规则放最后（回合末还原全部临时加成）。
+	# 战帮规则在狩猎之前；狩猎规则在奥术之前；奥术超载放最后（连放在 after_cast，回合末还原全部临时加成）。
 	sim.rules.append(OrcRules.new())
 	sim.rules.append(HuntRules.new())
+	sim.rules.append(ArcaneRules.new())
 	if _has_board_snapshot:
 		for snap: Dictionary in _player_board:
 			_spawn_snapshot(snap)
@@ -1141,6 +1197,8 @@ func _end_battle_effects() -> void:
 				(r as OrcRules).clear_battle_effects(sim)
 			elif r is HuntRules:
 				(r as HuntRules).clear_battle_effects(sim)
+			elif r is ArcaneRules:
+				(r as ArcaneRules).clear_battle_effects(sim)
 	if _resolver != null:
 		_resolver.on_battle_end()
 		_resolver.clear()
@@ -1179,6 +1237,20 @@ func _on_sim_event(event: String, payload: Dictionary) -> void:
 		var exec_target: Variant = payload.get("target", null)
 		if exec_target is BattleUnit and _hud != null:
 			_hud.add_execute_float(exec_target as BattleUnit)
+	elif event == "on_backlash":
+		var bl_unit: Variant = payload.get("unit", payload.get("owner", null))
+		if bl_unit is BattleUnit and _hud != null:
+			_hud.add_backlash_float(bl_unit as BattleUnit, int(payload.get("hp_loss", 0)),
+				int(payload.get("absorbed", 0)))
+	elif event == "on_arcane_heal":
+		var ah_unit: Variant = payload.get("unit", null)
+		var ah_amount := int(payload.get("amount", 0))
+		if ah_unit is BattleUnit and ah_amount > 0 and _hud != null:
+			_hud.add_arcane_heal_float(ah_unit as BattleUnit, ah_amount)
+	elif event == "on_chain_cast":
+		var cc_unit: Variant = payload.get("caster", payload.get("owner", null))
+		if cc_unit is BattleUnit and _hud != null:
+			_hud.add_chain_float(cc_unit as BattleUnit)
 
 
 func _orc_rule() -> OrcRules:
@@ -1206,6 +1278,25 @@ func _hunt_rule() -> HuntRules:
 		if r is HuntRules:
 			return r as HuntRules
 	return null
+
+
+func _arcane_rule() -> ArcaneRules:
+	if sim == null:
+		return null
+	for r: BattleRule in sim.rules:
+		if r is ArcaneRules:
+			return r as ArcaneRules
+	return null
+
+
+## 奥术过半线：能连放的单位血条正中画 1px 竖线；生命过半亮，跌破变暗。
+func _arcane_bar_state(u: BattleUnit) -> Dictionary:
+	if u == null or sim == null or not _run.is_battle() or not u.is_alive():
+		return {"visible": false, "bright": false}
+	var rule := _arcane_rule()
+	if rule == null or not rule.can_chain(u):
+		return {"visible": false, "bright": false}
+	return {"visible": true, "bright": float(u.hp) * 2.0 > float(u.max_hp)}
 
 
 ## 4 守卫档生效时，双方守卫都显示细誓言条。
@@ -1283,6 +1374,10 @@ func _finish_battle(win: bool) -> void:
 		hunt_pts = hunt_r.battle_points(0)
 		if hunt_r.bounty_enabled:
 			hunt_bounty = hunt_r.bounty_gold(0)
+	var arcane_r := _arcane_rule()
+	var surcharge_gold := 0
+	if arcane_r != null:
+		surcharge_gold = arcane_r.surcharge_gold(0)
 	# 战后写回永久生命快照（战吼 perm_hp / 巨人之血 perm_hp_relic），再清掉变身等临时效果
 	VitalityRules.write_back_snapshots(_player_board, _units, _run.relics.has("REL_005"))
 	_run.board = _player_board.duplicate(true)
@@ -1293,6 +1388,10 @@ func _finish_battle(win: bool) -> void:
 	if hunt_bounty > 0:
 		_run.gain(hunt_bounty)
 		settle["bounty"] = hunt_bounty
+		settle["gold_after"] = _run.gold
+	if surcharge_gold > 0:
+		_run.gain(surcharge_gold)
+		settle["surcharge"] = surcharge_gold
 		settle["gold_after"] = _run.gold
 	if _run.hunt_ledger_signed:
 		var res := _run.add_hunt_points(hunt_pts)

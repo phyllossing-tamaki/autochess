@@ -322,7 +322,7 @@ func _cast_etch(sim: BattleSim, u: BattleUnit) -> void:
 	if target == null:
 		return
 	var idx := clampi(maxi(1, u.star) - 1, 0, etch_by_star.size() - 1)
-	var stacks := _skill_stacks(sim, u, int(etch_by_star[idx]))
+	var stacks := _chain_scaled_stacks(sim, u, _skill_stacks(sim, u, int(etch_by_star[idx])))
 	var hits: Array = [target]
 	# 三星蚀咒扩散到目标周围 2 格
 	if u.star >= 3:
@@ -341,6 +341,14 @@ func _skill_stacks(sim: BattleSim, u: BattleUnit, base: int) -> int:
 	return ceili(float(base) * (1.0 + bonus) - 0.001)
 
 
+## 连放时蚀咒/瘟咒层数 × 0.6，向上取整，最少 1（正常施法原样返回）。
+func _chain_scaled_stacks(sim: BattleSim, u: BattleUnit, base: int) -> int:
+	var scale := sim.cast_scale(u)
+	if absf(scale - 1.0) <= 1e-9:
+		return base
+	return maxi(1, ceili(float(base) * scale - 0.001))
+
+
 func _cast_plague(sim: BattleSim, u: BattleUnit) -> void:
 	var target := BattleSim.select_move_target(u, sim.units)
 	if target == null:
@@ -348,10 +356,11 @@ func _cast_plague(sim: BattleSim, u: BattleUnit) -> void:
 	var current := get_curse(target)
 	var hit_targets: Array = []
 	if current <= 0:
-		_add_curse(sim, target, _skill_stacks(sim, u, PLAGUE_BASE), u)
+		_add_curse(sim, target, _chain_scaled_stacks(sim, u, _skill_stacks(sim, u, PLAGUE_BASE)), u)
 	else:
 		var copy := int(floor(float(current) * 0.5))
 		if copy > 0:
+			copy = _chain_scaled_stacks(sim, u, copy)
 			for e: BattleUnit in sim.units.duplicate():
 				if e == null or e == target or not e.is_alive() or e.side == u.side:
 					continue
@@ -377,7 +386,7 @@ func _cast_explode(sim: BattleSim, u: BattleUnit) -> void:
 	if target == null or best <= 0:
 		return
 	var base_damage := best * explode_per_stack
-	var mult := sim.skill_damage_multiplier(u)
+	var mult := sim.skill_damage_multiplier(u) * sim.cast_scale(u)
 	var dmg := maxi(1, int(round(float(base_damage) * mult)))
 	sim.deal_damage(u, target, dmg)
 	if target.is_alive():

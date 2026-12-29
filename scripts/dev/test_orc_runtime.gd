@@ -206,8 +206,10 @@ func _run_tests() -> void:
 		"shop pool / card index excludes TOK_GOBLIN")
 	_check(_scene._card_by_id.has("CH_042") and _scene._card_by_id.has("CH_043")
 		and _scene._card_by_id.has("CH_044") and _scene._card_by_id.has("CH_045")
-		and _scene._card_by_id.has("CH_046") and _scene._shop_pool.size() == 46,
-		"shop pool includes CH_042~CH_046 (46 characters)")
+		and _scene._card_by_id.has("CH_046") and _scene._card_by_id.has("CH_047")
+		and _scene._card_by_id.has("CH_048") and _scene._card_by_id.has("CH_049")
+		and _scene._shop_pool.size() == 49,
+		"shop pool includes CH_042~CH_049 (49 characters)")
 	var rows: Array = _scene._hud._synergy_rows()
 	var orc_row: Dictionary = {}
 	for r: Dictionary in rows:
@@ -235,9 +237,10 @@ func _run_tests() -> void:
 	_scene._on_start_battle()
 	_scene._tick_timer.stop()
 	_check(_scene._run.is_battle(), "warband round1 enters battle")
-	_check(_scene.sim.rules.size() > 0 and _scene.sim.rules[_scene.sim.rules.size() - 1] is HuntRules
-		and _scene.sim.rules[_scene.sim.rules.size() - 2] is OrcRules,
-		"OrcRules present, HuntRules appended last in battle_960 sim rules")
+	_check(_scene.sim.rules.size() > 2 and _scene.sim.rules[_scene.sim.rules.size() - 1] is ArcaneRules
+		and _scene.sim.rules[_scene.sim.rules.size() - 2] is HuntRules
+		and _scene.sim.rules[_scene.sim.rules.size() - 3] is OrcRules,
+		"OrcRules/HuntRules present; ArcaneRules appended last in battle_960 sim rules")
 	_check(JSON.stringify(_state_from_snapshots(_scene._run.board)) == pre_json
 		and _scene._player_board.size() == 6 and _no_tokens_or_summons(),
 		"battle start snapshot has 6 formal units, no tokens/summoned")
@@ -378,10 +381,12 @@ func _run_tests() -> void:
 		"goblin trial stars: 哥布林3★, 盾卫3★, 骑士2★")
 	_check(sguard != null and sguard.equips.has("EQP_033"),
 		"goblin trial: 3★ shieldguard carries EQP_033 战帮大旗")
-	_check(_scene._shop_pool.size() == 46 and _scene._card_by_id.has("CH_042")
+	_check(_scene._shop_pool.size() == 49 and _scene._card_by_id.has("CH_042")
 		and _scene._card_by_id.has("CH_043") and _scene._card_by_id.has("CH_044")
-		and _scene._card_by_id.has("CH_045") and _scene._card_by_id.has("CH_046"),
-		"goblin trial reuses full shop pool")
+		and _scene._card_by_id.has("CH_045") and _scene._card_by_id.has("CH_046")
+		and _scene._card_by_id.has("CH_047") and _scene._card_by_id.has("CH_048")
+		and _scene._card_by_id.has("CH_049"),
+		"goblin trial reuses full shop pool (49 characters)")
 	_scene._on_start_battle()
 	_scene._tick_timer.stop()
 	# 开战召来的杂兵：4 兽人 tier2，非暴徒白色；大旗加成来自 3★盾卫

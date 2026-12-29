@@ -93,6 +93,12 @@ func after_damage(sim: BattleSim, _src: BattleUnit, target: BattleUnit, _actual_
 		_refresh_unit(sim, target)
 
 
+func on_backlash(sim: BattleSim, u: BattleUnit, _hp_loss: int, _absorbed: int) -> void:
+	# 反噬损失的生命同样算“已损失生命”，刷新嗜血/恶魔攻速/血月石等动态属性。
+	if u != null and u.is_alive():
+		_refresh_unit(sim, u)
+
+
 func on_attack(sim: BattleSim, attacker: BattleUnit, _target: BattleUnit) -> void:
 	if attacker == null or not attacker.is_alive():
 		return

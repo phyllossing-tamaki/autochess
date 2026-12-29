@@ -1,0 +1,192 @@
+# -*- coding: utf-8 -*-
+## 无法师基线快照：用现有规则跑一批我方没有法师的对局，逐场记录
+## 胜方、结束 tick、双方剩余生命总和、双方伤害总和，存到临时目录。
+## 实现奥术超载前后各跑一次，逐场逐字段必须完全一致。
+## 运行：
+##   tools\godot\Godot_v4.7-stable_win64_console.exe --headless --quit-after 6000 --path . -s res://scripts/dev/snap_no_mage.gd -- out=C:\Users\phyll\AppData\Local\Temp\opencode\snap_before.json
+extends SceneTree
+
+const LegacyOrc = preload("res://scripts/dev/sim_legacy_orc.gd")
+const LegacyHunt = preload("res://scripts/dev/sim_legacy_hunt.gd")
+const ARCANE_RULE_PATH := "res://scripts/battle/rules/arcane_rules.gd"
+const LEGACY_MAGE_PATH := "res://scripts/dev/sim_legacy_mage.gd"
+
+const FOES6 := {
+	"兽人": ["CH_004", "CH_009", "CH_018", "CH_019", "CH_023", "CH_011"],
+	"人族": ["CH_001", "CH_003", "CH_006", "CH_007", "CH_037", "CH_013"],
+	"矮战": ["CH_015", "CH_005", "CH_025", "CH_013", "CH_018", "CH_001"],
+	"刺野": ["CH_011", "CH_031", "CH_029", "CH_004", "CH_009", "CH_022"],
+	"辅助": ["CH_007", "CH_023", "CH_024", "CH_037", "CH_001", "CH_006"],
+	"恶魔": ["CH_016", "CH_008", "CH_026", "CH_032", "CH_033", "CH_001"],
+}
+const FOE_NAMES := ["兽人", "人族", "矮战", "刺野", "辅助", "恶魔"]
+const MIRROR_NAME := "镜像"
+
+## 我方 6 套无法师阵容。
+const OUR_LINEUPS := [
+	{"key": "undead6", "name": "6亡灵", "ids": ["CH_010", "CH_038", "CH_017", "CH_012", "CH_021", "CH_028"]},
+	{"key": "warband", "name": "铺满棋盘", "ids": ["CH_009", "CH_004", "CH_018", "CH_019", "CH_023", "CH_042"]},
+	{"key": "hunt", "name": "猎群", "ids": ["CH_011", "CH_031", "CH_044", "CH_014", "CH_004", "CH_046"]},
+	{"key": "nightmare", "name": "噩梦连杀", "ids": ["CH_045", "CH_031", "CH_011", "CH_004", "CH_001", "CH_007"]},
+	{"key": "curse", "name": "诅咒蔓延", "ids": ["CH_016", "CH_008", "CH_033", "CH_001", "CH_006", "CH_007"]},
+	# 人族联军原本的法师 CH_003 换成同为人族的圣光主教 CH_037（6 人族，无法师）。
+	{"key": "human", "name": "人族(法换主教)", "ids": ["CH_001", "CH_007", "CH_039", "CH_037", "CH_040", "CH_006"]},
+]
+const SEEDS := 10
+const FM := 1.10
+
+var _chars_rows: Array = []
+var _effects: Array = []
+var _synergies: Array = []
+var _cb: Dictionary = {}
+var _cli: Dictionary = {}
+
+
+func _initialize() -> void:
+	_chars_rows = RuleData.table("characters")
+	_effects = RuleData.table("effects")
+	_synergies = RuleData.table("synergies")
+	for row: Variant in _chars_rows:
+		if row is Dictionary:
+			var d: Dictionary = row
+			_cb[str(d.get("id", ""))] = d
+	for a: String in OS.get_cmdline_user_args():
+		if a.contains("="):
+			var kv := a.split("=", true, 1)
+			_cli[kv[0].strip_edges()] = kv[1].strip_edges()
+	var out_path: String = str(_cli.get("out", "C:/Users/phyll/AppData/Local/Temp/opencode/snap_no_mage.json"))
+	var arcane_script: Script = null
+	if ResourceLoader.exists(ARCANE_RULE_PATH):
+		arcane_script = load(ARCANE_RULE_PATH) as Script
+	var legacy_mage: Script = null
+	if ResourceLoader.exists(LEGACY_MAGE_PATH):
+		legacy_mage = load(LEGACY_MAGE_PATH) as Script
+	var fights: Array = []
+	var wins0 := 0
+	for lu: Dictionary in OUR_LINEUPS:
+		var ids: Array = lu["ids"]
+		var foe_keys: Array = FOE_NAMES.duplicate()
+		foe_keys.append(MIRROR_NAME)
+		for foe_key: String in foe_keys:
+			var foe_ids: Array = ids if foe_key == MIRROR_NAME else (FOES6[foe_key] as Array)
+			for seed: int in range(SEEDS):
+				var r := _fight(ids, foe_ids, seed, arcane_script, legacy_mage)
+				if int(r["winner"]) == 0:
+					wins0 += 1
+				fights.append({
+					"lineup": str(lu["key"]), "foe": foe_key, "seed": seed,
+					"winner": int(r["winner"]), "tick": int(r["tick"]),
+					"hp0": int(r["hp0"]), "hp1": int(r["hp1"]),
+					"dmg0": int(r["dmg0"]), "dmg1": int(r["dmg1"]),
+				})
+	var payload := {
+		"arcane_loaded": arcane_script != null, "legacy_mage_loaded": legacy_mage != null,
+		"fm": FM, "seeds": SEEDS, "fights": fights,
+	}
+	var f := FileAccess.open(out_path, FileAccess.WRITE)
+	if f == null:
+		push_error("[snap_no_mage] cannot write %s" % out_path)
+		quit(1)
+		return
+	f.store_string(JSON.stringify(payload, "", false))
+	f.close()
+	print("[snap_no_mage] fights=%d side0_wins=%d arcane_loaded=%s -> %s" % [
+		fights.size(), wins0, str(arcane_script != null), out_path])
+	quit(0)
+
+
+func _build(ids: Array, side: int, seed: int) -> Array:
+	var r := RandomNumberGenerator.new()
+	r.seed = seed * 7 + side
+	var order := ids.duplicate()
+	for i: int in range(order.size() - 1, 0, -1):
+		var j: int = r.randi_range(0, i)
+		var tmp: Variant = order[i]
+		order[i] = order[j]
+		order[j] = tmp
+	var out: Array = []
+	var m := 0
+	var g := 0
+	for n: Variant in order:
+		var cid := str(n)
+		var row: Dictionary = _cb.get(cid, {})
+		var x := 0
+		var y := 0
+		if int(row.get("range", 1)) <= 1:
+			x = 3 - int(m / 4.0)
+			y = m % 4
+			m += 1
+		else:
+			x = int(g / 4.0)
+			y = g % 4
+			g += 1
+		var u := BattleUnit.from_row(row, side, x if side == 0 else 7 - x, y)
+		u.id = cid
+		out.append(u)
+	return out
+
+
+func _apply_synergies(res: EffectResolver, units: Array) -> void:
+	if units.is_empty():
+		return
+	var rows: Array = _chars_rows
+	if units[0] is BattleUnit and (units[0] as BattleUnit).side == 1:
+		rows = LegacyHunt.legacy_character_rows(_chars_rows)
+	for s: Dictionary in SynergyCalculator.active(units, _synergies, rows, []):
+		var eid := str(s.get("effect_id", ""))
+		if eid == "":
+			continue
+		res.apply(eid, "s%d:%s" % [units[0].side, str(s.get("id", ""))], {"units": units, "owner": units[0]})
+
+
+func _fight(ids: Array, foe_ids: Array, seed: int, arcane_script: Script, legacy_mage: Script) -> Dictionary:
+	var a := _build(ids, 0, seed)
+	var b := _build(foe_ids, 1, seed)
+	LegacyOrc.freeze_old_orc_side(b, _chars_rows, 1)
+	for u: BattleUnit in b:
+		u.max_hp = maxi(1, int(round(float(u.max_hp) * FM)))
+		u.hp = u.max_hp
+		u.atk = int(round(float(u.atk) * FM))
+	LegacyHunt.freeze_old_hunt_side(b, _chars_rows, 1)
+	if legacy_mage != null:
+		legacy_mage.call("freeze_old_mage_side", b, _chars_rows, 1)
+	var sim := BattleSim.new(seed)
+	sim.bounds = Rect2i(0, 0, 8, 4)
+	var res := EffectResolver.new(_effects)
+	sim.resolver = res
+	sim.rules.append(EquipRules.new())
+	sim.rules.append(HumanRules.new())
+	sim.rules.append(OathRules.new())
+	sim.rules.append(VitalityRules.new())
+	sim.rules.append(CurseRules.new())
+	sim.rules.append(BloodRules.new())
+	sim.rules.append(UndeadRules.new())
+	sim.rules.append(RelicRules.new(sim.relics_by_side))
+	sim.rules.append(LegacyOrc.make_orc_rule(true))
+	var hunt_r := HuntRules.new()
+	hunt_r.enabled = [true, false]
+	sim.rules.append(hunt_r)
+	if arcane_script != null:
+		var arcane_r: Variant = arcane_script.new()
+		arcane_r.set("enabled", [true, false])
+		sim.rules.append(arcane_r as BattleRule)
+	_apply_synergies(res, a)
+	_apply_synergies(res, b)
+	var order_units: Array = a + b if seed % 2 == 0 else b + a
+	for u2: BattleUnit in order_units:
+		sim.add_unit(u2)
+	var winner := sim.run()
+	var hp0 := 0
+	var hp1 := 0
+	var dmg0 := 0
+	var dmg1 := 0
+	for u3: BattleUnit in sim.units:
+		if u3 == null:
+			continue
+		if u3.side == 0:
+			hp0 += u3.hp
+			dmg0 += u3.damage_dealt
+		else:
+			hp1 += u3.hp
+			dmg1 += u3.damage_dealt
+	return {"winner": winner, "tick": sim.tick, "hp0": hp0, "hp1": hp1, "dmg0": dmg0, "dmg1": dmg1}

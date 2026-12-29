@@ -29,6 +29,7 @@ const VOW_SHIELD_ID := "EQP_019"
 const VOW_SWORD_ID := "EQP_020"
 const VOW_BOOTS_ID := "EQP_021"
 const VOW_LEGEND_ID := "EQP_038"
+const ORB_ID := "EQP_061"             ## 汲魔宝珠：每造成 6 点实际伤害回 1 法力
 
 ## 守誓通用装备数值（任意角色可用，便于调整）。
 var vow_shield_pct: float = 0.20
@@ -39,8 +40,16 @@ var vow_boots_speed_pct: float = 0.06
 var vow_boots_defense: int = 1
 var vow_reflect_skill_pct: float = 0.12
 var vow_reflect_basic_pct: float = 0.02
+## 汲魔宝珠（通用，不绑定羁绊）：每造成 6 点实际扣血回 1 法力（按件相加）；
+## 每次施法（正常施法 + 本次全部连放）最多靠它回 30 点，同名多件不叠加上限。
+var orb_damage_per_mana: int = 6
+var orb_cast_cap: int = 30
 
 var _equip: Dictionary = {}
+## 汲魔宝珠：不足 6 点的零头（unit -> int）、施法窗口（unit -> bool）、本次施法已回法力
+var _orb_acc: Dictionary = {}
+var _orb_window: Dictionary = {}
+var _orb_cast_gained: Dictionary = {}
 var _stats_cache: Dictionary = {}
 ## unit -> { source_key -> stacks }
 var _stacks: Dictionary = {}
@@ -70,6 +79,9 @@ func on_battle_start(sim: BattleSim) -> void:
 	_stacks.clear()
 	_vow_vuln.clear()
 	_boots_state.clear()
+	_orb_acc.clear()
+	_orb_window.clear()
+	_orb_cast_gained.clear()
 	for u: BattleUnit in sim.units:
 		_apply_equip_stats(sim, u)
 	# 魂匣：开战时每件 +1 魂火
@@ -93,8 +105,35 @@ func after_battle_start(sim: BattleSim) -> void:
 
 
 func on_death_pre(sim: BattleSim, _u: BattleUnit, _src: Variant) -> void:
+	# 汲魔宝珠：倒下时零头清零，关闭施法窗口
+	if _u != null:
+		_orb_acc.erase(_u)
+		_orb_window.erase(_u)
+		_orb_cast_gained.erase(_u)
 	# 倒下即视为不再存活（含分裂拦截 before_death 的单位），实时刷新赴誓靴
 	_refresh_vow_boots(sim)
+
+
+func on_cast_start(_sim: BattleSim, u: BattleUnit) -> void:
+	# 汲魔宝珠：正常施法开始时打开本次施法窗口（连放在窗口内共用 30 上限）。
+	if u != null and u.equips.count(ORB_ID) > 0:
+		_orb_window[u] = true
+		_orb_cast_gained[u] = 0
+
+
+func after_cast_end(_sim: BattleSim, u: BattleUnit) -> void:
+	# 正常施法与全部连放结束后关闭窗口；零头保留到施法外继续累计。
+	if u != null:
+		_orb_window.erase(u)
+		_orb_cast_gained.erase(u)
+
+
+func after_damage(sim: BattleSim, src: BattleUnit, _target: BattleUnit, actual_loss: int) -> void:
+	if src == null or actual_loss <= 0:
+		return
+	var copies := src.equips.count(ORB_ID)
+	if copies > 0:
+		_orb_gain_mana(sim, src, actual_loss, copies)
 
 
 func on_spawn(sim: BattleSim, u: BattleUnit, _parent: BattleUnit) -> void:
@@ -252,6 +291,9 @@ func clear_battle_effects(sim: BattleSim) -> void:
 			_adjust(sim, u, {"defense": -def_add})
 	_boots_state.clear()
 	_vow_vuln.clear()
+	_orb_acc.clear()
+	_orb_window.clear()
+	_orb_cast_gained.clear()
 
 
 # ---------------------------------------------------------------------------
@@ -359,6 +401,44 @@ func _living_units(sim: BattleSim, side: int, allies: bool) -> Array[BattleUnit]
 		if (u.side == side) == allies:
 			out.append(u)
 	return out
+
+
+func _orb_gain_mana(_sim: BattleSim, u: BattleUnit, amount: int, copies: int) -> void:
+	# 变身/禁回蓝期间伤害不累计；没有法力条不生效；死者不累计。
+	if not u.is_alive() or u.no_mana_gain or u.max_mana <= 0:
+		return
+	var in_cast := bool(_orb_window.get(u, false))
+	var gained := int(_orb_cast_gained.get(u, 0))
+	if in_cast and gained >= orb_cast_cap:
+		# 本次施法已封顶：超出伤害直接作废，不留零头。
+		_orb_acc.erase(u)
+		return
+	var acc := int(_orb_acc.get(u, 0)) + amount
+	while acc >= orb_damage_per_mana:
+		if in_cast and gained >= orb_cast_cap:
+			acc = 0
+			break
+		acc -= orb_damage_per_mana
+		var add := copies
+		if in_cast:
+			add = mini(add, orb_cast_cap - gained)
+			gained += add
+		u.mana = mini(u.max_mana, u.mana + add)
+	if in_cast:
+		if gained >= orb_cast_cap:
+			acc = 0
+		_orb_cast_gained[u] = gained
+	if acc <= 0:
+		_orb_acc.erase(u)
+	else:
+		_orb_acc[u] = acc
+
+
+## 测试查询：汲魔宝珠当前零头（0~5）。
+func orb_leftover(u: BattleUnit) -> int:
+	if u == null:
+		return 0
+	return int(_orb_acc.get(u, 0))
 
 
 func _inc_stack(u: BattleUnit, key: String, max_stacks: int) -> bool:

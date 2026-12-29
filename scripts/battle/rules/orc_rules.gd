@@ -691,6 +691,7 @@ func _cast_throw(sim: BattleSim, u: BattleUnit) -> void:
 
 func _cast_charge(sim: BattleSim, u: BattleUnit) -> void:
 	var side := u.side
+	var scale := sim.cast_scale(u)
 	var allies := _living_allies(sim, side)
 	for a: BattleUnit in allies:
 		if a == null or not a.is_alive():
@@ -700,6 +701,8 @@ func _cast_charge(sim: BattleSim, u: BattleUnit) -> void:
 			continue
 		var dmg := sim.compute_basic_damage(a, target, false)
 		if dmg > 0:
+			if absf(scale - 1.0) > 1e-9:
+				dmg = maxi(1, int(round(float(dmg) * scale)))
 			sim.deal_damage(a, target, dmg)
 
 
