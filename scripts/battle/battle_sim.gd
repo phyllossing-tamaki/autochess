@@ -41,6 +41,8 @@ var relics_by_side: Array = [[], []]
 var last_basic_crit: bool = false
 ## 正在结算箭矢伤害（shoot_arrow 期间为 true；规则据此跳过不该生效的普攻状态改动）。
 var in_arrow: bool = false
+## 正在结算符文横扫伤害（横扫期间为 true；规则据此跳过攻击方装备触发）。
+var in_sweep: bool = false
 ## 多打 1 下请求标记：unit -> bool；以及当前是否处于“多打的那一下”里。
 var _extra_pending: Dictionary = {}
 var _in_extra_attack: bool = false
@@ -216,6 +218,7 @@ func start_battle() -> void:
 	_extra_pending.clear()
 	_in_extra_attack = false
 	in_arrow = false
+	in_sweep = false
 	# 跨场永久生命（战吼 perm_hp + 巨人之血 perm_hp_relic）先于规则/装备计入基础生命。
 	for u: BattleUnit in units:
 		if u == null:

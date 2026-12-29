@@ -10,6 +10,7 @@ const LegacyOrc = preload("res://scripts/dev/sim_legacy_orc.gd")
 const LegacyHunt = preload("res://scripts/dev/sim_legacy_hunt.gd")
 const LegacyMage = preload("res://scripts/dev/sim_legacy_mage.gd")
 const LegacyElf = preload("res://scripts/dev/sim_legacy_elf.gd")
+const LegacyDwarf = preload("res://scripts/dev/sim_legacy_dwarf.gd")
 
 const FOES6 := {
 	"兽人": ["CH_004", "CH_009", "CH_018", "CH_019", "CH_023", "CH_011"],
@@ -162,12 +163,14 @@ func _fight(cfg: Dictionary) -> Dictionary:
 	var oath_r := OathRules.new()
 	var vit_r := VitalityRules.new()
 	sim.rules.append(equip_r)
+	sim.rules.append(LegacyDwarf.make_rune_rule(true))
 	sim.rules.append(human_r)
 	sim.rules.append(oath_r)
 	sim.rules.append(vit_r)
 	sim.rules.append(UndeadRules.new())
 	sim.rules.append(RelicRules.new())
 	# 战帮：side 0 启用新规则，side 1 保持旧兽人（冻结）。
+	LegacyDwarf.restore_old_stats(b, 1)
 	LegacyOrc.freeze_old_orc_side(b, _chars_rows, 1)
 	LegacyHunt.freeze_old_hunt_side(b, _chars_rows, 1)
 	LegacyMage.freeze_old_mage_side(b, _chars_rows, 1)
@@ -193,6 +196,7 @@ func _fight(cfg: Dictionary) -> Dictionary:
 		u.max_hp = int(u.max_hp * fm)
 		u.hp = u.max_hp
 		u.atk = int(u.atk * fm)
+	LegacyDwarf.freeze_old_dwarf_side(b, _chars_rows, 1)
 	# v=叠生命参数覆盖（命令行，格式 key:value,key:value）
 	for kv: String in str(_cli.get("v", "")).split(",", false):
 		var p := kv.split(":")
@@ -206,7 +210,7 @@ func _apply_synergies(res: EffectResolver, units: Array) -> void:
 		return
 	var rows: Array = _chars_rows
 	if units[0] is BattleUnit and (units[0] as BattleUnit).side == 1:
-		rows = LegacyHunt.legacy_character_rows(_chars_rows)
+		rows = LegacyDwarf.legacy_character_rows(_chars_rows)
 	for s: Dictionary in SynergyCalculator.active(units, _synergies, rows, []):
 		var eid := str(s.get("effect_id", ""))
 		if eid == "":

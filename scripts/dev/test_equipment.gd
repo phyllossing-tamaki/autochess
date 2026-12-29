@@ -213,11 +213,13 @@ func _test_human_same_name_transform() -> void:
 	_check(b1.max_hp == 185 and b2.max_hp == 185 and k.max_hp == 150 and mg.max_hp == 120
 		and pal.max_hp == 210 and pr.max_hp == 115,
 		"same-name human trans: 5-human x2 applies to both CH_029 and all humans (185/185/150/120/210/115)")
-	# 战士特长“攻击 +2”是全队特长，×2 = +4：巨熊 23+4=27、骑士 20+4=24、法师 12+4=16；若算 2 份会 +8
-	_check(b1.atk == 27 and b2.atk == 27 and k.atk == 24 and mg.atk == 16,
-		"same-name human trans: class atk+2 talent counted once at x2 -> bears 27, knight 24, mage 16")
-	_check(b1.defense == 11 and b2.defense == 11 and k.defense == 8,
-		"same-name human trans: paladin def talent +3 applies to both bears (11)")
+	# v1.0 符文工坊：CH_029 巨熊职业改为重甲，人族转按职业给的特长变为“防御 +1.5”：
+	# 圣骑士 def 1.5 + 重甲 def 1.5 = 3.0，5 人族 ×2 = +6 防御：巨熊 8+6=14、骑士 5+6=11、法师 2+6=8；
+	# 同名两名巨熊的人族转只算 1 份特长（若算 2 份会再多 +3 防御）。攻击无职业特长：巨熊 23、骑士 20、法师 12。
+	_check(b1.atk == 23 and b2.atk == 23 and k.atk == 20 and mg.atk == 12,
+		"same-name human trans: no atk class talent under 重甲 -> bears 23, knight 20, mage 12")
+	_check(b1.defense == 14 and b2.defense == 14 and k.defense == 11 and mg.defense == 8,
+		"same-name human trans: paladin def + heavy-class def counted once each at x2 -> bears 14, knight 11, mage 8")
 	_check(is_equal_approx(b1.skill_amp, 1.30) and is_equal_approx(b2.skill_amp, 1.30),
 		"same-name human trans: mage skill_amp +30% applies to both bears")
 	# 3 名自然人族 + 2 名带人族转的巨熊 = 4 人族（同名只 +1）→ 3 人族档 ×1.5，不是 5 人族 ×2
@@ -233,9 +235,9 @@ func _test_human_same_name_transform() -> void:
 	for u: BattleUnit in [k2, mg2, pal2, s1, s2]:
 		sim2.add_unit(u)
 	sim2.start_battle()
-	# ×1.5：巨熊 155+floor(22.5)=177 hp，23+round(3)=26 atk
-	_check(s1.max_hp == 177 and s2.max_hp == 177 and s1.atk == 26 and s2.atk == 26,
-		"same-name human trans: 3 humans + pair = 4 (tier2 x1.5 -> 177hp/26atk), not 5")
+	# ×1.5：巨熊 155+floor(22.5)=177 hp，23 atk（CH_029 改重甲后无攻击特长）
+	_check(s1.max_hp == 177 and s2.max_hp == 177 and s1.atk == 23 and s2.atk == 23,
+		"same-name human trans: 3 humans + pair = 4 (tier2 x1.5 -> 177hp/23atk), not 5")
 
 
 func _test_oath_same_name_guard_transform() -> void:
@@ -364,14 +366,15 @@ func _test_forge_options() -> void:
 	var st := RunState.new()
 	st.inventory.clear()
 	st.gold = 100
-	# 2026-12-29 狩猎：铁剑新增 剥皮刀(EQP_048) / 处决斧(EQP_049)；箭雨新增 磨锋剑(EQP_068)，池子变为 6 件，三选一可刷新。
+	# 2026-12-29 狩猎：铁剑新增 剥皮刀(EQP_048) / 处决斧(EQP_049)；箭雨新增 磨锋剑(EQP_068)；
+	# v1.0 符文工坊：铁剑新增 开山斧(EQP_070)，池子变为 7 件，三选一可刷新。
 	var op := st.forge_options("EQP_001")
-	var iron_pool := ["EQP_013", "EQP_020", "EQP_028", "EQP_048", "EQP_049", "EQP_068"]
+	var iron_pool := ["EQP_013", "EQP_020", "EQP_028", "EQP_048", "EQP_049", "EQP_068", "EQP_070"]
 	var iron_ok := op.size() == 3 and st.can_refresh_forge("EQP_001")
 	for oid: String in op:
 		if not iron_pool.has(oid):
 			iron_ok = false
-	_check(iron_ok, "forge_options(EQP_001) returns 3 of 6 iron-sword quality options and can refresh")
+	_check(iron_ok, "forge_options(EQP_001) returns 3 of 7 iron-sword quality options and can refresh")
 	var op_again := st.forge_options("EQP_001")
 	_check(op_again == op, "forge_options keeps cached candidates")
 	var g := st.gold

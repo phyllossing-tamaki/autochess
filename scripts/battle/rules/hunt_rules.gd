@@ -114,6 +114,8 @@ var _beast_tier: Array[int] = [0, 0]
 var _crown_team: Array[bool] = [false, false]
 ## 暴击率原始值（战斗结束精确还原）。
 var _orig_crit: Dictionary = {}
+## 开战/生成时装备提供的暴击率（鹰眼护符/断魂刃；核心转移时按差值增减）。
+var _equip_crit_added: Dictionary = {}
 ## 属性增量的实际变化量：unit -> {atk, max_hp, defense}
 var _stat_delta: Dictionary = {}
 ## 攻速倍率效果：unit -> {key: factor}
@@ -179,12 +181,11 @@ func on_battle_start(sim: BattleSim) -> void:
 			if add_atk != 0:
 				_apply_delta(sim, u, {"atk": add_atk})
 			_add_crit_chance(u, assassin_crit_add)
-		# 鹰眼护符 / 断魂刃：暴击率 +20%（按件相加）。
-		var charm_copies := u.equips.count(EAGLE_CHARM_ID)
-		var blade_copies := u.equips.count(SOUL_BLADE_ID)
-		var crit_add := eagle_charm_crit * float(charm_copies) + blade_crit * float(blade_copies)
+		# 鹰眼护符（full）/ 断魂刃（part：只翻暴击率）：暴击率 +20%（按件相加）。
+		var crit_add := _equip_crit_total(u)
 		if crit_add > 0.0:
 			_add_crit_chance(u, crit_add)
+			_equip_crit_added[u] = float(_equip_crit_added.get(u, 0.0)) + crit_add
 		if u.skill_id == SKILL_POUNCE:
 			_pounce_ready[u] = true
 
@@ -196,7 +197,7 @@ func after_battle_start(sim: BattleSim) -> void:
 			continue
 		if not _is_enabled(u.side):
 			continue
-		var copies := u.equips.count(NIGHT_CLOAK_ID)
+		var copies := u.eqp_count(NIGHT_CLOAK_ID)
 		if copies > 0:
 			var amount := int(round(float(u.max_hp) * cloak_shield_pct * float(copies)))
 			if amount > 0:
@@ -206,12 +207,35 @@ func after_battle_start(sim: BattleSim) -> void:
 func on_spawn(sim: BattleSim, u: BattleUnit, _parent: BattleUnit) -> void:
 	if u == null or not _is_enabled(u.side):
 		return
-	var crit_add := eagle_charm_crit * float(u.equips.count(EAGLE_CHARM_ID)) \
-		+ blade_crit * float(u.equips.count(SOUL_BLADE_ID))
+	var crit_add := _equip_crit_total(u)
 	if crit_add > 0.0:
 		_add_crit_chance(u, crit_add)
+		_equip_crit_added[u] = float(_equip_crit_added.get(u, 0.0)) + crit_add
 	if u.skill_id == SKILL_POUNCE:
 		_pounce_ready[u] = true
+
+
+func _equip_crit_total(u: BattleUnit) -> float:
+	if u == null:
+		return 0.0
+	return eagle_charm_crit * float(u.eqp_count(EAGLE_CHARM_ID)) \
+		+ blade_crit * float(u.eqp_count(SOUL_BLADE_ID))
+
+
+## 符文工坊：核心转移后按差值补/收回鹰眼护符与断魂刃的暴击率加成。
+func on_core_changed(_sim: BattleSim, old_core: BattleUnit, new_core: BattleUnit) -> void:
+	for raw: Variant in [old_core, new_core]:
+		if not (raw is BattleUnit):
+			continue
+		var u := raw as BattleUnit
+		if not _is_enabled(u.side):
+			continue
+		var want := _equip_crit_total(u)
+		var cur := float(_equip_crit_added.get(u, 0.0))
+		var delta := want - cur
+		if absf(delta) > 1e-12:
+			_add_crit_chance(u, delta)
+			_equip_crit_added[u] = want
 
 
 func on_tick(sim: BattleSim) -> void:
@@ -246,19 +270,19 @@ func on_crit(sim: BattleSim, attacker: BattleUnit, target: BattleUnit, is_basic:
 	if attacker == null or not _is_enabled(attacker.side):
 		return
 	if is_basic:
-		# 穿心锥 / 断魂刃：每次普攻暴击后本场暴击率 +10%（按件各加各的）。
-		var cone_copies := attacker.equips.count(PIERCING_CONE_ID)
-		var blade_copies := attacker.equips.count(SOUL_BLADE_ID)
+		# 穿心锥 / 断魂刃（part：只翻暴击率）：每次普攻暴击后本场暴击率 +10%（按件各加各的）。
+		var cone_copies := attacker.eqp_count(PIERCING_CONE_ID)
+		var blade_copies := attacker.eqp_count(SOUL_BLADE_ID)
 		var inc := cone_crit_step * float(cone_copies) + blade_crit_step * float(blade_copies)
 		if inc > 0.0:
 			_add_crit_chance(attacker, inc)
 		# 鹰眼护符：每次普攻暴击额外回 10 法力（遵守 no_mana_gain）。
-		var charm_copies := attacker.equips.count(EAGLE_CHARM_ID)
+		var charm_copies := attacker.eqp_count(EAGLE_CHARM_ID)
 		if charm_copies > 0 and not attacker.no_mana_gain and attacker.max_mana > 0:
 			var amount := eagle_charm_mana * charm_copies
 			attacker.mana = mini(attacker.max_mana, attacker.mana + amount)
 		# 疾影靴：普攻暴击后攻速 +30%，持续 3 秒，再次暴击刷新（不叠加）。
-		var boot_copies := attacker.equips.count(HASTE_BOOTS_ID)
+		var boot_copies := attacker.eqp_count(HASTE_BOOTS_ID)
 		if boot_copies > 0 and attacker.is_alive():
 			if not _haste_until.has(attacker):
 				_set_speed_fx(sim, attacker, "haste", 1.0 / (1.0 + haste_speed_pct * float(boot_copies)))
@@ -313,7 +337,7 @@ func modify_damage(_sim: BattleSim, _src: Variant, target: BattleUnit, amount: i
 func skill_cast_crit(sim: BattleSim, caster: BattleUnit) -> Dictionary:
 	if caster == null or not _is_enabled(caster.side):
 		return {}
-	var tomes := caster.equips.count(CRIT_TOME_ID)
+	var tomes := caster.eqp_count(CRIT_TOME_ID)
 	if tomes <= 0:
 		return {}
 	var chance := minf(crit_cap, _crit_chance(caster) + tome_crit_add * float(tomes))
@@ -434,6 +458,7 @@ func clear_battle_effects(sim: BattleSim) -> void:
 	_stat_delta.clear()
 	_speed_fx.clear()
 	_orig_crit.clear()
+	_equip_crit_added.clear()
 	_first_crit.clear()
 	_pounce_ready.clear()
 	_armor_break.clear()
@@ -517,6 +542,7 @@ func _reset_state() -> void:
 	_beast_tier = [0, 0]
 	_crown_team = [false, false]
 	_orig_crit.clear()
+	_equip_crit_added.clear()
 	_stat_delta.clear()
 	_speed_fx.clear()
 	_first_crit.clear()
@@ -609,6 +635,7 @@ func _crit_damage_bonus(attacker: BattleUnit) -> float:
 	if attacker == null:
 		return 0.0
 	var bonus := 0.0
+	# 断魂刃（part）：暴击伤害按真实件数，不随符文翻倍。
 	var blades := attacker.equips.count(SOUL_BLADE_ID)
 	if blades > 0:
 		# 断魂刃：暴击伤害额外增加，数值等于当前（封顶后的）暴击率。
@@ -830,7 +857,8 @@ func _landing_cell(sim: BattleSim, u: BattleUnit, target: BattleUnit) -> Vector2
 
 
 func _apply_landing_fx(sim: BattleSim, u: BattleUnit) -> void:
-	var boots := u.equips.count(HUNT_BOOTS_ID)
+	# 猎靴：只翻落地攻速，跳跃资格仍按真实件数。
+	var boots := u.eqp_count(HUNT_BOOTS_ID)
 	if boots > 0:
 		_set_speed_fx(sim, u, "boots", 1.0 / (1.0 + hunt_boots_speed_pct * float(boots)))
 	if _has_relic(u.side, RELIC_COMPASS_ID) and compass_shield > 0:
@@ -869,10 +897,12 @@ func _execute_line(u: BattleUnit, target: BattleUnit, is_basic: bool) -> float:
 		elif _assassin_tier[u.side] >= 2:
 			line += execute_line_4
 	if is_basic:
-		line += axe_execute_add * float(u.equips.count(EXECUTION_AXE_ID))
+		# 处决斧（full）：斩杀线 +10% 按 eqp_count，总上限 execute_cap 35% 不变。
+		line += axe_execute_add * float(u.eqp_count(EXECUTION_AXE_ID))
 		if bounty_enabled and _is_enabled(u.side):
 			line += bounty_execute_line
-	line += fang_execute_add * float(u.equips.count(KING_FANG_ID))
+	# 猎王之牙（part）：只翻斩杀线；总上限 35% 不变。
+	line += fang_execute_add * float(u.eqp_count(KING_FANG_ID))
 	if _crown_team[u.side]:
 		if line > 0.0:
 			line += crown_assassin_add
@@ -942,23 +972,30 @@ func _apply_kill_effects(sim: BattleSim, k: BattleUnit) -> void:
 		var heal_amt := int(round(float(k.max_hp) * gluttony_heal_pct))
 		if heal_amt > 0:
 			sim.heal(k, k, heal_amt)
-	var knives := k.equips.count(SKIN_KNIFE_ID)
+	# 横扫击杀不触发剥皮刀、夜行斗篷、猎王之牙、野兽转（角色技能与羁绊战利品照常）。
+	if sim != null and sim.in_sweep:
+		return
+	# 剥皮刀（full）：每次击杀攻击 +12% 按 eqp_count。
+	var knives := k.eqp_count(SKIN_KNIFE_ID)
 	if knives > 0:
 		var base_atk2 := k.start_atk if k.start_atk > 0 else k.atk
 		var add2 := int(round(float(base_atk2) * skin_knife_atk_pct * float(knives)))
 		if add2 != 0:
 			_apply_delta(sim, k, {"atk": add2})
+	# 野兽转（none）：不翻倍，按真实件数。
 	var beast_trans := k.equips.count(BEAST_TRANS_ID)
 	if beast_trans > 0:
 		var base_hp := k.start_max_hp if k.start_max_hp > 0 else k.max_hp
 		var add_hp := int(round(float(base_hp) * beast_trans_hp_pct * float(beast_trans)))
 		if add_hp != 0:
 			_apply_delta(sim, k, {"max_hp": add_hp})
-	var cloaks := k.equips.count(NIGHT_CLOAK_ID)
+	# 夜行斗篷（full）：击杀护盾 +25% 按 eqp_count。
+	var cloaks := k.eqp_count(NIGHT_CLOAK_ID)
 	if cloaks > 0:
 		var sh := int(round(float(k.max_hp) * cloak_shield_pct * float(cloaks)))
 		if sh > 0:
 			k.shield += sh
+	# 猎王之牙（part）：只翻斩杀线，击杀全队攻击 +15% 与再打一下不翻倍（按真实件数）。
 	var fangs := k.equips.count(KING_FANG_ID)
 	if fangs > 0:
 		for a: BattleUnit in sim.units.duplicate():

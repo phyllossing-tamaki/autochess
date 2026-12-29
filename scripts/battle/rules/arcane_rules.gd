@@ -131,7 +131,7 @@ func after_battle_start(sim: BattleSim) -> void:
 	for u: BattleUnit in sim.units:
 		if u == null or not u.is_alive() or not _is_enabled(u.side):
 			continue
-		var copies := u.equips.count(ROBE_ID)
+		var copies := u.eqp_count(ROBE_ID)
 		if copies <= 0:
 			continue
 		var amount := int(round(float(u.max_hp) * robe_open_pct * float(copies)))
@@ -387,12 +387,13 @@ func _has_alive_enemy(sim: BattleSim, side: int) -> bool:
 func _record_cast(u: BattleUnit) -> void:
 	var side := u.side
 	_cast_count[side] = int(_cast_count[side]) + 1
-	var staff := u.equips.count(STAFF_ID)
+	# 聚能法杖（full）按 eqp_count；无尽回响（attr）只翻属性，效果不翻倍。
+	var staff := u.eqp_count(STAFF_ID)
 	var echo := u.equips.count(ECHO_ID)
 	if staff > 0 or echo > 0:
 		var add := staff_cast_bonus * float(staff) + echo_cast_bonus * float(echo)
 		_gear_bonus[u] = float(_gear_bonus.get(u, 0.0)) + add
-	var robes := u.equips.count(ROBE_ID)
+	var robes := u.eqp_count(ROBE_ID)
 	if robes > 0 and u.is_alive():
 		var shield := int(round(float(u.max_hp) * robe_cast_pct * float(robes)))
 		if shield > 0:

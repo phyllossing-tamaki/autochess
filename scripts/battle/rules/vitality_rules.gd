@@ -43,14 +43,14 @@ func on_tick(sim: BattleSim) -> void:
 func on_attack(sim: BattleSim, attacker: BattleUnit, _target: BattleUnit) -> void:
 	if attacker == null:
 		return
-	if attacker.equips.count(CUP_ID) > 0 and not attacker.no_mana_gain and attacker.max_mana > 0:
-		attacker.mana = mini(attacker.max_mana, attacker.mana + cup_mana * attacker.equips.count(CUP_ID))
+	if attacker.eqp_count(CUP_ID) > 0 and not attacker.no_mana_gain and attacker.max_mana > 0:
+		attacker.mana = mini(attacker.max_mana, attacker.mana + cup_mana * attacker.eqp_count(CUP_ID))
 
 
 func on_heal(sim: BattleSim, _src: Variant, target: BattleUnit, amount: int, overflow: int) -> void:
 	if target == null or not target.is_alive():
 		return
-	var shields := target.equips.count(EVERGREEN_ID)
+	var shields := target.eqp_count(EVERGREEN_ID)
 	if shields <= 0:
 		return
 	var total_heal := amount + overflow
@@ -164,7 +164,7 @@ func _refresh_giants(sim: BattleSim) -> void:
 	for u: BattleUnit in sim.units.duplicate():
 		if u == null:
 			continue
-		var cnt := u.equips.count(GIANT_HEART_ID)
+		var cnt := u.eqp_count(GIANT_HEART_ID)
 		var desired := 0
 		if cnt > 0 and u.start_max_hp > 0:
 			var extra := maxi(0, u.max_hp - u.start_max_hp)

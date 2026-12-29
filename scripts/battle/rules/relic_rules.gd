@@ -68,7 +68,7 @@ func on_death(sim: BattleSim, u: BattleUnit, _src: Variant) -> void:
 	if not _has_relic(side, RELIC_GRAVEKEEPER_LANTERN) or _used_lantern[side]:
 		return
 	_used_lantern[side] = true
-	var shrouds := u.equips.count(SHROUD_ID)
+	var shrouds := u.eqp_count(SHROUD_ID)
 	var pct := LANTERN_REVIVE_HP_PCT + SHROUD_REVIVE_HP_PCT * float(shrouds)
 	# 0 tick 复生：死亡事件之后由 sim 在本 tick 内立即结算（或提前已有复生排队）。
 	sim.schedule_revive(u, 0, pct)

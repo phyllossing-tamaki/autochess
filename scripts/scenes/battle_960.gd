@@ -68,8 +68,8 @@ const SHOP_POOL := [
 		"stats": {"hp": 90, "atk": 12, "def": 2, "atk_speed": 12, "range": 3, "mana": 100, "skill_id": "SKL_demo"}},
 	{"id": "CH_004", "tex": "rogue", "name": "盗贼", "rarity": "普通", "cost": 10, "syn": "刺客 / 兽人",
 		"stats": {"hp": 90, "atk": 18, "def": 3, "atk_speed": 8, "range": 1, "mana": 0}},
-	{"id": "CH_005", "tex": "warrior", "name": "战士", "rarity": "卓越", "cost": 30, "syn": "战士 / 矮人",
-		"stats": {"hp": 150, "atk": 16, "def": 8, "atk_speed": 12, "range": 1, "mana": 0}},
+	{"id": "CH_005", "tex": "warrior", "name": "矮人勇士", "rarity": "卓越", "cost": 30, "syn": "重甲 / 矮人",
+		"stats": {"hp": 150, "atk": 16, "def": 8, "atk_speed": 12, "range": 1, "mana": 0, "skill_id": "SKL_049"}},
 	{"id": "CH_006", "tex": "paladin", "name": "圣骑士", "rarity": "英雄", "cost": 50, "syn": "守卫 / 人族",
 		"stats": {"hp": 180, "atk": 18, "def": 10, "atk_speed": 10, "range": 1, "mana": 100}},
 	{"id": "CH_007", "tex": "priest", "name": "牧师", "rarity": "优秀", "cost": 20, "syn": "辅助 / 人族",
@@ -78,7 +78,7 @@ const SHOP_POOL := [
 		"stats": {"hp": 100, "atk": 22, "def": 3, "atk_speed": 12, "range": 3, "mana": 80, "skill_id": "SKL_019"}},
 	{"id": "CH_009", "tex": "goblin", "name": "哥布林", "rarity": "普通", "cost": 10, "syn": "战士 / 兽人",
 		"stats": {"hp": 80, "atk": 14, "def": 3, "atk_speed": 9, "range": 1, "mana": 0}},
-	{"id": "CH_010", "tex": "skeleton", "name": "骷髅兵", "rarity": "普通", "cost": 10, "syn": "战士 / 亡灵",
+	{"id": "CH_010", "tex": "skeleton", "name": "骷髅兵", "rarity": "普通", "cost": 10, "syn": "重甲 / 亡灵",
 		"stats": {"hp": 85, "atk": 15, "def": 4, "atk_speed": 9, "range": 1, "mana": 0}},
 	{"id": "CH_011", "tex": "wolf", "name": "狼", "rarity": "优秀", "cost": 20, "syn": "刺客 / 野兽",
 		"stats": {"hp": 95, "atk": 20, "def": 2, "atk_speed": 7, "range": 1, "mana": 0}},
@@ -88,7 +88,7 @@ const SHOP_POOL := [
 		"stats": {"hp": 140, "atk": 22, "def": 6, "atk_speed": 10, "range": 3, "mana": 80, "skill_id": "SKL_028"}},
 	{"id": "CH_043", "tex": "warrior", "name": "战争酋长", "rarity": "传说", "cost": 100, "syn": "战士 / 兽人",
 		"stats": {"hp": 165, "atk": 21, "def": 8, "atk_speed": 10, "range": 1, "mana": 120, "skill_id": "SKL_029"}},
-	{"id": "CH_044", "tex": "warrior", "name": "野猪", "rarity": "优秀", "cost": 20, "syn": "守卫 / 野兽",
+	{"id": "CH_044", "tex": "warrior", "name": "野猪", "rarity": "优秀", "cost": 20, "syn": "重甲 / 野兽",
 		"stats": {"hp": 130, "atk": 14, "def": 7, "atk_speed": 10, "range": 1, "mana": 0, "skill_id": "SKL_032"}},
 	{"id": "CH_045", "tex": "rogue", "name": "梦魇", "rarity": "传说", "cost": 100, "syn": "刺客 / 恶魔",
 		"stats": {"hp": 160, "atk": 25, "def": 7, "atk_speed": 10, "range": 1, "mana": 60, "skill_id": "SKL_036"}},
@@ -104,6 +104,8 @@ const SHOP_POOL := [
 		"stats": {"hp": 130, "atk": 14, "def": 7, "atk_speed": 10, "range": 1, "mana": 0, "skill_id": "SKL_043"}},
 	{"id": "CH_051", "tex": "ranger", "name": "骷髅弓手", "rarity": "优秀", "cost": 20, "syn": "游侠 / 亡灵",
 		"stats": {"hp": 90, "atk": 15, "def": 3, "atk_speed": 10, "range": 3, "mana": 0, "skill_id": "SKL_042"}},
+	{"id": "CH_052", "tex": "priest", "name": "符文大匠", "rarity": "传说", "cost": 100, "syn": "辅助 / 矮人",
+		"stats": {"hp": 140, "atk": 14, "def": 6, "atk_speed": 10, "range": 3, "mana": 80, "skill_id": "SKL_050"}},
 ]
 ## 皮肤资源；留空时用本文件里的代码绘制样式。
 const DEFAULT_UI_SKIN := "res://assets/ui/battle_ui_skin.tres"
@@ -130,6 +132,13 @@ const WARBAND_TRIAL_EQUIPS: Array[String] = [
 const TRIAL_IDS: Array[String] = [
 	"undead", "oath", "human", "reroll", "curse", "blood", "warband", "warchief", "goblin",
 	"hunt", "nightmare", "wolf", "arcane", "overload", "elfmage", "arrow", "musket", "ranger",
+	"rune", "bear", "axe", "sweep",
+]
+## 符文工坊试玩入口：-- --bd=rune|bear|axe|sweep [--foe-scale=...]
+## 背包：7 件新装备 + 饮血剑/磨锋剑/疾风护腕/断魂刃 + 每种基础装备 2 件 + 1 个深渊核心。
+const RUNE_TRIAL_EQUIPS: Array[String] = [
+	"EQP_070", "EQP_071", "EQP_072", "EQP_073", "EQP_074", "EQP_075", "EQP_076",
+	"EQP_028", "EQP_068", "EQP_069", "EQP_036",
 ]
 const BLOOD_TRIAL_EQUIPS: Array[String] = [
 	"EQP_026", "EQP_027", "EQP_028", "EQP_029",
@@ -304,6 +313,41 @@ const RANGER_TRIAL_BOARD := [
 	{"id": "CH_051", "x": 1, "y": 2, "equips": []},
 	{"id": "CH_014", "x": 0, "y": 1, "equips": []},
 ]
+## 符文工坊：六矮人（斧手带磨锋剑+疾风护腕+饮血剑）
+const RUNE_TRIAL_BOARD := [
+	{"id": "CH_005", "x": 2, "y": 0, "equips": []},
+	{"id": "CH_015", "x": 2, "y": 1, "equips": ["EQP_068", "EQP_069", "EQP_028"]},
+	{"id": "CH_013", "x": 2, "y": 2, "equips": []},
+	{"id": "CH_046", "x": 2, "y": 3, "equips": []},
+	{"id": "CH_025", "x": 0, "y": 1, "equips": []},
+	{"id": "CH_052", "x": 0, "y": 2, "equips": []},
+]
+## 符文工坊：巨熊熔炉（巨熊带断魂刃+磨锋剑+饮血剑）
+const BEAR_TRIAL_BOARD := [
+	{"id": "CH_015", "x": 2, "y": 0, "equips": []},
+	{"id": "CH_029", "x": 2, "y": 1, "equips": ["EQP_036", "EQP_068", "EQP_028"]},
+	{"id": "CH_013", "x": 2, "y": 2, "equips": []},
+	{"id": "CH_005", "x": 2, "y": 3, "equips": []},
+	{"id": "CH_025", "x": 0, "y": 1, "equips": []},
+	{"id": "CH_052", "x": 0, "y": 2, "equips": []},
+]
+## 符文工坊：三星斧手（3★ 斧手带铁剑+小圆盾+草鞋，5 人口）
+const AXE_TRIAL_BOARD := [
+	{"id": "CH_009", "x": 2, "y": 0, "equips": []},
+	{"id": "CH_015", "x": 2, "y": 1, "star": 3, "equips": ["EQP_001", "EQP_003", "EQP_006"]},
+	{"id": "CH_013", "x": 2, "y": 2, "equips": []},
+	{"id": "CH_046", "x": 2, "y": 3, "equips": []},
+	{"id": "CH_047", "x": 0, "y": 1, "equips": []},
+]
+## 符文工坊：横扫队（4 战士，不带装备）
+const SWEEP_TRIAL_BOARD := [
+	{"id": "CH_009", "x": 2, "y": 0, "equips": []},
+	{"id": "CH_015", "x": 2, "y": 1, "equips": []},
+	{"id": "CH_043", "x": 2, "y": 2, "equips": []},
+	{"id": "CH_039", "x": 2, "y": 3, "equips": []},
+	{"id": "CH_041", "x": 3, "y": 1, "equips": []},
+	{"id": "CH_001", "x": 0, "y": 1, "equips": []},
+]
 const DEFAULT_UNDEAD_FOE_SCALE := 2.5
 const DEFAULT_CURSE_FOE_SCALE := 2.5
 const DEFAULT_BLOOD_FOE_SCALE := 2.5
@@ -319,6 +363,10 @@ const DEFAULT_ELFMAGE_FOE_SCALE := 10.5
 const DEFAULT_ARROW_FOE_SCALE := 3.0
 const DEFAULT_MUSKET_FOE_SCALE := 3.5
 const DEFAULT_RANGER_FOE_SCALE := 4.5
+const DEFAULT_RUNE_FOE_SCALE := 3.9
+const DEFAULT_BEAR_FOE_SCALE := 4.4
+const DEFAULT_AXE_FOE_SCALE := 3.7
+const DEFAULT_SWEEP_FOE_SCALE := 2.8
 
 ## 节点流程未做前，传说/神话在准备阶段也允许锻造（方便试玩验收）。
 const FORGE_ANYWHERE := true
@@ -337,7 +385,7 @@ const UNIT_NAMES := {
 	"CH_002": "游侠",
 	"CH_003": "法师",
 	"CH_004": "盗贼",
-	"CH_005": "战士",
+	"CH_005": "矮人勇士",
 	"CH_006": "圣骑士",
 	"CH_007": "牧师",
 	"CH_008": "暗精灵咒师",
@@ -355,6 +403,7 @@ const UNIT_NAMES := {
 	"CH_049": "奥术宗师",
 	"CH_050": "林地守卫",
 	"CH_051": "骷髅弓手",
+	"CH_052": "符文大匠",
 	"TOK_GOBLIN": "哥布林杂兵",
 }
 const DMG_TAB_TEAM := Rect2(812, 38, 67, 20)
@@ -469,6 +518,7 @@ var _proj: BoardProjection
 var _unit_material: ShaderMaterial
 var _shadow_layer: Node2D
 var _bench_layer: Node2D
+var _rune_aura_layer: Node2D
 var _hud: BattleHud960
 
 
@@ -544,6 +594,12 @@ func _build_stage() -> void:
 	_bench_layer.material = _unit_material
 	_bench_layer.draw.connect(_draw_bench)
 	add_child(_bench_layer)
+	# 符文核心脚下光环：z=1 与 BoardView 同层但在其后添加，画在网格之上、角色(Units z=2)之下。
+	_rune_aura_layer = Node2D.new()
+	_rune_aura_layer.name = "RuneAuraLayer"
+	_rune_aura_layer.z_index = 1
+	_rune_aura_layer.draw.connect(_draw_rune_aura)
+	add_child(_rune_aura_layer)
 	_hud = BattleHud960.new()
 	_hud.name = "Hud"
 	_hud.z_index = 1000
@@ -609,6 +665,14 @@ func _trial_default_foe_scale(bd: String) -> float:
 			return DEFAULT_MUSKET_FOE_SCALE
 		"ranger":
 			return DEFAULT_RANGER_FOE_SCALE
+		"rune":
+			return DEFAULT_RUNE_FOE_SCALE
+		"bear":
+			return DEFAULT_BEAR_FOE_SCALE
+		"axe":
+			return DEFAULT_AXE_FOE_SCALE
+		"sweep":
+			return DEFAULT_SWEEP_FOE_SCALE
 		_:
 			return DEFAULT_UNDEAD_FOE_SCALE
 
@@ -688,6 +752,14 @@ func _apply_trial_setup() -> void:
 			_setup_lineup_trial(7, 999, MUSKET_TRIAL_BOARD, ARROW_TRIAL_EQUIPS)
 		"ranger":
 			_setup_lineup_trial(7, 999, RANGER_TRIAL_BOARD, ARROW_TRIAL_EQUIPS)
+		"rune":
+			_setup_lineup_trial(7, 999, RUNE_TRIAL_BOARD, RUNE_TRIAL_EQUIPS)
+		"bear":
+			_setup_lineup_trial(7, 999, BEAR_TRIAL_BOARD, RUNE_TRIAL_EQUIPS)
+		"axe":
+			_setup_lineup_trial(7, 999, AXE_TRIAL_BOARD, RUNE_TRIAL_EQUIPS)
+		"sweep":
+			_setup_lineup_trial(7, 999, SWEEP_TRIAL_BOARD, RUNE_TRIAL_EQUIPS)
 		_:
 			_apply_undead_trial_setup()
 
@@ -794,6 +866,7 @@ func _start() -> void:
 	sim.before_action = _refresh_condition_mods
 	sim.relics_by_side[0] = _run.relics.duplicate()
 	sim.rules.append(EquipRules.new())
+	sim.rules.append(RuneRules.new())
 	sim.rules.append(HumanRules.new())
 	sim.rules.append(OathRules.new())
 	sim.rules.append(VitalityRules.new())
@@ -1255,6 +1328,8 @@ func _end_battle_effects() -> void:
 				(r as ArcaneRules).clear_battle_effects(sim)
 			elif r is ArrowRules:
 				(r as ArrowRules).clear_battle_effects(sim)
+			elif r is RuneRules:
+				(r as RuneRules).clear_battle_effects(sim)
 	if _resolver != null:
 		_resolver.on_battle_end()
 		_resolver.clear()
@@ -1326,6 +1401,15 @@ func _on_sim_event(event: String, payload: Dictionary) -> void:
 		if af_shooter is BattleUnit and af_target is BattleUnit and _hud != null:
 			_hud.add_arrow_fired(af_shooter as BattleUnit, af_target as BattleUnit,
 				int(payload.get("amount", 0)))
+	elif event == "on_heavy_hit":
+		var hh_target: Variant = payload.get("target", payload.get("owner", null))
+		var hh_amount := int(payload.get("amount", 0))
+		if hh_target is BattleUnit and _hud != null:
+			_hud.add_heavy_float(hh_target as BattleUnit, hh_amount)
+	elif event == "on_sweep":
+		var sw_primary: Variant = payload.get("primary", payload.get("target", null))
+		if sw_primary is BattleUnit and _hud != null:
+			_hud.add_sweep_fx(sw_primary as BattleUnit)
 
 
 func _orc_rule() -> OrcRules:
@@ -1380,6 +1464,101 @@ func _equip_rule() -> EquipRules:
 		if r is EquipRules:
 			return r as EquipRules
 	return null
+
+
+func _rune_rule() -> RuneRules:
+	if sim == null:
+		return null
+	for r: BattleRule in sim.rules:
+		if r is RuneRules:
+			return r as RuneRules
+	return null
+
+
+## 符文核心标记（界面/测试共用）：只在 4 矮人以上或有符文王冠时返回核心，否则 null。
+func _rune_core_unit(side: int = 0) -> BattleUnit:
+	if _run.is_battle() and sim != null:
+		var rr := _rune_rule()
+		if rr == null:
+			return null
+		var show := rr.double_attr(side) or rr.double_eff(side)
+		if not show:
+			return null
+		var c := rr.core(side)
+		if c != null and c.is_alive():
+			return c
+		return null
+	if side != 0:
+		return null
+	var units: Array = []
+	for u: BattleUnit in _units:
+		if u != null and u.side == 0 and not u.summoned and not u.is_token and u.is_alive():
+			units.append(u)
+	if units.is_empty():
+		return null
+	var counts := SynergyCalculator.count_traits(units, DataLoader.table("characters"), _run.relics)
+	var dc := int((counts["race"] as Dictionary).get("矮人", {}).get("count", 0))
+	var has_crown := false
+	for u2: BattleUnit in units:
+		if u2.equips.has("EQP_076"):
+			has_crown = true
+			break
+	if dc < 4 and not has_crown:
+		return null
+	return RuneRules.pick_core(units, 0)
+
+
+const RUNE_AURA_DARK := Color(0.08, 0.04, 0.14, 0.92)
+const RUNE_AURA_FILL := Color(0.62, 0.32, 0.92, 0.20)
+const RUNE_AURA_COLOR := Color(0.78, 0.46, 1.0, 0.95)
+const RUNE_AURA_INNER := Color(0.96, 0.88, 1.0, 0.92)
+
+
+## 核心脚下符文光环：在角色下面、地面之上；按透视压扁的椭圆，紫罗兰色（区别于黄色选中圈与青色格线）。
+func _draw_rune_aura() -> void:
+	if _rune_aura_layer == null:
+		return
+	for s: int in [0, 1]:
+		var core := _rune_core_unit(s)
+		if core == null or not core.is_alive():
+			continue
+		var foot := _unit_draw_foot(core)
+		var rx := 25.0 if core.footprint == 1 else 44.0
+		var ry := rx * 0.42
+		var c := foot + Vector2(0, -3)
+		var pts := PackedVector2Array()
+		var inner := PackedVector2Array()
+		for i: int in 32:
+			var ang := TAU * float(i) / 32.0
+			pts.append(c + Vector2(cos(ang) * rx, sin(ang) * ry))
+			inner.append(c + Vector2(cos(ang) * rx * 0.78, sin(ang) * ry * 0.78))
+		_rune_aura_layer.draw_colored_polygon(pts, RUNE_AURA_FILL)
+		var outline := pts.duplicate()
+		outline.append(pts[0])
+		_rune_aura_layer.draw_polyline(outline, RUNE_AURA_DARK, 5.0)
+		_rune_aura_layer.draw_polyline(outline, RUNE_AURA_COLOR, 2.5)
+		var inner_closed := inner.duplicate()
+		inner_closed.append(inner[0])
+		_rune_aura_layer.draw_polyline(inner_closed, RUNE_AURA_INNER, 1.0)
+		# 四个方位的小符文刻点
+		for k: int in 4:
+			var a2 := TAU * float(k) / 4.0 + PI * 0.25
+			var p := c + Vector2(cos(a2) * rx * 0.89, sin(a2) * ry * 0.89)
+			var dia := PackedVector2Array([
+				p + Vector2(0, -2.5), p + Vector2(2.5, 0), p + Vector2(0, 2.5), p + Vector2(-2.5, 0),
+			])
+			_rune_aura_layer.draw_colored_polygon(dia, RUNE_AURA_INNER)
+			var dia_line := dia.duplicate()
+			dia_line.append(dia[0])
+			_rune_aura_layer.draw_polyline(dia_line, RUNE_AURA_DARK, 1.5)
+
+
+## 矮人羁绊悬停：写出当前核心是谁。
+func _rune_core_tooltip_line() -> String:
+	var core := _rune_core_unit(0)
+	if core == null:
+		return "当前核心：无（需要 4 名矮人或符文王冠）"
+	return "当前核心：%s（装备 %d 件）" % [_display_name(core), core.equips.size()]
 
 
 ## 奥术过半线：能连放的单位血条正中画 1px 竖线；生命过半亮，跌破变暗。
@@ -1480,6 +1659,10 @@ func _finish_battle(win: bool) -> void:
 	var swift_gold := 0
 	if arrow_r != null and sim != null:
 		swift_gold = arrow_r.swift_gold(0, win, sim.tick)
+	var rune_r := _rune_rule()
+	var property_gold := 0
+	if rune_r != null and not win and rune_r.property_insurance_enabled:
+		property_gold = rune_r.property_payout(0)
 	# 战后写回永久生命快照（战吼 perm_hp / 巨人之血 perm_hp_relic），再清掉变身等临时效果
 	VitalityRules.write_back_snapshots(_player_board, _units, _run.relics.has("REL_005"))
 	_run.board = _player_board.duplicate(true)
@@ -1502,6 +1685,10 @@ func _finish_battle(win: bool) -> void:
 	if swift_gold > 0:
 		_run.gain(swift_gold)
 		settle["swift"] = swift_gold
+		settle["gold_after"] = _run.gold
+	if property_gold > 0:
+		_run.gain(property_gold)
+		settle["property_insurance"] = property_gold
 		settle["gold_after"] = _run.gold
 	if _run.hunt_ledger_signed:
 		var res := _run.add_hunt_points(hunt_pts)
@@ -1636,6 +1823,9 @@ func _settle_text(s: Dictionary) -> String:
 	var swift_n := int(s.get("swift", 0))
 	if swift_n > 0:
 		lines.append("速胜奖 +%d 金" % swift_n)
+	var prop_n := int(s.get("property_insurance", 0))
+	if prop_n > 0:
+		lines.append("财产险 +%d 金" % prop_n)
 	var xp := int(s.get("xp", 0))
 	if xp > 0:
 		lines.append("节点经验 +%d（Lv%d）" % [xp, int(s.get("level_after", 1))])
@@ -1819,6 +2009,8 @@ func _draw() -> void:
 	_draw_jump_dust()
 	_shadow_layer.queue_redraw()
 	_bench_layer.queue_redraw()
+	if _rune_aura_layer != null:
+		_rune_aura_layer.queue_redraw()
 	_hud.queue_redraw()
 	if show_footprints:
 		for u: BattleUnit in _units:
@@ -2887,6 +3079,27 @@ func _equip_tooltip_text(row: Dictionary) -> String:
 		fx = str(fx_row.get("desc_zh", "")).strip_edges()
 	if fx != "" and not lines.has(fx):
 		lines.append(fx)
+	# 符文工坊：装备悬停提示加一行符文说明（分类唯一出处 RuneRules）。
+	var eq_id := str(row.get("id", ""))
+	match RuneRules.rune_category(eq_id):
+		"full":
+			lines.append("符文：属性和效果都能翻倍")
+		"part":
+			match eq_id:
+				"EQP_036":
+					lines.append("符文：只翻两项暴击率（暴击伤害不翻）")
+				"EQP_052":
+					lines.append("符文：只翻斩杀线")
+				"EQP_070":
+					lines.append("符文：只翻重击伤害 +30%（不翻次数）")
+				"EQP_072":
+					lines.append("符文：翻护盾、生命、防御和重击伤害；不翻横扫和次数")
+				_:
+					lines.append("符文：只翻一部分效果")
+		"none":
+			lines.append("这件不能刻符文")
+		_:
+			lines.append("符文：只翻属性")
 	if lines.size() == 0:
 		lines.append("无属性")
 	return "\n".join(lines)

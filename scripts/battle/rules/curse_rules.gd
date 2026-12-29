@@ -123,15 +123,18 @@ func after_attack(sim: BattleSim, attacker: BattleUnit, target: BattleUnit, _dea
 		return
 	if _tier[attacker.side] >= 1 and _is_warlock(attacker) and target.is_alive():
 		_add_curse(sim, target, warlock_hit_stacks, attacker)
-	# 蚀心杖：携带者每第 3 次普攻额外附 2 层（任意角色，不需术士羁绊）。
+	# 蚀心杖：携带者每第 2 次普攻额外附 3 层（任意角色，不需术士羁绊）。
+	# 多件不叠加；符文翻倍时每次附 6 层，仍是每第 2 下。
 	if attacker.equips.count(STAFF_HEART_ID) > 0:
 		var count := int(_staff_attacks.get(attacker, 0)) + 1
 		_staff_attacks[attacker] = count
 		if count % staff_every_attacks == 0 and target.is_alive():
-			_add_curse(sim, target, staff_curse, attacker)
+			var layers := staff_curse * (2 if attacker.eqp_extra(STAFF_HEART_ID) > 0 else 1)
+			_add_curse(sim, target, layers, attacker)
 
 
 func modify_damage(_sim: BattleSim, src: Variant, target: BattleUnit, amount: int) -> int:
+	# 注意：参数名以 _sim 传入，这里直接用 _sim 检查 in_sweep。
 	if target == null or amount <= 0:
 		return amount
 	var src_unit: BattleUnit = src as BattleUnit if src is BattleUnit else null
@@ -139,6 +142,9 @@ func modify_damage(_sim: BattleSim, src: Variant, target: BattleUnit, amount: in
 		return amount
 	var count := src_unit.equips.count(TRANSFORM_WARLOCK_ID)
 	if count <= 0:
+		return amount
+	# 符文横扫不触发攻击方装备（术士转不加伤）。
+	if _sim != null and _sim.in_sweep:
 		return amount
 	var stacks := get_curse(target)
 	if stacks <= 0:

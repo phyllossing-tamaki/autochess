@@ -129,6 +129,7 @@ func _fight_arrow(ids: Array, foe_ids: Array, seed: int, cfg: Dictionary) -> Dic
 						u.equips.append(s)
 	var b := _build(foe_ids, 1, seed, {})
 	if not newfoe:
+		LegacyDwarf.restore_old_stats(b, 1)
 		LegacyOrc.freeze_old_orc_side(b, _chars_rows, 1)
 	for u2: BattleUnit in b:
 		u2.max_hp = maxi(1, int(round(float(u2.max_hp) * fm)))
@@ -138,6 +139,7 @@ func _fight_arrow(ids: Array, foe_ids: Array, seed: int, cfg: Dictionary) -> Dic
 		LegacyHunt.freeze_old_hunt_side(b, _chars_rows, 1)
 		LegacyMage.freeze_old_mage_side(b, _chars_rows, 1)
 		LegacyElf.freeze_old_elf_side(b, _chars_rows, 1)
+		LegacyDwarf.freeze_old_dwarf_side(b, _chars_rows, 1)
 	var freeze_elf0 := bool(cfg.get("freeze_elf", false))
 	if freeze_elf0:
 		LegacyElf.freeze_old_elf_side(a, _chars_rows, 0)
@@ -165,7 +167,10 @@ func _fight_arrow(ids: Array, foe_ids: Array, seed: int, cfg: Dictionary) -> Dic
 	var ao: Dictionary = cfg.get("arrow_override", {})
 	for k: String in ao.keys():
 		arrow_r.set(k, ao[k])
-	for r: BattleRule in [EquipRules.new(), HumanRules.new(), OathRules.new(), VitalityRules.new(),
+	var rune_r := LegacyDwarf.make_rune_rule(true)
+	if newfoe:
+		rune_r.enabled = [true, true]
+	for r: BattleRule in [EquipRules.new(), rune_r, HumanRules.new(), OathRules.new(), VitalityRules.new(),
 			CurseRules.new(), BloodRules.new(), UndeadRules.new(), RelicRules.new(sim.relics_by_side),
 			orc, hunt_r, arc_r, arrow_r]:
 		sim.rules.append(r)
@@ -180,7 +185,7 @@ func _fight_arrow(ids: Array, foe_ids: Array, seed: int, cfg: Dictionary) -> Dic
 	if newfoe:
 		_apply_syn_rows(res, b, _chars_rows)
 	else:
-		_apply_syn_rows(res, b, LegacyHunt.legacy_character_rows(_chars_rows))
+		_apply_syn_rows(res, b, LegacyDwarf.legacy_character_rows(_chars_rows))
 	var order_units: Array = a + b if seed % 2 == 0 else b + a
 	for u4: BattleUnit in order_units:
 		sim.add_unit(u4)

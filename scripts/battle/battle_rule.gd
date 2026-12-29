@@ -47,6 +47,11 @@ func modify_damage(_sim: BattleSim, _src: Variant, _target: BattleUnit, amount: 
 func on_cast(_sim: BattleSim, _u: BattleUnit) -> bool:
 	return false
 
+## 符文工坊：核心转移时调用（old/new 为 BattleUnit；供开战一次性常驻数值同步）。
+func on_core_changed(_sim: BattleSim, _old: BattleUnit, _new: BattleUnit) -> void:
+	pass
+
+
 ## 单位移动到新格后调用（位置已更新；只用于依赖站位的实时装备/光环）。
 func on_move(_sim: BattleSim, _u: BattleUnit) -> void:
 	pass

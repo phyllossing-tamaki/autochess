@@ -207,9 +207,9 @@ func _run_tests() -> void:
 		"arrow trial: backpack 8 new + 处决斧/围猎矛/祈愿圣杯 + basics x2 + 1 core (23)")
 	_check(_scene._run.population_cap() == 10 and _scene._board_population() == 6,
 		"arrow trial: Lv7 pop cap 10, board population 6")
-	_check(_scene._shop_pool.size() == 51 and _scene._card_by_id.has("CH_050")
-		and _scene._card_by_id.has("CH_051"),
-		"shop pool has 51 chars incl CH_050/CH_051")
+	_check(_scene._shop_pool.size() == 52 and _scene._card_by_id.has("CH_050")
+		and _scene._card_by_id.has("CH_051") and _scene._card_by_id.has("CH_052"),
+		"shop pool has 52 chars incl CH_050~052")
 	var rows: Array = _scene._hud._synergy_rows()
 	var ranger_row: Dictionary = {}
 	var elf_row: Dictionary = {}

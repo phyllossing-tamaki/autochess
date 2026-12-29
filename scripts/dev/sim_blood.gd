@@ -10,6 +10,7 @@ const LegacyOrc = preload("res://scripts/dev/sim_legacy_orc.gd")
 const LegacyHunt = preload("res://scripts/dev/sim_legacy_hunt.gd")
 const LegacyMage = preload("res://scripts/dev/sim_legacy_mage.gd")
 const LegacyElf = preload("res://scripts/dev/sim_legacy_elf.gd")
+const LegacyDwarf = preload("res://scripts/dev/sim_legacy_dwarf.gd")
 
 const FOES6 := {
 	"兽人": ["CH_004", "CH_009", "CH_018", "CH_019", "CH_023", "CH_011"],
@@ -154,6 +155,7 @@ func _fight(cfg: Dictionary) -> Dictionary:
 				if s != "":
 					u.equips.append(s)
 	# side 1 冻结成旧兽人（新 skill_id 清空、萨满 100 法力、旧 2/4 兽人全队防御 +2/+7、CH_009 还原 90/16），再做 fm 缩放。
+	LegacyDwarf.restore_old_stats(b, 1)
 	LegacyOrc.freeze_old_orc_side(b, _chars_rows, 1)
 	for u: BattleUnit in b:
 		u.max_hp = maxi(1, int(round(float(u.max_hp) * fm)))
@@ -165,6 +167,8 @@ func _fight(cfg: Dictionary) -> Dictionary:
 	LegacyMage.freeze_old_mage_side(b, _chars_rows, 1)
 	# 旧精灵/游侠占位羁绊（2/4 精灵 +4%/+9%，2/3 游侠 +3%/+6%）；ArrowRules 关闭。
 	LegacyElf.freeze_old_elf_side(b, _chars_rows, 1)
+	# 旧矮人/战士占位羁绊（2/3 矮人全队防御 +3/+7，2/4 战士全队攻击 +3/+10）；RuneRules 关闭。
+	LegacyDwarf.freeze_old_dwarf_side(b, _chars_rows, 1)
 	# 开关 freeze_mage=1（或 cfg.freeze_mage）：把 side 0 也冻结成旧法师规则（复核血焰爆发 65.0%）。
 	var freeze_mage0 := bool(cfg.get("freeze_mage", false))
 	var fm_cli := str(_cli.get("freeze_mage", _cli.get("freeze0", ""))).strip_edges().to_lower()
@@ -189,6 +193,7 @@ func _fight(cfg: Dictionary) -> Dictionary:
 	var blood_r := BloodRules.new()
 	var undead_r := UndeadRules.new()
 	sim.rules.append(EquipRules.new())
+	sim.rules.append(LegacyDwarf.make_rune_rule(true))
 	sim.rules.append(human_r)
 	sim.rules.append(oath_r)
 	sim.rules.append(VitalityRules.new())
@@ -274,7 +279,7 @@ func _apply_synergies(res: EffectResolver, units: Array) -> void:
 		return
 	var rows: Array = _chars_rows
 	if units[0] is BattleUnit and (units[0] as BattleUnit).side == 1:
-		rows = LegacyHunt.legacy_character_rows(_chars_rows)
+		rows = LegacyDwarf.legacy_character_rows(_chars_rows)
 	for s: Dictionary in SynergyCalculator.active(units, _synergies, rows, []):
 		var eid := str(s.get("effect_id", ""))
 		if eid == "":

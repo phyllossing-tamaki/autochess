@@ -2,8 +2,8 @@
 window.SIM_DATA_PROJECT = {
   "meta": {
     "id": "project",
-    "name": "项目现状 · 51 棋 / 6 稀有度 / 7 级",
-    "note": "由 tools/sim/build_project_data.py 从 data/characters.json、probabilities.json、synergies.json 生成；口径见 scripts/data/economy.gd / docs/economy_values.md（2026-12-10 定版，2026-12-18 补：刷新 25、卡池副本 20/15/12/9/9/9、出售退池、每节点免费开 1 店）。已填 51/51 槽（普通10、优秀13、卓越11、英雄8、传说7、神话2）；羁绊 16 条。"
+    "name": "项目现状 · 52 棋 / 6 稀有度 / 7 级",
+    "note": "由 tools/sim/build_project_data.py 从 data/characters.json、probabilities.json、synergies.json 生成；口径见 scripts/data/economy.gd / docs/economy_values.md（2026-12-10 定版，2026-12-18 补：刷新 25、卡池副本 20/15/12/9/9/9、出售退池、每节点免费开 1 店）。已填 52/52 槽（普通10、优秀13、卓越11、英雄8、传说8、神话2）；羁绊 17 条。"
   },
   "rules": {
     "shopSlots": 5,
@@ -38,7 +38,7 @@ window.SIM_DATA_PROJECT = {
       },
       "freeShop": true
     },
-    "poolLabel": "已填 51/51 槽"
+    "poolLabel": "已填 52/52 槽"
   },
   "tiers": [
     {
@@ -198,11 +198,13 @@ window.SIM_DATA_PROJECT = {
       "name": "矮人",
       "tiers": [
         2,
-        3
+        4,
+        6
       ],
       "effects": [
-        "2 矮人：全体友军防御 +3",
-        "3 矮人：全体友军防御 +7"
+        "2 矮人：矮人最大生命 +10%（不算永久生命）、防御 +2",
+        "4 矮人：核心装备（不能刻符文的除外）的属性翻倍",
+        "6 矮人：核心装备（不能刻符文的除外）的效果也翻倍"
       ]
     },
     {
@@ -318,15 +320,15 @@ window.SIM_DATA_PROJECT = {
       ]
     },
     {
-      "id": "class_战士",
-      "name": "战士",
+      "id": "class_重甲",
+      "name": "重甲",
       "tiers": [
         2,
         4
       ],
       "effects": [
-        "2 战士：全体友军攻击 +3",
-        "4 战士：全体友军攻击 +10"
+        "2 重甲：重甲防御 +4",
+        "4 重甲：重甲防御改为 +8；每 1 点防御让普攻伤害 +2.5%，最多 +60%"
       ]
     },
     {
@@ -351,6 +353,18 @@ window.SIM_DATA_PROJECT = {
       "effects": [
         "2 术士：术士的普攻和技能，每次命中附 2 层诅咒",
         "3 术士：诅咒上限提高到 30 层；中诅咒的敌人倒下时，把身上诅咒的一半（向上取整）转给最近的敌人"
+      ]
+    },
+    {
+      "id": "class_战士",
+      "name": "战士",
+      "tiers": [
+        2,
+        4
+      ],
+      "effects": [
+        "2 战士：战士攻击 +25%；每第 3 次普攻是重击（伤害 +60%），并回复这一击及横扫实际伤害 30% 的生命",
+        "4 战士：重击伤害改为 +100%，并横扫主目标周围 1 格的其他敌人（各受这一击 60% 的伤害，同样吸血）"
       ]
     },
     {
@@ -395,11 +409,11 @@ window.SIM_DATA_PROJECT = {
     },
     {
       "id": "CH_005",
-      "name": "战士",
+      "name": "矮人勇士",
       "tier": 3,
       "price": 30,
       "origin": "race_矮人",
-      "class": "class_战士"
+      "class": "class_重甲"
     },
     {
       "id": "CH_006",
@@ -439,7 +453,7 @@ window.SIM_DATA_PROJECT = {
       "tier": 1,
       "price": 10,
       "origin": "race_亡灵",
-      "class": "class_战士"
+      "class": "class_重甲"
     },
     {
       "id": "CH_011",
@@ -503,7 +517,7 @@ window.SIM_DATA_PROJECT = {
       "tier": 2,
       "price": 20,
       "origin": "race_兽人",
-      "class": "class_战士"
+      "class": "class_重甲"
     },
     {
       "id": "CH_019",
@@ -591,7 +605,7 @@ window.SIM_DATA_PROJECT = {
       "tier": 5,
       "price": 100,
       "origin": "race_野兽",
-      "class": "class_战士"
+      "class": "class_重甲"
     },
     {
       "id": "CH_030",
@@ -711,7 +725,7 @@ window.SIM_DATA_PROJECT = {
       "tier": 2,
       "price": 20,
       "origin": "race_野兽",
-      "class": "class_守卫"
+      "class": "class_重甲"
     },
     {
       "id": "CH_045",
@@ -768,6 +782,14 @@ window.SIM_DATA_PROJECT = {
       "price": 20,
       "origin": "race_亡灵",
       "class": "class_游侠"
+    },
+    {
+      "id": "CH_052",
+      "name": "符文大匠",
+      "tier": 5,
+      "price": 100,
+      "origin": "race_矮人",
+      "class": "class_辅助"
     }
   ]
 };

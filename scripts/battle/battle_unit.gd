@@ -33,6 +33,8 @@ var skill_id: String = ""
 
 ## 装备栏（装备 id，最多 3 件）；战斗中复制的幼体继承同一份 id 列表。
 var equips: Array[String] = []
+## 符文工坊：装备 id -> 符文多算的件数（战斗内临时字段，不进存档、不进 to_dict）。
+var rune_extra: Dictionary = {}
 ## 是否战斗中生成（分裂幼体等）：不占人口、不计羁绊、不进棋盘快照。
 var summoned: bool = false
 ## 战帮杂兵（哥布林）：倒下不算阵亡（群葬坑除外）；不占人口/不算羁绊/不进快照。
@@ -107,6 +109,16 @@ static func from_row(row: Dictionary, p_side: int, px: int, py: int) -> BattleUn
 
 func is_alive() -> bool:
 	return hp > 0
+
+
+## 符文工坊统一计数：真实件数 + 符文多算的件数（绝不真的往 equips 里加第二件）。
+func eqp_count(eqp_id: String) -> int:
+	return equips.count(eqp_id) + int(rune_extra.get(eqp_id, 0))
+
+
+## 符文工坊：该装备符文多算的件数（未翻倍为 0）。
+func eqp_extra(eqp_id: String) -> int:
+	return int(rune_extra.get(eqp_id, 0))
 
 
 ## 受伤：先扣 shield，再扣 HP；返回实际 HP 伤害（护盾吸收不算 HP 伤害）。

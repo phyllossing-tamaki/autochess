@@ -120,11 +120,20 @@ func _initialize() -> void:
 			_check_row(table_name, row, spec, loader, seen, errors, warnings)
 		print("  %-12s %d 行（已填 %d）" % [table_name, rows.size(), filled_count])
 
-	# 箭雨版本：角色 51 名（+2 新角色）、装备 69 件（+8 新装备）。
-	if loader.table("characters").size() != 51:
-		errors.append("[characters] 角色总数应为 51（当前 %d）" % loader.table("characters").size())
-	if loader.table("equipment").size() != 69:
-		errors.append("[equipment] 装备总数应为 69（当前 %d）" % loader.table("equipment").size())
+	# 符文工坊版本：角色 52 名（+1 新角色）、装备 76 件（+7 新装备）。
+	if loader.table("characters").size() != 52:
+		errors.append("[characters] 角色总数应为 52（当前 %d）" % loader.table("characters").size())
+	if loader.table("equipment").size() != 76:
+		errors.append("[equipment] 装备总数应为 76（当前 %d）" % loader.table("equipment").size())
+	# 符文工坊 A3：76 件全部登记翻倍分类；转职和王冠必须是 none。
+	for row_eq: Dictionary in loader.table("equipment"):
+		var eq_id := str(row_eq.get("id", ""))
+		if not RuneRules.is_registered(eq_id):
+			errors.append("[equipment] %s 未登记符文翻倍分类（RuneRules）" % eq_id)
+		var is_trans := str(row_eq.get("grant_trait", "")).strip_edges() != ""
+		var is_crown := str(row_eq.get("rarity", "")).strip_edges() == "神话"
+		if (is_trans or is_crown) and RuneRules.rune_category(eq_id) != "none":
+			errors.append("[equipment] %s 是转职/王冠，符文分类必须是 none（当前 %s）" % [eq_id, RuneRules.rune_category(eq_id)])
 
 	if not warnings.is_empty():
 		print("---- 警告 %d 处（不阻塞） ----" % warnings.size())

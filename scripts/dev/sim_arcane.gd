@@ -88,6 +88,7 @@ func _go(ids: Array, foe_ids: Array, seed: int, fm: float, o: Dictionary) -> Dic
 	var b := _build(foe_ids, 1, seed, {})
 	var hf := bool(o.get("huntfoe", false))
 	if not hf:
+		LegacyDwarf.restore_old_stats(b, 1)
 		LegacyOrc.freeze_old_orc_side(b, _chars_rows, 1)
 	for u2: BattleUnit in b:
 		u2.max_hp = maxi(1, int(round(float(u2.max_hp) * fm)))
@@ -97,6 +98,7 @@ func _go(ids: Array, foe_ids: Array, seed: int, fm: float, o: Dictionary) -> Dic
 		LegacyHunt.freeze_old_hunt_side(b, _chars_rows, 1)
 		LegacyMage.freeze_old_mage_side(b, _chars_rows, 1)
 		LegacyElf.freeze_old_elf_side(b, _chars_rows, 1)
+		LegacyDwarf.freeze_old_dwarf_side(b, _chars_rows, 1)
 	var freeze_elf0 := bool(o.get("freeze_elf", false))
 	var fe_cli := str(_cli.get("freeze_elf", "")).strip_edges().to_lower()
 	if fe_cli != "" and fe_cli != "0" and fe_cli != "false":
@@ -111,6 +113,10 @@ func _go(ids: Array, foe_ids: Array, seed: int, fm: float, o: Dictionary) -> Dic
 	sim.relics_by_side[0] = relics0.duplicate()
 	sim.relics_by_side[1] = []
 	sim.rules.append(EquipRules.new())
+	var rune_r := LegacyDwarf.make_rune_rule(true)
+	if hf:
+		rune_r.enabled = [true, true]
+	sim.rules.append(rune_r)
 	sim.rules.append(HumanRules.new())
 	sim.rules.append(OathRules.new())
 	sim.rules.append(VitalityRules.new())
@@ -160,7 +166,7 @@ func _go(ids: Array, foe_ids: Array, seed: int, fm: float, o: Dictionary) -> Dic
 	if hf:
 		_apply_syn_rows(res, b, _chars_rows)
 	else:
-		_apply_syn_rows(res, b, LegacyHunt.legacy_character_rows(_chars_rows))
+		_apply_syn_rows(res, b, LegacyDwarf.legacy_character_rows(_chars_rows))
 	var order_units: Array = a + b if seed % 2 == 0 else b + a
 	for u4: BattleUnit in order_units:
 		sim.add_unit(u4)

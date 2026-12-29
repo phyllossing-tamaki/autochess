@@ -268,10 +268,17 @@ func modify_basic_damage(sim: BattleSim, attacker: BattleUnit, target: BattleUni
 	if attacker.skill_id == SKILL_MOMENTUM:
 		var tokens := _alive_token_count(sim, attacker.side)
 		pct += float(mini(tokens, momentum_max_steps)) * momentum_step_pct
+	# 围猎矛（full）：每名友军 +15%（翻倍 +30%），封顶仍是 60% × 真实件数；人数不先截断。
 	var spears := attacker.equips.count(HUNT_SPEAR_ID)
 	if spears > 0:
 		var n2 := _other_allies_near(sim, attacker, target)
-		pct += float(mini(n2, hunt_spear_max_steps)) * hunt_spear_step_pct * float(spears)
+		var spear_extra := attacker.eqp_extra(HUNT_SPEAR_ID)
+		if spear_extra <= 0:
+			pct += float(mini(n2, hunt_spear_max_steps)) * hunt_spear_step_pct * float(spears)
+		else:
+			var raw_pct := hunt_spear_step_pct * float(spears + spear_extra) * float(n2)
+			var cap_pct := hunt_spear_step_pct * float(spears) * float(hunt_spear_max_steps)
+			pct += minf(raw_pct, cap_pct)
 	if pct > 0.0:
 		return maxi(1, int(round(float(amount) * (1.0 + pct))))
 	return amount
@@ -576,12 +583,20 @@ func _refresh_dynamic(sim: BattleSim) -> void:
 			continue
 		if not _is_enabled(u.side):
 			continue
+		# 领军旗枪（full）：每名友军 +3%（翻倍 +6%），封顶仍是 36% × 真实件数；人数不先截断。
 		var flag_copies := u.equips.count(FLAG_SPEAR_ID)
 		if flag_copies > 0:
 			var others := _other_alive_count(sim, u)
-			var steps := mini(others, flag_spear_max_steps)
 			var base_atk := u.start_atk if u.start_atk > 0 else u.atk
-			var desired := int(round(float(base_atk) * flag_spear_step_pct * float(steps) * float(flag_copies)))
+			var flag_extra := u.eqp_extra(FLAG_SPEAR_ID)
+			var desired := 0
+			if flag_extra <= 0:
+				var steps := mini(others, flag_spear_max_steps)
+				desired = int(round(float(base_atk) * flag_spear_step_pct * float(steps) * float(flag_copies)))
+			else:
+				var raw_flag := flag_spear_step_pct * float(flag_copies + flag_extra) * float(others)
+				var cap_flag := flag_spear_step_pct * float(flag_copies) * float(flag_spear_max_steps)
+				desired = int(round(float(base_atk) * minf(raw_flag, cap_flag)))
 			var applied := int(_flag_atk.get(u, 0))
 			if desired != applied:
 				_adjust(sim, u, {"atk": desired - applied})
@@ -614,7 +629,7 @@ func _grant_beast_shield(sim: BattleSim, side: int) -> void:
 	for a: BattleUnit in sim.units.duplicate():
 		if a == null or a.side != side or not a.is_alive():
 			continue
-		var copies := a.equips.count(BEAST_SHIELD_ID)
+		var copies := a.eqp_count(BEAST_SHIELD_ID)
 		if copies > 0:
 			a.shield += beast_shield_amount * copies
 

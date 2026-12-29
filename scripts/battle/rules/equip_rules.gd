@@ -149,7 +149,7 @@ func on_death_pre(sim: BattleSim, _u: BattleUnit, _src: Variant) -> void:
 
 func on_cast_start(_sim: BattleSim, u: BattleUnit) -> void:
 	# 汲魔宝珠：正常施法开始时打开本次施法窗口（连放在窗口内共用 30 上限）。
-	if u != null and u.equips.count(ORB_ID) > 0:
+	if u != null and u.eqp_count(ORB_ID) > 0:
 		_orb_window[u] = true
 		_orb_cast_gained[u] = 0
 
@@ -164,7 +164,10 @@ func after_cast_end(_sim: BattleSim, u: BattleUnit) -> void:
 func after_damage(sim: BattleSim, src: BattleUnit, _target: BattleUnit, actual_loss: int) -> void:
 	if src == null or actual_loss <= 0:
 		return
-	var copies := src.equips.count(ORB_ID)
+	# 符文横扫：不触发攻击方装备（汲魔宝珠不回蓝）。
+	if sim != null and sim.in_sweep:
+		return
+	var copies := src.eqp_count(ORB_ID)
 	if copies > 0:
 		_orb_gain_mana(sim, src, actual_loss, copies)
 
@@ -222,15 +225,18 @@ func _on_basic_attack(sim: BattleSim, attacker: BattleUnit) -> void:
 		_crossbow_counts[attacker] = n
 		if n % maxi(1, crossbow_every) == 0:
 			sim.request_extra_attack(attacker)
-	# 磨锋剑：每件每次普攻一层（每件最多 10 层），按总层数乘开战攻击后取整。
+	# 磨锋剑：每件每次普攻一层（每件最多 10 层；符文翻倍的那件每下 +2 层，仍是 10 层封顶）。
 	var swords := attacker.equips.count(SWORD_ID)
 	if swords > 0:
+		var sword_extra := mini(attacker.eqp_extra(SWORD_ID), swords)
 		var stacks: Array = _sword_stacks.get(attacker, [])
 		_fit_stack_array(stacks, swords)
 		var total := 0
 		for i: int in swords:
-			if int(stacks[i]) < sword_max_stacks:
-				stacks[i] = int(stacks[i]) + 1
+			var gain := 1 + (1 if i < sword_extra else 0)
+			for _g: int in gain:
+				if int(stacks[i]) < sword_max_stacks:
+					stacks[i] = int(stacks[i]) + 1
 			total += int(stacks[i])
 		_sword_stacks[attacker] = stacks
 		var base_atk := attacker.start_atk if attacker.start_atk > 0 else attacker.atk
@@ -239,15 +245,18 @@ func _on_basic_attack(sim: BattleSim, attacker: BattleUnit) -> void:
 		if desired != applied:
 			_adjust(sim, attacker, {"atk": desired - applied})
 			_sword_applied[attacker] = desired
-	# 疾风护腕：每件每次普攻一层（每件最多 10 层），同来源攻速百分比相加。
+	# 疾风护腕：每件每次普攻一层（每件最多 10 层），同来源攻速百分比相加；符文翻倍只翻叠层速度。
 	var bracers := attacker.equips.count(BRACER_ID)
 	if bracers > 0:
+		var bracer_extra := mini(attacker.eqp_extra(BRACER_ID), bracers)
 		var bstacks: Array = _bracer_stacks.get(attacker, [])
 		_fit_stack_array(bstacks, bracers)
 		var btotal := 0
 		for j: int in bracers:
-			if int(bstacks[j]) < bracer_max_stacks:
-				bstacks[j] = int(bstacks[j]) + 1
+			var bgain := 1 + (1 if j < bracer_extra else 0)
+			for _g2: int in bgain:
+				if int(bstacks[j]) < bracer_max_stacks:
+					bstacks[j] = int(bstacks[j]) + 1
 			btotal += int(bstacks[j])
 		_bracer_stacks[attacker] = bstacks
 		var bonus := bracer_speed_pct * float(btotal)
@@ -348,17 +357,20 @@ func hit_vuln_for(target: BattleUnit, src_side: int, p_tick: int) -> float:
 
 
 func on_attack(sim: BattleSim, attacker: BattleUnit, target: BattleUnit) -> void:
-	var spears := _count_eqp(attacker, SPEAR_ID)
+	# 噬魂矛：真实件数决定次数与耗魂火；符文翻倍的那件伤害 40% → 80%。
+	var spears := attacker.equips.count(SPEAR_ID)
 	if spears <= 0:
 		return
+	var spear_extra := mini(attacker.eqp_extra(SPEAR_ID), spears)
 	var side := attacker.side
-	for _i: int in spears:
+	for i: int in spears:
 		if target == null or not target.is_alive():
 			break
 		if int(sim.ashes[side]) <= 0:
 			break
 		sim.ashes[side] = int(sim.ashes[side]) - 1
-		var dmg := maxi(1, int(round(float(attacker.atk) * SPEAR_ATK_MULT)))
+		var mult := SPEAR_ATK_MULT * (1.0 + (1.0 if i < spear_extra else 0.0))
+		var dmg := maxi(1, int(round(float(attacker.atk) * mult)))
 		sim.deal_damage(attacker, target, dmg)
 
 
@@ -376,8 +388,8 @@ func on_death(sim: BattleSim, u: BattleUnit, _src: Variant) -> void:
 		for e: BattleUnit in _living_units(sim, side, false):
 			if u.distance_to(e) <= BONE_STAFF_RANGE:
 				sim.deal_damage(u, e, dmg)
-	# 殉葬王冠：随机 1 名敌人失去 30% 最大生命（Boss 10%）
-	var crowns := _count_eqp(u, CROWN_ID)
+	# 殉葬王冠：随机 1 名敌人失去 30% 最大生命（Boss 10%；旧王冠属于 none，不翻倍）
+	var crowns := u.equips.count(CROWN_ID)
 	for _i: int in crowns:
 		var foes := _living_units(sim, side, false)
 		if foes.is_empty():
@@ -387,14 +399,24 @@ func on_death(sim: BattleSim, u: BattleUnit, _src: Variant) -> void:
 		var pct := CROWN_BOSS_MAXHP_PCT if e.footprint >= CROWN_BOSS_FOOTPRINT else CROWN_NORMAL_MAXHP_PCT
 		var dmg := maxi(1, int(round(float(e.max_hp) * pct)))
 		sim.deal_damage(u, e, dmg)
-	# 收魂镰：每有友军阵亡，存活的友军携带者攻击 +7%（每件独立，最多 10 次）
+	# 收魂镰：每有友军阵亡，存活的友军携带者攻击 +7%（每件独立，最多 10 次；
+	# 符文翻倍的那件每次阵亡 +2 层，仍是 10 层封顶）
 	for a: BattleUnit in _living_units(sim, side, true):
+		var scythe_extra := a.eqp_extra(LIFESCYTHE_ID)
+		var scythe_idx := 0
 		for i in a.equips.size():
 			if a.equips[i] != LIFESCYTHE_ID:
 				continue
-			if _inc_stack(a, "eqp:" + LIFESCYTHE_ID + "#" + str(i), LIFESCYTHE_MAX_STACKS):
+			# 按“第几把镰”计数（不是装备栏下标）：前 scythe_extra 把各 +2 层。
+			var gain := 1 + (1 if scythe_idx < scythe_extra else 0)
+			scythe_idx += 1
+			var added := 0
+			for _g: int in gain:
+				if _inc_stack(a, "eqp:" + LIFESCYTHE_ID + "#" + str(i), LIFESCYTHE_MAX_STACKS):
+					added += 1
+			if added > 0:
 				var base_atk := a.start_atk if a.start_atk > 0 else a.atk
-				var add := maxi(1, int(round(float(base_atk) * LIFESCYTHE_ATK_PCT)))
+				var add := maxi(1, int(round(float(base_atk) * LIFESCYTHE_ATK_PCT))) * added
 				_adjust(sim, a, {"atk": add})
 	# 亡灵转：每有角色阵亡（敌我都算），携带者最大生命 +5%（最多 10 次）
 	for a: BattleUnit in _all_living(sim):
@@ -555,7 +577,7 @@ func _num(v: Variant) -> float:
 func _count_eqp(u: BattleUnit, eqp_id: String) -> int:
 	if u == null:
 		return 0
-	return u.equips.count(eqp_id)
+	return u.eqp_count(eqp_id)
 
 
 func _all_living(sim: BattleSim) -> Array[BattleUnit]:

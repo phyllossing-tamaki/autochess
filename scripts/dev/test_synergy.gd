@@ -165,7 +165,8 @@ func _initialize() -> void:
 	for a: Dictionary in three_dwarves:
 		if a["id"] == "SYN_004":
 			dwarf3 = a
-	_check(dwarf3 != null and int(dwarf3["tier"]) == 2 and dwarf3["effect_id"] == "EFF_SYN_DWARF_3", "3 dwarves activates tier2 (2/3)")
+	_check(dwarf3 != null and int(dwarf3["tier"]) == 1 and dwarf3["effect_id"] == "EFF_SYN_DWARF_2",
+		"3 dwarves stays tier1 under 2/4/6 dwarf tiers")
 
 	# 每条常规羁绊的成员数 ≥ 顶档人数 + 1（独立羁绊不参与）。
 	var regular_counted := 0
@@ -190,7 +191,8 @@ func _initialize() -> void:
 				members += 1
 		if top_tier <= 0 or members < top_tier + 1:
 			bad_members.append("%s:%d<%d+1" % [sname, members, top_tier])
-	_check(regular_counted == 14 and bad_members.is_empty(), "every regular synergy has members >= top tier + 1")
+	_check(regular_counted == 15 and bad_members.is_empty(),
+		"every regular synergy has members >= top tier + 1 (15 incl new 重甲)")
 
 	print("synergy: %d passed, %d failed" % [_pass, _fail])
 	quit(0 if _fail == 0 else 1)

@@ -200,10 +200,11 @@ func _run_tests() -> void:
 		"arcane trial: 符文学徒 stands adjacent to 精灵法师 and 奥术宗师")
 	_check(_scene._run.population_cap() == 10 and _scene._board_population() == 6,
 		"arcane trial: Lv7 pop cap 10, board population 6")
-	_check(_scene._shop_pool.size() == 51 and _scene._card_by_id.has("CH_047")
+	_check(_scene._shop_pool.size() == 52 and _scene._card_by_id.has("CH_047")
 		and _scene._card_by_id.has("CH_048") and _scene._card_by_id.has("CH_049")
-		and _scene._card_by_id.has("CH_050") and _scene._card_by_id.has("CH_051"),
-		"shop pool has 51 chars incl CH_047~051")
+		and _scene._card_by_id.has("CH_050") and _scene._card_by_id.has("CH_051")
+		and _scene._card_by_id.has("CH_052"),
+		"shop pool has 52 chars incl CH_047~052")
 	var rows: Array = _scene._hud._synergy_rows()
 	var mage_row: Dictionary = {}
 	var human_row: Dictionary = {}

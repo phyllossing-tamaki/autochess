@@ -30,6 +30,7 @@ var talent_by_char: Dictionary = {
 var talent_by_class: Dictionary = {
 	"守卫": ["hp", 15.0],
 	"战士": ["atk", 2.0],
+	"重甲": ["def", 1.5],
 	"游侠": ["atk_speed", 0.08],
 	"法师": ["skill_amp", 0.15],
 	"辅助": ["mana_regen", 2.0],
@@ -329,7 +330,7 @@ func _reset_state() -> void:
 func _count_equip(u: BattleUnit, eqp_id: String) -> int:
 	if u == null:
 		return 0
-	return u.equips.count(eqp_id)
+	return u.eqp_count(eqp_id)
 
 
 func _equip_rule(sim: BattleSim) -> EquipRules:

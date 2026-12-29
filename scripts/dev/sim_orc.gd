@@ -107,6 +107,7 @@ func _beat(ids: Array, seed: int, cfg: Dictionary, foes: Array = [], fm: float =
 					var s := str(eq)
 					if s != "":
 						u.equips.append(s)
+	LegacyDwarf.restore_old_stats(b, 1)
 	LegacyOrc.freeze_old_orc_side(b, _chars_rows, 1)
 	for u: BattleUnit in b:
 		u.max_hp = maxi(1, int(round(float(u.max_hp) * fm)))
@@ -115,6 +116,7 @@ func _beat(ids: Array, seed: int, cfg: Dictionary, foes: Array = [], fm: float =
 	LegacyHunt.freeze_old_hunt_side(b, _chars_rows, 1)
 	LegacyMage.freeze_old_mage_side(b, _chars_rows, 1)
 	LegacyElf.freeze_old_elf_side(b, _chars_rows, 1)
+	LegacyDwarf.freeze_old_dwarf_side(b, _chars_rows, 1)
 	var sim := BattleSim.new(seed)
 	sim.bounds = Rect2i(0, 0, 8, 4)
 	var res := EffectResolver.new(_effects)
@@ -125,6 +127,7 @@ func _beat(ids: Array, seed: int, cfg: Dictionary, foes: Array = [], fm: float =
 	var blood_r := BloodRules.new()
 	var undead_r := UndeadRules.new()
 	sim.rules.append(EquipRules.new())
+	sim.rules.append(LegacyDwarf.make_rune_rule(true))
 	sim.rules.append(human_r)
 	sim.rules.append(oath_r)
 	sim.rules.append(VitalityRules.new())

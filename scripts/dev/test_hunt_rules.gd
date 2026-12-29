@@ -160,13 +160,13 @@ func _test_data() -> void:
 	var c45: Dictionary = chars.get("CH_045", {})
 	var c46: Dictionary = chars.get("CH_046", {})
 	_check(str(c44.get("name_zh", "")) == "野猪" and str(c44.get("race", "")) == "野兽"
-		and str(c44.get("class", "")) == "守卫" and str(c44.get("rarity", "")) == "优秀"
+		and str(c44.get("class", "")) == "重甲" and str(c44.get("rarity", "")) == "优秀"
 		and int(c44.get("cost", 0)) == 20 and int(c44.get("hp", 0)) == 130
 		and int(c44.get("atk", 0)) == 14 and int(c44.get("def", 0)) == 7
 		and int(c44.get("atk_speed", 0)) == 10 and int(c44.get("range", 0)) == 1
 		and int(c44.get("mana", 0)) == 0 and str(c44.get("skill_id", "")) == "SKL_032"
 		and str(c44.get("icon", "")) == "warrior",
-		"CH_044 野猪 data: 野兽/守卫/优秀20, 130/14/7, 10/1/0, SKL_032, warrior")
+		"CH_044 野猪 data: 野兽/重甲/优秀20, 130/14/7, 10/1/0, SKL_032, warrior (v1.0 符文工坊改重甲)")
 	_check(str(c45.get("name_zh", "")) == "梦魇" and str(c45.get("race", "")) == "恶魔"
 		and str(c45.get("class", "")) == "刺客" and str(c45.get("rarity", "")) == "传说"
 		and int(c45.get("cost", 0)) == 100 and int(c45.get("hp", 0)) == 160

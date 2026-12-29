@@ -219,13 +219,13 @@ func _run_tests() -> void:
 		if scard is Dictionary and str((scard as Dictionary).get("id", "")) == "CH_009":
 			goblin_card_syn = str((scard as Dictionary).get("syn", ""))
 	var goblin_row: Dictionary = dl.call("get_character", "CH_009") as Dictionary
-	_check(_scene._shop_pool.size() == 51 and _scene._card_by_id.has("CH_044")
+	_check(_scene._shop_pool.size() == 52 and _scene._card_by_id.has("CH_044")
 		and _scene._card_by_id.has("CH_045") and _scene._card_by_id.has("CH_046")
 		and _scene._card_by_id.has("CH_047") and _scene._card_by_id.has("CH_048")
 		and _scene._card_by_id.has("CH_049") and _scene._card_by_id.has("CH_050")
-		and _scene._card_by_id.has("CH_051")
+		and _scene._card_by_id.has("CH_051") and _scene._card_by_id.has("CH_052")
 		and goblin_card_syn == "战士 / 兽人" and str(goblin_row.get("class", "")) == "战士",
-		"shop pool has 51 chars incl CH_044~051; CH_009 card 战士 / 兽人")
+		"shop pool has 52 chars incl CH_044~052; CH_009 card 战士 / 兽人")
 	var rows: Array = _scene._hud._synergy_rows()
 	var sin_row: Dictionary = {}
 	var beast_row: Dictionary = {}

@@ -113,8 +113,10 @@ func on_cast_start(sim: BattleSim, u: BattleUnit) -> void:
 	if _tier[u.side] >= 1 and _is_demon(u):
 		var cast_cost := maxi(1, int(round(float(u.max_hp) * cast_blood_pct)))
 		pay_blood(sim, u, cast_cost)
+	# 血祭杖：扣血 8%（符文翻倍 16%）；真的带两件时保持现状（仍只扣一次 8%）。
 	if u.equips.count(BLOOD_STAFF_ID) > 0:
-		var staff_cost := maxi(1, int(round(float(u.max_hp) * staff_blood_pct)))
+		var staff_mult := 2 if u.eqp_extra(BLOOD_STAFF_ID) > 0 else 1
+		var staff_cost := maxi(1, int(round(float(u.max_hp) * staff_blood_pct * float(staff_mult))))
 		pay_blood(sim, u, staff_cost)
 
 
@@ -125,7 +127,10 @@ func skill_curse_bonus(_sim: BattleSim, u: BattleUnit) -> float:
 	var bonus := 0.0
 	if _tier[u.side] >= 1 and _is_demon(u):
 		bonus += cast_damage_pct
-	bonus += staff_damage_pct * float(u.equips.count(BLOOD_STAFF_ID))
+	# 血祭杖：层数加成 60% × (真实件数 + 符文多算)；真的带两件且无符文时保持 120%。
+	var staff_n := u.equips.count(BLOOD_STAFF_ID)
+	if staff_n > 0:
+		bonus += staff_damage_pct * float(staff_n + u.eqp_extra(BLOOD_STAFF_ID))
 	return bonus
 
 
@@ -135,8 +140,10 @@ func skill_damage_bonus(_sim: BattleSim, u: BattleUnit) -> float:
 	var bonus := 0.0
 	if _tier[u.side] >= 1 and _is_demon(u):
 		bonus += cast_damage_pct
+	# 血祭杖：伤害 +60%（符文翻倍 +120%）；真的带两件时保持现状（不叠加更不高过翻倍）。
 	if u.equips.count(BLOOD_STAFF_ID) > 0:
-		bonus += staff_damage_pct
+		var staff_mult := 2 if u.eqp_extra(BLOOD_STAFF_ID) > 0 else 1
+		bonus += staff_damage_pct * float(staff_mult)
 	if u.skill_id == SKILL_BLOOD_FLAME:
 		bonus += BLOOD_FLAME_MISSING_PCT * float(_missing_steps(u))
 	return bonus
@@ -270,17 +277,31 @@ func _missing_steps(u: BattleUnit) -> int:
 
 
 func _apply_static_lifesteal(u: BattleUnit) -> void:
-	if u == null or _lifesteal_added.has(u):
+	if u == null:
 		return
 	var add := 0.0
-	var swords := u.equips.count(DRINK_BLOOD_SWORD_ID)
+	var swords := u.eqp_count(DRINK_BLOOD_SWORD_ID)
 	if swords > 0:
 		add += drink_blood_pct * float(swords)
-	if _tier[u.side] >= 2 and _is_demon(u):
+	if u.side >= 0 and u.side < 2 and _tier[u.side] >= 2 and _is_demon(u):
 		add += demon4_lifesteal_pct
-	if add > 0.0:
-		u.lifesteal += add
+	var cur := float(_lifesteal_added.get(u, 0.0))
+	var delta := add - cur
+	if absf(delta) <= 1e-12:
+		return
+	u.lifesteal = maxf(0.0, u.lifesteal + delta)
+	if add > 1e-12:
 		_lifesteal_added[u] = add
+	else:
+		_lifesteal_added.erase(u)
+
+
+## 符文工坊：核心转移后同步开战一次性吸血（饮血剑翻倍部分补给新核心、旧核心收回）。
+func on_core_changed(_sim: BattleSim, old_core: BattleUnit, new_core: BattleUnit) -> void:
+	if old_core != null:
+		_apply_static_lifesteal(old_core)
+	if new_core != null:
+		_apply_static_lifesteal(new_core)
 
 
 func _refresh_unit(sim: BattleSim, u: BattleUnit) -> void:
@@ -301,7 +322,7 @@ func _refresh_unit(sim: BattleSim, u: BattleUnit) -> void:
 	var speed_pct := 0.0
 	if _tier[u.side] >= 2 and _is_demon(u):
 		speed_pct += demon4_speed_pct * float(steps)
-	var boots := u.equips.count(CRIMSON_BOOTS_ID)
+	var boots := u.eqp_count(CRIMSON_BOOTS_ID)
 	if boots > 0:
 		speed_pct += boots_speed_pct * float(boots) * float(steps)
 	var desired_factor := 1.0 / (1.0 + speed_pct)

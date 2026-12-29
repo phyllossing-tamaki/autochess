@@ -209,8 +209,9 @@ func _run_tests() -> void:
 		and _scene._card_by_id.has("CH_046") and _scene._card_by_id.has("CH_047")
 		and _scene._card_by_id.has("CH_048") and _scene._card_by_id.has("CH_049")
 		and _scene._card_by_id.has("CH_050") and _scene._card_by_id.has("CH_051")
-		and _scene._shop_pool.size() == 51,
-		"shop pool includes CH_042~CH_051 (51 characters)")
+		and _scene._card_by_id.has("CH_052")
+		and _scene._shop_pool.size() == 52,
+		"shop pool includes CH_042~CH_052 (52 characters)")
 	var rows: Array = _scene._hud._synergy_rows()
 	var orc_row: Dictionary = {}
 	for r: Dictionary in rows:
@@ -383,13 +384,13 @@ func _run_tests() -> void:
 		"goblin trial stars: 哥布林3★, 盾卫3★, 骑士2★")
 	_check(sguard != null and sguard.equips.has("EQP_033"),
 		"goblin trial: 3★ shieldguard carries EQP_033 战帮大旗")
-	_check(_scene._shop_pool.size() == 51 and _scene._card_by_id.has("CH_042")
+	_check(_scene._shop_pool.size() == 52 and _scene._card_by_id.has("CH_042")
 		and _scene._card_by_id.has("CH_043") and _scene._card_by_id.has("CH_044")
 		and _scene._card_by_id.has("CH_045") and _scene._card_by_id.has("CH_046")
 		and _scene._card_by_id.has("CH_047") and _scene._card_by_id.has("CH_048")
 		and _scene._card_by_id.has("CH_049") and _scene._card_by_id.has("CH_050")
-		and _scene._card_by_id.has("CH_051"),
-		"goblin trial reuses full shop pool (51 characters)")
+		and _scene._card_by_id.has("CH_051") and _scene._card_by_id.has("CH_052"),
+		"goblin trial reuses full shop pool (52 characters)")
 	_scene._on_start_battle()
 	_scene._tick_timer.stop()
 	# 开战召来的杂兵：4 兽人 tier2，非暴徒白色；大旗加成来自 3★盾卫

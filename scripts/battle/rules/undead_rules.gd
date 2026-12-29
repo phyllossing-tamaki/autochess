@@ -211,7 +211,7 @@ func _baby_row() -> Dictionary:
 func _count_eqp(u: BattleUnit, eqp_id: String) -> int:
 	if u == null:
 		return 0
-	return u.equips.count(eqp_id)
+	return u.eqp_count(eqp_id)
 
 
 func _star_hp_mult(star: int) -> float:
