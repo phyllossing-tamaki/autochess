@@ -443,6 +443,8 @@ var _save_cleared: bool = false
 var _last_saved_json: String = ""
 
 var sim: BattleSim
+## 战斗音效规则：一拍只记数，拍末统一播放（不参与结算）。
+var _battle_sfx: BattleSfx
 ## 战斗效果运行时（光环/羁绊 modifier + 触发）；每回合 _start 重建。
 var _resolver: EffectResolver
 ## 角色格位光环控制器（布阵锁定，开战结算一次，来源死亡移除）。
@@ -561,6 +563,14 @@ func _ready() -> void:
 	if TRIAL_IDS.has(_trial_bd):
 		run_flow = false
 		_apply_trial_setup()
+	# 正式流程商店去掉暂不上架的占位神话角色（试玩入口保持 52 名）。
+	if run_flow:
+		var filtered: Array = []
+		for card: Variant in _shop_pool:
+			if card is Dictionary and Economy.SHOP_HIDDEN_IDS.has(str((card as Dictionary).get("id", ""))):
+				continue
+			filtered.append(card)
+		_shop_pool = filtered
 	var resumed := false
 	if run_flow and not resume_data.is_empty():
 		_run.from_dict(resume_data)
@@ -953,6 +963,9 @@ func _start() -> void:
 	var relic_rules := RelicRules.new()
 	relic_rules.set_side_relics(0, _run.relics)
 	sim.rules.append(relic_rules)
+	# 音效规则只收事件，插在流派规则前，保持 Orc/Hunt/Arcane/Arrow 尾部顺序（旧测试按此断言）。
+	_battle_sfx = BattleSfx.new()
+	sim.rules.append(_battle_sfx)
 	# 战帮规则在狩猎之前；狩猎规则在奥术之前；奥术超载其次；箭雨规则放最后（回合末还原全部临时加成）。
 	sim.rules.append(OrcRules.new())
 	sim.rules.append(HuntRules.new())
@@ -1301,12 +1314,16 @@ func _on_tick() -> void:
 		prev[u] = Vector2i(u.x, u.y)
 		prev_jump[u] = u.jump_seq
 		alive_before[u] = u.is_alive()
+	if _battle_sfx != null:
+		_battle_sfx.begin_tick(_units)
 	sim.step()
 	if _resolver != null:
 		_resolver.tick()
 		# DOT 致死必须立刻走死亡流程（否则等待复生的最后一人会被误判负）。
 		sim.process_pending_deaths()
 		_resolver.refresh_conditions()
+	if _battle_sfx != null:
+		_battle_sfx.end_tick(_units)
 	for u: BattleUnit in _units:
 		if bool(alive_before.get(u, false)) and not u.is_alive():
 			if _auras != null and not sim.will_return(u):
@@ -1343,6 +1360,30 @@ func _show_hint(text: String) -> void:
 	_hint_text = text
 	_hint_timer.start()
 	queue_redraw()
+
+
+func _sfx_node() -> Node:
+	if not is_inside_tree():
+		return null
+	return get_node_or_null("/root/Sfx")
+
+
+func _sfx_ui(id: String) -> void:
+	var s := _sfx_node()
+	if s != null:
+		s.call("ui", id)
+
+
+func _sfx_play(id: String, pitch: float = 1.0) -> void:
+	var s := _sfx_node()
+	if s != null:
+		s.call("play", id, pitch)
+
+
+## 拒绝提示：弹提示并响 ui_error。
+func _error_hint(text: String) -> void:
+	_show_hint(text)
+	_sfx_ui("ui_error")
 
 
 func _clear_hint() -> void:
@@ -1383,6 +1424,7 @@ func _on_start_battle() -> void:
 		if sim != null:
 			sim.start_battle()
 		_result_text = ""
+		_sfx_play("battle_start")
 		_tick_timer.start()
 		queue_redraw()
 		return
@@ -1411,6 +1453,7 @@ func _begin_battle_playback() -> void:
 	if sim != null:
 		sim.start_battle()
 	_result_text = ""
+	_sfx_play("battle_start")
 	_tick_timer.start()
 	queue_redraw()
 
@@ -1581,6 +1624,8 @@ func _on_sim_event(event: String, payload: Dictionary) -> void:
 		var sw_primary: Variant = payload.get("primary", payload.get("target", null))
 		if sw_primary is BattleUnit and _hud != null:
 			_hud.add_sweep_fx(sw_primary as BattleUnit)
+	if _battle_sfx != null:
+		_battle_sfx.on_event(event, payload)
 
 
 func _orc_rule() -> OrcRules:
@@ -1876,6 +1921,7 @@ func _finish_battle(win: bool) -> void:
 		settle["hunt_rewards"] = res.get("rewards", []) if not res.is_empty() else []
 	_run.last_settle = settle
 	_result_text = _settle_text(settle)
+	_sfx_play("victory" if win else "defeat")
 	_update_visuals()
 	queue_redraw()
 	_save_run()
@@ -2099,6 +2145,7 @@ func _settle_text(s: Dictionary) -> String:
 
 
 func _continue_after_settle() -> void:
+	_sfx_ui("ui_click")
 	if _run.run_flow:
 		if _run.is_game_over():
 			_open_run_end()
@@ -2156,7 +2203,9 @@ func _on_route_chosen(i: int) -> void:
 	if not _run.run_flow:
 		return
 	if not _run.choose_option(i):
+		_sfx_ui("ui_error")
 		return
+	_sfx_ui("ui_click")
 	_board_view.clear_selected()
 	_start()
 	_enter_prepare()
@@ -2611,14 +2660,18 @@ func _buy_xp() -> void:
 	if not _run.is_prepare():
 		return
 	if _run.level >= Economy.LEVEL_MAX:
-		_show_hint("已满级（%d 级）" % Economy.LEVEL_MAX)
+		_error_hint("已满级（%d 级）" % Economy.LEVEL_MAX)
 		print("[shop] 已满级（%d 级）" % _run.level)
 		return
 	if not _run.spend(Economy.XP_COST):
-		_show_hint("金币不足：购买经验需要 %d，当前 %d" % [Economy.XP_COST, _run.gold])
+		_error_hint("金币不足：购买经验需要 %d，当前 %d" % [Economy.XP_COST, _run.gold])
 		print("[shop] 金币不足：购买经验需要 %d，当前 %d" % [Economy.XP_COST, _run.gold])
 		return
 	var levels := _run.add_exp(Economy.XP_PER_BUY)
+	if levels > 0:
+		_sfx_ui("ui_level_up")
+	else:
+		_sfx_ui("ui_buy")
 	print("[shop] 购买经验 +%d（-%d 金，剩余 %d）：Lv%d %d/%d%s" % [
 		Economy.XP_PER_BUY, Economy.XP_COST, _run.gold, _run.level,
 		_run.exp, maxi(0, _run.xp_to_next_level()), "（升级）" if levels > 0 else ""])
@@ -2630,14 +2683,15 @@ func _reroll_shop() -> void:
 	if not _run.is_prepare():
 		return
 	if _run.shop_locked:
-		_show_hint("商店已锁定，先解锁再刷新")
+		_error_hint("商店已锁定，先解锁再刷新")
 		print("[shop] 商店已锁定，先解锁再刷新")
 		return
 	if not _run.spend(Economy.REFRESH_COST):
-		_show_hint("金币不足：刷新需要 %d，当前 %d" % [Economy.REFRESH_COST, _run.gold])
+		_error_hint("金币不足：刷新需要 %d，当前 %d" % [Economy.REFRESH_COST, _run.gold])
 		print("[shop] 金币不足：刷新需要 %d，当前 %d" % [Economy.REFRESH_COST, _run.gold])
 		return
 	_roll_shop()
+	_sfx_ui("ui_reroll")
 	queue_redraw()
 
 
@@ -2694,7 +2748,7 @@ func _buy_card_to_bench(index: int) -> void:
 		return
 	var slot := _run.first_empty_bench()
 	if slot < 0:
-		_show_hint("备战席已满")
+		_error_hint("备战席已满")
 		print("[shop] 备战席已满，无法购买")
 		return
 	_buy_card_to_slot(index, slot)
@@ -2710,12 +2764,13 @@ func _buy_card_to_slot(index: int, slot: int) -> bool:
 		return false
 	var cost := int(card["cost"])
 	if not _run.spend(cost):
-		_show_hint("金币不足：需要 %d，当前 %d" % [cost, _run.gold])
+		_error_hint("金币不足：需要 %d，当前 %d" % [cost, _run.gold])
 		print("[shop] 金币不足：需要 %d，当前 %d" % [cost, _run.gold])
 		return false
 	_run.mark_sold(index)
 	_run.put_bench(slot, _run.new_bench_entry(card))
 	_try_merge_all()
+	_sfx_ui("ui_buy")
 	print("[shop] 购买 %s（-%d 金币，剩余 %d）：备战席 %d" % [card["name"], cost, _run.gold, slot])
 	queue_redraw()
 	return true
@@ -2729,23 +2784,25 @@ func _buy_card_to_board(index: int, cell: Vector2i) -> bool:
 	if card.is_empty():
 		return false
 	if not _can_deploy_more():
-		_show_hint("人口已满（%d/%d），先升级或下阵" % [_board_population(), _run.population_cap()])
+		_error_hint("人口已满（%d/%d），先升级或下阵" % [_board_population(), _run.population_cap()])
 		print("[shop] 人口已满，无法上阵")
 		return false
 	if _run.run_flow and cell.x >= RunRoute.FRONT_COL:
-		_show_hint(RunFlowText.HINT_LEFT_HALF)
+		_error_hint(RunFlowText.HINT_LEFT_HALF)
 		return false
 	if not _cell_free_for(cell):
+		_sfx_ui("ui_error")
 		print("[shop] 目标格已被占用")
 		return false
 	var cost := int(card["cost"])
 	if not _run.spend(cost):
-		_show_hint("金币不足：需要 %d，当前 %d" % [cost, _run.gold])
+		_error_hint("金币不足：需要 %d，当前 %d" % [cost, _run.gold])
 		print("[shop] 金币不足：需要 %d，当前 %d" % [cost, _run.gold])
 		return false
 	_run.mark_sold(index)
 	_add_char(String(card["id"]), String(card["tex"]), cell.x, cell.y, card.get("stats", {}))
 	_try_merge_all()
+	_sfx_ui("ui_buy")
 	print("[shop] 购买 %s（-%d 金币，剩余 %d）：上阵 %s" % [card["name"], cost, _run.gold, cell])
 	_update_visuals()
 	return true
@@ -2766,17 +2823,19 @@ func _bench_to_board(slot: int, cell: Vector2i) -> bool:
 		if target != null:
 			return _swap_bench_with_board(slot, target)
 	if not _can_deploy_more():
-		_show_hint("人口已满（%d/%d），先升级或下阵" % [_board_population(), _run.population_cap()])
+		_error_hint("人口已满（%d/%d），先升级或下阵" % [_board_population(), _run.population_cap()])
 		print("[bench] 人口已满，无法上阵")
 		return false
 	if _run.run_flow and cell.x >= RunRoute.FRONT_COL:
-		_show_hint(RunFlowText.HINT_LEFT_HALF)
+		_error_hint(RunFlowText.HINT_LEFT_HALF)
 		return false
 	if not _cell_free_for(cell):
+		_sfx_ui("ui_error")
 		return false
 	_run.take_bench(slot)
 	var tex: Texture2D = _shop_textures.get(String(entry.get("tex_key", "")), null)
 	_place_unit_on_board(u, tex, cell)
+	_sfx_ui("ui_click")
 	print("[bench] %s 上阵 %s" % [entry["name"], cell])
 	return true
 
@@ -2898,6 +2957,7 @@ func _move_board_unit(u: BattleUnit, cell: Vector2i) -> void:
 	u.x = cell.x
 	u.y = cell.y
 	_move_anim.erase(u)
+	_sfx_ui("ui_click")
 	print("[drag] %s 移动到 %s" % [_display_name(u), cell])
 	_update_visuals()
 
@@ -2922,6 +2982,7 @@ func _board_to_bench(u: BattleUnit, slot: int) -> void:
 	var entry := _make_bench_entry(u)
 	_remove_board_unit(u)
 	_run.put_bench(slot, entry)
+	_sfx_ui("ui_click")
 	print("[drag] %s 放入备战席 %d" % [entry["name"], slot])
 	_update_visuals()
 
@@ -2944,6 +3005,7 @@ func _swap_bench_with_board(slot: int, target: BattleUnit) -> bool:
 	_remove_board_unit(target)
 	_run.put_bench(slot, _make_bench_entry(target))
 	_place_unit_on_board(bench_unit, tex, cell)
+	_sfx_ui("ui_click")
 	print("[drag] %s 上阵 %s，%s 回到备战席 %d" % [bench_name, cell, target_name, slot])
 	return true
 
@@ -2966,6 +3028,7 @@ func _swap_board_with_bench(u: BattleUnit, slot: int) -> bool:
 	_remove_board_unit(u)
 	_run.put_bench(slot, _make_bench_entry(u))
 	_place_unit_on_board(bench_unit, tex, cell)
+	_sfx_ui("ui_click")
 	print("[drag] %s 与备战席 %s 交换（%s 上阵 %s）" % [u_name, bench_name, bench_name, cell])
 	return true
 
@@ -2984,6 +3047,7 @@ func _swap_board_units(a: BattleUnit, b: BattleUnit) -> void:
 	b.y = ay
 	_move_anim.erase(a)
 	_move_anim.erase(b)
+	_sfx_ui("ui_click")
 	print("[drag] %s ↔ %s 交换位置 %s / %s" % [_display_name(a), _display_name(b), Vector2i(a.x, a.y), Vector2i(b.x, b.y)])
 	_update_visuals()
 
@@ -3030,6 +3094,7 @@ func _sell_bench(slot: int) -> void:
 	_run.return_unit_equips(u)
 	_run.gain(refund)
 	_run.return_copies_to_pool(String(entry["id"]), star)
+	_sfx_ui("ui_sell")
 	print("[shop] 出售 %s（%d★，+%d 金币，剩余 %d）" % [entry["name"], star, refund, _run.gold])
 	queue_redraw()
 
@@ -3045,6 +3110,7 @@ func _sell_board(u: BattleUnit) -> void:
 	_remove_board_unit(u)
 	_run.gain(refund)
 	_run.return_copies_to_pool(u.id, maxi(1, u.star))
+	_sfx_ui("ui_sell")
 	print("[shop] 出售 %s（%d★，+%d 金币，剩余 %d）" % [name, maxi(1, u.star), refund, _run.gold])
 	_update_visuals()
 
@@ -3059,6 +3125,7 @@ func _sell_at(pos: Vector2) -> void:
 	if u != null and u.side == 0:
 		_sell_board(u)
 		return
+	_sfx_ui("ui_error")
 	print("[shop] 鼠标下没有可出售的我方单位")
 
 
@@ -3174,6 +3241,7 @@ func _drop_shop(pos: Vector2) -> void:
 		if slot >= 0:
 			_buy_card_to_slot(_drag.index, slot)
 		else:
+			_sfx_ui("ui_error")
 			print("[shop] 备战席已满，取消购买")
 		return
 	var cell := _board_cell_at(pos)
@@ -3192,6 +3260,7 @@ func _drop_bench(pos: Vector2) -> void:
 	if slot >= 0:
 		if slot != _drag.index:
 			_run.swap_bench(slot, _drag.index)
+			_sfx_ui("ui_click")
 			queue_redraw()
 		return
 	var cell := _board_cell_at(pos)
@@ -3224,10 +3293,12 @@ func _drop_board(pos: Vector2) -> void:
 			_swap_board_units(u, target)
 		return
 	if _run.run_flow and cell.x >= RunRoute.FRONT_COL:
-		_show_hint(RunFlowText.HINT_LEFT_HALF)
+		_error_hint(RunFlowText.HINT_LEFT_HALF)
 		return
 	if _cell_free_for(cell, u):
 		_move_board_unit(u, cell)
+	else:
+		_sfx_ui("ui_error")
 
 
 # ---------------------------------------------------------------------------
@@ -3511,15 +3582,18 @@ func _on_equip_drag_release(pos: Vector2) -> void:
 		if target == null or target.side != 0:
 			target = _bench_unit_at_screen(pos)
 		if target == null or target.side != 0:
-			_show_hint("请拖到棋盘或备战席的我方单位上")
+			_error_hint("请拖到棋盘或备战席的我方单位上")
 		else:
 			var reason := _run.can_equip(target, eqp_id, _units)
 			if reason != "":
-				_show_hint(reason)
+				_error_hint(reason)
 			elif _run.equip(target, eqp_id, _units):
+				_sfx_ui("ui_click")
 				_clamp_inventory_page()
 				if _info_unit == target:
 					_refresh_info()
+			else:
+				_sfx_ui("ui_error")
 	queue_redraw()
 
 
@@ -3531,13 +3605,16 @@ func _try_info_equip_click(pos: Vector2) -> bool:
 		if not rect.has_point(pos):
 			continue
 		if not _run.is_prepare():
-			_show_hint("仅准备阶段可调整装备")
+			_error_hint("仅准备阶段可调整装备")
 			return true
 		var eqp_id := str(item.get("id", ""))
 		if _run.unequip(_info_unit, eqp_id):
+			_sfx_ui("ui_click")
 			_clamp_inventory_page()
 			_refresh_info()
 			queue_redraw()
+		else:
+			_sfx_ui("ui_error")
 		return true
 	return false
 
@@ -3689,6 +3766,7 @@ func _open_forge(eqp_id: String) -> void:
 	_forge_eqp_id = eqp_id
 	if str(row.get("rarity", "")).strip_edges() == "基础":
 		_run.forge_options(eqp_id)
+	_sfx_ui("ui_click")
 	queue_redraw()
 
 
@@ -3704,9 +3782,11 @@ func _handle_forge_click(pos: Vector2) -> bool:
 		return false
 	if FORGE_CLOSE_RECT.has_point(pos):
 		_close_forge()
+		_sfx_ui("ui_click")
 		return true
 	if not FORGE_RECT.has_point(pos):
 		_close_forge()
+		_sfx_ui("ui_click")
 		return true
 	var entries := _forge_entries()
 	for i in entries.size():
@@ -3724,11 +3804,11 @@ func _handle_forge_click(pos: Vector2) -> bool:
 
 func _try_forge_entry(er: Dictionary) -> void:
 	if not bool(er.get("can", false)):
-		_show_hint("无法锻造：%s" % _forge_entry_status(er))
+		_error_hint("无法锻造：%s" % _forge_entry_status(er))
 		return
 	var kind := str(er.get("kind", ""))
 	if (kind == "legend" or kind == "mythic") and not FORGE_ANYWHERE:
-		_show_hint("需要在休息处或锻造事件中锻造")
+		_error_hint("需要在休息处或锻造事件中锻造")
 		return
 	var target_id := str(er.get("id", ""))
 	var ok := false
@@ -3739,8 +3819,9 @@ func _try_forge_entry(er: Dictionary) -> void:
 	elif kind == "mythic":
 		ok = _run.forge_mythic(_forge_eqp_id, target_id)
 	if not ok:
-		_show_hint("锻造失败（材料或金币不足）")
+		_error_hint("锻造失败（材料或金币不足）")
 		return
+	_sfx_ui("ui_buy")
 	_show_hint("锻造成功：%s" % _equip_name(target_id))
 	_clamp_inventory_page()
 	var base_row := DataLoader.get_equipment(_forge_eqp_id)
@@ -3755,13 +3836,14 @@ func _try_forge_entry(er: Dictionary) -> void:
 
 func _refresh_forge_panel() -> void:
 	if not _run.can_refresh_forge(_forge_eqp_id):
-		_show_hint("已显示全部可锻造装备")
+		_error_hint("已显示全部可锻造装备")
 		return
 	if not _run.can_afford(RunState.FORGE_REFRESH_COST):
-		_show_hint("金币不足：刷新需要 %d，当前 %d" % [RunState.FORGE_REFRESH_COST, _run.gold])
+		_error_hint("金币不足：刷新需要 %d，当前 %d" % [RunState.FORGE_REFRESH_COST, _run.gold])
 		return
 	_run.refresh_forge_options(_forge_eqp_id)
 	_run.forge_options(_forge_eqp_id)
+	_sfx_ui("ui_reroll")
 	queue_redraw()
 
 
@@ -3777,6 +3859,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func _open_pause_menu() -> void:
 	if not _run.run_flow or _pause_menu == null:
 		return
+	_sfx_ui("ui_click")
 	_pause_menu.open()
 
 
@@ -3800,6 +3883,7 @@ func _handle_input(event: InputEvent) -> void:
 			if key.keycode == KEY_ESCAPE:
 				if _forge_open:
 					_close_forge()
+					_sfx_ui("ui_click")
 					if _run.run_flow:
 						get_viewport().set_input_as_handled()
 					return
@@ -3818,6 +3902,7 @@ func _handle_input(event: InputEvent) -> void:
 						return
 					if _info_panel != null and _info_panel.visible:
 						_close_info()
+						_sfx_ui("ui_click")
 						get_viewport().set_input_as_handled()
 						return
 					_open_pause_menu()
@@ -3870,23 +3955,29 @@ func _handle_input(event: InputEvent) -> void:
 		if _forge_open:
 			if _handle_forge_click(mb.position):
 				return
+		var closed_info_by_click := false
 		if _info_panel != null and _info_panel.visible:
 			if _try_info_equip_click(mb.position):
 				return
 			if not _info_panel.get_global_rect().has_point(mb.position):
 				_close_info()
+				closed_info_by_click = true
 		# 商店卡 / 备战席单位 / 棋盘单位：按下先记 pending，抬起时再分点击或拖拽。
 		if _on_left_press(mb.position):
 			return
 		if INVENTORY_ITEM_TAB_RECT.has_point(mb.position):
-			_inventory_tab = 1
-			_inventory_page = 0
-			queue_redraw()
+			if _inventory_tab != 1 or _inventory_page != 0:
+				_inventory_tab = 1
+				_inventory_page = 0
+				_sfx_ui("ui_tab")
+				queue_redraw()
 			return
 		if INVENTORY_EQUIP_TAB_RECT.has_point(mb.position):
-			_inventory_tab = 0
-			_inventory_page = 0
-			queue_redraw()
+			if _inventory_tab != 0 or _inventory_page != 0:
+				_inventory_tab = 0
+				_inventory_page = 0
+				_sfx_ui("ui_tab")
+				queue_redraw()
 			return
 		if _run.is_prepare() and _inventory_tab == 0:
 			var hit_eq: Dictionary = _inventory_row_at(mb.position)
@@ -3894,12 +3985,19 @@ func _handle_input(event: InputEvent) -> void:
 				_begin_equip_drag(str(hit_eq.get("id", "")), mb.position)
 				return
 		if INVENTORY_PAGE_PREV_RECT.has_point(mb.position):
-			_inventory_page = maxi(0, _inventory_page - 1)
-			queue_redraw()
+			var prev_page := maxi(0, _inventory_page - 1)
+			if prev_page != _inventory_page:
+				_inventory_page = prev_page
+				_sfx_ui("ui_tab")
+				queue_redraw()
 			return
 		if INVENTORY_PAGE_NEXT_RECT.has_point(mb.position):
-			_inventory_page = mini(_inventory_pages() - 1, _inventory_page + 1)
-			queue_redraw()
+			var old_page := _inventory_page
+			var next_page := mini(_inventory_pages() - 1, old_page + 1)
+			if next_page != old_page:
+				_inventory_page = next_page
+				_sfx_ui("ui_tab")
+				queue_redraw()
 			return
 		if SHOP_START_BTN.has_point(mb.position):
 			if _run.is_prepare():
@@ -3913,32 +4011,42 @@ func _handle_input(event: InputEvent) -> void:
 			return
 		if _run.is_prepare() and SHOP_LOCK_BTN.has_point(mb.position):
 			_run.shop_locked = not _run.shop_locked
+			_sfx_ui("ui_lock")
 			queue_redraw()
 			return
 		if RP_TAB_INFO.has_point(mb.position):
-			_right_tab = 0
-			queue_redraw()
+			if _right_tab != 0:
+				_right_tab = 0
+				_sfx_ui("ui_tab")
+				queue_redraw()
 			return
 		if RP_TAB_DMG.has_point(mb.position):
-			_right_tab = 1
-			queue_redraw()
+			if _right_tab != 1:
+				_right_tab = 1
+				_sfx_ui("ui_tab")
+				queue_redraw()
 			return
 		if _right_tab == 1 and DMG_TAB_TEAM.has_point(mb.position):
-			_damage_tab = 0
-			queue_redraw()
+			if _damage_tab != 0:
+				_damage_tab = 0
+				_sfx_ui("ui_tab")
+				queue_redraw()
 			return
 		if _right_tab == 1 and DMG_TAB_ENEMY.has_point(mb.position):
-			_damage_tab = 1
-			queue_redraw()
+			if _damage_tab != 1:
+				_damage_tab = 1
+				_sfx_ui("ui_tab")
+				queue_redraw()
 			return
 		if _right_tab == 1:
 			for row in _damage_row_layout():
 				var rr: Rect2 = row["rect"]
 				if rr.has_point(mb.position):
 					_open_info(row["unit"] as BattleUnit)
+					_sfx_ui("ui_click")
 					return
-		if _info_panel != null and _info_panel.visible and not _info_panel.get_global_rect().has_point(mb.position):
-			_close_info()
+		if closed_info_by_click:
+			_sfx_ui("ui_click")
 	elif mb.button_index == MOUSE_BUTTON_RIGHT:
 		# 右键装备栏里的装备打开锻造小面板（仅准备阶段）。
 		if _run.is_prepare() and _inventory_tab == 0:
@@ -3948,15 +4056,18 @@ func _handle_input(event: InputEvent) -> void:
 				return
 		if _forge_open:
 			_close_forge()
+			_sfx_ui("ui_click")
 			return
 		if _info_panel != null and _info_panel.visible:
 			_close_info()
+			_sfx_ui("ui_click")
 			return
 		var u := _unit_at_screen(mb.position)
 		if u == null:
 			u = _bench_unit_at_screen(mb.position)
 		if u != null:
 			_open_info(u)
+			_sfx_ui("ui_click")
 
 
 ## 右键命中：优先命中「视觉身体」，移动插值到两格之间也能选中；兜底才用逻辑格子。
@@ -4160,7 +4271,7 @@ func _build_info_ui() -> void:
 	close.size = Vector2(20, 20)
 	close.focus_mode = Control.FOCUS_NONE
 	close.mouse_filter = Control.MOUSE_FILTER_STOP
-	close.pressed.connect(_close_info)
+	close.pressed.connect(_on_info_close_pressed)
 	_info_panel.add_child(close)
 
 
@@ -4193,6 +4304,11 @@ func _close_info() -> void:
 	_info_unit = null
 	if _info_panel != null:
 		_info_panel.visible = false
+
+
+func _on_info_close_pressed() -> void:
+	_close_info()
+	_sfx_ui("ui_click")
 
 
 func _refresh_info() -> void:

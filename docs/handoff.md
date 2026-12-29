@@ -15,17 +15,21 @@
 | 箭雨（精灵 + 游侠） | 已进游戏 | `docs/bd_jianyu.md`、实测 `docs/bd_jianyu_test.md` | `run_arrow.bat`、`run_musket.bat`、`run_ranger.bat` |
 | 符文工坊（矮人 + 战士 + 新职业重甲） | 已进游戏 | `docs/bd_fuwen.md`、实测 `docs/bd_fuwen_test.md` | `run_rune.bat`、`run_bear.bat`、`run_axe.bat`、`run_sweep.bat` |
 
-8 个流派都已提交推送（见 git log）。41 个测试文件全部通过，装备共 76 件、角色 52 名。**下一步（用户 2026-12-29 定，各开新会话做）：① 调整装备获取形式；② 规划后续整体开发进度。** 都先出文档、用户确认后再动代码。 符文返工用子会话 `ses_d3f3f488fffeRpQpMjEzGdiTFt`；规格 `docs/_local/rune_runtime_spec.md`、改动前基线 `docs/_local/rune_baseline_before.json`、原型参考值 `docs/_local/rune_proto_ref.txt` 只在本机。
+8 个流派都已提交推送（见 git log）。装备共 76 件、角色 52 名，测试现在是 46 项。**阶段 1 已做完，下一步是装备获取的代码，见下一节。** 符文返工用子会话 `ses_d3f3f488fffeRpQpMjEzGdiTFt`；规格 `docs/_local/rune_runtime_spec.md`、改动前基线 `docs/_local/rune_baseline_before.json`、原型参考值 `docs/_local/rune_proto_ref.txt` 只在本机。
 
 ## 两个新会话的起点
 
-**整体规划已完成，见 `docs/roadmap.md`（用户 2026-12-29 已定问题 1～5）。** 整局 36 回合 = 12 × 3 段，第一版先做 12 回合；第一版就有 3 选 1 选路，没有事件前三个选项都是战斗；对手用现有角色和 3 只 Boss 图；战败赔付改 100 / 150 / 200。接下来开两个只写文档的会话：装备获取设计稿、阶段 1（一局有头有尾）设计稿；写代码先阶段 1，后装备。
+**整体规划已完成，见 `docs/roadmap.md`（用户 2026-12-29 已定问题 1～5）。** 整局 36 回合 = 12 × 3 段，第一版先做 12 回合；第一版就有 3 选 1 选路，没有事件前三个选项都是战斗；对手用现有角色和 3 只 Boss 图；战败赔付改 100 / 150 / 200。两份设计稿都已确认；阶段 1 的代码已完成，接着写装备获取。
 
-**阶段 1（一局有头有尾）：第 1～3 步已完成，下一步是第 4 步**（音效、主菜单的声音开关、元素圣灵和大贤者移出商店；骑士 bug 已在第 2 步修好）。
-- 读 `docs/run_flow_design.md` 第 8、10 节和 `docs/audio_sfx.md`；第 10 节有第 2、3 步的实现位置。
-- 第 3 步的规格和报告是 `docs/_local/run_flow_step3_spec.md`、`run_flow_step3_report.md`（只在本机），第 4 步可以照着写。
+**阶段 1（一局有头有尾）：4 步全部完成（2026-12-29），等用户试玩。**
+- 各步的实现位置在 `docs/run_flow_design.md` 第 10 节，音效在 `docs/audio_sfx.md` 的“接入方式”。
+- 音效：用户试听后说时机对、音色难听，**先占位，以后和用户一起换**（同名替换文件即可；音量在 `sfx.gd` 的 `VOLUME_DB`）。整局难度等用户试玩后定。
+- 商店卡左上角的星星只在“再买这张就能合成”时出现，2 颗 = 合成 2 星，3 颗 = 合成 3 星（用户 2026-12-29 定）。
+- 新加的操作要响声音：成功调 `_sfx_ui()`，被拒绝用 `_error_hint()`；准备阶段以外的改动还要自己调 `_save_run()`。
+- 测试和脚本要避开玩家的真文件：存档用 `--save-path=`，设置用 `--settings-path=`；开窗口的加 `--audio-driver Dummy`。
+- 规格和报告是 `docs/_local/run_flow_step3_*.md`、`run_flow_step4_*.md`（只在本机），下一步的规格可以照着写。
 
-**装备获取形式：设计稿已定稿（用户 2026-12-29 确认），代码等阶段 1 完成后写。**
+**下一步：装备获取的代码。** 设计稿已定稿（用户 2026-12-29 确认），阶段 1 已完成，可以开新会话写。
 - 读 `docs/equipment_acquisition_design.md`，关系图 `docs/equipment_relation.svg`。
 - 规则：任意 2 件同档合成 1 件高一档，3 选 1；王冠 = 传说 + 深渊核心，8 选 1，转职不能当材料；转职 = 转职原型 + 1 件基础。总数定为 77 件。
 - `forge_from` 以后只用来继承属性，不再当配方；配方看装备登记的流派。

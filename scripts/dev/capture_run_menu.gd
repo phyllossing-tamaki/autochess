@@ -1,17 +1,20 @@
 # -*- coding: utf-8 -*-
-## 阶段 1 第 3 步截图：主菜单（无档 / 有档 / 损坏 / 确认框）、Esc 菜单（选路 / 商店 / 战斗）、双按钮结局画面。
-## 合成 2 列大图到 TMP\flow_menu_sheet.png。运行：
-##   godot --path . --resolution 960x540 -s res://scripts/dev/capture_run_menu.gd
+## 阶段 1 第 3/4 步截图：主菜单（无档 / 有档 / 损坏 / 确认框 / 声音关 / 悬停声音开关）、
+## Esc 菜单（选路 / 商店 / 战斗）、双按钮结局画面。合成 2 列大图到 TMP\flow_menu_sheet.png。运行：
+##   godot --path . --resolution 960x540 --audio-driver Dummy -s res://scripts/dev/capture_run_menu.gd
 extends SceneTree
 
 const W := 960
 const H := 540
 const OUT_DIR := "C:/Users/phyll/AppData/Local/Temp/opencode"
 const CAP_SAVE := "user://test_run_save_cap.json"
+const CAP_SETTINGS := "user://test_settings_cap.cfg"
 const SHOT_MENU_NONE := "flow_shot_menu_none.png"
 const SHOT_MENU_SAVE := "flow_shot_menu_save.png"
 const SHOT_MENU_BROKEN := "flow_shot_menu_broken.png"
 const SHOT_MENU_CONFIRM := "flow_shot_menu_confirm.png"
+const SHOT_MENU_SOUND_OFF := "flow_shot_menu_sound_off.png"
+const SHOT_MENU_SOUND_HOVER := "flow_shot_menu_sound_hover.png"
 const SHOT_PAUSE_CHOOSE := "flow_shot_pause_choose.png"
 const SHOT_PAUSE_PREPARE := "flow_shot_pause_prepare.png"
 const SHOT_PAUSE_BATTLE := "flow_shot_pause_battle.png"
@@ -20,6 +23,7 @@ const SHEET := "flow_menu_sheet.png"
 
 var _vp: SubViewport
 var _shots: Array[String] = []
+var _sfx: Node
 
 
 func _initialize() -> void:
@@ -136,6 +140,12 @@ func _capture_pause_stage(b: Node2D, file_name: String) -> void:
 
 func _run_all() -> void:
 	await _wait(4)
+	# Sfx autoload 的 _ready 已跑完，再换成独立测试设置文件，绝不碰玩家真正的 settings.cfg。
+	_sfx = root.get_node_or_null("Sfx")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(CAP_SETTINGS))
+	if _sfx != null:
+		_sfx.call("load_settings", CAP_SETTINGS)
+		_sfx.call("set_enabled", true)
 	_clear_cap()
 	# 1) 主菜单 无存档
 	var none_main := _make_main(CAP_SAVE)
@@ -143,6 +153,17 @@ func _run_all() -> void:
 	var menu_none: MainMenu960 = none_main._menu
 	_freeze_menu(menu_none)
 	await _capture(SHOT_MENU_NONE)
+	# 声音关闭 + 鼠标停在声音开关上（用测试设置文件切换）
+	if _sfx != null:
+		_sfx.call("set_enabled", false)
+	menu_none._last_mouse = Vector2.INF
+	menu_none.queue_redraw()
+	await _capture(SHOT_MENU_SOUND_OFF)
+	if _sfx != null:
+		_sfx.call("set_enabled", true)
+	menu_none._last_mouse = menu_none.sound_rect().get_center()
+	menu_none.queue_redraw()
+	await _capture(SHOT_MENU_SOUND_HOVER)
 	await _free_main(none_main)
 
 	# 2) 主菜单 有存档
@@ -253,6 +274,8 @@ func _run_all() -> void:
 	_clear_cap()
 
 	_compose_sheet(_shots, 2, SHEET)
+	for suf: String in ["", ".bak", ".tmp"]:
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(CAP_SETTINGS + suf))
 	print("[capture_run_menu] done shots=%d" % _shots.size())
 	quit(0)
 

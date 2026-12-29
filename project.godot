@@ -25,6 +25,7 @@ config/icon="res://icon.svg"
 DataLoader="*res://scripts/autoload/data_loader.gd"
 Loc="*res://scripts/autoload/loc.gd"
 Game="*res://scripts/autoload/game.gd"
+Sfx="*res://scripts/autoload/sfx.gd"
 _mcp_game_helper="*res://addons/godot_ai/runtime/game_helper.gd"
 
 [display]

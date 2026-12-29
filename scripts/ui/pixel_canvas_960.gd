@@ -52,6 +52,7 @@ var b: Node2D
 var _run: RunState
 var _asc := 10.0
 var _last_mouse := Vector2.INF
+var _last_hover_idx := -1
 
 
 func setup(battle: Node2D) -> void:
@@ -60,11 +61,40 @@ func setup(battle: Node2D) -> void:
 	_asc = roundf(FONT.get_ascent(FS)) - 2.0   # 字形上方留 2px 留白
 
 
+## 按节点路径取 Sfx（class_name 脚本不直接写 Sfx.，避免 -s 抢先编译报错）。
+func _sfx_node() -> Node:
+	if not is_inside_tree():
+		return null
+	return get_node_or_null("/root/Sfx")
+
+
+func _sfx_ui(id: String) -> void:
+	var s := _sfx_node()
+	if s != null:
+		s.call("ui", id)
+
+
+func _sfx_play(id: String, pitch: float = 1.0) -> void:
+	var s := _sfx_node()
+	if s != null:
+		s.call("play", id, pitch)
+
+
+## 鼠标下的可悬停控件序号；-1 = 不响悬停音，子类覆盖。
+func _hover_index(_pos: Vector2) -> int:
+	return -1
+
+
 ## 轮询本地鼠标位置，变化时重绘并返回是否有变化。
 func _update_mouse() -> bool:
 	var m := get_local_mouse_position()
 	if m != _last_mouse:
 		_last_mouse = m
+		var hi := _hover_index(m)
+		if hi != _last_hover_idx:
+			_last_hover_idx = hi
+			if hi >= 0:
+				_sfx_ui("ui_hover")
 		queue_redraw()
 		return true
 	return false

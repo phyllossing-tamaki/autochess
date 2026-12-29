@@ -69,6 +69,27 @@ func _process(_delta: float) -> bool:
 			board_star2 += 1
 	_check(board_star2 == 1, "board merge leaves one 2 star goblin")
 
+	# 商店卡星星提示：只在再买 1 张就能合成时出现（此时 CH_009 有 2 个 2★）
+	var hud: Node = _scene._hud
+	_check(hud._merge_star_after_buy("CH_009") == 0, "no hint with only two 2 star units")
+	_scene._run.put_bench(1, _scene._run.new_bench_entry(card))
+	_check(hud._merge_star_after_buy("CH_009") == 0, "no hint with one 1 star unit")
+	_scene._run.put_bench(2, _scene._run.new_bench_entry(card))
+	_check(hud._merge_star_after_buy("CH_009") == 3, "hint 3 stars when buy chains to 3 star")
+	var other: Dictionary = _scene._card_by_id["CH_012"]
+	_scene._run.put_bench(4, _scene._run.new_bench_entry(other))
+	_check(hud._merge_star_after_buy("CH_012") == 0, "no hint with one copy")
+	_scene._run.put_bench(5, _scene._run.new_bench_entry(other))
+	_check(hud._merge_star_after_buy("CH_012") == 2, "hint 2 stars with two copies")
+	# 真的买下这张，结果与提示一致
+	_scene._run.put_bench(3, _scene._run.new_bench_entry(card))
+	_scene._try_merge_all()
+	var best := 0
+	for u: BattleUnit in _scene._units:
+		if u.side == 0 and u.id == "CH_009":
+			best = maxi(best, u.star)
+	_check(best == 3, "third copy really merges to 3 star")
+
 	print("merge: %d passed, %d failed" % [_pass, _fail])
 	quit(0 if _fail == 0 else 1)
 	return true

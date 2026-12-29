@@ -28,7 +28,7 @@ func _initialize() -> void:
 	eff = RuleData.table("effects")
 	for r: Dictionary in chars:
 		cb[str(r["id"])] = r
-		if str(r["id"]) in ["CH_034", "CH_035"]:
+		if str(r["id"]) in Economy.SHOP_HIDDEN_IDS:
 			continue
 		pool.append({"id": str(r["id"]), "rarity": str(r["rarity"]), "cost": int(r["cost"])})
 	for a: String in OS.get_cmdline_user_args():

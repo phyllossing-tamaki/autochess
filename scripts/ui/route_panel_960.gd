@@ -44,6 +44,20 @@ func is_expanded() -> bool:
 	return visible and not _collapsed
 
 
+func _hover_index(pos: Vector2) -> int:
+	if not visible or b == null:
+		return -1
+	if _collapsed:
+		return 0 if COLLAPSED_RECT.has_point(pos) else -1
+	if TOGGLE_RECT.has_point(pos):
+		return 1
+	for i in _cards.size():
+		var rect: Rect2 = _cards[i].get("rect", Rect2())
+		if rect.has_point(pos):
+			return 10 + i
+	return -1
+
+
 ## 收起/展开/点击卡片；面板范围内的点击都吃掉，不穿到棋盘。
 func handle_input(event: InputEvent) -> bool:
 	if not visible:
@@ -54,6 +68,7 @@ func handle_input(event: InputEvent) -> bool:
 	if _collapsed:
 		if mb.button_index == MOUSE_BUTTON_LEFT and mb.pressed and COLLAPSED_RECT.has_point(mb.position):
 			_collapsed = false
+			_sfx_ui("ui_click")
 			queue_redraw()
 			return true
 		return false
@@ -62,6 +77,7 @@ func handle_input(event: InputEvent) -> bool:
 	if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
 		if TOGGLE_RECT.has_point(mb.position):
 			_collapsed = true
+			_sfx_ui("ui_click")
 			queue_redraw()
 			return true
 		for i in _cards.size():

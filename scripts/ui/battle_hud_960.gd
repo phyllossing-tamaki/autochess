@@ -61,6 +61,34 @@ func reset_feedback() -> void:
 	_sweep_fx.clear()
 
 
+## 准备阶段可点的商店卡（未卖掉）和商店按钮才响悬停音；浮窗/拖动/锻造面板压住时不响。
+func _hover_index(pos: Vector2) -> int:
+	if _run == null or b == null or not visible:
+		return -1
+	if not _run.is_prepare():
+		return -1
+	if b._forge_open or b._drag.is_dragging() or b._equip_drag_active:
+		return -1
+	if b._info_panel != null and b._info_panel.visible \
+			and b._info_panel.get_global_rect().has_point(pos):
+		return -1
+	for i in _run.shop.size():
+		var card: Variant = _run.shop[i]
+		if not (card is Dictionary) or bool((card as Dictionary).get("sold", false)):
+			continue
+		if b._shop_card_rect(i).has_point(pos):
+			return i
+	if b.SHOP_XP_BTN.has_point(pos):
+		return 10
+	if b.SHOP_REFRESH_BTN.has_point(pos):
+		return 11
+	if b.SHOP_LOCK_BTN.has_point(pos):
+		return 12
+	if b.SHOP_START_BTN.has_point(pos):
+		return 13
+	return -1
+
+
 func _add_merged_float(store: Dictionary, u: BattleUnit, amount: int) -> void:
 	if u == null or amount <= 0:
 		return
@@ -690,15 +718,27 @@ func _draw_start() -> void:
 		r.size.x, HORIZONTAL_ALIGNMENT_CENTER, prep, fs)
 
 
-func _owned_copies(id: String) -> int:
-	var n := 0
+## 再买 1 张能合成到几星：2 / 3；不能合成返回 0。计数口径与 battle_960._try_merge_all 一致。
+func _merge_star_after_buy(id: String) -> int:
+	var ones := 0
+	var twos := 0
+	var owned: Array[BattleUnit] = []
 	for e: Variant in _run.bench:
-		if e is Dictionary and str(e.get("id", "")) == id:
-			n += 1
+		if e is Dictionary and e.get("unit", null) is BattleUnit:
+			owned.append(e["unit"])
 	for u: BattleUnit in b._units:
-		if u.side == 0 and not u.summoned and u.id == id:
-			n += 1
-	return n
+		if u.side == 0 and not u.summoned:
+			owned.append(u)
+	for u: BattleUnit in owned:
+		if u.id != id or u.is_token:
+			continue
+		if u.star == 1:
+			ones += 1
+		elif u.star == 2:
+			twos += 1
+	if ones < 2:
+		return 0
+	return 3 if twos >= 2 else 2
 
 
 func _draw_card(i: int) -> void:
@@ -727,8 +767,11 @@ func _draw_card(i: int) -> void:
 	var bw := _tw(s) + 14
 	draw_rect(Rect2(r.end.x - bw - 1, r.position.y + 1, bw, 14), Color("171420"))
 	_price(Vector2(r.end.x - 3, r.position.y + 2), int(card["cost"]))
-	for k in mini(_owned_copies(id), 5):
-		_star(Vector2(r.position.x + 4, r.position.y + 4 + k * 7))
+	var merge_star := _merge_star_after_buy(id)
+	if merge_star > 0:
+		draw_rect(Rect2(r.position.x + 1, r.position.y + 1, merge_star * 7 + 3, 11), Color("171420"))
+		for k in merge_star:
+			_star(Vector2(r.position.x + 4 + k * 7, r.position.y + 4))
 
 
 # ---------------------------------------------------------------------------

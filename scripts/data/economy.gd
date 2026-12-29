@@ -7,6 +7,9 @@ extends RefCounted
 ## 角色（棋子）购买价格：普通/优秀/卓越/英雄/传说/神话（对应 DataEnums.Rarity）
 const UNIT_RARITY_COST: Array[int] = [10, 20, 30, 50, 100, 200]
 
+## 暂不上架：占位神话角色，还没有技能和设计（只在正式流程商店隐藏，数据表不改）。
+const SHOP_HIDDEN_IDS: Array[String] = ["CH_034", "CH_035"]
+
 ## 队伍等级：基础 6 级，彩蛋/随机事件最高 7 级。
 const LEVEL_MAX: int = 6
 const LEVEL_MAX_EASTER: int = 7

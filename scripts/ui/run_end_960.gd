@@ -51,20 +51,33 @@ func menu_button_rect() -> Rect2:
 		PANEL_RECT.end.y - 18.0 - BUTTON_SIZE.y, BUTTON_SIZE.x, BUTTON_SIZE.y)
 
 
+func _hover_index(pos: Vector2) -> int:
+	if not visible or b == null:
+		return -1
+	if button_rect().has_point(pos):
+		return 0
+	if menu_button_rect().has_point(pos):
+		return 1
+	return -1
+
+
 func handle_input(event: InputEvent) -> bool:
 	if not visible:
 		return false
 	if event is InputEventKey:
 		var key := event as InputEventKey
 		if key.pressed and not key.echo and key.keycode == KEY_R:
+			_sfx_ui("ui_click")
 			b._restart_run()
 		return true
 	if event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
 		if mb.button_index == MOUSE_BUTTON_LEFT and mb.pressed:
 			if button_rect().has_point(mb.position):
+				_sfx_ui("ui_click")
 				b._restart_run()
 			elif menu_button_rect().has_point(mb.position):
+				_sfx_ui("ui_click")
 				b.emit_signal("exit_to_menu")
 		return true
 	return true

@@ -42,6 +42,16 @@ func menu_rect() -> Rect2:
 	return MENU_RECT
 
 
+func _hover_index(pos: Vector2) -> int:
+	if not visible or b == null:
+		return -1
+	if CONTINUE_RECT.has_point(pos):
+		return 0
+	if MENU_RECT.has_point(pos):
+		return 1
+	return -1
+
+
 func _restore_pause() -> void:
 	if _paused_by_me and is_inside_tree():
 		var tree := get_tree()
@@ -60,13 +70,16 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey:
 		var key := event as InputEventKey
 		if key.pressed and not key.echo and key.keycode == KEY_ESCAPE:
+			_sfx_ui("ui_click")
 			close()
 	elif event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
 		if mb.button_index == MOUSE_BUTTON_LEFT and mb.pressed:
 			if CONTINUE_RECT.has_point(mb.position):
+				_sfx_ui("ui_click")
 				close()
 			elif MENU_RECT.has_point(mb.position):
+				_sfx_ui("ui_click")
 				if b != null:
 					b._on_pause_to_menu()
 	get_viewport().set_input_as_handled()

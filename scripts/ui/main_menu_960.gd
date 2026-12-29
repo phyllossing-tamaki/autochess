@@ -12,6 +12,7 @@ const QUIT_RECT := Rect2(360, 305, 240, 44)
 const CONFIRM_RECT := Rect2(230, 200, 500, 166)
 const CONFIRM_OK_RECT := Rect2(270, 300, 200, 42)
 const CONFIRM_CANCEL_RECT := Rect2(490, 300, 200, 42)
+const SOUND_RECT := Rect2(792, 476, 148, 44)
 
 var status: int = RunSave.Status.NONE
 var save_data: Dictionary = {}
@@ -39,6 +40,7 @@ func refresh() -> void:
 	summary_text = RunSave.summary(save_data) if status == RunSave.Status.OK else ""
 	confirm_open = false
 	hint_text = ""
+	_last_hover_idx = -1
 	queue_redraw()
 
 
@@ -71,6 +73,35 @@ func confirm_cancel_rect() -> Rect2:
 	return CONFIRM_CANCEL_RECT
 
 
+func sound_rect() -> Rect2:
+	return SOUND_RECT
+
+
+func _sfx_on() -> bool:
+	var s := _sfx_node()
+	return true if s == null else bool(s.get("enabled"))
+
+
+func _hover_index(pos: Vector2) -> int:
+	if not visible or b == null:
+		return -1
+	if confirm_open:
+		if CONFIRM_OK_RECT.has_point(pos):
+			return 3
+		if CONFIRM_CANCEL_RECT.has_point(pos):
+			return 4
+		return -1
+	if status == RunSave.Status.OK and CONTINUE_RECT.has_point(pos):
+		return 0
+	if NEW_GAME_RECT.has_point(pos):
+		return 1
+	if QUIT_RECT.has_point(pos):
+		return 2
+	if SOUND_RECT.has_point(pos):
+		return 5
+	return -1
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if not visible or b == null:
 		return
@@ -79,6 +110,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			var key := event as InputEventKey
 			if key.pressed and not key.echo and key.keycode == KEY_ESCAPE:
 				confirm_open = false
+				_sfx_ui("ui_click")
 				queue_redraw()
 			get_viewport().set_input_as_handled()
 			return
@@ -87,9 +119,11 @@ func _unhandled_input(event: InputEvent) -> void:
 			if mb.button_index == MOUSE_BUTTON_LEFT and mb.pressed:
 				if CONFIRM_OK_RECT.has_point(mb.position):
 					confirm_open = false
+					_sfx_ui("ui_click")
 					b.start_new()
 				elif CONFIRM_CANCEL_RECT.has_point(mb.position):
 					confirm_open = false
+					_sfx_ui("ui_click")
 					queue_redraw()
 			get_viewport().set_input_as_handled()
 			return
@@ -99,16 +133,30 @@ func _unhandled_input(event: InputEvent) -> void:
 		if mb2.button_index == MOUSE_BUTTON_LEFT and mb2.pressed:
 			if CONTINUE_RECT.has_point(mb2.position):
 				if status == RunSave.Status.OK:
+					_sfx_ui("ui_click")
 					b.continue_run()
+				else:
+					_sfx_ui("ui_error")
 			elif NEW_GAME_RECT.has_point(mb2.position):
 				if status == RunSave.Status.OK:
 					confirm_open = true
 					hint_text = ""
+					_sfx_ui("ui_click")
 					queue_redraw()
 				else:
+					_sfx_ui("ui_click")
 					b.start_new()
 			elif QUIT_RECT.has_point(mb2.position):
 				get_tree().quit()
+			elif SOUND_RECT.has_point(mb2.position):
+				var s := _sfx_node()
+				if s != null:
+					if _sfx_on():
+						s.call("set_enabled", false)
+					else:
+						s.call("set_enabled", true)
+						_sfx_ui("ui_click")
+				queue_redraw()
 		get_viewport().set_input_as_handled()
 	elif event is InputEventKey:
 		get_viewport().set_input_as_handled()
@@ -128,6 +176,9 @@ func _draw() -> void:
 	_draw_menu_button(CONTINUE_RECT, RunFlowText.MENU_CONTINUE, status == RunSave.Status.OK)
 	_draw_menu_button(NEW_GAME_RECT, RunFlowText.MENU_NEW_GAME, true)
 	_draw_menu_button(QUIT_RECT, RunFlowText.MENU_QUIT, true)
+	var sfx_on := _sfx_on()
+	_draw_menu_button(SOUND_RECT, RunFlowText.MENU_SOUND_ON if sfx_on else RunFlowText.MENU_SOUND_OFF,
+		true, not sfx_on)
 	var line := ""
 	var line_col := MUTED
 	if status == RunSave.Status.OK:
@@ -146,11 +197,11 @@ func _draw() -> void:
 		_draw_confirm()
 
 
-func _draw_menu_button(r: Rect2, label: String, enabled: bool) -> void:
+func _draw_menu_button(r: Rect2, label: String, enabled: bool, muted_text: bool = false) -> void:
 	var hot := enabled and not confirm_open and r.has_point(_last_mouse)
 	var fill := Color("302632")
 	var edge := BRONZE
-	var text_col := TEXT
+	var text_col := MUTED if muted_text else TEXT
 	if not enabled:
 		fill = Color("221c28")
 		edge = Color("4b3f45")
