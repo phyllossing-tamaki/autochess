@@ -3,6 +3,8 @@
 ## 背景与 UI/棋盘都在 960 原生坐标；外部用 2× NEAREST 显示到 1920。
 extends Node2D
 
+signal exit_to_menu
+
 const CELL := 64.0
 const COLS := 8
 const ROWS := 4
@@ -433,6 +435,12 @@ const INFO_SIZE := Vector2(320, 236)
 @export var run_flow: bool = false
 ## 调试/测试用固定本局种子；空串时每局随机。
 @export var debug_run_seed: String = ""
+## 存档路径（空 = 不存；正式流程由 main.gd 在 add_child 前设置）。
+var save_path: String = ""
+## 读档数据（由 main.gd 设置；非空时直接恢复而不开新局）。
+var resume_data: Dictionary = {}
+var _save_cleared: bool = false
+var _last_saved_json: String = ""
 
 var sim: BattleSim
 ## 战斗效果运行时（光环/羁绊 modifier + 触发）；每回合 _start 重建。
@@ -526,6 +534,8 @@ var _rune_aura_layer: Node2D
 var _hud: BattleHud960
 var _route_panel: RoutePanel960
 var _run_end: RunEnd960
+var _pause_layer: CanvasLayer
+var _pause_menu: PauseMenu960
 ## 分裂幼体等召唤物 -> 本体 id（结算伤害时算回本体）。
 var _spawn_parent_id: Dictionary = {}
 
@@ -551,12 +561,23 @@ func _ready() -> void:
 	if TRIAL_IDS.has(_trial_bd):
 		run_flow = false
 		_apply_trial_setup()
-	if run_flow:
-		var seed_val: int = debug_run_seed.strip_edges().to_int() \
-			if debug_run_seed.strip_edges() != "" else randi()
-		_run.start_flow(seed_val)
-	_run.init_card_pool(_shop_pool)
-	_roll_shop()
+	var resumed := false
+	if run_flow and not resume_data.is_empty():
+		_run.from_dict(resume_data)
+		_player_board.clear()
+		for snap: Variant in _run.board:
+			if typeof(snap) == TYPE_DICTIONARY:
+				_player_board.append((snap as Dictionary).duplicate(true))
+		_has_board_snapshot = true
+		_last_saved_json = RunSave.to_json(_run)
+		resumed = true
+	else:
+		if run_flow:
+			var seed_val: int = debug_run_seed.strip_edges().to_int() \
+				if debug_run_seed.strip_edges() != "" else randi()
+			_run.start_flow(seed_val)
+		_run.init_card_pool(_shop_pool)
+		_roll_shop()
 	_shadow_tex = _load("res://assets/sprites/fx/shadow_ellipse_72x24.png")
 	_tick_timer = Timer.new()
 	_tick_timer.wait_time = TICK_SECONDS
@@ -569,6 +590,23 @@ func _ready() -> void:
 	add_child(_hint_timer)
 	_build_info_ui()
 	_start()
+	if resumed:
+		match _run.phase:
+			RunState.Phase.CHOOSE:
+				_enter_prepare()
+				_open_route_panel()
+			RunState.Phase.PREPARE:
+				_enter_prepare()
+			RunState.Phase.BATTLE:
+				_begin_battle_playback()
+			RunState.Phase.SETTLE, RunState.Phase.GAME_OVER:
+				_result_text = _settle_text(_run.last_settle)
+				if bool(_run.last_settle.get("win", false)):
+					_remove_foe_units()
+				queue_redraw()
+		return
+	if _run.run_flow:
+		_save_run()
 	_enter_prepare()
 	if _run.run_flow and _run.is_choosing():
 		_open_route_panel()
@@ -632,6 +670,16 @@ func _build_stage() -> void:
 	_run_end.visible = false
 	add_child(_run_end)
 	_run_end.setup(self)
+	_pause_layer = CanvasLayer.new()
+	_pause_layer.name = "PauseLayer"
+	_pause_layer.layer = 30
+	_pause_layer.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(_pause_layer)
+	_pause_menu = PauseMenu960.new()
+	_pause_menu.name = "PauseMenu"
+	_pause_menu.visible = false
+	_pause_layer.add_child(_pause_menu)
+	_pause_menu.setup(self)
 
 
 func _on_board_cell_clicked(cell: Vector2i) -> void:
@@ -1325,11 +1373,40 @@ func _enter_prepare() -> void:
 func _on_start_battle() -> void:
 	if not _run.begin_battle():
 		return
+	if not _run.run_flow:
+		_close_forge()
+		_equip_drag_id = ""
+		_equip_drag_active = false
+		# 棋盘快照必须在开战那一刻、施加任何效果之前拍（复生减半/装备加成都不能写进存档）。
+		_snapshot_player_board()
+		_apply_battle_effects()
+		if sim != null:
+			sim.start_battle()
+		_result_text = ""
+		_tick_timer.start()
+		queue_redraw()
+		return
 	_close_forge()
 	_equip_drag_id = ""
 	_equip_drag_active = false
-	# 棋盘快照必须在开战那一刻、施加任何效果之前拍（复生减半/装备加成都不能写进存档）。
 	_snapshot_player_board()
+	var saved_ok := _save_run()
+	var keep_right := _right_tab
+	var keep_damage := _damage_tab
+	var keep_inv_tab := _inventory_tab
+	var keep_inv_page := _inventory_page
+	_start()
+	_right_tab = keep_right
+	_damage_tab = keep_damage
+	_inventory_tab = keep_inv_tab
+	_inventory_page = keep_inv_page
+	if not saved_ok and save_path != "":
+		_show_hint(RunFlowText.HINT_SAVE_FAIL)
+	_begin_battle_playback()
+
+
+## 开战/读档 BATTLE：效果 → sim.start_battle → 计时器（战场已由 _start 重建好）。
+func _begin_battle_playback() -> void:
 	_apply_battle_effects()
 	if sim != null:
 		sim.start_battle()
@@ -1801,6 +1878,7 @@ func _finish_battle(win: bool) -> void:
 	_result_text = _settle_text(settle)
 	_update_visuals()
 	queue_redraw()
+	_save_run()
 
 
 ## 本局累计伤害：我方每人 damage_dealt；杂兵不算，分裂幼体算回本体 id。
@@ -1922,6 +2000,51 @@ func _snapshot_player_board() -> void:
 	_run.board = _player_board.duplicate(true)
 
 
+## 正式流程存档总入口：准备阶段先拍棋盘快照；save_path 为空只做快照；内容没变不写。
+func _save_run() -> bool:
+	if not _run.run_flow:
+		return true
+	if _run.phase == RunState.Phase.CHOOSE or _run.phase == RunState.Phase.PREPARE:
+		_snapshot_player_board()
+	if save_path == "" or _save_cleared:
+		return true
+	var json := RunSave.to_json(_run)
+	if json == _last_saved_json:
+		return true
+	if not RunSave.write(_run, save_path):
+		_show_hint(RunFlowText.HINT_SAVE_FAIL)
+		return false
+	_last_saved_json = json
+	return true
+
+
+## 结算读档时上一场赢了：把场上的对手视图/单位清掉（输了保留）。
+func _remove_foe_units() -> void:
+	var i := _units.size() - 1
+	while i >= 0:
+		var u: BattleUnit = _units[i]
+		if u != null and u.side == 1:
+			if sim != null:
+				sim.units.erase(u)
+			if i < _views.size():
+				var v: Node2D = _views[i]
+				if is_instance_valid(v):
+					_anim_seq.erase(v)
+					_anim_anchor.erase(v)
+					v.queue_free()
+				_views.remove_at(i)
+			var rv: Variant = _run_views.get(u, null)
+			if rv is Node2D and is_instance_valid(rv as Node2D):
+				(rv as Node2D).queue_free()
+			_run_views.erase(u)
+			_move_anim.erase(u)
+			_jump_fade.erase(u)
+			_spawn_parent_id.erase(u)
+			_units.remove_at(i)
+		i -= 1
+	_update_visuals()
+
+
 func _settle_text(s: Dictionary) -> String:
 	if s.is_empty():
 		return ""
@@ -1989,6 +2112,7 @@ func _continue_after_settle() -> void:
 		_roll_shop()
 		_enter_prepare()
 		_open_route_panel()
+		_save_run()
 		return
 	if _run.is_game_over():
 		_restart_run()
@@ -2005,6 +2129,8 @@ func _restart_run() -> void:
 		_run.start_flow(randi())
 		_player_board.clear()
 		_has_board_snapshot = false
+		_save_cleared = false
+		_last_saved_json = ""
 		if _run_end != null:
 			_run_end.close()
 		_run.init_card_pool(_shop_pool)
@@ -2012,6 +2138,7 @@ func _restart_run() -> void:
 		_start()
 		_enter_prepare()
 		_open_route_panel()
+		_save_run()
 		return
 	_run.reset()
 	_player_board.clear()
@@ -2036,6 +2163,7 @@ func _on_route_chosen(i: int) -> void:
 	if _route_panel != null:
 		_route_panel.close()
 	queue_redraw()
+	_save_run()
 
 
 func _open_route_panel() -> void:
@@ -2051,6 +2179,10 @@ func _open_run_end() -> void:
 	_close_info()
 	if _route_panel != null:
 		_route_panel.close()
+	if save_path != "":
+		RunSave.clear(save_path)
+		_save_cleared = true
+		_last_saved_json = ""
 	if _run_end != null:
 		_run_end.open()
 	if _hud != null:
@@ -3555,6 +3687,8 @@ func _open_forge(eqp_id: String) -> void:
 	_close_info()
 	_forge_open = true
 	_forge_eqp_id = eqp_id
+	if str(row.get("rarity", "")).strip_edges() == "基础":
+		_run.forge_options(eqp_id)
 	queue_redraw()
 
 
@@ -3609,6 +3743,9 @@ func _try_forge_entry(er: Dictionary) -> void:
 		return
 	_show_hint("锻造成功：%s" % _equip_name(target_id))
 	_clamp_inventory_page()
+	var base_row := DataLoader.get_equipment(_forge_eqp_id)
+	if str(base_row.get("rarity", "")).strip_edges() == "基础":
+		_run.forge_options(_forge_eqp_id)
 	if _run.inventory.find(_forge_eqp_id) < 0:
 		_close_forge()
 	if _info_panel != null and _info_panel.visible:
@@ -3624,10 +3761,34 @@ func _refresh_forge_panel() -> void:
 		_show_hint("金币不足：刷新需要 %d，当前 %d" % [RunState.FORGE_REFRESH_COST, _run.gold])
 		return
 	_run.refresh_forge_options(_forge_eqp_id)
+	_run.forge_options(_forge_eqp_id)
 	queue_redraw()
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if _pause_menu != null and _pause_menu.is_open():
+		return
+	_handle_input(event)
+	if _run.run_flow and _run.is_prepare() and not (event is InputEventMouseMotion) \
+			and not _drag.is_pressed() and _equip_drag_id == "":
+		_save_run()
+
+
+func _open_pause_menu() -> void:
+	if not _run.run_flow or _pause_menu == null:
+		return
+	_pause_menu.open()
+
+
+## 暂停菜单「回主菜单」：先存（BATTLE/SETTLE 不快照），再通知入口切换。
+func _on_pause_to_menu() -> void:
+	_save_run()
+	if _pause_menu != null:
+		_pause_menu.close()
+	exit_to_menu.emit()
+
+
+func _handle_input(event: InputEvent) -> void:
 	# 结局画面开着时，点击和按键只交给它。
 	if _run.run_flow and _run_end != null and _run_end.is_open():
 		_run_end.handle_input(event)
@@ -3639,11 +3800,28 @@ func _unhandled_input(event: InputEvent) -> void:
 			if key.keycode == KEY_ESCAPE:
 				if _forge_open:
 					_close_forge()
+					if _run.run_flow:
+						get_viewport().set_input_as_handled()
 					return
 				if _equip_drag_id != "":
 					_equip_drag_id = ""
 					_equip_drag_active = false
+					if _run.run_flow:
+						get_viewport().set_input_as_handled()
 					queue_redraw()
+					return
+				if _run.run_flow:
+					if _drag.is_pressed():
+						_cancel_drag()
+						queue_redraw()
+						get_viewport().set_input_as_handled()
+						return
+					if _info_panel != null and _info_panel.visible:
+						_close_info()
+						get_viewport().set_input_as_handled()
+						return
+					_open_pause_menu()
+					get_viewport().set_input_as_handled()
 					return
 			if key.keycode == KEY_R and _run.is_game_over() and not _run.run_flow:
 				_restart_run()

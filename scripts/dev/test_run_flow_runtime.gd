@@ -110,12 +110,19 @@ func _process(_delta: float) -> bool:
 		_frames += 1
 		if _frames < 5:
 			return false
-		var n := 0
-		for u: BattleUnit in _probe_root._units:
-			if u.side == 1:
-				n += 1
-		print("PROBE run_flow=%s phase=%d enemies=%d" % [
-			str(_probe_root._run.run_flow), int(_probe_root._run.phase), n])
+		var battle := _find_battle(_probe_root)
+		var menu := _find_menu(_probe_root)
+		if battle != null:
+			var n := 0
+			for u: BattleUnit in battle._units:
+				if u.side == 1:
+					n += 1
+			print("PROBE run_flow=%s phase=%d enemies=%d" % [
+				str(battle._run.run_flow), int(battle._run.phase), n])
+		else:
+			var st := int(menu.status) if menu != null else -1
+			print("PROBE menu=%s battle=%s status=%d" % [
+				str(menu != null and menu.visible), str(battle != null), st])
 		quit(0)
 		return true
 	_frames += 1
@@ -290,16 +297,24 @@ func _run_flow_tests() -> void:
 	encs.append(test_enc)
 	RuleData.index("encounters")["ENC_TEST_SUPPORT"] = test_enc
 	_choose_custom({"type": "battle", "tier": "normal", "encounter": "ENC_TEST_SUPPORT", "power": 1.0, "reward_gold": 0})
-	var hp_before := {}
+	var hp_before: Array = []
 	for u: BattleUnit in _scene._units:
 		if u.side == 1:
-			hp_before[u] = [u.max_hp, u.hp]
+			hp_before.append([u.id, u.max_hp, u.hp])
 	_scene._on_start_battle()
 	_scene._tick_timer.stop()
 	var syn_ok := true
+	var foes_after: Array = []
 	for u: BattleUnit in _scene._units:
 		if u.side == 1:
-			if u.max_hp != int(hp_before[u][0]) + 35 or u.hp != int(hp_before[u][1]) + 35:
+			foes_after.append(u)
+	if foes_after.size() != hp_before.size():
+		syn_ok = false
+	else:
+		for i in foes_after.size():
+			var u2: BattleUnit = foes_after[i]
+			if u2.id != str(hp_before[i][0]) or u2.max_hp != int(hp_before[i][1]) + 35 \
+					or u2.hp != int(hp_before[i][2]) + 35:
 				syn_ok = false
 	_check(syn_ok, "enemy ally_all synergy adds +35 hp to all foes")
 	var source_ok := false
@@ -433,7 +448,9 @@ func _run_flow_tests() -> void:
 	_check(_scene._run.cell == 1 and _scene._run.stage == 1 and _scene._run.insurance == 3, "restart at cell 1 with 3 insurance")
 	_check(_scene._run.route_options.size() == 3 and _enemy_count() == 0 and not _scene._run_end.is_open(),
 		"restart: choices ready, no foes, end closed")
-	_check(_scene._route_panel.is_expanded() and not _scene._has_board_snapshot, "restart: panel open, snapshot cleared")
+	_check(_scene._route_panel.is_expanded() and _scene._has_board_snapshot
+		and _scene._run.board.size() == 1 and str(_scene._run.board[0].get("id", "")) == "CH_001",
+		"restart: panel open, fresh snapshot saved")
 
 	# 8b STAGE_END（未击败 Boss）
 	_fresh(TEST_SEED, 1, 12)
@@ -495,7 +512,7 @@ func _run_flow_tests() -> void:
 	st.battles_lost = 2
 	st.damage_by_id = {"CH_001": 123, "CH_011": 45}
 	var d: Dictionary = st.to_dict()
-	_check(int(d.get("version", 0)) == 1, "save version stays 1")
+	_check(int(d.get("version", 0)) == 2, "save version stays 2")
 	_check(typeof(d["run_seed"]) == TYPE_STRING, "run_seed stored as string")
 	var parsed: Variant = JSON.parse_string(JSON.stringify(d))
 	var st2 := RunState.new()
@@ -523,11 +540,13 @@ func _run_flow_tests() -> void:
 		and st3.last_theme == "" and st3.battles_lost == 0 and st3.damage_by_id.is_empty(),
 		"old save gets default flow values")
 
-	# 10) 子进程 --bd=oath（main.tscn）不进流程；不带 --bd 进 CHOOSE
+	# 10) 子进程 --bd=oath（main.tscn）不进流程；不带 --bd 显示主菜单且没有战场节点
+	RunSave.clear("user://test_run_flow_probe.json")
 	var out_oath := _run_probe(["--bd=oath"])
 	_check(out_oath.contains("PROBE run_flow=false phase=0 enemies=3"), "--bd=oath probe: legacy PREPARE 3 foes")
-	var out_main := _run_probe([])
-	_check(out_main.contains("PROBE run_flow=true phase=4 enemies=0"), "main.tscn without --bd: CHOOSE no foes")
+	var out_main := _run_probe(["--save-path=user://test_run_flow_probe.json"])
+	_check(out_main.contains("PROBE menu=true battle=false"), "main.tscn without --bd: main menu, no battle node")
+	RunSave.clear("user://test_run_flow_probe.json")
 
 
 func _play_simple(seed_val: int, tier: String, win: bool) -> Dictionary:
@@ -538,6 +557,26 @@ func _play_simple(seed_val: int, tier: String, win: bool) -> Dictionary:
 	_scene._tick_timer.stop()
 	_scene._finish_battle(win)
 	return _scene._run.last_settle.duplicate(true)
+
+
+func _find_battle(n: Node) -> Node:
+	if n.has_method("_on_start_battle"):
+		return n
+	for c: Node in n.get_children():
+		var r := _find_battle(c)
+		if r != null:
+			return r
+	return null
+
+
+func _find_menu(n: Node) -> Node:
+	if n.has_method("is_confirm_open"):
+		return n
+	for c: Node in n.get_children():
+		var r := _find_menu(c)
+		if r != null:
+			return r
+	return null
 
 
 func _run_probe(extra: Array) -> String:

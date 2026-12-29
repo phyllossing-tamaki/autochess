@@ -1203,7 +1203,7 @@ func to_dict() -> Dictionary:
 			"unit": u.to_dict() if u != null else null,
 		})
 	return {
-		"version": 1,
+		"version": 2,
 		"phase": int(phase),
 		"gold": gold,
 		"level": level,

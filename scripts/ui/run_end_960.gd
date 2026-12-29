@@ -42,8 +42,13 @@ func subtitle_text() -> String:
 
 
 func button_rect() -> Rect2:
-	return Rect2(PANEL_RECT.end.x - 24.0 - BUTTON_SIZE.x, PANEL_RECT.end.y - 18.0 - BUTTON_SIZE.y,
-		BUTTON_SIZE.x, BUTTON_SIZE.y)
+	return Rect2(PANEL_RECT.end.x - 24.0 - BUTTON_SIZE.x * 2.0 - 12.0,
+		PANEL_RECT.end.y - 18.0 - BUTTON_SIZE.y, BUTTON_SIZE.x, BUTTON_SIZE.y)
+
+
+func menu_button_rect() -> Rect2:
+	return Rect2(PANEL_RECT.end.x - 24.0 - BUTTON_SIZE.x,
+		PANEL_RECT.end.y - 18.0 - BUTTON_SIZE.y, BUTTON_SIZE.x, BUTTON_SIZE.y)
 
 
 func handle_input(event: InputEvent) -> bool:
@@ -56,8 +61,11 @@ func handle_input(event: InputEvent) -> bool:
 		return true
 	if event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
-		if mb.button_index == MOUSE_BUTTON_LEFT and mb.pressed and button_rect().has_point(mb.position):
-			b._restart_run()
+		if mb.button_index == MOUSE_BUTTON_LEFT and mb.pressed:
+			if button_rect().has_point(mb.position):
+				b._restart_run()
+			elif menu_button_rect().has_point(mb.position):
+				b.emit_signal("exit_to_menu")
 		return true
 	return true
 
@@ -219,9 +227,13 @@ func _draw() -> void:
 			var eq_text := str(item["equips"])
 			if eq_text != "":
 				_tm(Vector2(tx, iy + 24.0), eq_text, tw, MUTED)
-	# 再来一局
-	var br := button_rect()
+	# 再来一局 / 回主菜单
+	_draw_end_button(button_rect(), RunFlowText.END_BUTTON_RESTART)
+	_draw_end_button(menu_button_rect(), RunFlowText.END_BUTTON_MENU)
+
+
+func _draw_end_button(br: Rect2, label: String) -> void:
 	var hot := br.has_point(_last_mouse)
 	_box(br, Color("5a4128") if hot else Color("302632"), GOLD if hot else BRONZE)
 	_t(Vector2(br.position.x, br.position.y + floorf((br.size.y - 24.0) * 0.5)),
-		RunFlowText.END_BUTTON_RESTART, GOLD if hot else TEXT, br.size.x, HORIZONTAL_ALIGNMENT_CENTER, false, 24)
+		label, GOLD if hot else TEXT, br.size.x, HORIZONTAL_ALIGNMENT_CENTER, false, 24)

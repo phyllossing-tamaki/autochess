@@ -4,7 +4,7 @@
 - 类型：像素风自走棋（Auto Chess）独立游戏
 - 引擎：**Godot 4.x**，脚本语言 **GDScript**
 - 渲染：`gl_compatibility`（2D 像素，兼容性优先）
-- **正式运行时：960×540**（`scenes/main.tscn` → `battle_960.tscn`），窗口 1920×1080（整数 2×），`viewport` 拉伸 + `keep`，纹理过滤 **Nearest**；棋盘 8×4 为**透视棋盘**，坐标一律走 `BoardProjection`（`assets/sprites/maps/hd2d_v6/projection.json`），不要再写 `ORIGIN + cell*64`；界面在 `scripts/ui/battle_hud_960.gd`，字号只用 12 / 24，普通单位 **64 画布 / 内容 52**，Boss **128 / 内容 88**
+- **正式运行时：960×540**（`scenes/main.tscn` 是主菜单和入口：带有效 `--bd=` 直接进 `battle_960.tscn` 试玩，否则显示主菜单；正式流程由 `battle_960.gd` 的 `run_flow` 打开，默认关，只有主菜单会打开它并设存档路径），窗口 1920×1080（整数 2×），`viewport` 拉伸 + `keep`，纹理过滤 **Nearest**；棋盘 8×4 为**透视棋盘**，坐标一律走 `BoardProjection`（`assets/sprites/maps/hd2d_v6/projection.json`），不要再写 `ORIGIN + cell*64`；界面在 `scripts/ui/battle_hud_960.gd`，字号只用 12 / 24，普通单位 **64 画布 / 内容 52**，Boss **128 / 内容 88**
 - 1920 场景、旧 64px 平面地图（a2_*）和旧角色图集已于 2026-12-26 删除，需要时从 git 历史找
 
 ## 目录约定

@@ -49,6 +49,27 @@ const END_SUMMARY_TOP_DAMAGE_NONE := "伤害最高：无"
 const END_ROSTER_TITLE := "最终阵容"
 const END_ROSTER_EMPTY := "无"
 const END_BUTTON_RESTART := "再来一局"
+const END_BUTTON_MENU := "回主菜单"
+
+# 主菜单
+const MENU_TITLE := "迷宫探索有限公司"
+const MENU_CONTINUE := "继续"
+const MENU_NEW_GAME := "新开局"
+const MENU_QUIT := "退出"
+const MENU_SAVE_BROKEN := "存档已损坏，无法继续"
+const MENU_SAVE_OLD := "存档版本不同，无法继续"
+const MENU_LOAD_FAIL := "无法读取存档"
+const MENU_CONFIRM_OVERWRITE := "会覆盖当前这局（%s）"
+const MENU_CONFIRM_OK := "确定新开局"
+const MENU_CONFIRM_CANCEL := "取消"
+
+# 暂停菜单（Esc）
+const PAUSE_TITLE := "暂停"
+const PAUSE_SAVED := "进度已自动保存"
+const PAUSE_SAVED_BATTLE := "进度已自动保存，回来后这场从头播放"
+const PAUSE_CONTINUE := "继续游戏"
+const PAUSE_TO_MENU := "回主菜单"
 
 # 对局提示
 const HINT_LEFT_HALF := "只能放在左边 4 列"
+const HINT_SAVE_FAIL := "存档写入失败"
