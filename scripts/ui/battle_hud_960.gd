@@ -22,6 +22,7 @@ const BLUE := Color("5fa4e0")
 const CURSE_COLOR := Color("c48cff")
 const HP_FLOAT_COLOR := Color("a8e36a")
 const BLOOD_FLOAT_COLOR := Color("ff7a6a")
+const EXEC_FLOAT_COLOR := Color("ffd166")
 
 const RARITY_COLORS := {
 	"普通": Color("a39a8c"),
@@ -50,6 +51,8 @@ var _ui_time := 0.0
 var _hp_floaters: Dictionary = {}
 ## 献血飘字（红色 -N）：与 +N 共用 0.5 秒合并逻辑。
 var _blood_floaters: Dictionary = {}
+## 斩杀飘字（金色“斩杀”）。
+var _exec_floaters: Dictionary = {}
 ## 誓言条反击反馈：BattleUnit -> 上次反击次数 / 闪白到期时间
 var _oath_prev_counts: Dictionary = {}
 var _oath_flash_until: Dictionary = {}
@@ -65,6 +68,7 @@ func reset_feedback() -> void:
 	_ui_time = 0.0
 	_hp_floaters.clear()
 	_blood_floaters.clear()
+	_exec_floaters.clear()
 	_oath_prev_counts.clear()
 	_oath_flash_until.clear()
 
@@ -96,6 +100,14 @@ func add_blood_float(u: BattleUnit, amount: int) -> void:
 	_add_merged_float(_blood_floaters, u, amount)
 
 
+## 斩杀飘字：目标头顶显示“斩杀”（1 秒淡出）。
+func add_execute_float(u: BattleUnit) -> void:
+	if u == null:
+		return
+	_exec_floaters[u] = {"start_t": _ui_time}
+	queue_redraw()
+
+
 func _process(delta: float) -> void:
 	_tick_feedback(delta)
 	var m := get_local_mouse_position()
@@ -118,6 +130,11 @@ func _tick_feedback(delta: float) -> void:
 		if now - float(f2.get("start_t", 0.0)) >= 1.0:
 			_blood_floaters.erase(u)
 			changed = true
+	for u3: Variant in _exec_floaters.keys():
+		var f3: Dictionary = _exec_floaters[u3]
+		if now - float(f3.get("start_t", 0.0)) >= 1.0:
+			_exec_floaters.erase(u3)
+			changed = true
 	if b != null:
 		var rule: OathRules = b._oath_rule() if b.has_method("_oath_rule") else null
 		if rule != null and b.sim != null:
@@ -137,7 +154,7 @@ func _tick_feedback(delta: float) -> void:
 			_oath_flash_until.erase(u)
 			changed = true
 	if changed or not _hp_floaters.is_empty() or not _blood_floaters.is_empty() \
-			or not _oath_flash_until.is_empty():
+			or not _exec_floaters.is_empty() or not _oath_flash_until.is_empty():
 		queue_redraw()
 
 
@@ -155,6 +172,10 @@ func _draw() -> void:
 	if _run.is_settle() or _run.is_game_over():
 		_draw_settle()
 		return
+	if _run.hunt_ledger_signed:
+		var score_text: String = _run.hunt_score_text()
+		_t(Vector2(b.TOP_RECT.end.x + 8.0, b.TOP_RECT.position.y + 7.0), score_text, GOLD, -1,
+			HORIZONTAL_ALIGNMENT_LEFT, true)
 	if b._drag.is_dragging() or b._equip_drag_active:
 		_draw_drag()
 	elif not b._forge_open:
@@ -727,6 +748,29 @@ func _floater_views() -> Array[Dictionary]:
 				"unit": u, "kind": "hp" if is_hp else "blood",
 				"text": text, "color": col, "pos": p, "width": w,
 			})
+	# 斩杀飘字：在目标头顶下方一列显示金色“斩杀”
+	for raw3: Variant in _exec_floaters.keys():
+		if not (raw3 is BattleUnit):
+			continue
+		var u3: BattleUnit = raw3 as BattleUnit
+		var i3: int = (b._units as Array).find(u3)
+		if i3 < 0:
+			continue
+		var f3: Dictionary = _exec_floaters[raw3]
+		var elapsed3 := _ui_time - float(f3.get("start_t", 0.0))
+		if elapsed3 < 0.0 or elapsed3 > 1.0:
+			continue
+		var foot3: Vector2 = b._unit_draw_foot(u3)
+		var vh3: float = b._unit_visual_height(i3)
+		var w3 := 38.0 if u3.footprint == 1 else 64.0
+		var rise3 := 10.0 * clampf(elapsed3, 0.0, 1.0)
+		var p3 := Vector2(foot3.x - w3 * 0.5, foot3.y - vh3 - 41.0 - rise3)
+		var alpha3 := 1.0 if elapsed3 <= 0.65 else clampf((1.0 - elapsed3) / 0.35, 0.0, 1.0)
+		var col3 := EXEC_FLOAT_COLOR
+		col3.a = alpha3
+		views.append({
+			"unit": u3, "kind": "exec", "text": "斩杀", "color": col3, "pos": p3, "width": w3,
+		})
 	var kinds_by_unit := {}
 	for v: Dictionary in views:
 		var u: BattleUnit = v["unit"]
@@ -744,7 +788,7 @@ func _floater_views() -> Array[Dictionary]:
 func _draw_floaters() -> void:
 	if b == null:
 		return
-	if _hp_floaters.is_empty() and _blood_floaters.is_empty():
+	if _hp_floaters.is_empty() and _blood_floaters.is_empty() and _exec_floaters.is_empty():
 		return
 	for raw: Dictionary in _floater_views():
 		var p: Vector2 = raw["pos"]
@@ -817,6 +861,10 @@ func _draw_tooltips() -> void:
 				tooltip_w = 260.0
 			elif String(rows[i]["name"]) == "兽人":
 				tooltip_w = 400.0
+			elif String(rows[i]["name"]) == "刺客":
+				tooltip_w = 400.0
+			elif String(rows[i]["name"]) == "野兽":
+				tooltip_w = 360.0
 			if String(rows[i]["name"]) == "人族":
 				var human_lines: Array = b._human_talent_tooltip_lines()
 				if not human_lines.is_empty():
@@ -829,11 +877,50 @@ func _draw_tooltips() -> void:
 	if not hit.is_empty():
 		if b._inventory_tab == 0:
 			_tooltip(Vector2(b.INVENTORY_RECT.end.x + 4, _last_mouse.y - 20), str(hit.get("name_zh", "")),
-				_equip_color(hit).lightened(0.25), b._equip_tooltip_text(hit))
+				_equip_color(hit).lightened(0.25), b._equip_tooltip_text(hit), 220.0)
 		else:
 			var fx: Dictionary = DataLoader.get_effect(str(hit.get("effect_id", "")))
 			_tooltip(Vector2(b.INVENTORY_RECT.end.x + 4, _last_mouse.y - 20), str(hit.get("name_zh", "")),
-				_equip_color(hit).lightened(0.25), "%s\n%s" % [hit.get("rarity", ""), fx.get("desc_zh", "")])
+				_equip_color(hit).lightened(0.25), "%s\n%s" % [hit.get("rarity", ""), fx.get("desc_zh", "")], 220.0)
+		return
+	if _run.is_prepare():
+		var card_i: int = b._shop_card_at(_last_mouse)
+		if card_i >= 0 and card_i < _run.shop.size():
+			_draw_shop_card_tooltip(_run.shop[card_i], card_i)
+			return
+
+
+## 商店卡悬停说明（角色信息 + 技能说明；固定宽度避免溢出，放在卡片上方）。
+func _draw_shop_card_tooltip(card: Dictionary, card_i: int) -> void:
+	var id := str(card.get("id", ""))
+	var row: Dictionary = DataLoader.get_character(id)
+	if row.is_empty():
+		return
+	var title := str(row.get("name_zh", card.get("name", id)))
+	var title_col: Color = RARITY_COLORS.get(str(row.get("rarity", "")), TEXT).lightened(0.25)
+	var lines := PackedStringArray()
+	lines.append("%s / %s · %s · %d 金" % [
+		row.get("race", ""), row.get("class", ""), row.get("rarity", ""), int(row.get("cost", 0))])
+	lines.append("生命 %s  攻击 %s  防御 %s" % [
+		str(row.get("hp", "")), str(row.get("atk", "")), str(row.get("def", ""))])
+	var mana_text := str(row.get("mana", 0))
+	lines.append("攻速 %s  射程 %s  法力 %s" % [
+		str(row.get("atk_speed", "")), str(row.get("range", "")), mana_text])
+	var skill_id := str(row.get("skill_id", ""))
+	if skill_id != "":
+		var srow: Dictionary = DataLoader.get_skill(skill_id)
+		if not srow.is_empty():
+			var sn := str(srow.get("name_zh", ""))
+			var sd := str(srow.get("desc_zh", ""))
+			if sn != "":
+				lines.append("技能·%s：%s" % [sn, sd])
+	var card_rect: Rect2 = b._shop_card_rect(card_i)
+	var body := "\n".join(lines)
+	var tw := 260.0
+	var th := _wrap_h(body, tw - 20.0) + 30.0
+	var px := clampf(card_rect.position.x - 20.0, 6.0, 960.0 - tw - 6.0)
+	var py := clampf(card_rect.position.y - th - 6.0, 6.0, 534.0 - th)
+	_tooltip(Vector2(px, py), title, title_col, body, tw)
 
 
 # ---------------------------------------------------------------------------

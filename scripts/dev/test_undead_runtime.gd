@@ -237,6 +237,8 @@ func _run_tests() -> void:
 	_check(_equip_total() == total0, "equipment total conserved after unequip")
 	_scene._close_info()
 	# 3) 右键装备栏基础装备打开锻造面板，点击三选一优质；刷新 10 金；Esc/点空白关闭
+	# 铁剑优质池新增 剥皮刀/处决斧（5 件），固定候选保持本测试原有 EQP_013 选择断言。
+	run.forge_cache["EQP_001"] = ["EQP_013", "EQP_020", "EQP_028"]
 	_click(cell0.get_center(), MOUSE_BUTTON_RIGHT)
 	_check(_scene._forge_open and _scene._forge_eqp_id == "EQP_001", "right-click inventory opens forge panel")
 	_check(not (_scene.FORGE_RECT as Rect2).intersects(_scene.SHOP_RECT), "forge panel does not cover shop")
@@ -254,7 +256,8 @@ func _run_tests() -> void:
 	_check(_equip_total() == total0, "equipment total conserved after quality forge")
 	var g_before: int = run.gold
 	_click((_scene.FORGE_REFRESH_RECT as Rect2).get_center())
-	_check(run.gold == g_before, "forge refresh is free/no-op when all options are already shown")
+	# 2026-12-29 狩猎：铁剑优质池扩到 5 件（>3），刷新按钮可用并扣 10 金。
+	_check(run.gold == g_before - 10, "forge refresh costs 10 gold when EQP_001 pool has >3 options")
 	_key(KEY_ESCAPE)
 	_check(not _scene._forge_open, "Esc closes forge panel")
 	_click(cell0.get_center(), MOUSE_BUTTON_RIGHT)

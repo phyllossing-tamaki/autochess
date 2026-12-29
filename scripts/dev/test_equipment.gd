@@ -364,23 +364,31 @@ func _test_forge_options() -> void:
 	var st := RunState.new()
 	st.inventory.clear()
 	st.gold = 100
+	# 2026-12-29 狩猎：铁剑新增 剥皮刀(EQP_048) / 处决斧(EQP_049)，池子变为 5 件，三选一可刷新。
 	var op := st.forge_options("EQP_001")
-	_check(op.size() == 3 and op.has("EQP_013") and op.has("EQP_020") and op.has("EQP_028"),
-		"forge_options(EQP_001) lists 收魂镰 + 回誓剑 + 饮血剑")
+	var iron_pool := ["EQP_013", "EQP_020", "EQP_028", "EQP_048", "EQP_049"]
+	var iron_ok := op.size() == 3 and st.can_refresh_forge("EQP_001")
+	for oid: String in op:
+		if not iron_pool.has(oid):
+			iron_ok = false
+	_check(iron_ok, "forge_options(EQP_001) returns 3 of 5 iron-sword quality options and can refresh")
 	var op_again := st.forge_options("EQP_001")
-	_check(op_again.size() == 3 and op_again.has("EQP_013") and op_again.has("EQP_020") and op_again.has("EQP_028"),
-		"forge_options keeps cached candidates")
+	_check(op_again == op, "forge_options keeps cached candidates")
 	var g := st.gold
 	var refreshed := st.refresh_forge_options("EQP_001")
-	_check(st.gold == g - 10 and refreshed.size() == 3 and refreshed.has("EQP_013") and refreshed.has("EQP_020") and refreshed.has("EQP_028"),
-		"refresh forge options costs 10 gold")
-	# 2026-12-28 战帮：长矛新增 领军旗枪(EQP_007) / 围猎矛(EQP_008)，池子变为 4 件，三选一可刷新。
+	var refresh_ok := st.gold == g - 10 and refreshed.size() == 3
+	for rid: String in refreshed:
+		if not iron_pool.has(rid):
+			refresh_ok = false
+	_check(refresh_ok, "refresh forge options costs 10 gold")
+	# 2026-12-29 狩猎：长矛再新增 穿心锥(EQP_012)，池子变为 5 件，三选一可刷新。
 	var op_spear := st.forge_options("EQP_002")
+	var spear_pool := ["EQP_007", "EQP_008", "EQP_012", "EQP_017", "EQP_022"]
 	var spear_pool_ok := op_spear.size() == 3 and st.can_refresh_forge("EQP_002")
 	for sid: String in op_spear:
-		if not ["EQP_007", "EQP_008", "EQP_017", "EQP_022"].has(sid):
+		if not spear_pool.has(sid):
 			spear_pool_ok = false
-	_check(spear_pool_ok, "forge_options(EQP_002) returns 3 of 4 spear quality options and can refresh")
+	_check(spear_pool_ok, "forge_options(EQP_002) returns 3 of 5 spear quality options and can refresh")
 	st.gold = 5
 	var g_low := st.gold
 	st.refresh_forge_options("EQP_001")
@@ -391,6 +399,8 @@ func _test_forge_quality() -> void:
 	var st := RunState.new()
 	st.inventory.clear()
 	st.gold = 100
+	# 铁剑优质池扩到 5 件后固定三选一候选，保持原有显式选择 EQP_013 的断言。
+	st.forge_cache["EQP_001"] = ["EQP_013", "EQP_020", "EQP_028"]
 	st.inventory.append("EQP_001")
 	var ok := st.forge_quality("EQP_001", "EQP_013")
 	_check(ok and st.gold == 60 and st.inventory.has("EQP_013") and not st.inventory.has("EQP_001"),

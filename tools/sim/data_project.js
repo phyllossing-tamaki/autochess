@@ -2,8 +2,8 @@
 window.SIM_DATA_PROJECT = {
   "meta": {
     "id": "project",
-    "name": "项目现状 · 43 棋 / 6 稀有度 / 7 级",
-    "note": "由 tools/sim/build_project_data.py 从 data/characters.json、probabilities.json、synergies.json 生成；口径见 scripts/data/economy.gd / docs/economy_values.md（2026-12-10 定版，2026-12-18 补：刷新 25、卡池副本 20/15/12/9/9/9、出售退池、每节点免费开 1 店）。已填 43/43 槽（普通8、优秀10、卓越10、英雄8、传说5、神话2）；羁绊 16 条。"
+    "name": "项目现状 · 46 棋 / 6 稀有度 / 7 级",
+    "note": "由 tools/sim/build_project_data.py 从 data/characters.json、probabilities.json、synergies.json 生成；口径见 scripts/data/economy.gd / docs/economy_values.md（2026-12-10 定版，2026-12-18 补：刷新 25、卡池副本 20/15/12/9/9/9、出售退池、每节点免费开 1 店）。已填 46/46 槽（普通9、优秀11、卓越10、英雄8、传说6、神话2）；羁绊 16 条。"
   },
   "rules": {
     "shopSlots": 5,
@@ -38,7 +38,7 @@ window.SIM_DATA_PROJECT = {
       },
       "freeShop": true
     },
-    "poolLabel": "已填 43/43 槽"
+    "poolLabel": "已填 46/46 槽"
   },
   "tiers": [
     {
@@ -224,11 +224,11 @@ window.SIM_DATA_PROJECT = {
       "name": "野兽",
       "tiers": [
         2,
-        3
+        4
       ],
       "effects": [
-        "2 野兽：全体友军生命 +40",
-        "3 野兽：全体友军生命 +90"
+        "2 野兽：野兽最大生命 +25%、攻击 +15%（不算永久生命）",
+        "4 野兽：战利品——每有 1 名敌人倒下，所有野兽本场攻击 +8%，并回复 10% 最大生命，最多 8 份"
       ]
     },
     {
@@ -306,11 +306,13 @@ window.SIM_DATA_PROJECT = {
       "name": "刺客",
       "tiers": [
         2,
-        4
+        4,
+        6
       ],
       "effects": [
-        "2 刺客：全体友军攻击 +5",
-        "4 刺客：全体友军攻击 +13"
+        "2 刺客：刺客攻击 +25%、暴击率 +25%；开战 1 秒后跳到敌方后排，落地后的第一下普攻必定暴击",
+        "4 刺客：普攻斩杀生命不高于 15% 的敌人",
+        "6 刺客：斩杀线提高到 25%；每次斩杀回复自己 20% 最大生命"
       ]
     },
     {
@@ -427,7 +429,7 @@ window.SIM_DATA_PROJECT = {
       "tier": 1,
       "price": 10,
       "origin": "race_兽人",
-      "class": "class_刺客"
+      "class": "class_战士"
     },
     {
       "id": "CH_010",
@@ -700,6 +702,30 @@ window.SIM_DATA_PROJECT = {
       "price": 100,
       "origin": "race_兽人",
       "class": "class_战士"
+    },
+    {
+      "id": "CH_044",
+      "name": "野猪",
+      "tier": 2,
+      "price": 20,
+      "origin": "race_野兽",
+      "class": "class_守卫"
+    },
+    {
+      "id": "CH_045",
+      "name": "梦魇",
+      "tier": 5,
+      "price": 100,
+      "origin": "race_恶魔",
+      "class": "class_刺客"
+    },
+    {
+      "id": "CH_046",
+      "name": "掘地矮人",
+      "tier": 1,
+      "price": 10,
+      "origin": "race_矮人",
+      "class": "class_刺客"
     }
   ]
 };

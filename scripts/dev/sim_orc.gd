@@ -112,6 +112,7 @@ func _beat(ids: Array, seed: int, cfg: Dictionary, foes: Array = [], fm: float =
 		u.max_hp = maxi(1, int(round(float(u.max_hp) * fm)))
 		u.hp = u.max_hp
 		u.atk = int(round(float(u.atk) * fm))
+	LegacyHunt.freeze_old_hunt_side(b, _chars_rows, 1)
 	var sim := BattleSim.new(seed)
 	sim.bounds = Rect2i(0, 0, 8, 4)
 	var res := EffectResolver.new(_effects)

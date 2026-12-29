@@ -22,6 +22,15 @@ const FORGE_QUALITY_COST := 40
 const FORGE_LEGEND_COST := 80
 const FORGE_MYTHIC_COST := 120
 
+## 狩猎积分簿（待调）：计分与奖励分数线集中放这一处。
+const HUNT_POINTS_KILL := 1
+const HUNT_POINTS_EXECUTE := 2
+const HUNT_POINTS_BOSS := 5
+const HUNT_THRESHOLDS: Array[int] = [20, 50, 90, 140]
+const HUNT_REPEAT_STEP := 40
+const HUNT_GOLD_REWARD := 50
+const HUNT_RELIC_ID := "REL_010"
+
 ## 一局内的阶段：准备（买/上阵）→ 战斗 → 结算 → 下一回合准备。
 enum Phase { PREPARE, BATTLE, SETTLE, GAME_OVER }
 
@@ -64,6 +73,10 @@ var relics: Array[String] = []
 var abyss_cores: int = 0
 ## 优质锻造候选缓存：base_id -> Array[String]（打开界面保留，刷新才重掷）。
 var forge_cache: Dictionary = {}
+## 狩猎积分簿：签约标记、本局累计积分、已领到第几档（旧存档缺字段按没签处理）。
+var hunt_ledger_signed: bool = false
+var hunt_points: int = 0
+var hunt_reward_tier: int = 0
 
 
 func _init() -> void:
@@ -94,6 +107,9 @@ func reset() -> void:
 	relics.clear()
 	abyss_cores = 0
 	forge_cache.clear()
+	hunt_ledger_signed = false
+	hunt_points = 0
+	hunt_reward_tier = 0
 	# 开局 1 件随机基础装备
 	grant_random_basic_equipment()
 
@@ -976,6 +992,83 @@ func merge_unit_equips(keep_unit: BattleUnit, donor_units: Array, board_units: A
 			inventory.append(eqp_id)
 
 
+# ---------------------------------------------------------------------------
+# 狩猎积分簿（待调）
+# ---------------------------------------------------------------------------
+
+## 下一档所需累计积分：20 / 50 / 90 / 140，之后每 40。
+func hunt_next_threshold() -> int:
+	var tier := maxi(0, hunt_reward_tier)
+	if tier < HUNT_THRESHOLDS.size():
+		return int(HUNT_THRESHOLDS[tier])
+	return int(HUNT_THRESHOLDS[HUNT_THRESHOLDS.size() - 1]) \
+		+ (tier - HUNT_THRESHOLDS.size() + 1) * HUNT_REPEAT_STEP
+
+
+## 界面显示：只在签下后返回“积分 X / Y”。
+func hunt_score_text() -> String:
+	if not hunt_ledger_signed:
+		return ""
+	return "积分 %d / %d" % [hunt_points, hunt_next_threshold()]
+
+
+## 把一场积分交给 RunState（胜负都记；未签下不累计）。一次跨过多档全部发放。
+## 返回 {added, total, rewards:[{tier, threshold, kind, amount?, id?}]}。
+func add_hunt_points(points: int) -> Dictionary:
+	if not hunt_ledger_signed or points <= 0:
+		return {}
+	hunt_points += points
+	var rewards: Array = []
+	while hunt_points >= hunt_next_threshold():
+		var step := hunt_reward_tier
+		var threshold := hunt_next_threshold()
+		hunt_reward_tier += 1
+		var reward := _grant_hunt_reward(step)
+		reward["tier"] = step + 1
+		reward["threshold"] = threshold
+		rewards.append(reward)
+	return {"added": points, "total": hunt_points, "rewards": rewards}
+
+
+func _grant_hunt_reward(step: int) -> Dictionary:
+	if step == 0 or step >= 4:
+		gain(HUNT_GOLD_REWARD)
+		return {"kind": "gold", "amount": HUNT_GOLD_REWARD}
+	if step == 1:
+		var eq := _roll_hunt_equipment("优质")
+		if eq != "":
+			inventory.append(eq)
+		return {"kind": "equipment", "rarity": "优质", "id": eq}
+	if step == 2:
+		if not relics.has(HUNT_RELIC_ID):
+			relics.append(HUNT_RELIC_ID)
+		return {"kind": "relic", "id": HUNT_RELIC_ID}
+	var legend := _roll_hunt_equipment("传说")
+	if legend != "":
+		inventory.append(legend)
+	return {"kind": "equipment", "rarity": "传说", "id": legend}
+
+
+## 按本局随机源抽 1 件装备（无三选一界面时按本局随机种子给 1 件，走 rng 状态存档）。
+func _roll_hunt_equipment(rarity: String) -> String:
+	var pool: Array[String] = []
+	for row: Variant in RuleData.table("equipment"):
+		if not (row is Dictionary):
+			continue
+		var r: Dictionary = row
+		if str(r.get("rarity", "")).strip_edges() != rarity:
+			continue
+		var id := str(r.get("id", "")).strip_edges()
+		if id == "" or str(r.get("name_zh", "")).strip_edges() == "":
+			continue
+		if rarity == "传说" and str(r.get("grant_trait", "")).strip_edges() != "":
+			continue
+		pool.append(id)
+	if pool.is_empty():
+		return ""
+	return pool[rng.randi_range(0, pool.size() - 1)]
+
+
 ## 出售单位：装备全部回背包。
 func return_unit_equips(unit: BattleUnit) -> void:
 	if unit == null:
@@ -1030,6 +1123,9 @@ func to_dict() -> Dictionary:
 		"relics": relics.duplicate(),
 		"abyss_cores": abyss_cores,
 		"forge_cache": forge_cache.duplicate(true),
+		"hunt_ledger_signed": hunt_ledger_signed,
+		"hunt_points": hunt_points,
+		"hunt_reward_tier": hunt_reward_tier,
 		"rng_state": str(rng.state),
 	}
 
@@ -1111,6 +1207,10 @@ func from_dict(data: Dictionary) -> bool:
 		var fc: Dictionary = saved_forge
 		for k: Variant in fc:
 			forge_cache[str(k)] = _to_string_array(fc[k])
+	# 积分簿：旧存档缺字段按没签处理。
+	hunt_ledger_signed = bool(data.get("hunt_ledger_signed", false))
+	hunt_points = maxi(0, int(data.get("hunt_points", 0)))
+	hunt_reward_tier = maxi(0, int(data.get("hunt_reward_tier", 0)))
 
 	var rng_state := str(data.get("rng_state", ""))
 	if rng_state != "":

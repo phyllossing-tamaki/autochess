@@ -76,7 +76,7 @@ const SHOP_POOL := [
 		"stats": {"hp": 85, "atk": 10, "def": 2, "atk_speed": 12, "range": 3, "mana": 100}},
 	{"id": "CH_008", "tex": "warlock", "name": "暗精灵咒师", "rarity": "优秀", "cost": 20, "syn": "术士 / 精灵",
 		"stats": {"hp": 100, "atk": 22, "def": 3, "atk_speed": 12, "range": 3, "mana": 80, "skill_id": "SKL_019"}},
-	{"id": "CH_009", "tex": "goblin", "name": "哥布林", "rarity": "普通", "cost": 10, "syn": "刺客 / 兽人",
+	{"id": "CH_009", "tex": "goblin", "name": "哥布林", "rarity": "普通", "cost": 10, "syn": "战士 / 兽人",
 		"stats": {"hp": 80, "atk": 14, "def": 3, "atk_speed": 9, "range": 1, "mana": 0}},
 	{"id": "CH_010", "tex": "skeleton", "name": "骷髅兵", "rarity": "普通", "cost": 10, "syn": "战士 / 亡灵",
 		"stats": {"hp": 85, "atk": 15, "def": 4, "atk_speed": 9, "range": 1, "mana": 0}},
@@ -88,6 +88,12 @@ const SHOP_POOL := [
 		"stats": {"hp": 140, "atk": 22, "def": 6, "atk_speed": 10, "range": 3, "mana": 80, "skill_id": "SKL_028"}},
 	{"id": "CH_043", "tex": "warrior", "name": "战争酋长", "rarity": "传说", "cost": 100, "syn": "战士 / 兽人",
 		"stats": {"hp": 165, "atk": 21, "def": 8, "atk_speed": 10, "range": 1, "mana": 120, "skill_id": "SKL_029"}},
+	{"id": "CH_044", "tex": "warrior", "name": "野猪", "rarity": "优秀", "cost": 20, "syn": "守卫 / 野兽",
+		"stats": {"hp": 130, "atk": 14, "def": 7, "atk_speed": 10, "range": 1, "mana": 0, "skill_id": "SKL_032"}},
+	{"id": "CH_045", "tex": "rogue", "name": "梦魇", "rarity": "传说", "cost": 100, "syn": "刺客 / 恶魔",
+		"stats": {"hp": 160, "atk": 25, "def": 7, "atk_speed": 10, "range": 1, "mana": 60, "skill_id": "SKL_036"}},
+	{"id": "CH_046", "tex": "rogue", "name": "掘地矮人", "rarity": "普通", "cost": 10, "syn": "刺客 / 矮人",
+		"stats": {"hp": 90, "atk": 16, "def": 4, "atk_speed": 8, "range": 1, "mana": 0, "skill_id": "SKL_030"}},
 ]
 ## 皮肤资源；留空时用本文件里的代码绘制样式。
 const DEFAULT_UI_SKIN := "res://assets/ui/battle_ui_skin.tres"
@@ -113,6 +119,7 @@ const WARBAND_TRIAL_EQUIPS: Array[String] = [
 ]
 const TRIAL_IDS: Array[String] = [
 	"undead", "oath", "human", "reroll", "curse", "blood", "warband", "warchief", "goblin",
+	"hunt", "nightmare", "wolf",
 ]
 const BLOOD_TRIAL_EQUIPS: Array[String] = [
 	"EQP_026", "EQP_027", "EQP_028", "EQP_029",
@@ -121,6 +128,10 @@ const BLOOD_TRIAL_EQUIPS: Array[String] = [
 const OATH_TRIAL_EQUIPS: Array[String] = [
 	"EQP_019", "EQP_020", "EQP_021", "EQP_022", "EQP_023", "EQP_024", "EQP_025",
 	"EQP_038", "EQP_039", "EQP_040", "EQP_043", "EQP_044",
+]
+const HUNT_TRIAL_EQUIPS: Array[String] = [
+	"EQP_011", "EQP_012", "EQP_036", "EQP_046", "EQP_047", "EQP_048", "EQP_049",
+	"EQP_050", "EQP_051", "EQP_052", "EQP_053", "EQP_054", "EQP_055",
 ]
 ## 诅咒蔓延：恶魔术士、暗精灵咒师、深渊术士 + 骑士、圣骑士、牧师。
 const CURSE_TRIAL_BOARD := [
@@ -194,12 +205,41 @@ const TRIAL_BOARD := [
 	["CH_010", 2, 0], ["CH_012", 2, 1], ["CH_017", 2, 2], ["CH_021", 2, 3],
 	["CH_027", 0, 1], ["CH_028", 1, 1], ["CH_036", 0, 2],
 ]
+## 狩猎·猎群（4 刺客 + 4 野兽，140 金）：狼、野猪、角鹰、影豹、盗贼、掘地矮人。
+const HUNT_TRIAL_BOARD := [
+	{"id": "CH_044", "x": 2, "y": 1, "equips": []},
+	{"id": "CH_011", "x": 1, "y": 0, "equips": []},
+	{"id": "CH_031", "x": 1, "y": 1, "equips": []},
+	{"id": "CH_004", "x": 1, "y": 2, "equips": []},
+	{"id": "CH_046", "x": 1, "y": 3, "equips": []},
+	{"id": "CH_014", "x": 0, "y": 0, "equips": []},
+]
+## 狩猎·噩梦连杀（210 金）：梦魇带猎王之牙 + 影豹、狼、盗贼 + 骑士、牧师。
+const NIGHTMARE_TRIAL_BOARD := [
+	{"id": "CH_045", "x": 1, "y": 1, "equips": ["EQP_052"]},
+	{"id": "CH_031", "x": 1, "y": 2, "equips": []},
+	{"id": "CH_011", "x": 1, "y": 0, "equips": []},
+	{"id": "CH_004", "x": 1, "y": 3, "equips": []},
+	{"id": "CH_001", "x": 2, "y": 1, "equips": []},
+	{"id": "CH_007", "x": 0, "y": 2, "equips": []},
+]
+## 狩猎·三星狼（5 人口 90 金）：3 星狼带断魂刃 + 野猪、盗贼、掘地矮人、月影。
+const WOLF_TRIAL_BOARD := [
+	{"id": "CH_011", "x": 1, "y": 2, "star": 3, "equips": ["EQP_036"]},
+	{"id": "CH_044", "x": 3, "y": 1, "equips": []},
+	{"id": "CH_004", "x": 0, "y": 0, "equips": []},
+	{"id": "CH_046", "x": 0, "y": 3, "equips": []},
+	{"id": "CH_022", "x": 0, "y": 1, "equips": []},
+]
 const DEFAULT_UNDEAD_FOE_SCALE := 2.5
 const DEFAULT_CURSE_FOE_SCALE := 2.5
 const DEFAULT_BLOOD_FOE_SCALE := 2.5
 const DEFAULT_WARBAND_FOE_SCALE := 2.5
 const DEFAULT_WARCHIEF_FOE_SCALE := 2.5
 const DEFAULT_GOBLIN_FOE_SCALE := 4.2
+const DEFAULT_HUNT_FOE_SCALE := 2.5
+const DEFAULT_NIGHTMARE_FOE_SCALE := 2.5
+const DEFAULT_WOLF_FOE_SCALE := 3.7
 
 ## 节点流程未做前，传说/神话在准备阶段也允许锻造（方便试玩验收）。
 const FORGE_ANYWHERE := true
@@ -228,6 +268,9 @@ const UNIT_NAMES := {
 	"CH_012": "史莱姆",
 	"CH_042": "兽人投掷手",
 	"CH_043": "战争酋长",
+	"CH_044": "野猪",
+	"CH_045": "梦魇",
+	"CH_046": "掘地矮人",
 	"TOK_GOBLIN": "哥布林杂兵",
 }
 const DMG_TAB_TEAM := Rect2(812, 38, 67, 20)
@@ -273,6 +316,9 @@ var _anim_anchor: Dictionary = {}
 var _anim_seq: Dictionary = {}
 ## 格间移动插值：BattleUnit -> {from, to, t, dur, dir}
 var _move_anim: Dictionary = {}
+## 跳跃瞬移淡入：BattleUnit -> {t, dur}；落地尘土：[{pos, t, dur}]
+var _jump_fade: Dictionary = {}
+var _jump_dust: Array = []
 ## 跑动动画：BattleUnit -> AnimatedSprite2D（目前只有骑士）
 var _run_views: Dictionary = {}
 ## 短暂提示（人口满/金币不足等）。
@@ -461,6 +507,12 @@ func _trial_default_foe_scale(bd: String) -> float:
 			return DEFAULT_WARCHIEF_FOE_SCALE
 		"goblin":
 			return DEFAULT_GOBLIN_FOE_SCALE
+		"hunt":
+			return DEFAULT_HUNT_FOE_SCALE
+		"nightmare":
+			return DEFAULT_NIGHTMARE_FOE_SCALE
+		"wolf":
+			return DEFAULT_WOLF_FOE_SCALE
 		_:
 			return DEFAULT_UNDEAD_FOE_SCALE
 
@@ -488,6 +540,9 @@ func _trial_reset_common(p_level: int, p_gold: int, equips: Array) -> void:
 	_run.level = p_level
 	_run.exp = 0
 	_run.gold = p_gold
+	_run.hunt_ledger_signed = false
+	_run.hunt_points = 0
+	_run.hunt_reward_tier = 0
 	_run.inventory.clear()
 	for eqp_id: Variant in equips:
 		_run.inventory.append(str(eqp_id))
@@ -518,6 +573,13 @@ func _apply_trial_setup() -> void:
 			_setup_lineup_trial(7, 999, WARCHIEF_TRIAL_BOARD, WARBAND_TRIAL_EQUIPS)
 		"goblin":
 			_setup_lineup_trial(7, 999, GOBLIN_TRIAL_BOARD, WARBAND_TRIAL_EQUIPS)
+		"hunt":
+			_setup_lineup_trial(7, 999, HUNT_TRIAL_BOARD, HUNT_TRIAL_EQUIPS)
+			_run.hunt_ledger_signed = true
+		"nightmare":
+			_setup_lineup_trial(7, 999, NIGHTMARE_TRIAL_BOARD, HUNT_TRIAL_EQUIPS)
+		"wolf":
+			_setup_lineup_trial(7, 999, WOLF_TRIAL_BOARD, HUNT_TRIAL_EQUIPS)
 		_:
 			_apply_undead_trial_setup()
 
@@ -590,6 +652,8 @@ func _start() -> void:
 			r.queue_free()
 	_run_views.clear()
 	_move_anim.clear()
+	_jump_fade.clear()
+	_jump_dust.clear()
 	_units.clear()
 	_anim_anchor.clear()
 	_anim_seq.clear()
@@ -631,8 +695,9 @@ func _start() -> void:
 	var relic_rules := RelicRules.new()
 	relic_rules.set_side_relics(0, _run.relics)
 	sim.rules.append(relic_rules)
-	# 战帮规则放最后（杂兵清零亡灵复生次数、回合末还原动态加成）。
+	# 战帮规则在狩猎之前；狩猎规则放最后（回合末还原全部临时加成）。
 	sim.rules.append(OrcRules.new())
+	sim.rules.append(HuntRules.new())
 	if _has_board_snapshot:
 		for snap: Dictionary in _player_board:
 			_spawn_snapshot(snap)
@@ -922,9 +987,11 @@ func _on_tick() -> void:
 		_finish_battle(e == 0 and p > 0)
 		return
 	var prev: Dictionary = {}
+	var prev_jump: Dictionary = {}
 	var alive_before: Dictionary = {}
 	for u: BattleUnit in _units:
 		prev[u] = Vector2i(u.x, u.y)
+		prev_jump[u] = u.jump_seq
 		alive_before[u] = u.is_alive()
 	sim.step()
 	if _resolver != null:
@@ -942,18 +1009,23 @@ func _on_tick() -> void:
 			continue
 		var p: Vector2i = prev.get(u, Vector2i(u.x, u.y))
 		if p != Vector2i(u.x, u.y):
-			# 起点用旧格（逻辑坐标已更新），若上一段还没走完则从当前插值位置接上
-			var from := _unit_draw_foot(u)
-			if _move_anim.get(u, {}).is_empty():
-				from = _foot_at(p, u.footprint)
-			var to := _foot_point(u)
-			_move_anim[u] = {
-				"from": from,
-				"to": to,
-				"t": 0.0,
-				"dur": maxf(0.05, float(u.move_ticks) * TICK_SECONDS),
-				"dir": signf(to.x - from.x),
-			}
+			if u.jump_seq != int(prev_jump.get(u, 0)):
+				# 狩猎跳跃：瞬移到落点，不播走路；淡入 + 落地尘土。
+				_move_anim.erase(u)
+				_spawn_jump_fx(u, p)
+			else:
+				# 起点用旧格（逻辑坐标已更新），若上一段还没走完则从当前插值位置接上
+				var from := _unit_draw_foot(u)
+				if _move_anim.get(u, {}).is_empty():
+					from = _foot_at(p, u.footprint)
+				var to := _foot_point(u)
+				_move_anim[u] = {
+					"from": from,
+					"to": to,
+					"t": 0.0,
+					"dur": maxf(0.05, float(u.move_ticks) * TICK_SECONDS),
+					"dir": signf(to.x - from.x),
+				}
 	_update_visuals()
 	if _info_panel != null and _info_panel.visible:
 		_refresh_info()
@@ -1067,6 +1139,8 @@ func _end_battle_effects() -> void:
 				(r as EquipRules).clear_battle_effects(sim)
 			elif r is OrcRules:
 				(r as OrcRules).clear_battle_effects(sim)
+			elif r is HuntRules:
+				(r as HuntRules).clear_battle_effects(sim)
 	if _resolver != null:
 		_resolver.on_battle_end()
 		_resolver.clear()
@@ -1101,6 +1175,10 @@ func _on_sim_event(event: String, payload: Dictionary) -> void:
 		var pay_amount := int(payload.get("amount", 0))
 		if pay_unit is BattleUnit and pay_amount > 0 and _hud != null:
 			_hud.add_blood_float(pay_unit as BattleUnit, pay_amount)
+	elif event == "on_execute":
+		var exec_target: Variant = payload.get("target", null)
+		if exec_target is BattleUnit and _hud != null:
+			_hud.add_execute_float(exec_target as BattleUnit)
 
 
 func _orc_rule() -> OrcRules:
@@ -1118,6 +1196,15 @@ func _oath_rule() -> OathRules:
 	for r: BattleRule in sim.rules:
 		if r is OathRules:
 			return r as OathRules
+	return null
+
+
+func _hunt_rule() -> HuntRules:
+	if sim == null:
+		return null
+	for r: BattleRule in sim.rules:
+		if r is HuntRules:
+			return r as HuntRules
 	return null
 
 
@@ -1189,12 +1276,30 @@ func _finish_battle(win: bool) -> void:
 	_close_forge()
 	_equip_drag_id = ""
 	_equip_drag_active = false
+	var hunt_r := _hunt_rule()
+	var hunt_pts := 0
+	var hunt_bounty := 0
+	if hunt_r != null:
+		hunt_pts = hunt_r.battle_points(0)
+		if hunt_r.bounty_enabled:
+			hunt_bounty = hunt_r.bounty_gold(0)
 	# 战后写回永久生命快照（战吼 perm_hp / 巨人之血 perm_hp_relic），再清掉变身等临时效果
 	VitalityRules.write_back_snapshots(_player_board, _units, _run.relics.has("REL_005"))
 	_run.board = _player_board.duplicate(true)
 	_end_battle_effects()
 	_remove_summoned_units()
+	_clear_jump_fx()
 	var settle := _run.settle_round(win, "battle")
+	if hunt_bounty > 0:
+		_run.gain(hunt_bounty)
+		settle["bounty"] = hunt_bounty
+		settle["gold_after"] = _run.gold
+	if _run.hunt_ledger_signed:
+		var res := _run.add_hunt_points(hunt_pts)
+		settle["hunt_added"] = int(res.get("added", 0)) if not res.is_empty() else 0
+		settle["hunt_total"] = _run.hunt_points
+		settle["hunt_rewards"] = res.get("rewards", []) if not res.is_empty() else []
+	_run.last_settle = settle
 	_result_text = _settle_text(settle)
 	_update_visuals()
 	queue_redraw()
@@ -1376,14 +1481,39 @@ func _unit_draw_foot(u: BattleUnit) -> Vector2:
 func _process(delta: float) -> void:
 	if _proj.perspective:
 		_shadow_layer.queue_redraw()   # 剪影投影跟随动画帧
-	if _move_anim.is_empty():
-		return
-	for u: BattleUnit in _move_anim.keys():
+	var changed := false
+	for u: BattleUnit in _move_anim.keys().duplicate():
 		var m: Dictionary = _move_anim[u]
 		m["t"] = float(m["t"]) + delta
+		changed = true
 		if float(m["t"]) >= float(m["dur"]):
 			_move_anim.erase(u)
-	_update_visuals()
+	for u2: BattleUnit in _jump_fade.keys().duplicate():
+		var jf: Dictionary = _jump_fade[u2]
+		jf["t"] = float(jf["t"]) + delta
+		changed = true
+		if float(jf["t"]) >= float(jf["dur"]):
+			_jump_fade.erase(u2)
+	for i in range(_jump_dust.size() - 1, -1, -1):
+		var d: Dictionary = _jump_dust[i]
+		d["t"] = float(d["t"]) + delta
+		changed = true
+		if float(d["t"]) >= float(d["dur"]):
+			_jump_dust.remove_at(i)
+	if changed:
+		_update_visuals()
+
+
+func _spawn_jump_fx(u: BattleUnit, _from_cell: Vector2i) -> void:
+	if u == null:
+		return
+	_jump_fade[u] = {"t": 0.0, "dur": 0.22}
+	_jump_dust.append({"pos": _foot_point(u), "t": 0.0, "dur": 0.28})
+
+
+func _clear_jump_fx() -> void:
+	_jump_fade.clear()
+	_jump_dust.clear()
 
 
 ## 跑动动画只在格间移动插值期间显示；静态 sprite 由调用方隐藏。
@@ -1430,6 +1560,11 @@ func _update_visuals() -> void:
 			continue
 		var foot := _unit_draw_foot(u)
 		var waiting: bool = not u.is_alive() and _run.is_battle() and sim != null and sim.will_return(u)
+		var jump_alpha := 1.0
+		var jf: Dictionary = _jump_fade.get(u, {})
+		if not jf.is_empty():
+			var jk := clampf(float(jf.get("t", 0.0)) / maxf(0.01, float(jf.get("dur", 0.22))), 0.0, 1.0)
+			jump_alpha = clampf((jk - 0.35) / 0.65, 0.0, 1.0)
 		# 透视棋盘上近处的单位压住远处的
 		v.z_index = 1 + int(foot.y)
 		v.material = _unit_material
@@ -1438,7 +1573,9 @@ func _update_visuals() -> void:
 			var a := v as AnimatedSprite2D
 			var running: bool = _run_views.has(u) and not _move_anim.get(u, {}).is_empty()
 			a.visible = (u.is_alive() or waiting) and not running
-			a.modulate = GHOST_TINT if waiting else Color.WHITE
+			var amod := GHOST_TINT if waiting else Color.WHITE
+			amod.a *= jump_alpha
+			a.modulate = amod
 			_sync_anim(a, u, foot)
 			if waiting:
 				if a.animation != &"idle":
@@ -1453,7 +1590,9 @@ func _update_visuals() -> void:
 		var spr := v as Sprite2D
 		var running: bool = _run_views.has(u) and not _move_anim.get(u, {}).is_empty()
 		spr.visible = waiting or (u.is_alive() and not running)
-		spr.modulate = GHOST_TINT if waiting else _unit_tint(u)
+		var smod := GHOST_TINT if waiting else _unit_tint(u)
+		smod.a *= jump_alpha
+		spr.modulate = smod
 		_place_by_content(spr, foot)
 	queue_redraw()
 
@@ -1462,6 +1601,7 @@ func _draw() -> void:
 	_draw_grid()
 	_draw_aura_cells()
 	_draw_drop_cell()
+	_draw_jump_dust()
 	_shadow_layer.queue_redraw()
 	_bench_layer.queue_redraw()
 	_hud.queue_redraw()
@@ -1575,6 +1715,19 @@ func _unit_visual_height(i: int) -> float:
 	if v is Sprite2D and (v as Sprite2D).hframes == 1:
 		return _content_rect((v as Sprite2D).texture).size.y * v.scale.y
 	return 52.0
+
+
+## 跳跃落地尘土色块（不新增图片素材）。
+func _draw_jump_dust() -> void:
+	for raw: Variant in _jump_dust:
+		var d: Dictionary = raw
+		var k := clampf(float(d.get("t", 0.0)) / maxf(0.01, float(d.get("dur", 0.28))), 0.0, 1.0)
+		var pos: Vector2 = d.get("pos", Vector2.ZERO)
+		var col := Color(0.87, 0.81, 0.69, (1.0 - k) * 0.78)
+		var spread := 4.0 + k * 10.0
+		draw_rect(Rect2((pos + Vector2(-spread - 6.0, -3.0)).floor(), Vector2(5, 2)), col)
+		draw_rect(Rect2((pos + Vector2(spread, -1.0)).floor(), Vector2(4, 2)), col)
+		draw_rect(Rect2((pos + Vector2(-2.0, 1.0 + k * 2.0)).floor(), Vector2(6, 2)), col)
 
 
 ## 拖动落点：绿色可放，金色可交换，红色不可放。

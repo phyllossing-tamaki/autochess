@@ -7,6 +7,7 @@
 extends SceneTree
 
 const LegacyOrc = preload("res://scripts/dev/sim_legacy_orc.gd")
+const LegacyHunt = preload("res://scripts/dev/sim_legacy_hunt.gd")
 
 const FOES6 := {
 	"兽人": ["CH_004", "CH_009", "CH_018", "CH_019", "CH_023", "CH_011"],
@@ -166,6 +167,7 @@ func _fight(cfg: Dictionary) -> Dictionary:
 	sim.rules.append(RelicRules.new())
 	# 战帮：side 0 启用新规则，side 1 保持旧兽人（冻结）。
 	LegacyOrc.freeze_old_orc_side(b, _chars_rows, 1)
+	LegacyHunt.freeze_old_hunt_side(b, _chars_rows, 1)
 	sim.rules.append(LegacyOrc.make_orc_rule(true))
 	var hov: Dictionary = cfg.get("human_override", {})
 	for k: String in hov.keys():
@@ -196,7 +198,10 @@ func _fight(cfg: Dictionary) -> Dictionary:
 func _apply_synergies(res: EffectResolver, units: Array) -> void:
 	if units.is_empty():
 		return
-	for s: Dictionary in SynergyCalculator.active(units, _synergies, _chars_rows, []):
+	var rows: Array = _chars_rows
+	if units[0] is BattleUnit and (units[0] as BattleUnit).side == 1:
+		rows = LegacyHunt.legacy_character_rows(_chars_rows)
+	for s: Dictionary in SynergyCalculator.active(units, _synergies, rows, []):
 		var eid := str(s.get("effect_id", ""))
 		if eid == "":
 			continue

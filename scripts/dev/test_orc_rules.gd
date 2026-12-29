@@ -199,8 +199,8 @@ func _test_data() -> void:
 		and int(c09.get("atk", 0)) == 14 and int(c09.get("def", 0)) == 3
 		and int(c09.get("atk_speed", 0)) == 9 and int(c09.get("range", 0)) == 1
 		and int(c09.get("cost", 0)) == 10 and str(c09.get("race", "")) == "兽人"
-		and str(c09.get("class", "")) == "刺客" and str(c09.get("skill_id", "")) == "SKL_025",
-		"CH_009 哥布林 data: 80 生命 / 14 攻，其余不变")
+		and str(c09.get("class", "")) == "战士" and str(c09.get("skill_id", "")) == "SKL_025",
+		"CH_009 哥布林 data: 80 生命 / 14 攻，职业=战士（v0.7 狩猎）")
 	_check(int(chars.get("CH_023", {}).get("mana", 0)) == 60
 		and str(chars.get("CH_023", {}).get("skill_id", "")) == "SKL_027",
 		"CH_023 shaman mana 60 and skill SKL_027")

@@ -10,10 +10,10 @@
 | 人族 / 守誓 / 叠生命 | 已进游戏 | `docs/bd_shoushi.md` | `run_oath.bat`、`run_human.bat`、`run_reroll.bat` |
 | 血契（诅咒 / 献血） | 已进游戏 | `docs/bd_xueqi.md` | `run_curse.bat`、`run_blood.bat` |
 | 战帮（兽人） | 已进游戏 | `docs/bd_zhanbang.md` | `run_warband.bat`、`run_warchief.bat`、`run_goblin.bat` |
-| **狩猎（野兽 + 刺客）** | **下一个，先出设计稿** | 待写 `docs/bd_shoulie.md` | — |
-| 奥术超载、箭雨、符文工坊 | 未开始 | `docs/bd_design.md` §4 只有一句话定位 | — |
+| 狩猎（野兽 + 刺客） | 已进游戏 | `docs/bd_shoulie.md` | `run_hunt.bat`、`run_nightmare.bat`、`run_wolf.bat` |
+| **奥术超载、箭雨、符文工坊** | **下一个从这里选，先出设计稿** | `docs/bd_design.md` §4 只有一句话定位 | — |
 
-战帮已提交推送（见 git log）。33 个测试文件全部通过。
+战帮、狩猎都已提交推送（见 git log）。35 个测试文件全部通过。
 
 ## 用户定过的设计原则
 
@@ -36,6 +36,14 @@
 - 覆盖角色属性做试算时，要乘星级倍率。
 - 全套测试和模拟分开跑，免得超过 10 分钟转后台。
 
+## 狩猎留下的经验
+
+- 旧基准的“兽人”“刺野”两组对手由 `scripts/dev/sim_legacy_hunt.gd` 冻结，以后改野兽、刺客也要用它。
+- 战斗中改攻击、生命要走 `EffectResolver.adjust_base`，直接改字段会被重算覆盖，而且不报错。
+- 占位羁绊的“全队加成”会悄悄撑起别的流派。改一条占位羁绊前，先查哪些阵容顺带凑到了它。
+- 装备提升要和同级基础装备比，不要和不带装备比，否则会高估约 10 个点。
+- 奖励三选一、事件触发都还没有界面，积分簿目前是随机给 1 件。
+
 ## 数值基准
 
 - 模拟以 6 人口、双方不带装备、对手倍率 1.10 为准，40 种子 × 6 对手。
@@ -49,6 +57,7 @@
 
 - **所有流派的数值都是暂定，全部做完后统一汇总再调（用户 2026-12-29 定）。** 现在只要没有明显失控就往下做，待调项记在这里。
 - 战帮待调：5 人口开 4 兽人偏强；战帮大旗 +35、兽骨哨 +21、万军王冠 +38 偏高；原定的“怕群攻”不成立，等做怪物技能时补。投掷手、酋长用游侠、战士立绘占位。
+- 狩猎待调：清单在 `docs/bd_shoulie.md` §13，**积分簿的计分是用户点名要调的**（数值集中在 `scripts/run/run_state.gd` 的 `HUNT_*`）。刺客羁绊改掉、哥布林改成战士后，战帮铺满棋盘从 51% 掉到 40%，用户定留到最后调，候选改法是杂兵攻击 8 → 10。
 - 偏弱：蚀心杖、饮血剑、猩红战靴。可能偏强：铁壁反击、叠生命三件套。等用户试玩后调。
 - 新装备没有图标；遗物、事件、条款没有获取流程；`FORGE_ANYWHERE` 仍是测试开关。
 - 飞书正式表是旧数据，同步前不要跑 `tools/feishu/export.mjs`，会覆盖本地新数据。
@@ -61,9 +70,15 @@
 
 1. 一个流派一个会话，做完更新本页就换。会话中不改模型、MCP、`AGENTS.md`。
 2. 设计和验收由主会话做；实现、测试、模拟、调数值（写明达标线，最多 3 轮）、界面、截图一次性交给 DeepSeek，全部完成再回来一次。
-   - 模型：`opencode-go/deepseek-v4.1-flash#max`。规格写到 `docs/_local/`，写法可参考 `docs/_local/blood_runtime_spec.md`。
-   - 同一目录同时只让一个子智能体改代码。
+   - 模型：`opencode-go/deepseek-v4.1-flash#max`。规格写到 `docs/_local/`，写法可参考 `docs/_local/warband_runtime_spec.md`（只在本机，不入库）。
+   - 用户已同意把重复活交给 opencode go 的模型，额度暂时不用担心；仍要确认这样确实给主会话省 token。
+   - 同一目录同时只让一个子智能体改代码。返工时用原来的 sessionID 继续，不要新开，省得重读。
+   - 规格里写明：参考值对不上就报告差异，不许改倍率或机制去凑；改过的旧测试要列出来。
+   - 它跑的时候主会话直接结束回复，不轮询；完成会自动通知。
 3. 主会话不整读大文件、完整 diff、模拟脚本；先 grep，再按行读。验收看 `git diff --stat`、规则文件的关键函数、测试结果，截图最多 2 张。
 4. 命令只输出结论；长脚本先存成文件再运行，避免后台通知把整段命令带回来。
-5. 验收底线不省：自己重跑全部测试和 `validate_data.gd`，每个试玩入口实际打一场。
+5. 验收底线不省：自己重跑全部测试和 `validate_data.gd`，每个试玩入口实际打一场（场景里调 `_on_start_battle()`，再循环 `sim.step()`）。
+   - 临时脚本放 `C:\Users\phyll\AppData\Local\Temp\opencode`，加 `--quit-after 3000`，否则脚本报错会一直挂着不退出。
+   - 改中文文件用 edit 工具或 Node 脚本；PowerShell 命令里的中文引号会被当成字符串结尾，整段不执行。
+   - 本机是 Windows PowerShell 5：`git push` 的红字多半只是进度输出，以 `git status -sb` 为准。
    - 测试命令：`tools\godot\Godot_v4.7-stable_win64_console.exe --headless --path . -s res://scripts/dev/test_xxx.gd`

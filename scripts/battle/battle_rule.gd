@@ -83,6 +83,31 @@ func modify_basic_damage(_sim: BattleSim, _attacker: BattleUnit, _target: Battle
 	return amount
 
 
+## 是否阻止本次行动（HuntRules 蹲伏：不移动、不普攻、不施法）。默认 false。
+func blocks_action(_sim: BattleSim, _u: BattleUnit) -> bool:
+	return false
+
+
+## 普攻暴击判定覆盖：-1 不干预，0 强制不暴击，1 强制暴击。
+func override_crit(_sim: BattleSim, _attacker: BattleUnit, _target: BattleUnit) -> int:
+	return -1
+
+
+## 暴击时的额外暴击伤害倍率（加到基础 1.5 上）。
+func crit_damage_bonus(_sim: BattleSim, _attacker: BattleUnit, _target: BattleUnit) -> float:
+	return 0.0
+
+
+## 暴击后触发（is_basic=true 普攻暴击，false 技能暴击）。
+func on_crit(_sim: BattleSim, _attacker: BattleUnit, _target: BattleUnit, _is_basic: bool) -> void:
+	pass
+
+
+## 施法时技能暴击判定（每次施法只调用一次）；返回 {active: bool, crit: bool, mult: float}。
+func skill_cast_crit(_sim: BattleSim, _caster: BattleUnit) -> Dictionary:
+	return {}
+
+
 ## 技能命中一次（每次对每名敌人造成伤害后调用；诅咒 2 档附层用）。
 func after_skill_hit(_sim: BattleSim, _caster: BattleUnit, _target: BattleUnit, _dealt: int) -> void:
 	pass

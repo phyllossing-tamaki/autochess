@@ -37,8 +37,13 @@ var before_action: Callable = Callable()
 var bounds := Rect2i(0, 0, 8, 4)
 ## 双方遗物 id 列表（规则读取：联军名册 / 殉誓徽 / 巨人之血等）。
 var relics_by_side: Array = [[], []]
+## 最近一次普攻是否暴击（公开给规则/测试；不反推伤害）。
+var last_basic_crit: bool = false
 
 var _started: bool = false
+## 本次施法的技能暴击倍率与是否暴击（会心法典；每次施法只判定一次）。
+var _cast_crit_mult: float = 1.0
+var _cast_skill_crit: bool = false
 ## 复生队列：[{unit, at_tick, pct, origin}]
 var _revives: Array = []
 ## 生成队列：[{unit, origin, parent}]
@@ -279,6 +284,25 @@ func clear_death_mark(u: BattleUnit) -> void:
 		_death_done.erase(u)
 
 
+## 公开：斩杀（即死）入口——不经过 modify_damage/守卫分担，生命归零并走正常死亡流程（分裂/复生照常）。
+## 被斩掉的生命计入双方伤害统计，并广播 on_execute 事件。
+func execute_unit(attacker: BattleUnit, target: BattleUnit) -> void:
+	if target == null or not target.is_alive():
+		return
+	var lost := target.hp
+	if lost > 0:
+		if attacker != null:
+			attacker.damage_dealt += lost
+		target.damage_taken += lost
+	target.hp = 0
+	target.state = BattleUnit.State.DEAD
+	_emit("on_execute", {
+		"units": units, "owner": attacker, "attacker": attacker,
+		"target": target, "amount": lost,
+	})
+	_handle_death(target, attacker)
+
+
 ## 排队生成单位：落到 near（BattleUnit / Vector2i）附近最近空格；无空格下 tick 重试。
 func queue_spawn(unit: BattleUnit, near: Variant = null) -> void:
 	if unit == null:
@@ -390,6 +414,11 @@ func _apply_mana_regen(u: BattleUnit) -> void:
 func _update_unit(u: BattleUnit) -> void:
 	if u.taunt_target != null and (tick > u.taunt_until or not u.taunt_target.is_alive()):
 		u.taunt_target = null
+	if u.lock_target != null and (not u.lock_target.is_alive() or u.lock_target.side == u.side):
+		u.lock_target = null
+	for r: BattleRule in rules.duplicate():
+		if r.blocks_action(self, u):
+			return
 	if u.state == BattleUnit.State.CAST:
 		u.cast_cd -= 1
 		if u.cast_cd <= 0:
@@ -411,8 +440,12 @@ func _update_unit(u: BattleUnit) -> void:
 	if target != null:
 		if u.atk_cd <= 0.0:
 			_attack(u, target)
-			# 用 += 保留小数余量：7.7 tick 的攻速会平均落在 7/8 tick 上
-			u.atk_cd += maxf(u.atk_speed, 0.1)
+			if u.extra_attack_ready:
+				u.extra_attack_ready = false
+				u.atk_cd = 0.0
+			else:
+				# 用 += 保留小数余量：7.7 tick 的攻速会平均落在 7/8 tick 上
+				u.atk_cd += maxf(u.atk_speed, 0.1)
 		u.state = BattleUnit.State.ATTACK
 	else:
 		# 没有目标时不积攒负冷却，避免重新进入射程后连续爆发
@@ -430,15 +463,18 @@ func _update_unit(u: BattleUnit) -> void:
 					r.on_move(self, u)
 
 
-## 挑衅优先：目标存活、在射程内则必打；否则按普通规则选最近敌人。
+## 挑衅优先：目标存活、在射程内则必打；其次狩猎锁定目标（射程内）；否则按普通规则选最近敌人。
 func _select_attack_target(u: BattleUnit) -> BattleUnit:
 	var t := u.taunt_target
 	if t != null and t.is_alive() and t.side != u.side and u.distance_to(t) <= u.attack_range:
 		return t
+	var l := u.lock_target
+	if l != null and l.is_alive() and l.side != u.side and u.distance_to(l) <= u.attack_range:
+		return l
 	return select_attack_target(u, units)
 
 
-## 移动目标：挑衅目标存活且确实能靠近时优先；否则忽略。
+## 移动目标：挑衅目标存活且确实能靠近时优先；其次锁定目标；否则忽略。
 func _select_move_target(u: BattleUnit) -> BattleUnit:
 	var t := u.taunt_target
 	if t != null and t.is_alive() and t.side != u.side:
@@ -447,6 +483,13 @@ func _select_move_target(u: BattleUnit) -> BattleUnit:
 		var step := _choose_step(u, t)
 		if step != Vector2i(u.x, u.y):
 			return t
+	var l := u.lock_target
+	if l != null and l.is_alive() and l.side != u.side:
+		if u.distance_to(l) <= u.attack_range:
+			return l
+		var step2 := _choose_step(u, l)
+		if step2 != Vector2i(u.x, u.y):
+			return l
 	return select_move_target(u, units)
 
 
@@ -461,10 +504,14 @@ func _attack(attacker: BattleUnit, target: BattleUnit) -> void:
 	var dealt := 0
 	if target.is_alive():
 		var dmg: int = _compute_damage(attacker, target)
+		var was_crit := last_basic_crit
 		for r: BattleRule in rules.duplicate():
 			dmg = r.modify_basic_damage(self, attacker, target, dmg)
 		if dmg > 0:
 			dealt = deal_damage(attacker, target, dmg)
+		if was_crit:
+			for r: BattleRule in rules.duplicate():
+				r.on_crit(self, attacker, target, true)
 	for r: BattleRule in rules.duplicate():
 		r.after_attack(self, attacker, target, dealt)
 	attacker.attack_seq += 1
@@ -576,9 +623,15 @@ func notify_skill_hit(caster: BattleUnit, target: BattleUnit, dealt: int = 0) ->
 func deal_skill_damage(caster: BattleUnit, target: BattleUnit, amount: int, trigger_hit: bool = true, is_splash: bool = false) -> int:
 	if target == null or not target.is_alive() or amount <= 0:
 		return 0
-	var dealt := deal_damage(caster, target, amount)
+	var final_amount := amount
+	if absf(_cast_crit_mult - 1.0) > 1e-9:
+		final_amount = maxi(1, int(round(float(amount) * _cast_crit_mult)))
+	var dealt := deal_damage(caster, target, final_amount)
 	if trigger_hit and caster != null:
 		notify_skill_hit(caster, target, dealt)
+	if _cast_skill_crit and caster != null:
+		for r: BattleRule in rules.duplicate():
+			r.on_crit(self, caster, target, false)
 	for r: BattleRule in rules.duplicate():
 		r.after_skill_damage(self, caster, target, dealt, is_splash)
 	return dealt
@@ -591,6 +644,11 @@ func _handle_death(u: BattleUnit, src: Variant) -> void:
 		return
 	_death_done[u] = true
 	u.state = BattleUnit.State.DEAD
+	# 锁定持续到目标倒下：清掉所有指向该单位的锁定。
+	for o: BattleUnit in units:
+		if o != null and o.lock_target == u:
+			o.lock_target = null
+	u.lock_target = null
 	for r: BattleRule in rules.duplicate():
 		r.on_death_pre(self, u, src)
 	for r: BattleRule in rules.duplicate():
@@ -611,11 +669,24 @@ func _resolve_cast(u: BattleUnit) -> void:
 	for r: BattleRule in rules.duplicate():
 		r.on_cast_start(self, u)
 	_emit("on_cast", {"units": units, "owner": u, "caster": u, "target": target})
+	# 技能暴击（会心法典）：每次施法只判定一次；只有携带者消耗随机数。
+	_cast_crit_mult = 1.0
+	_cast_skill_crit = false
+	for r: BattleRule in rules.duplicate():
+		var info: Dictionary = r.skill_cast_crit(self, u)
+		if bool(info.get("active", false)):
+			_cast_skill_crit = bool(info.get("crit", false))
+			_cast_crit_mult = float(info.get("mult", 1.0))
+			break
+	var handled := false
 	for r: BattleRule in rules.duplicate():
 		if r.on_cast(self, u):
-			return
-	if target != null and target.is_alive():
+			handled = true
+			break
+	if not handled and target != null and target.is_alive():
 		deal_skill_damage(u, target, maxi(1, u.atk * 2))
+	_cast_crit_mult = 1.0
+	_cast_skill_crit = false
 
 
 ## 公开接口：外部系统（EffectResolver DOT 等）结算后，立刻让 sim 处理 hp=0 的死亡/复生排队。
@@ -735,10 +806,31 @@ func _compute_damage(attacker: BattleUnit, target: BattleUnit) -> int:
 
 
 ## 公开：普攻伤害公式（含暴击；每次调用消耗一次固定随机源，与普攻一致）。
-func compute_basic_damage(attacker: BattleUnit, target: BattleUnit) -> int:
+## use_crit_hooks=false 时（如战帮冲锋）不询问规则的暴击覆盖/暴击伤害加成，只按暴击率随机。
+func compute_basic_damage(attacker: BattleUnit, target: BattleUnit, use_crit_hooks: bool = true) -> int:
 	var cc := attacker.crit_chance if attacker.crit_chance >= 0.0 else CRIT_CHANCE
-	var crit := CRIT_MULT if rng.randf() < cc else 1.0
-	var raw := raw_damage(float(attacker.atk), float(target.defense), attacker.amp_mult, crit)
+	var roll := rng.randf()
+	var crit := roll < cc
+	if use_crit_hooks:
+		var override := -1
+		for r: BattleRule in rules.duplicate():
+			var ov := r.override_crit(self, attacker, target)
+			if ov == 1:
+				override = 1
+			elif ov == 0 and override != 1:
+				override = 0
+		if override == 1:
+			crit = true
+		elif override == 0:
+			crit = false
+	last_basic_crit = crit
+	var crit_mult := 1.0
+	if crit:
+		crit_mult = CRIT_MULT
+		if use_crit_hooks:
+			for r: BattleRule in rules.duplicate():
+				crit_mult += r.crit_damage_bonus(self, attacker, target)
+	var raw := raw_damage(float(attacker.atk), float(target.defense), attacker.amp_mult, crit_mult)
 	return maxi(1, int(round(raw)))
 
 

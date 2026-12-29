@@ -46,6 +46,12 @@ var lifesteal: float = 0.0
 ## 被挑衅目标与到期 tick（<= tick 失效）。
 var taunt_target: BattleUnit = null
 var taunt_until: int = 0
+## 狩猎锁定目标（HuntRules 写入；为空时选目标与原逻辑完全一致，不影响嘲讽优先级）。
+var lock_target: BattleUnit = null
+## 猎王之牙：击杀后下一次行动立刻再普攻一下（由 BattleSim 在行动后消费）。
+var extra_attack_ready: bool = false
+## 狩猎跳跃瞬移序号（表现层据此跳过走路动画）。
+var jump_seq: int = 0
 ## 本场通过规则叠加的最大生命 / 跨场永久最大生命（战吼 / 巨人之血）。
 var stacked_hp: int = 0
 var perm_hp: int = 0

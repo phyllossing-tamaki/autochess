@@ -698,7 +698,7 @@ func _cast_charge(sim: BattleSim, u: BattleUnit) -> void:
 		var target := BattleSim.select_attack_target(a, sim.units)
 		if target == null:
 			continue
-		var dmg := sim.compute_basic_damage(a, target)
+		var dmg := sim.compute_basic_damage(a, target, false)
 		if dmg > 0:
 			sim.deal_damage(a, target, dmg)
 
