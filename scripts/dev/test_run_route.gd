@@ -1,0 +1,144 @@
+# -*- coding: utf-8 -*-
+## 路线与对手单测：抽三选一、走格子、对手强度、数据校验。
+## godot --headless --path . -s res://scripts/dev/test_run_route.gd
+extends SceneTree
+
+const SEEDS := 200
+
+var _pass := 0
+var _fail := 0
+
+
+func _check(ok: bool, label: String) -> void:
+	if ok:
+		_pass += 1
+		print("PASS ", label)
+	else:
+		_fail += 1
+		print("FAIL ", label)
+
+
+func _initialize() -> void:
+	_test_options()
+	_test_seeds()
+	_test_foes()
+	_test_walk()
+	_test_check_data()
+	print("run route: %d passed, %d failed" % [_pass, _fail])
+	quit(0 if _fail == 0 else 1)
+
+
+func _tiers(opts: Array[Dictionary]) -> Array:
+	return opts.map(func(o: Dictionary) -> String: return str(o["tier"]))
+
+
+func _test_options() -> void:
+	var distinct := true
+	var layout := true
+	var ready_only := true
+	var gold := true
+	for s in SEEDS:
+		for cell in range(1, 13):
+			var opts := RunRoute.options(s, 1, cell)
+			var want: Array = ["normal", "normal", "hard"]
+			if cell == 6 or cell == 11:
+				want = ["normal", "normal", "normal"]
+			elif cell == 12:
+				want = ["boss"]
+			layout = layout and _tiers(opts) == want
+			var themes: Dictionary = {}
+			for o: Dictionary in opts:
+				themes[RunRoute.encounter(str(o["encounter"])).get("theme", "")] = true
+				ready_only = ready_only and RunRoute.TYPES_READY.has(str(o["type"]))
+				gold = gold and int(o["reward_gold"]) == (50 if o["tier"] == "hard" else 0)
+			distinct = distinct and themes.size() == opts.size()
+	_check(layout, "tiers: 2 normal + 1 hard; 6/11 all normal; 12 boss only")
+	_check(distinct, "options never share a theme")
+	_check(ready_only, "planned types never drawn")
+	_check(gold, "only hard pays 50 gold")
+	_check(str(RunRoute.options(7, 1, 12)[0]["encounter"]) == "ENC_S1_BOSS", "cell 12 is the boss")
+
+	var seen: Dictionary = {}
+	for s in SEEDS:
+		for o: Dictionary in RunRoute.options(s, 1, 8):
+			seen[o["encounter"]] = true
+	_check(seen.size() == 7, "all 7 teams of a pool show up")
+
+	var repeated := false
+	for s in SEEDS:
+		for o: Dictionary in RunRoute.options(s, 1, 8, "亡灵"):
+			repeated = repeated or RunRoute.encounter(str(o["encounter"]))["theme"] == "亡灵"
+	_check(not repeated, "last fought theme is skipped when others are enough")
+	_check(RunRoute.options(1, 9, 9).is_empty(), "missing cell gives no options")
+
+
+func _test_seeds() -> void:
+	var big := 4611686018427387905
+	_check(RunRoute.options(big, 1, 3) == RunRoute.options(big, 1, 3), "same seed, same options")
+	var differs := 0
+	for s in SEEDS:
+		if RunRoute.options(s, 1, 3) != RunRoute.options(s + 1, 1, 3):
+			differs += 1
+	_check(differs > SEEDS * 0.9, "neighbour seeds give different options")
+	var battle: Dictionary = {}
+	for s in 20:
+		for i in range(1, 37):
+			battle[RunRoute.battle_seed(s, i)] = true
+			battle[RunRoute.options_seed(s, 1, i)] = true
+	_check(battle.size() == 20 * 36 * 2, "battle and option seeds never collide")
+
+
+func _test_foes() -> void:
+	var opt := {"type": "battle", "tier": "normal", "encounter": "ENC_S1_C2", "power": 1.0}
+	var normal := RunRoute.build_foes(opt)
+	opt["tier"] = "hard"
+	var hard := RunRoute.build_foes(opt)
+	_check(normal.size() == 5 and normal.all(func(u: BattleUnit) -> bool: return u.side == 1 and u.star == 1),
+		"normal team: 5 one-star foes")
+	_check(hard[0].star == 2 and hard.slice(1).all(func(u: BattleUnit) -> bool: return u.star == 1),
+		"hard only upgrades the leader")
+	# 影豹 165 生命 / 26 攻击，本队修正 0.85
+	_check(normal[0].max_hp == roundi(165 * 0.85) and normal[0].atk == roundi(26 * 0.85), "adj applied")
+	_check(hard[0].max_hp == roundi(165 * 1.8 * 0.85) and hard[0].hp == hard[0].max_hp, "leader star multiplier applied")
+	_check(normal[0].skill_id == "SKL_035", "foes keep their skills")
+	opt["power"] = 2.0
+	_check(RunRoute.build_foes(opt)[1].max_hp == roundi(95 * 2.0 * 0.85), "power applied")
+
+	var boss := RunRoute.build_foes(RunRoute.options(1, 1, 12)[0])
+	_check(boss[0].id == "MON_002" and boss[0].footprint == 2 and boss[0].max_hp == 1200 and boss[0].atk == 80,
+		"boss is a 2x2 hydra, 1200/80")
+	_check(boss.size() == 4 and boss[1].star == 2, "boss has 3 two-star guards")
+
+
+func _test_walk() -> void:
+	_check(RunRoute.cell_count(1) == 12, "stage 1 has 12 cells")
+	_check(RunRoute.next_cell(1, 1) == Vector2i(1, 2), "walk to next cell")
+	_check(RunRoute.next_cell(1, 12) == Vector2i.ZERO, "nothing after stage 1 yet")
+	# 临时加第 2 段：只加数据就能接着走
+	var routes := RuleData.table("routes")
+	var extra: Dictionary = RunRoute.cell_row(1, 1).duplicate(true)
+	extra["id"] = "RTE_2_01"
+	extra["stage"] = 2
+	routes.append(extra)
+	_check(RunRoute.next_cell(1, 12) == Vector2i(2, 1), "stage 2 follows once its rows exist")
+	_check(RunRoute.options(5, 2, 1).size() == 3, "stage 2 draws options")
+	routes.pop_back()
+
+
+func _errors(routes: Array, encounters: Array) -> Array[String]:
+	return RunRoute.check_data(routes, encounters, RuleData.index("characters"))
+
+
+func _test_check_data() -> void:
+	var routes := RuleData.table("routes")
+	var encounters := RuleData.table("encounters")
+	_check(_errors(routes, encounters).is_empty(), "shipped tables are valid")
+	for type: String in ["shop", "event", "rest", "forge", "typo"]:
+		var bad := routes.duplicate(true)
+		bad[0]["slots"][0]["type"] = type
+		_check(_errors(bad, encounters).size() == 1, "slot type '%s' is rejected" % type)
+	var bad_unit := encounters.duplicate(true)
+	bad_unit[0]["units"][0]["id"] = "CH_999"
+	_check(_errors(routes, bad_unit).size() == 1, "unknown unit is rejected")
+	var few := encounters.filter(func(e: Dictionary) -> bool: return not str(e["id"]) in ["ENC_S1_A1", "ENC_S1_A2", "ENC_S1_A3"])
+	_check(_errors(routes, few).size() == 2, "too few themes for the slots is rejected")

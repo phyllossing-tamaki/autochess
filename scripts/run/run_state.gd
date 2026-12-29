@@ -235,8 +235,8 @@ func begin_battle() -> bool:
 
 
 ## 战斗结束结算：利息 + 基础收入 + 事件金币 + 保险赔付 + 节点经验。
-## node_type: battle / boss / event / shop_rest。
-func settle_round(win: bool, node_type: String = "battle") -> Dictionary:
+## node_type: battle / boss / event / shop_rest。reward_gold：打赢才给的额外金币（困难对手）。
+func settle_round(win: bool, node_type: String = "battle", reward_gold: int = 0) -> Dictionary:
 	if phase != Phase.BATTLE:
 		return {}
 	var gold_before := gold
@@ -250,7 +250,8 @@ func settle_round(win: bool, node_type: String = "battle") -> Dictionary:
 	var event := 0
 	if node_type == "event":
 		event = Economy.EVENT_GOLD
-	gold += interest + base + event
+	var reward := maxi(0, reward_gold) if win else 0
+	gold += interest + base + event + reward
 	var xp_gained := 0
 	if not defeated:
 		xp_gained = Economy.XP_PER_NODE
@@ -266,8 +267,9 @@ func settle_round(win: bool, node_type: String = "battle") -> Dictionary:
 		"interest": interest,
 		"base": base,
 		"event": event,
+		"reward_gold": reward,
 		"compensation": comp,
-		"total_income": interest + base + event + comp,
+		"total_income": interest + base + event + reward + comp,
 		"gold_before": gold_before,
 		"gold_after": gold,
 		"xp": xp_gained,

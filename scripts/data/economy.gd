@@ -26,7 +26,9 @@ const INTEREST_PER_GOLD: int = 100
 const INTEREST_STEP: int = 10
 const INTEREST_CAP: int = 50
 ## 失去第 1 / 2 / 3 份保险时的赔付（掉 1 点保险给玩家的补偿）。
-const INSURANCE_LOSS_COMPENSATION: Array[int] = [500, 1000, 2000]
+const INSURANCE_LOSS_COMPENSATION: Array[int] = [100, 150, 200]
+## 选路里打赢困难对手，在正常收入外多给的金币。
+const HARD_WIN_GOLD: int = 50
 
 ## 商店：刷新 25 / 购买经验 50 金、每次 50 经验、5 槽；每节点免费开 1 店。
 const REFRESH_COST: int = 25

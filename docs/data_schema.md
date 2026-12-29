@@ -54,6 +54,8 @@ occupations  职业病
 | events | `EVT_` | `EVT_001` |
 | effects | `EFF_` | `EFF_ATK_UP_5` |
 | probabilities | `PRB_` | `PRB_1` |
+| routes（本地） | `RTE_` | `RTE_1_05` |
+| encounters（本地） | `ENC_` | `ENC_S1_C2` |
 | blessings | `CB_` | `CB_001` |
 | occupations | `OCC_` | `OCC_01` |
 
@@ -304,29 +306,30 @@ EFF_AURA_KNIGHT
 
 > `choices` 的 `cost_gold` ≥ 0、`cost_insurance` 0~3、`cost_stones` ≥ 0；`condition` 预留给后续条件表达（当前不执行）；未知字段/非法 JSON 校验失败。
 
-### 3.7.1 节点表（本地配置，不入飞书 12 表）
+### 3.7.1 路线表与对手表（本地配置，不入飞书 12 表）
 
-> 2026-12-23 冻结：节点排布用 `data/nodes.json`（或先由代码常量生成同样结构），**不进入飞书同步管线**。字段：
+> 2026-12-29 落地，取代 2026-12-23 冻结、从未使用的 `data/nodes.json`。规则见 `docs/run_flow_design.md`，读取与校验在 `scripts/run/run_route.gd`；`validate_data.gd` 会检查。飞书导出不会覆盖这两张表。
 
-```json
-[
-  {"node_index": 1, "act": 1, "kind": "choice",
-   "pool_weights": {"battle": 60, "elite": 10, "event": 20, "shop": 10},
-   "reward_table": "", "elite_modifiers": [], "rest_options": []},
-  {"node_index": 6, "act": 1, "kind": "rest",
-   "pool_weights": {}, "reward_table": "",
-   "elite_modifiers": [],
-   "rest_options": ["repair", "forge", "xp"]},
-  {"node_index": 12, "act": 1, "kind": "boss",
-   "pool_weights": {}, "reward_table": "", "elite_modifiers": [], "rest_options": []}
-]
-```
+**`data/routes.json`**：每行一格。
 
-- `kind`：`choice` 三选一节点 / `rest` 休息处 / `boss` Boss 战（后续可加 `shop`/`event` 强制节点）。
-- `act`：1~3；每阶段 1~5 随机、6 休息、7~10 随机、11 休息、12 Boss（BD v0.3 §2.3）。
-- `pool_weights`：该节点随机池权重（键：`battle`/`elite`/`event`/`shop` 等），类型不重复与三选一规则由节点系统实现。
-- `rest_options`：`repair`（修复 1 份保险，每局最多 2 次）/ `forge` / `xp`。
-- 冻结字段名；不写入飞书 12 表，`validate_data` 不读此文件（改由节点系统/单测校验）。
+| 字段 | 例子 | 说明 |
+|---|---|---|
+| `id` | `RTE_1_05` | 前缀 `RTE_` |
+| `stage` / `cell` | 1 / 5 | 第几段、第几格；一段内必须连续 |
+| `pool` | `s1_c` | 从 encounters 的哪一批抽 |
+| `power` | 0.9 | 本格强度，乘在对手生命和攻击上 |
+| `slots` | `[{"type":"battle","tier":"normal"}]` | 每个选项一项。`type`：`battle` / `boss`；`shop` / `event` / `rest` / `forge` 是占位，**后续做**，现在填了会校验失败。`tier`：`normal` / `hard` / `boss` |
+
+**`data/encounters.json`**：每行一支队伍。
+
+| 字段 | 例子 | 说明 |
+|---|---|---|
+| `id` / `name_zh` | `ENC_S1_C2` / 影豹猎群 | 前缀 `ENC_` |
+| `theme` | 野兽 | 同一格的选项类别不重复 |
+| `pool` | `s1_c` | 所属批次 |
+| `adj` | 0.85 | 本队强度修正，和 `power` 相乘 |
+| `leader` | 0 | 困难时第几个单位 +1 星（从 0 数）；-1 = 没有 |
+| `units` | `[{"id":"CH_031","star":1}]` | 属性取自 characters；写了 `stats` 就用自带属性（Boss、以后的新敌人）；`x`、`y` 不填则自动站位（4～7 列） |
 
 ### 3.8 synergies（羁绊）
 

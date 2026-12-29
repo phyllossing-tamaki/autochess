@@ -1,0 +1,379 @@
+[
+	{
+		"id": "ENC_S1_A1",
+		"name_zh": "墓园散兵",
+		"theme": "亡灵",
+		"pool": "s1_a",
+		"adj": 1,
+		"leader": 0,
+		"units": [
+			{"id": "CH_010", "star": 1},
+			{"id": "CH_038", "star": 1},
+			{"id": "CH_051", "star": 1}
+		]
+	},
+	{
+		"id": "ENC_S1_A2",
+		"name_zh": "饿狼",
+		"theme": "野兽",
+		"pool": "s1_a",
+		"adj": 1.1,
+		"leader": 0,
+		"units": [
+			{"id": "CH_011", "star": 1},
+			{"id": "CH_011", "star": 1}
+		]
+	},
+	{
+		"id": "ENC_S1_A3",
+		"name_zh": "哥布林小队",
+		"theme": "兽人",
+		"pool": "s1_a",
+		"adj": 0.85,
+		"leader": 0,
+		"units": [
+			{"id": "CH_009", "star": 1},
+			{"id": "CH_004", "star": 1}
+		]
+	},
+	{
+		"id": "ENC_S1_A4",
+		"name_zh": "林地哨兵",
+		"theme": "精灵",
+		"pool": "s1_a",
+		"adj": 1.2,
+		"leader": 0,
+		"units": [
+			{"id": "CH_050", "star": 1},
+			{"id": "CH_002", "star": 1}
+		]
+	},
+	{
+		"id": "ENC_S1_A5",
+		"name_zh": "逃班矿工",
+		"theme": "矮人",
+		"pool": "s1_a",
+		"adj": 1,
+		"leader": 0,
+		"units": [
+			{"id": "CH_015", "star": 1},
+			{"id": "CH_046", "star": 1},
+			{"id": "CH_047", "star": 1}
+		]
+	},
+	{
+		"id": "ENC_S1_B1",
+		"name_zh": "守陵队",
+		"theme": "亡灵",
+		"pool": "s1_b",
+		"adj": 1.1,
+		"leader": 0,
+		"units": [
+			{"id": "CH_017", "star": 1},
+			{"id": "CH_010", "star": 1},
+			{"id": "CH_038", "star": 1},
+			{"id": "CH_051", "star": 1}
+		]
+	},
+	{
+		"id": "ENC_S1_B2",
+		"name_zh": "猎场兽群",
+		"theme": "野兽",
+		"pool": "s1_b",
+		"adj": 0.95,
+		"leader": 0,
+		"units": [
+			{"id": "CH_011", "star": 1},
+			{"id": "CH_044", "star": 1},
+			{"id": "CH_011", "star": 1},
+			{"id": "CH_014", "star": 1}
+		]
+	},
+	{
+		"id": "ENC_S1_B3",
+		"name_zh": "劫道兽人",
+		"theme": "兽人",
+		"pool": "s1_b",
+		"adj": 0.7,
+		"leader": 0,
+		"units": [
+			{"id": "CH_018", "star": 1},
+			{"id": "CH_009", "star": 1},
+			{"id": "CH_004", "star": 1},
+			{"id": "CH_019", "star": 1}
+		]
+	},
+	{
+		"id": "ENC_S1_B4",
+		"name_zh": "矿道工头",
+		"theme": "矮人",
+		"pool": "s1_b",
+		"adj": 1.1,
+		"leader": 0,
+		"units": [
+			{"id": "CH_013", "star": 1},
+			{"id": "CH_015", "star": 1},
+			{"id": "CH_046", "star": 1},
+			{"id": "CH_047", "star": 1}
+		]
+	},
+	{
+		"id": "ENC_S1_B5",
+		"name_zh": "契约恶魔",
+		"theme": "恶魔",
+		"pool": "s1_b",
+		"adj": 1,
+		"leader": 0,
+		"units": [
+			{"id": "CH_041", "star": 1},
+			{"id": "CH_016", "star": 1},
+			{"id": "CH_008", "star": 1},
+			{"id": "CH_041", "star": 1}
+		]
+	},
+	{
+		"id": "ENC_S1_B6",
+		"name_zh": "同行小队",
+		"theme": "人族",
+		"pool": "s1_b",
+		"adj": 0.95,
+		"leader": 0,
+		"units": [
+			{"id": "CH_039", "star": 1},
+			{"id": "CH_001", "star": 1},
+			{"id": "CH_007", "star": 1},
+			{"id": "CH_040", "star": 1}
+		]
+	},
+	{
+		"id": "ENC_S1_C1",
+		"name_zh": "不散的守陵队",
+		"theme": "亡灵",
+		"pool": "s1_c",
+		"adj": 1.15,
+		"leader": 1,
+		"units": [
+			{"id": "CH_021", "star": 1},
+			{"id": "CH_017", "star": 1},
+			{"id": "CH_010", "star": 1},
+			{"id": "CH_038", "star": 1},
+			{"id": "CH_051", "star": 1}
+		]
+	},
+	{
+		"id": "ENC_S1_C2",
+		"name_zh": "影豹猎群",
+		"theme": "野兽",
+		"pool": "s1_c",
+		"adj": 0.85,
+		"leader": 0,
+		"units": [
+			{"id": "CH_031", "star": 1},
+			{"id": "CH_011", "star": 1},
+			{"id": "CH_044", "star": 1},
+			{"id": "CH_014", "star": 1},
+			{"id": "CH_011", "star": 1}
+		]
+	},
+	{
+		"id": "ENC_S1_C3",
+		"name_zh": "战鼓营",
+		"theme": "兽人",
+		"pool": "s1_c",
+		"adj": 0.95,
+		"leader": 0,
+		"units": [
+			{"id": "CH_019", "star": 1},
+			{"id": "CH_018", "star": 1},
+			{"id": "CH_009", "star": 1},
+			{"id": "CH_004", "star": 1},
+			{"id": "CH_023", "star": 1}
+		]
+	},
+	{
+		"id": "ENC_S1_C4",
+		"name_zh": "重锤班",
+		"theme": "矮人",
+		"pool": "s1_c",
+		"adj": 1.4,
+		"leader": 0,
+		"units": [
+			{"id": "CH_005", "star": 1},
+			{"id": "CH_013", "star": 1},
+			{"id": "CH_015", "star": 1},
+			{"id": "CH_046", "star": 1},
+			{"id": "CH_047", "star": 1}
+		]
+	},
+	{
+		"id": "ENC_S1_C5",
+		"name_zh": "咒火小队",
+		"theme": "恶魔",
+		"pool": "s1_c",
+		"adj": 1,
+		"leader": 0,
+		"units": [
+			{"id": "CH_041", "star": 1},
+			{"id": "CH_033", "star": 1},
+			{"id": "CH_016", "star": 1},
+			{"id": "CH_008", "star": 1},
+			{"id": "CH_026", "star": 1}
+		]
+	},
+	{
+		"id": "ENC_S1_C6",
+		"name_zh": "圣堂分队",
+		"theme": "人族",
+		"pool": "s1_c",
+		"adj": 0.9,
+		"leader": 1,
+		"units": [
+			{"id": "CH_006", "star": 1},
+			{"id": "CH_001", "star": 1},
+			{"id": "CH_039", "star": 1},
+			{"id": "CH_007", "star": 1},
+			{"id": "CH_040", "star": 1}
+		]
+	},
+	{
+		"id": "ENC_S1_C7",
+		"name_zh": "月影巡林",
+		"theme": "精灵",
+		"pool": "s1_c",
+		"adj": 1,
+		"leader": 0,
+		"units": [
+			{"id": "CH_022", "star": 1},
+			{"id": "CH_050", "star": 1},
+			{"id": "CH_048", "star": 1},
+			{"id": "CH_002", "star": 1},
+			{"id": "CH_024", "star": 1}
+		]
+	},
+	{
+		"id": "ENC_S1_D1",
+		"name_zh": "怨灵行军",
+		"theme": "亡灵",
+		"pool": "s1_d",
+		"adj": 1.15,
+		"leader": 2,
+		"units": [
+			{"id": "CH_028", "star": 1},
+			{"id": "CH_021", "star": 1},
+			{"id": "CH_017", "star": 1},
+			{"id": "CH_010", "star": 1},
+			{"id": "CH_027", "star": 1},
+			{"id": "CH_051", "star": 1}
+		]
+	},
+	{
+		"id": "ENC_S1_D2",
+		"name_zh": "巨熊领地",
+		"theme": "野兽",
+		"pool": "s1_d",
+		"adj": 0.9,
+		"leader": 0,
+		"units": [
+			{"id": "CH_029", "star": 1},
+			{"id": "CH_031", "star": 1},
+			{"id": "CH_044", "star": 1},
+			{"id": "CH_011", "star": 1},
+			{"id": "CH_014", "star": 1},
+			{"id": "CH_022", "star": 1}
+		]
+	},
+	{
+		"id": "ENC_S1_D3",
+		"name_zh": "酋长亲卫",
+		"theme": "兽人",
+		"pool": "s1_d",
+		"adj": 1,
+		"leader": 0,
+		"units": [
+			{"id": "CH_043", "star": 1},
+			{"id": "CH_019", "star": 1},
+			{"id": "CH_018", "star": 1},
+			{"id": "CH_009", "star": 1},
+			{"id": "CH_023", "star": 1},
+			{"id": "CH_042", "star": 1}
+		]
+	},
+	{
+		"id": "ENC_S1_D4",
+		"name_zh": "符文工坊",
+		"theme": "矮人",
+		"pool": "s1_d",
+		"adj": 1.5,
+		"leader": 0,
+		"units": [
+			{"id": "CH_005", "star": 1},
+			{"id": "CH_013", "star": 1},
+			{"id": "CH_015", "star": 1},
+			{"id": "CH_025", "star": 1},
+			{"id": "CH_052", "star": 1},
+			{"id": "CH_044", "star": 1}
+		]
+	},
+	{
+		"id": "ENC_S1_D5",
+		"name_zh": "深渊议会",
+		"theme": "恶魔",
+		"pool": "s1_d",
+		"adj": 0.9,
+		"leader": 1,
+		"units": [
+			{"id": "CH_045", "star": 1},
+			{"id": "CH_041", "star": 1},
+			{"id": "CH_033", "star": 1},
+			{"id": "CH_032", "star": 1},
+			{"id": "CH_016", "star": 1},
+			{"id": "CH_026", "star": 1}
+		]
+	},
+	{
+		"id": "ENC_S1_D6",
+		"name_zh": "皇家远征队",
+		"theme": "人族",
+		"pool": "s1_d",
+		"adj": 0.95,
+		"leader": 1,
+		"units": [
+			{"id": "CH_006", "star": 1},
+			{"id": "CH_001", "star": 1},
+			{"id": "CH_039", "star": 1},
+			{"id": "CH_049", "star": 1},
+			{"id": "CH_037", "star": 1},
+			{"id": "CH_040", "star": 1}
+		]
+	},
+	{
+		"id": "ENC_S1_D7",
+		"name_zh": "翠羽箭阵",
+		"theme": "精灵",
+		"pool": "s1_d",
+		"adj": 1.1,
+		"leader": 0,
+		"units": [
+			{"id": "CH_050", "star": 1},
+			{"id": "CH_048", "star": 1},
+			{"id": "CH_022", "star": 1},
+			{"id": "CH_030", "star": 1},
+			{"id": "CH_002", "star": 1},
+			{"id": "CH_024", "star": 1}
+		]
+	},
+	{
+		"id": "ENC_S1_BOSS",
+		"name_zh": "九头蛇",
+		"theme": "Boss",
+		"pool": "s1_boss",
+		"adj": 1,
+		"leader": -1,
+		"units": [
+			{"id": "MON_002", "star": 1, "x": 5, "y": 1, "stats": {"hp": 1200, "atk": 80, "def": 8, "atk_speed": 10, "range": 2, "mana": 0, "skill_id": "", "footprint": 2}},
+			{"id": "CH_012", "star": 2},
+			{"id": "CH_012", "star": 2},
+			{"id": "CH_008", "star": 2}
+		]
+	}
+]

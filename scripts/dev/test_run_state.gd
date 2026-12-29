@@ -123,12 +123,12 @@ func _initialize() -> void:
 	var gold_before := st.gold
 	var comp := st.record_round(false)
 	_check(st.win_streak == 0 and st.loss_streak == 1, "record_round loss streak")
-	_check(st.insurance == 2 and comp == 500 and st.gold == gold_before + 500,
-		"first insurance loss pays 500")
-	_check(st.record_round(false) == 1000 and st.insurance == 1,
-		"second insurance loss pays 1000")
-	_check(st.record_round(false) == 2000 and st.insurance == 0,
-		"third insurance loss pays 2000")
+	_check(st.insurance == 2 and comp == 100 and st.gold == gold_before + 100,
+		"first insurance loss pays 100")
+	_check(st.record_round(false) == 150 and st.insurance == 1,
+		"second insurance loss pays 150")
+	_check(st.record_round(false) == 200 and st.insurance == 0,
+		"third insurance loss pays 200")
 	_check(not st.is_defeated(), "0 insurance can still clear")
 	_check(st.record_round(false) == 0 and st.is_defeated(),
 		"fourth loss after 0 insurance defeats")

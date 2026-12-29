@@ -98,6 +98,16 @@ const SCHEMA := {
 		"required": ["id", "level"],
 		"ranges": {"level": [1, 7], "shop_slots": [1, 12]},
 	},
+	"routes": {
+		"prefix": "RTE_",
+		"required": ["id", "stage", "cell", "pool", "power"],
+		"ranges": {"stage": [1, 3], "cell": [1, 12], "power": [0, 10]},
+	},
+	"encounters": {
+		"prefix": "ENC_",
+		"required": ["id", "name_zh", "theme", "pool"],
+		"ranges": {"adj": [0.1, 10], "leader": [-1, 15]},
+	},
 }
 
 
@@ -134,6 +144,11 @@ func _initialize() -> void:
 		var is_crown := str(row_eq.get("rarity", "")).strip_edges() == "神话"
 		if (is_trans or is_crown) and RuneRules.rune_category(eq_id) != "none":
 			errors.append("[equipment] %s 是转职/王冠，符文分类必须是 none（当前 %s）" % [eq_id, RuneRules.rune_category(eq_id)])
+
+	var char_index: Dictionary = {}
+	for row_ch: Dictionary in loader.table("characters"):
+		char_index[str(row_ch.get("id", ""))] = row_ch
+	errors.append_array(RunRoute.check_data(loader.table("routes"), loader.table("encounters"), char_index))
 
 	if not warnings.is_empty():
 		print("---- 警告 %d 处（不阻塞） ----" % warnings.size())
@@ -242,6 +257,8 @@ func _is_filled(row: Dictionary, table_name: String) -> bool:
 		keys = ["name_zh", "kind"]
 	elif table_name == "probabilities":
 		keys = ["level"]
+	elif table_name == "routes":
+		keys = ["stage"]
 	for k: String in keys:
 		if not _is_blank(row.get(k, null)):
 			return true

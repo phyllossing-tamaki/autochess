@@ -70,15 +70,27 @@ func _initialize() -> void:
 	_check(int(r.get("base", -1)) == 100, "boss gives battle base income")
 	st.advance_round()
 
-	# 失败：保险 -1 + 赔付 500
+	# 失败：保险 -1 + 赔付 100
 	st.gold = 0
 	st.begin_battle()
 	r = st.settle_round(false, "battle")
-	_check(int(r.get("compensation", -1)) == 500, "first loss pays 500")
+	_check(int(r.get("compensation", -1)) == 100, "first loss pays 100")
 	_check(st.insurance == 2, "insurance 3 -> 2")
-	_check(st.gold == 600, "loss gold = comp 500 + base 100")
+	_check(st.gold == 200, "loss gold = comp 100 + base 100")
 	_check(st.phase == RunState.Phase.SETTLE, "loss can continue")
 	st.advance_round()
+
+	# 困难奖励：赢了才给
+	st.gold = 0
+	st.begin_battle()
+	r = st.settle_round(true, "battle", 50)
+	_check(int(r.get("reward_gold", -1)) == 50 and st.gold == 150, "hard win pays extra 50")
+	st.advance_round()
+	var st2 := RunState.new()
+	st2.gold = 0
+	st2.begin_battle()
+	r = st2.settle_round(false, "battle", 50)
+	_check(int(r.get("reward_gold", -1)) == 0 and st2.gold == 200, "hard loss pays no extra")
 
 	# 连败到出局：第 4 次失败
 	st.gold = 0
