@@ -39,6 +39,11 @@ var bounds := Rect2i(0, 0, 8, 4)
 var relics_by_side: Array = [[], []]
 ## 最近一次普攻是否暴击（公开给规则/测试；不反推伤害）。
 var last_basic_crit: bool = false
+## 正在结算箭矢伤害（shoot_arrow 期间为 true；规则据此跳过不该生效的普攻状态改动）。
+var in_arrow: bool = false
+## 多打 1 下请求标记：unit -> bool；以及当前是否处于“多打的那一下”里。
+var _extra_pending: Dictionary = {}
+var _in_extra_attack: bool = false
 
 var _started: bool = false
 ## 本次施法的技能暴击倍率与是否暴击（会心法典；每次施法只判定一次）。
@@ -208,6 +213,9 @@ func start_battle() -> void:
 	if _started:
 		return
 	_started = true
+	_extra_pending.clear()
+	_in_extra_attack = false
+	in_arrow = false
 	# 跨场永久生命（战吼 perm_hp + 巨人之血 perm_hp_relic）先于规则/装备计入基础生命。
 	for u: BattleUnit in units:
 		if u == null:
@@ -495,11 +503,81 @@ func _select_move_target(u: BattleUnit) -> BattleUnit:
 	return select_move_target(u, units)
 
 
+## 公开：请求让 u 在下一次完整普攻结束后多打 1 下（只记标记；多打期间的新请求丢弃）。
+func request_extra_attack(u: BattleUnit) -> void:
+	if u == null or _in_extra_attack:
+		return
+	_extra_pending[u] = true
+
+
+## 公开：当前是否正在结算“多打的那一下”（按次数触发的效果只数正常普攻）。
+func is_extra_attack() -> bool:
+	return _in_extra_attack
+
+
+## 公开：闪避几率（各规则最大值；默认 0）。
+func dodge_chance(attacker: BattleUnit, target: BattleUnit) -> float:
+	var chance := 0.0
+	for r: BattleRule in rules.duplicate():
+		chance = maxf(chance, r.dodge_chance(self, attacker, target))
+	return chance
+
+
+## 公开：额外射 1 箭。伤害 = 普攻伤害 × pct × scale（只取整一次，最少 1），
+## 过各规则 modify_basic_damage 后走 deal_damage；不回法力、不触发 on_attack/after_attack、
+## 不能被躲、不增加 attack_seq；结束后还原 last_basic_crit 与 in_arrow。
+func shoot_arrow(shooter: BattleUnit, target: BattleUnit, pct: float, scale: float = 1.0) -> int:
+	if shooter == null or target == null or not target.is_alive():
+		return 0
+	var prev_crit := last_basic_crit
+	var prev_in_arrow := in_arrow
+	in_arrow = true
+	var base: int = compute_basic_damage(shooter, target)
+	var dmg := maxi(1, int(round(float(base) * pct * scale)))
+	for r: BattleRule in rules.duplicate():
+		dmg = r.modify_basic_damage(self, shooter, target, dmg)
+	var dealt := 0
+	if dmg > 0 and target.is_alive():
+		dealt = deal_damage(shooter, target, dmg)
+	# 猎印：射手带 SKL_015 时，箭打中活着的目标也要标记。
+	for r2: BattleRule in rules.duplicate():
+		if r2 is HumanRules:
+			(r2 as HumanRules).apply_hunter_mark(self, shooter, target)
+	_emit("on_arrow_fired", {
+		"units": units, "owner": shooter, "attacker": shooter, "target": target,
+		"amount": dealt, "crit": last_basic_crit, "pct": pct, "scale": scale,
+	})
+	last_basic_crit = prev_crit
+	in_arrow = prev_in_arrow
+	return dealt
+
+
 func _attack(attacker: BattleUnit, target: BattleUnit) -> void:
+	_attack_body(attacker, target)
+	if _in_extra_attack:
+		return
+	if bool(_extra_pending.get(attacker, false)):
+		_extra_pending.erase(attacker)
+		if attacker != null and attacker.is_alive():
+			var extra_target: BattleUnit = _select_attack_target(attacker)
+			if extra_target != null:
+				_in_extra_attack = true
+				_attack_body(attacker, extra_target)
+				_in_extra_attack = false
+
+
+func _attack_body(attacker: BattleUnit, target: BattleUnit) -> void:
 	if not attacker.no_mana_gain:
 		attacker.mana = mini(attacker.max_mana, attacker.mana + MANA_ON_ATTACK)
 	if not target.no_mana_gain:
 		target.mana = mini(target.max_mana, target.mana + MANA_ON_HURT)
+	var dodge := dodge_chance(attacker, target)
+	if dodge > 0.0 and rng.randf() < dodge:
+		_emit("on_dodge", {"units": units, "owner": target, "attacker": attacker, "target": target})
+		for r: BattleRule in rules.duplicate():
+			r.after_attack_dodged(self, attacker, target)
+		attacker.attack_seq += 1
+		return
 	_emit("on_attack", {"units": units, "owner": attacker, "attacker": attacker, "target": target})
 	for r: BattleRule in rules.duplicate():
 		r.on_attack(self, attacker, target)

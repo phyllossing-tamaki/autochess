@@ -100,6 +100,10 @@ const SHOP_POOL := [
 		"stats": {"hp": 165, "atk": 13, "def": 7, "atk_speed": 10, "range": 1, "mana": 60, "skill_id": "SKL_039"}},
 	{"id": "CH_049", "tex": "mage", "name": "奥术宗师", "rarity": "传说", "cost": 100, "syn": "法师 / 人族",
 		"stats": {"hp": 150, "atk": 23, "def": 6, "atk_speed": 10, "range": 3, "mana": 80, "skill_id": "SKL_040"}},
+	{"id": "CH_050", "tex": "knight", "name": "林地守卫", "rarity": "优秀", "cost": 20, "syn": "守卫 / 精灵",
+		"stats": {"hp": 130, "atk": 14, "def": 7, "atk_speed": 10, "range": 1, "mana": 0, "skill_id": "SKL_043"}},
+	{"id": "CH_051", "tex": "ranger", "name": "骷髅弓手", "rarity": "优秀", "cost": 20, "syn": "游侠 / 亡灵",
+		"stats": {"hp": 90, "atk": 15, "def": 3, "atk_speed": 10, "range": 3, "mana": 0, "skill_id": "SKL_042"}},
 ]
 ## 皮肤资源；留空时用本文件里的代码绘制样式。
 const DEFAULT_UI_SKIN := "res://assets/ui/battle_ui_skin.tres"
@@ -125,7 +129,7 @@ const WARBAND_TRIAL_EQUIPS: Array[String] = [
 ]
 const TRIAL_IDS: Array[String] = [
 	"undead", "oath", "human", "reroll", "curse", "blood", "warband", "warchief", "goblin",
-	"hunt", "nightmare", "wolf", "arcane", "overload", "elfmage",
+	"hunt", "nightmare", "wolf", "arcane", "overload", "elfmage", "arrow", "musket", "ranger",
 ]
 const BLOOD_TRIAL_EQUIPS: Array[String] = [
 	"EQP_026", "EQP_027", "EQP_028", "EQP_029",
@@ -143,6 +147,12 @@ const HUNT_TRIAL_EQUIPS: Array[String] = [
 ## 背包：5 件新装备 + 汲魔宝珠 + 鹰眼护符 + 会心法典，外加每种基础装备 2 件与 1 个深渊核心。
 const ARCANE_TRIAL_EQUIPS: Array[String] = [
 	"EQP_056", "EQP_057", "EQP_058", "EQP_059", "EQP_060", "EQP_061", "EQP_011", "EQP_047",
+]
+## 箭雨试玩入口：-- --bd=arrow|musket|ranger [--foe-scale=...]
+## 背包：8 件新装备 + 处决斧 + 围猎矛 + 祈愿圣杯，外加每种基础装备 2 件与 1 个深渊核心。
+const ARROW_TRIAL_EQUIPS: Array[String] = [
+	"EQP_062", "EQP_063", "EQP_064", "EQP_065", "EQP_066", "EQP_067", "EQP_068", "EQP_069",
+	"EQP_049", "EQP_008", "EQP_024",
 ]
 ## 诅咒蔓延：恶魔术士、暗精灵咒师、深渊术士 + 骑士、圣骑士、牧师。
 const CURSE_TRIAL_BOARD := [
@@ -268,6 +278,32 @@ const ELFMAGE_TRIAL_BOARD := [
 	{"id": "CH_048", "x": 2, "y": 1, "equips": []},
 	{"id": "CH_001", "x": 2, "y": 2, "equips": []},
 ]
+## 箭雨·标准队（220 金，6 人口，不带装备）：翠羽游侠、游侠、角鹰射手、猎手 + 林地守卫、剑咏者。
+const ARROW_TRIAL_BOARD := [
+	{"id": "CH_050", "x": 2, "y": 1, "equips": []},
+	{"id": "CH_048", "x": 2, "y": 2, "equips": []},
+	{"id": "CH_030", "x": 1, "y": 1, "equips": []},
+	{"id": "CH_002", "x": 1, "y": 2, "equips": []},
+	{"id": "CH_014", "x": 0, "y": 1, "equips": []},
+	{"id": "CH_040", "x": 0, "y": 2, "equips": []},
+]
+## 箭雨·火枪队（180 金，6 人口）：圣骑士带磨锋剑，角鹰射手带点金手套。
+const MUSKET_TRIAL_BOARD := [
+	{"id": "CH_001", "x": 2, "y": 1, "equips": []},
+	{"id": "CH_006", "x": 2, "y": 2, "equips": ["EQP_068"]},
+	{"id": "CH_025", "x": 1, "y": 1, "equips": []},
+	{"id": "CH_040", "x": 1, "y": 2, "equips": []},
+	{"id": "CH_002", "x": 0, "y": 1, "equips": []},
+	{"id": "CH_014", "x": 0, "y": 2, "equips": ["EQP_067"]},
+]
+## 箭雨·三星游侠（5 人口）：3★ 游侠带万箭弓 + 疾风护腕，配骷髅弓手、角鹰射手、林地守卫、剑咏者。
+const RANGER_TRIAL_BOARD := [
+	{"id": "CH_050", "x": 2, "y": 1, "equips": []},
+	{"id": "CH_048", "x": 2, "y": 2, "equips": []},
+	{"id": "CH_002", "x": 1, "y": 1, "star": 3, "equips": ["EQP_063", "EQP_069"]},
+	{"id": "CH_051", "x": 1, "y": 2, "equips": []},
+	{"id": "CH_014", "x": 0, "y": 1, "equips": []},
+]
 const DEFAULT_UNDEAD_FOE_SCALE := 2.5
 const DEFAULT_CURSE_FOE_SCALE := 2.5
 const DEFAULT_BLOOD_FOE_SCALE := 2.5
@@ -279,7 +315,10 @@ const DEFAULT_NIGHTMARE_FOE_SCALE := 2.5
 const DEFAULT_WOLF_FOE_SCALE := 3.7
 const DEFAULT_ARCANE_FOE_SCALE := 3.0
 const DEFAULT_OVERLOAD_FOE_SCALE := 2.6
-const DEFAULT_ELFMAGE_FOE_SCALE := 11.3
+const DEFAULT_ELFMAGE_FOE_SCALE := 10.5
+const DEFAULT_ARROW_FOE_SCALE := 3.0
+const DEFAULT_MUSKET_FOE_SCALE := 3.5
+const DEFAULT_RANGER_FOE_SCALE := 4.5
 
 ## 节点流程未做前，传说/神话在准备阶段也允许锻造（方便试玩验收）。
 const FORGE_ANYWHERE := true
@@ -314,6 +353,8 @@ const UNIT_NAMES := {
 	"CH_047": "符文学徒",
 	"CH_048": "剑咏者",
 	"CH_049": "奥术宗师",
+	"CH_050": "林地守卫",
+	"CH_051": "骷髅弓手",
 	"TOK_GOBLIN": "哥布林杂兵",
 }
 const DMG_TAB_TEAM := Rect2(812, 38, 67, 20)
@@ -562,6 +603,12 @@ func _trial_default_foe_scale(bd: String) -> float:
 			return DEFAULT_OVERLOAD_FOE_SCALE
 		"elfmage":
 			return DEFAULT_ELFMAGE_FOE_SCALE
+		"arrow":
+			return DEFAULT_ARROW_FOE_SCALE
+		"musket":
+			return DEFAULT_MUSKET_FOE_SCALE
+		"ranger":
+			return DEFAULT_RANGER_FOE_SCALE
 		_:
 			return DEFAULT_UNDEAD_FOE_SCALE
 
@@ -635,6 +682,12 @@ func _apply_trial_setup() -> void:
 			_setup_lineup_trial(7, 999, OVERLOAD_TRIAL_BOARD, ARCANE_TRIAL_EQUIPS)
 		"elfmage":
 			_setup_lineup_trial(7, 999, ELFMAGE_TRIAL_BOARD, ARCANE_TRIAL_EQUIPS)
+		"arrow":
+			_setup_lineup_trial(7, 999, ARROW_TRIAL_BOARD, ARROW_TRIAL_EQUIPS)
+		"musket":
+			_setup_lineup_trial(7, 999, MUSKET_TRIAL_BOARD, ARROW_TRIAL_EQUIPS)
+		"ranger":
+			_setup_lineup_trial(7, 999, RANGER_TRIAL_BOARD, ARROW_TRIAL_EQUIPS)
 		_:
 			_apply_undead_trial_setup()
 
@@ -750,10 +803,11 @@ func _start() -> void:
 	var relic_rules := RelicRules.new()
 	relic_rules.set_side_relics(0, _run.relics)
 	sim.rules.append(relic_rules)
-	# 战帮规则在狩猎之前；狩猎规则在奥术之前；奥术超载放最后（连放在 after_cast，回合末还原全部临时加成）。
+	# 战帮规则在狩猎之前；狩猎规则在奥术之前；奥术超载其次；箭雨规则放最后（回合末还原全部临时加成）。
 	sim.rules.append(OrcRules.new())
 	sim.rules.append(HuntRules.new())
 	sim.rules.append(ArcaneRules.new())
+	sim.rules.append(ArrowRules.new())
 	if _has_board_snapshot:
 		for snap: Dictionary in _player_board:
 			_spawn_snapshot(snap)
@@ -1199,6 +1253,8 @@ func _end_battle_effects() -> void:
 				(r as HuntRules).clear_battle_effects(sim)
 			elif r is ArcaneRules:
 				(r as ArcaneRules).clear_battle_effects(sim)
+			elif r is ArrowRules:
+				(r as ArrowRules).clear_battle_effects(sim)
 	if _resolver != null:
 		_resolver.on_battle_end()
 		_resolver.clear()
@@ -1251,6 +1307,25 @@ func _on_sim_event(event: String, payload: Dictionary) -> void:
 		var cc_unit: Variant = payload.get("caster", payload.get("owner", null))
 		if cc_unit is BattleUnit and _hud != null:
 			_hud.add_chain_float(cc_unit as BattleUnit)
+	elif event == "on_dodge":
+		var dg_target: Variant = payload.get("target", payload.get("owner", null))
+		if dg_target is BattleUnit and _hud != null:
+			_hud.add_dodge_float(dg_target as BattleUnit)
+	elif event == "on_root":
+		var rt_unit: Variant = payload.get("unit", payload.get("target", payload.get("owner", null)))
+		if rt_unit is BattleUnit and _hud != null:
+			_hud.add_root_float(rt_unit as BattleUnit)
+	elif event == "on_glove_gold":
+		var gg_unit: Variant = payload.get("unit", payload.get("owner", null))
+		var gg_amount := int(payload.get("amount", 0))
+		if gg_unit is BattleUnit and _hud != null:
+			_hud.add_glove_float(gg_unit as BattleUnit, gg_amount)
+	elif event == "on_arrow_fired":
+		var af_shooter: Variant = payload.get("attacker", payload.get("owner", null))
+		var af_target: Variant = payload.get("target", null)
+		if af_shooter is BattleUnit and af_target is BattleUnit and _hud != null:
+			_hud.add_arrow_fired(af_shooter as BattleUnit, af_target as BattleUnit,
+				int(payload.get("amount", 0)))
 
 
 func _orc_rule() -> OrcRules:
@@ -1286,6 +1361,24 @@ func _arcane_rule() -> ArcaneRules:
 	for r: BattleRule in sim.rules:
 		if r is ArcaneRules:
 			return r as ArcaneRules
+	return null
+
+
+func _arrow_rule() -> ArrowRules:
+	if sim == null:
+		return null
+	for r: BattleRule in sim.rules:
+		if r is ArrowRules:
+			return r as ArrowRules
+	return null
+
+
+func _equip_rule() -> EquipRules:
+	if sim == null:
+		return null
+	for r: BattleRule in sim.rules:
+		if r is EquipRules:
+			return r as EquipRules
 	return null
 
 
@@ -1378,6 +1471,15 @@ func _finish_battle(win: bool) -> void:
 	var surcharge_gold := 0
 	if arcane_r != null:
 		surcharge_gold = arcane_r.surcharge_gold(0)
+	# 点金手套 / 速胜奖：必须在 _end_battle_effects 清空状态之前取出。
+	var equip_r := _equip_rule()
+	var glove_gold := 0
+	if equip_r != null:
+		glove_gold = equip_r.glove_gold(0)
+	var arrow_r := _arrow_rule()
+	var swift_gold := 0
+	if arrow_r != null and sim != null:
+		swift_gold = arrow_r.swift_gold(0, win, sim.tick)
 	# 战后写回永久生命快照（战吼 perm_hp / 巨人之血 perm_hp_relic），再清掉变身等临时效果
 	VitalityRules.write_back_snapshots(_player_board, _units, _run.relics.has("REL_005"))
 	_run.board = _player_board.duplicate(true)
@@ -1392,6 +1494,14 @@ func _finish_battle(win: bool) -> void:
 	if surcharge_gold > 0:
 		_run.gain(surcharge_gold)
 		settle["surcharge"] = surcharge_gold
+		settle["gold_after"] = _run.gold
+	if glove_gold > 0:
+		_run.gain(glove_gold)
+		settle["glove"] = glove_gold
+		settle["gold_after"] = _run.gold
+	if swift_gold > 0:
+		_run.gain(swift_gold)
+		settle["swift"] = swift_gold
 		settle["gold_after"] = _run.gold
 	if _run.hunt_ledger_signed:
 		var res := _run.add_hunt_points(hunt_pts)
@@ -1520,6 +1630,12 @@ func _settle_text(s: Dictionary) -> String:
 	if comp > 0:
 		lines.append("保险赔付 +%d" % comp)
 	lines.append("金币 %d → %d" % [int(s.get("gold_before", 0)), int(s.get("gold_after", 0))])
+	var glove_n := int(s.get("glove", 0))
+	if glove_n > 0:
+		lines.append("点金手套 +%d 金" % glove_n)
+	var swift_n := int(s.get("swift", 0))
+	if swift_n > 0:
+		lines.append("速胜奖 +%d 金" % swift_n)
 	var xp := int(s.get("xp", 0))
 	if xp > 0:
 		lines.append("节点经验 +%d（Lv%d）" % [xp, int(s.get("level_after", 1))])

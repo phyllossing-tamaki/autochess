@@ -172,7 +172,12 @@ func on_death(sim: BattleSim, u: BattleUnit, _src: Variant) -> void:
 
 
 func after_attack(sim: BattleSim, attacker: BattleUnit, target: BattleUnit, _dealt: int) -> void:
-	if attacker == null or target == null or not target.is_alive():
+	apply_hunter_mark(sim, attacker, target)
+
+
+## 公开方法：猎印标记（普攻命中与箭命中共用；不伪造 after_attack）。
+func apply_hunter_mark(sim: BattleSim, attacker: BattleUnit, target: BattleUnit) -> void:
+	if attacker == null or target == null or not target.is_alive() or sim == null:
 		return
 	if attacker.skill_id == HUNTER_SKILL:
 		_hunt_marks[target] = {"side": attacker.side, "until": sim.tick + hunter_mark_ticks}

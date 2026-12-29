@@ -9,6 +9,7 @@ extends SceneTree
 const LegacyOrc = preload("res://scripts/dev/sim_legacy_orc.gd")
 const LegacyHunt = preload("res://scripts/dev/sim_legacy_hunt.gd")
 const LegacyMage = preload("res://scripts/dev/sim_legacy_mage.gd")
+const LegacyElf = preload("res://scripts/dev/sim_legacy_elf.gd")
 
 const FOES6 := {
 	"兽人": ["CH_004", "CH_009", "CH_018", "CH_019", "CH_023", "CH_011"],
@@ -170,8 +171,10 @@ func _fight(cfg: Dictionary) -> Dictionary:
 	LegacyOrc.freeze_old_orc_side(b, _chars_rows, 1)
 	LegacyHunt.freeze_old_hunt_side(b, _chars_rows, 1)
 	LegacyMage.freeze_old_mage_side(b, _chars_rows, 1)
+	LegacyElf.freeze_old_elf_side(b, _chars_rows, 1)
 	sim.rules.append(LegacyOrc.make_orc_rule(true))
 	sim.rules.append(LegacyMage.make_mage_rule(true))
+	sim.rules.append(LegacyElf.make_arrow_rule(true))
 	var hov: Dictionary = cfg.get("human_override", {})
 	for k: String in hov.keys():
 		human_r.set(k, hov[k])

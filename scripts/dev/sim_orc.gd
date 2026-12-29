@@ -114,6 +114,7 @@ func _beat(ids: Array, seed: int, cfg: Dictionary, foes: Array = [], fm: float =
 		u.atk = int(round(float(u.atk) * fm))
 	LegacyHunt.freeze_old_hunt_side(b, _chars_rows, 1)
 	LegacyMage.freeze_old_mage_side(b, _chars_rows, 1)
+	LegacyElf.freeze_old_elf_side(b, _chars_rows, 1)
 	var sim := BattleSim.new(seed)
 	sim.bounds = Rect2i(0, 0, 8, 4)
 	var res := EffectResolver.new(_effects)
@@ -150,6 +151,7 @@ func _beat(ids: Array, seed: int, cfg: Dictionary, foes: Array = [], fm: float =
 		orc_r.goblin_call_by_star = _gob_cli.duplicate()
 	sim.rules.append(orc_r)
 	sim.rules.append(LegacyMage.make_mage_rule(true))
+	sim.rules.append(LegacyElf.make_arrow_rule(true))
 	for ov: Array in [
 		[human_r, cfg.get("human_override", {})],
 		[oath_r, cfg.get("oath_override", {})],

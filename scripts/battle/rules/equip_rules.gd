@@ -30,6 +30,13 @@ const VOW_SWORD_ID := "EQP_020"
 const VOW_BOOTS_ID := "EQP_021"
 const VOW_LEGEND_ID := "EQP_038"
 const ORB_ID := "EQP_061"             ## 汲魔宝珠：每造成 6 点实际伤害回 1 法力
+const CROSSBOW_ID := "EQP_062"        ## 连弩：每第 4 次普攻请求多打 1 下
+const WANJIAN_ID := "EQP_063"         ## 万箭弓：自带连弩效果（计数共用）
+const GLOVE_ID := "EQP_067"           ## 点金手套：每次普攻 25% 得 5 金（上限 40）
+const SWORD_ID := "EQP_068"           ## 磨锋剑：每次普攻攻击 +8%（最多 10 层）
+const BRACER_ID := "EQP_069"          ## 疾风护腕：每次普攻攻速 +6%（最多 10 层）
+## 箭雨版本新增的 8 件装备（ArrowRules 关闭某方时该方这些装备也不生效）。
+const ARROW_GEAR_IDS := ["EQP_062", "EQP_063", "EQP_064", "EQP_065", "EQP_066", "EQP_067", "EQP_068", "EQP_069"]
 
 ## 守誓通用装备数值（任意角色可用，便于调整）。
 var vow_shield_pct: float = 0.20
@@ -45,6 +52,16 @@ var vow_reflect_basic_pct: float = 0.02
 var orb_damage_per_mana: int = 6
 var orb_cast_cap: int = 30
 
+## 箭雨版本通用装备数值（全部为 var，便于测试/模拟覆盖）。
+var crossbow_every: int = 4
+var glove_chance: float = 0.25
+var glove_gold_each: int = 5
+var glove_cap: int = 40
+var sword_atk_pct: float = 0.08
+var sword_max_stacks: int = 10
+var bracer_speed_pct: float = 0.06
+var bracer_max_stacks: int = 10
+
 var _equip: Dictionary = {}
 ## 汲魔宝珠：不足 6 点的零头（unit -> int）、施法窗口（unit -> bool）、本次施法已回法力
 var _orb_acc: Dictionary = {}
@@ -57,6 +74,16 @@ var _stacks: Dictionary = {}
 var _vow_vuln: Dictionary = {}
 ## 赴誓靴实时加成：unit -> {factor, defense}
 var _boots_state: Dictionary = {}
+## 连弩/万箭弓共用计数：unit -> int
+var _crossbow_counts: Dictionary = {}
+## 点金手套：按 side 累计（只结算 side 0）
+var _glove_gold: Array[int] = [0, 0]
+## 磨锋剑：unit -> [每件层数]；unit -> 已加攻击
+var _sword_stacks: Dictionary = {}
+var _sword_applied: Dictionary = {}
+## 疾风护腕：unit -> [每件层数]；unit -> 已应用攻速区间倍率
+var _bracer_stacks: Dictionary = {}
+var _bracer_factors: Dictionary = {}
 
 
 func _init(p_rows: Dictionary = {}) -> void:
@@ -82,6 +109,12 @@ func on_battle_start(sim: BattleSim) -> void:
 	_orb_acc.clear()
 	_orb_window.clear()
 	_orb_cast_gained.clear()
+	_crossbow_counts.clear()
+	_glove_gold = [0, 0]
+	_sword_stacks.clear()
+	_sword_applied.clear()
+	_bracer_stacks.clear()
+	_bracer_factors.clear()
 	for u: BattleUnit in sim.units:
 		_apply_equip_stats(sim, u)
 	# 魂匣：开战时每件 +1 魂火
@@ -151,10 +184,129 @@ func on_tick(sim: BattleSim) -> void:
 
 
 func after_attack(sim: BattleSim, attacker: BattleUnit, target: BattleUnit, _dealt: int) -> void:
+	# 箭雨版本通用装备：连弩/万箭弓计数、点金手套、磨锋剑、疾风护腕。
+	_on_basic_attack(sim, attacker)
 	# 回誓剑：攻击携带者的敌人 3 秒内受伤 +10%（先标记，下一次伤害起生效；不叠加只刷新）
 	_apply_vow_sword_mark(sim, attacker, target)
 	# 不渝之誓：受到普攻反伤 2% 最大生命
 	_try_vow_reflect(sim, target, attacker, vow_reflect_basic_pct)
+
+
+func after_attack_dodged(sim: BattleSim, attacker: BattleUnit, _target: BattleUnit) -> void:
+	# 被躲掉的普攻照常算攻击过一次：装备计数/叠层/掉金币照常触发。
+	_on_basic_attack(sim, attacker)
+
+
+## 每次完整普攻（含被躲掉的、多打的）触发一次。
+func _on_basic_attack(sim: BattleSim, attacker: BattleUnit) -> void:
+	if sim == null or attacker == null or attacker.side < 0 or attacker.side > 1:
+		return
+	if not _arrow_gear_enabled(sim, attacker.side):
+		return
+	# 点金手套：仅我方（side 0）产生收益；每件独立 25% 判定，每场最多 40 金。
+	if attacker.side == 0:
+		var gloves := attacker.equips.count(GLOVE_ID)
+		for _i: int in gloves:
+			if sim.rng.randf() < glove_chance:
+				var cur := int(_glove_gold[0])
+				var add := mini(glove_gold_each, maxi(0, glove_cap - cur))
+				if add > 0:
+					_glove_gold[0] = cur + add
+					sim._emit("on_glove_gold", {
+						"units": sim.units, "owner": attacker, "unit": attacker, "amount": add,
+					})
+	# 连弩 / 万箭弓：每第 4 次正常普攻请求多打 1 下（多打的不计数）；同时带连弩时计数共用，不叠加。
+	if not sim.is_extra_attack() \
+			and (attacker.equips.count(CROSSBOW_ID) > 0 or attacker.equips.count(WANJIAN_ID) > 0):
+		var n := int(_crossbow_counts.get(attacker, 0)) + 1
+		_crossbow_counts[attacker] = n
+		if n % maxi(1, crossbow_every) == 0:
+			sim.request_extra_attack(attacker)
+	# 磨锋剑：每件每次普攻一层（每件最多 10 层），按总层数乘开战攻击后取整。
+	var swords := attacker.equips.count(SWORD_ID)
+	if swords > 0:
+		var stacks: Array = _sword_stacks.get(attacker, [])
+		_fit_stack_array(stacks, swords)
+		var total := 0
+		for i: int in swords:
+			if int(stacks[i]) < sword_max_stacks:
+				stacks[i] = int(stacks[i]) + 1
+			total += int(stacks[i])
+		_sword_stacks[attacker] = stacks
+		var base_atk := attacker.start_atk if attacker.start_atk > 0 else attacker.atk
+		var desired := int(round(float(base_atk) * sword_atk_pct * float(total)))
+		var applied := int(_sword_applied.get(attacker, 0))
+		if desired != applied:
+			_adjust(sim, attacker, {"atk": desired - applied})
+			_sword_applied[attacker] = desired
+	# 疾风护腕：每件每次普攻一层（每件最多 10 层），同来源攻速百分比相加。
+	var bracers := attacker.equips.count(BRACER_ID)
+	if bracers > 0:
+		var bstacks: Array = _bracer_stacks.get(attacker, [])
+		_fit_stack_array(bstacks, bracers)
+		var btotal := 0
+		for j: int in bracers:
+			if int(bstacks[j]) < bracer_max_stacks:
+				bstacks[j] = int(bstacks[j]) + 1
+			btotal += int(bstacks[j])
+		_bracer_stacks[attacker] = bstacks
+		var bonus := bracer_speed_pct * float(btotal)
+		var desired_factor := 1.0 / (1.0 + bonus)
+		var old_factor := float(_bracer_factors.get(attacker, 1.0))
+		if absf(desired_factor - old_factor) > 1e-12:
+			_adjust(sim, attacker, {"atk_speed_mult": desired_factor / old_factor})
+			_bracer_factors[attacker] = desired_factor
+
+
+func _fit_stack_array(stacks: Array, copies: int) -> void:
+	while stacks.size() < copies:
+		stacks.append(0)
+	if stacks.size() > copies:
+		stacks.resize(copies)
+
+
+func _arrow_gear_enabled(sim: BattleSim, side: int) -> bool:
+	if sim == null:
+		return true
+	for r: BattleRule in sim.rules:
+		if r is ArrowRules:
+			var arr := r as ArrowRules
+			if side >= 0 and side < arr.enabled.size():
+				return bool(arr.enabled[side])
+			return false
+	return true
+
+
+## 点金手套本场应发金币（只结算 side 0；敌方带不产生收益）。
+func glove_gold(side: int = 0) -> int:
+	if side != 0:
+		return 0
+	return mini(glove_cap, maxi(0, int(_glove_gold[0])))
+
+
+## 测试查询：磨锋剑总层数 / 疾风护腕总层数 / 连弩计数。
+func sword_stacks(u: BattleUnit) -> int:
+	if u == null:
+		return 0
+	var total := 0
+	for v: Variant in (_sword_stacks.get(u, []) as Array):
+		total += int(v)
+	return total
+
+
+func bracer_stacks(u: BattleUnit) -> int:
+	if u == null:
+		return 0
+	var total := 0
+	for v: Variant in (_bracer_stacks.get(u, []) as Array):
+		total += int(v)
+	return total
+
+
+func crossbow_count(u: BattleUnit) -> int:
+	if u == null:
+		return 0
+	return int(_crossbow_counts.get(u, 0))
 
 
 func after_skill_hit(sim: BattleSim, caster: BattleUnit, target: BattleUnit, _dealt: int) -> void:
@@ -276,8 +428,21 @@ func on_revive(sim: BattleSim, u: BattleUnit) -> void:
 	_refresh_vow_boots(sim)
 
 
-## 战斗结束清理：还原赴誓靴实时攻速/护甲，清空回誓剑易伤标记。
+## 战斗结束清理：还原赴誓靴实时攻速/护甲，清空回誓剑易伤标记，还原磨锋剑/疾风护腕。
 func clear_battle_effects(sim: BattleSim) -> void:
+	if sim != null:
+		for raw_s: Variant in _sword_applied.keys().duplicate():
+			if not (raw_s is BattleUnit):
+				continue
+			var add := int(_sword_applied[raw_s])
+			if add != 0:
+				_adjust(sim, raw_s as BattleUnit, {"atk": -add})
+		for raw_b: Variant in _bracer_factors.keys().duplicate():
+			if not (raw_b is BattleUnit):
+				continue
+			var bf := float(_bracer_factors[raw_b])
+			if absf(bf - 1.0) > 1e-12:
+				_adjust(sim, raw_b as BattleUnit, {"atk_speed_mult": 1.0 / bf})
 	for raw: Variant in _boots_state.keys().duplicate():
 		if not (raw is BattleUnit):
 			continue
@@ -294,6 +459,12 @@ func clear_battle_effects(sim: BattleSim) -> void:
 	_orb_acc.clear()
 	_orb_window.clear()
 	_orb_cast_gained.clear()
+	_crossbow_counts.clear()
+	_glove_gold = [0, 0]
+	_sword_stacks.clear()
+	_sword_applied.clear()
+	_bracer_stacks.clear()
+	_bracer_factors.clear()
 
 
 # ---------------------------------------------------------------------------
@@ -341,6 +512,8 @@ func _apply_equip_stats(sim: BattleSim, u: BattleUnit) -> void:
 		return
 	var total := _empty_stats()
 	for eqp_id: String in u.equips:
+		if ARROW_GEAR_IDS.has(eqp_id) and not _arrow_gear_enabled(sim, u.side):
+			continue
 		var st := equipment_stats(eqp_id)
 		for key: String in total.keys():
 			total[key] = float(total[key]) + float(st.get(key, 0.0))

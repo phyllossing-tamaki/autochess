@@ -83,6 +83,16 @@ func modify_basic_damage(_sim: BattleSim, _attacker: BattleUnit, _target: Battle
 	return amount
 
 
+## 普攻闪避几率（只躲普攻；BattleSim 取全部规则的最大值）。默认 0。
+func dodge_chance(_sim: BattleSim, _attacker: BattleUnit, _target: BattleUnit) -> float:
+	return 0.0
+
+
+## 普攻被闪避后调用（不走 on_attack / after_attack；用于计数/攒箭/叠攻速等）。
+func after_attack_dodged(_sim: BattleSim, _attacker: BattleUnit, _target: BattleUnit) -> void:
+	pass
+
+
 ## 是否阻止本次行动（HuntRules 蹲伏：不移动、不普攻、不施法）。默认 false。
 func blocks_action(_sim: BattleSim, _u: BattleUnit) -> bool:
 	return false

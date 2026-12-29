@@ -96,6 +96,13 @@ func _go(ids: Array, foe_ids: Array, seed: int, fm: float, o: Dictionary) -> Dic
 	if not hf:
 		LegacyHunt.freeze_old_hunt_side(b, _chars_rows, 1)
 		LegacyMage.freeze_old_mage_side(b, _chars_rows, 1)
+		LegacyElf.freeze_old_elf_side(b, _chars_rows, 1)
+	var freeze_elf0 := bool(o.get("freeze_elf", false))
+	var fe_cli := str(_cli.get("freeze_elf", "")).strip_edges().to_lower()
+	if fe_cli != "" and fe_cli != "0" and fe_cli != "false":
+		freeze_elf0 = true
+	if freeze_elf0:
+		LegacyElf.freeze_old_elf_side(a, _chars_rows, 0)
 	var sim := BattleSim.new(seed)
 	sim.bounds = Rect2i(0, 0, 8, 4)
 	var res := EffectResolver.new(_effects)
@@ -122,6 +129,11 @@ func _go(ids: Array, foe_ids: Array, seed: int, fm: float, o: Dictionary) -> Dic
 	elif o.has("mt"):
 		arc_r.force_mage_tier = int(o["mt"])
 	sim.rules.append(arc_r)
+	# 箭雨规则最后；side 1 冻结，side 0 可用 freeze_elf 一并冻结。
+	var arrow_r := LegacyElf.make_arrow_rule(not freeze_elf0)
+	if hf:
+		arrow_r.enabled = [not freeze_elf0, true]
+	sim.rules.append(arrow_r)
 	var place := str(o.get("place", "front"))
 	var cluster := bool(o.get("cluster", place == "front"))
 	if place == "front" or place == "back" or place == "allfront":

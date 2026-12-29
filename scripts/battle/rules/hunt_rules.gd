@@ -224,8 +224,11 @@ func blocks_action(sim: BattleSim, u: BattleUnit) -> bool:
 	return sim.tick < jump_tick and is_jumper(u)
 
 
-func override_crit(_sim: BattleSim, attacker: BattleUnit, _target: BattleUnit) -> int:
+func override_crit(sim: BattleSim, attacker: BattleUnit, _target: BattleUnit) -> int:
 	if attacker == null:
+		return -1
+	# 箭不算普攻：不吃掉落地必暴击，也不消耗。
+	if sim != null and sim.in_arrow:
 		return -1
 	if _first_crit.has(attacker):
 		_first_crit.erase(attacker)
@@ -268,18 +271,19 @@ func on_crit(sim: BattleSim, attacker: BattleUnit, target: BattleUnit, is_basic:
 			_apply_delta(sim, target, {"defense": -armor_break_def})
 
 
-func modify_basic_damage(_sim: BattleSim, attacker: BattleUnit, target: BattleUnit, amount: int) -> int:
+func modify_basic_damage(sim: BattleSim, attacker: BattleUnit, target: BattleUnit, amount: int) -> int:
 	if attacker == null or target == null or amount <= 0:
 		return amount
 	if not _is_enabled(attacker.side):
 		return amount
+	var in_arrow := sim != null and sim.in_arrow
 	var out := amount
 	var pct := 0.0
-	# 鹰眼：对生命低于 50% 的敌人普攻伤害 +40%。
+	# 鹰眼：对生命低于 50% 的敌人普攻伤害 +40%（箭也生效）。
 	if attacker.skill_id == SKILL_EAGLE_EYE and float(target.hp) < float(target.max_hp) * eagle_hp_threshold:
 		pct += eagle_dmg_pct
-	# 月印：连续攻击同一目标每次 +15%，最多 +75%；换目标清零。
-	if attacker.skill_id == SKILL_MOON_MARK:
+	# 月印：连续攻击同一目标每次 +15%，最多 +75%；换目标清零（箭不改状态也不加伤）。
+	if not in_arrow and attacker.skill_id == SKILL_MOON_MARK:
 		if _moon_last.get(attacker) == target:
 			var cur := mini(int(_moon_stacks.get(attacker, 0)) + 1, moon_max_steps)
 			_moon_stacks[attacker] = cur
@@ -289,8 +293,8 @@ func modify_basic_damage(_sim: BattleSim, attacker: BattleUnit, target: BattleUn
 		pct += moon_step_pct * float(int(_moon_stacks.get(attacker, 0)))
 	if pct > 0.0:
 		out = maxi(1, int(round(float(out) * (1.0 + pct))))
-	# 扑杀：每次落地后的第一下普攻伤害翻倍。
-	if attacker.skill_id == SKILL_POUNCE and bool(_pounce_ready.get(attacker, false)):
+	# 扑杀：每次落地后的第一下普攻伤害翻倍（箭不改状态也不加伤）。
+	if not in_arrow and attacker.skill_id == SKILL_POUNCE and bool(_pounce_ready.get(attacker, false)):
 		_pounce_ready[attacker] = false
 		out = maxi(1, int(round(float(out) * pounce_mult)))
 	return out

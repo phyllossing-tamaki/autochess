@@ -9,6 +9,7 @@ extends SceneTree
 const LegacyOrc = preload("res://scripts/dev/sim_legacy_orc.gd")
 const LegacyHunt = preload("res://scripts/dev/sim_legacy_hunt.gd")
 const LegacyMage = preload("res://scripts/dev/sim_legacy_mage.gd")
+const LegacyElf = preload("res://scripts/dev/sim_legacy_elf.gd")
 
 const FOES6 := {
 	"兽人": ["CH_004", "CH_009", "CH_018", "CH_019", "CH_023", "CH_011"],
@@ -162,6 +163,8 @@ func _fight(cfg: Dictionary) -> Dictionary:
 	LegacyHunt.freeze_old_hunt_side(b, _chars_rows, 1)
 	# 旧法师占位羁绊（2/4 法师全队伤害 +5%/+16%）在 fm 之后补回；ArcaneRules 关闭。
 	LegacyMage.freeze_old_mage_side(b, _chars_rows, 1)
+	# 旧精灵/游侠占位羁绊（2/4 精灵 +4%/+9%，2/3 游侠 +3%/+6%）；ArrowRules 关闭。
+	LegacyElf.freeze_old_elf_side(b, _chars_rows, 1)
 	# 开关 freeze_mage=1（或 cfg.freeze_mage）：把 side 0 也冻结成旧法师规则（复核血焰爆发 65.0%）。
 	var freeze_mage0 := bool(cfg.get("freeze_mage", false))
 	var fm_cli := str(_cli.get("freeze_mage", _cli.get("freeze0", ""))).strip_edges().to_lower()
@@ -169,6 +172,13 @@ func _fight(cfg: Dictionary) -> Dictionary:
 		freeze_mage0 = true
 	if freeze_mage0:
 		LegacyMage.freeze_old_mage_side(a, _chars_rows, 0)
+	# 开关 freeze_elf=1（或 cfg.freeze_elf）：把 side 0 也冻结成旧精灵/游侠规则。
+	var freeze_elf0 := bool(cfg.get("freeze_elf", false))
+	var fe_cli := str(_cli.get("freeze_elf", "")).strip_edges().to_lower()
+	if fe_cli != "" and fe_cli != "0" and fe_cli != "false":
+		freeze_elf0 = true
+	if freeze_elf0:
+		LegacyElf.freeze_old_elf_side(a, _chars_rows, 0)
 	var sim := BattleSim.new(seed)
 	sim.bounds = Rect2i(0, 0, 8, 4)
 	var res := EffectResolver.new(_effects)
@@ -192,8 +202,10 @@ func _fight(cfg: Dictionary) -> Dictionary:
 	sim.rules.append(RelicRules.new(sim.relics_by_side))
 	# 战帮：side 0 启用新规则，side 1 保持旧兽人（冻结）。
 	sim.rules.append(LegacyOrc.make_orc_rule(true))
-	# 奥术超载规则最后；side 1 冻结，side 0 可用 freeze_mage 一并冻结。
+	# 奥术超载规则；side 1 冻结，side 0 可用 freeze_mage 一并冻结。
 	sim.rules.append(LegacyMage.make_mage_rule(not freeze_mage0))
+	# 箭雨规则最后；side 1 冻结，side 0 可用 freeze_elf 一并冻结。
+	sim.rules.append(LegacyElf.make_arrow_rule(not freeze_elf0))
 	for ov: Array in [
 		[human_r, cfg.get("human_override", {})],
 		[oath_r, cfg.get("oath_override", {})],

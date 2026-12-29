@@ -364,14 +364,14 @@ func _test_forge_options() -> void:
 	var st := RunState.new()
 	st.inventory.clear()
 	st.gold = 100
-	# 2026-12-29 狩猎：铁剑新增 剥皮刀(EQP_048) / 处决斧(EQP_049)，池子变为 5 件，三选一可刷新。
+	# 2026-12-29 狩猎：铁剑新增 剥皮刀(EQP_048) / 处决斧(EQP_049)；箭雨新增 磨锋剑(EQP_068)，池子变为 6 件，三选一可刷新。
 	var op := st.forge_options("EQP_001")
-	var iron_pool := ["EQP_013", "EQP_020", "EQP_028", "EQP_048", "EQP_049"]
+	var iron_pool := ["EQP_013", "EQP_020", "EQP_028", "EQP_048", "EQP_049", "EQP_068"]
 	var iron_ok := op.size() == 3 and st.can_refresh_forge("EQP_001")
 	for oid: String in op:
 		if not iron_pool.has(oid):
 			iron_ok = false
-	_check(iron_ok, "forge_options(EQP_001) returns 3 of 5 iron-sword quality options and can refresh")
+	_check(iron_ok, "forge_options(EQP_001) returns 3 of 6 iron-sword quality options and can refresh")
 	var op_again := st.forge_options("EQP_001")
 	_check(op_again == op, "forge_options keeps cached candidates")
 	var g := st.gold
@@ -381,14 +381,14 @@ func _test_forge_options() -> void:
 		if not iron_pool.has(rid):
 			refresh_ok = false
 	_check(refresh_ok, "refresh forge options costs 10 gold")
-	# 2026-12-29 狩猎：长矛再新增 穿心锥(EQP_012)，池子变为 5 件，三选一可刷新。
+	# 2026-12-29 狩猎：长矛再新增 穿心锥(EQP_012)；箭雨新增 连弩(EQP_062)，池子变为 6 件，三选一可刷新。
 	var op_spear := st.forge_options("EQP_002")
-	var spear_pool := ["EQP_007", "EQP_008", "EQP_012", "EQP_017", "EQP_022"]
+	var spear_pool := ["EQP_007", "EQP_008", "EQP_012", "EQP_017", "EQP_022", "EQP_062"]
 	var spear_pool_ok := op_spear.size() == 3 and st.can_refresh_forge("EQP_002")
 	for sid: String in op_spear:
 		if not spear_pool.has(sid):
 			spear_pool_ok = false
-	_check(spear_pool_ok, "forge_options(EQP_002) returns 3 of 5 spear quality options and can refresh")
+	_check(spear_pool_ok, "forge_options(EQP_002) returns 3 of 6 spear quality options and can refresh")
 	st.gold = 5
 	var g_low := st.gold
 	st.refresh_forge_options("EQP_001")

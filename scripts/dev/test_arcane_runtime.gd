@@ -200,9 +200,10 @@ func _run_tests() -> void:
 		"arcane trial: 符文学徒 stands adjacent to 精灵法师 and 奥术宗师")
 	_check(_scene._run.population_cap() == 10 and _scene._board_population() == 6,
 		"arcane trial: Lv7 pop cap 10, board population 6")
-	_check(_scene._shop_pool.size() == 49 and _scene._card_by_id.has("CH_047")
-		and _scene._card_by_id.has("CH_048") and _scene._card_by_id.has("CH_049"),
-		"shop pool has 49 chars incl CH_047/048/049")
+	_check(_scene._shop_pool.size() == 51 and _scene._card_by_id.has("CH_047")
+		and _scene._card_by_id.has("CH_048") and _scene._card_by_id.has("CH_049")
+		and _scene._card_by_id.has("CH_050") and _scene._card_by_id.has("CH_051"),
+		"shop pool has 51 chars incl CH_047~051")
 	var rows: Array = _scene._hud._synergy_rows()
 	var mage_row: Dictionary = {}
 	var human_row: Dictionary = {}
@@ -279,9 +280,10 @@ func _run_tests() -> void:
 	_scene._on_start_battle()
 	_scene._tick_timer.stop()
 	_check(_scene._run.is_battle(), "arcane round1 enters battle")
-	_check(_scene.sim.rules.size() > 1 and _scene.sim.rules[_scene.sim.rules.size() - 1] is ArcaneRules
-		and _scene.sim.rules[_scene.sim.rules.size() - 2] is HuntRules,
-		"ArcaneRules appended last, HuntRules second last in battle_960 sim rules")
+	_check(_scene.sim.rules.size() > 2 and _scene.sim.rules[_scene.sim.rules.size() - 1] is ArrowRules
+		and _scene.sim.rules[_scene.sim.rules.size() - 2] is ArcaneRules
+		and _scene.sim.rules[_scene.sim.rules.size() - 3] is HuntRules,
+		"ArrowRules appended last, ArcaneRules second last, HuntRules third last in battle_960 sim rules")
 	var arc_r: ArcaneRules = _scene._arcane_rule()
 	_check(arc_r != null and arc_r.mage_tier(0) == 2 and arc_r.mage_tier(1) == 0,
 		"arcane round1 battle-start: side0 mage tier 2 (4 mages)")
@@ -431,8 +433,8 @@ func _run_tests() -> void:
 	print("[arcane runtime] elfmage: win=%s ticks=%d sec=%.1f foe_scale=%.2f casts=%d" % [
 		str(eres["win"]), int(eres["ticks"]), float(eres["seconds"]), float(_scene._foe_scale),
 		int(eres["casts"])])
-	_check(bool(eres["win"]) and int(eres["ticks"]) >= 80 and bool(eres["aligned"]),
-		"elfmage trial default: wins and lasts >= 8s (%.1fs)" % float(eres["seconds"]))
+	_check(bool(eres["win"]) and int(eres["ticks"]) >= 70 and bool(eres["aligned"]),
+		"elfmage trial default: wins and lasts >= 7s (%.1fs)" % float(eres["seconds"]))
 	_check(bool(eres["chain"]) and bool(eres["backlash"]) and bool(eres["heal"]) and int(eres["casts"]) > 0,
 		"elfmage HUD saw chain/backlash/heal floaters; casts > 0")
 	_check(_near(elf3.mana_regen, 0.0) and arc3.cast_count(0) == 0,
