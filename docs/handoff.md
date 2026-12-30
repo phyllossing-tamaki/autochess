@@ -15,7 +15,7 @@
 | 箭雨（精灵 + 游侠） | 已进游戏 | `docs/bd_jianyu.md`、实测 `docs/bd_jianyu_test.md` | `run_arrow.bat`、`run_musket.bat`、`run_ranger.bat` |
 | 符文工坊（矮人 + 战士 + 新职业重甲） | 已进游戏 | `docs/bd_fuwen.md`、实测 `docs/bd_fuwen_test.md` | `run_rune.bat`、`run_bear.bat`、`run_axe.bat`、`run_sweep.bat` |
 
-8 个流派都已提交推送（见 git log）。装备共 77 件、角色 52 名，测试现在是 49 项。**阶段 1、2 已做完，下一步是阶段 3（事件、遗物、条款）的设计稿。** 符文返工用子会话 `ses_d3f3f488fffeRpQpMjEzGdiTFt`；规格 `docs/_local/rune_runtime_spec.md`、改动前基线 `docs/_local/rune_baseline_before.json`、原型参考值 `docs/_local/rune_proto_ref.txt` 只在本机。
+8 个流派都已提交推送（见 git log）。装备共 77 件、角色 52 名，测试现在是 49 项。**阶段 1、2 已做完；阶段 3（事件、遗物、条款）设计稿已确认，下一步写代码。** 符文返工用子会话 `ses_d3f3f488fffeRpQpMjEzGdiTFt`；规格 `docs/_local/rune_runtime_spec.md`、改动前基线 `docs/_local/rune_baseline_before.json`、原型参考值 `docs/_local/rune_proto_ref.txt` 只在本机。
 
 ## 两个新会话的起点
 
@@ -49,7 +49,7 @@
 - `_run.board` 只在存档或拍快照时更新。界面要读角色身上的装备时，先调 `_snapshot_player_board()`，否则刚取下的装备会列两次。
 - `forge_from` 只用来继承属性，不是配方；配方看 `GearRules`。
 
-**下一步：阶段 3（事件、休息处、遗物、条款）先出设计稿 `docs/event_relic_clause_design.md`，用户确认后才写代码。** 已由新会话接手。
+**下一步：阶段 3（事件、休息处、遗物、条款）写代码。** 设计稿 `docs/event_relic_clause_design.md` v0.2 用户 2026-12-30 已确认，还没动代码；分 4 步，见它的第 10.3 节，从第 1 步开始。待查：试算“熟手攒钱”打法时临时脚本卡死，原因不明（第 10.2 节）。
 
 **整体开发进度**（先出规划）
 - 8 个流派都已进游戏。没做的大块：事件/奖励/遗物/条款流程、怪物技能（现在怪物从不放技能）、数值统一调（待调项见“遗留”）、立绘和图标、飞书数据表回填。
@@ -137,10 +137,11 @@
 - 符文待调：清单在 `docs/bd_fuwen.md` §12。最突出的是三星斧手 94%、火枪手 + 万箭弓、符文战锤（+34～54）、符文王冠（+29～50）、矮人转给巨熊凑满 6 矮人（39% → 89%）；重甲低费队偏弱。
 - 狩猎待调：清单在 `docs/bd_shoulie.md` §13，**积分簿的计分是用户点名要调的**（数值集中在 `scripts/run/run_state.gd` 的 `HUNT_*`）。刺客羁绊改掉、哥布林改成战士后，战帮铺满棋盘从 51% 掉到 40%，用户定留到最后调，候选改法是杂兵攻击 8 → 10。
 - 偏弱：蚀心杖、饮血剑、猩红战靴。可能偏强：铁壁反击、叠生命三件套。等用户试玩后调。
-- 新装备没有图标；遗物、事件、条款没有获取流程。
+- 新装备没有图标；遗物、事件、条款没有获取流程（阶段 3 做）。
+- 遗物待调：白骨王座、殉誓徽、群葬坑、祖传铁砧测不出提升；干涸圣杯（+12）、守墓人提灯（+8）偏强。条款在第 1 段普遍偏弱。
 - 飞书正式表是旧数据，同步前不要跑 `tools/feishu/export.mjs`，会覆盖本地新数据。
 - 飞书评审表 04 页最后两行状态误标“原型已测”，下次更新时改正。
-- 待用户答复：`docs/rika-test`（约 282 MB）能否删；拒赔 150 金医药费；黄昏背景是否留给 Boss；75 Rika 积分补立绘；临时工作区 `C:\Users\phyll\.local\share\opencode\worktree\c31277\playtest-fixes` 能否删（改动都已合并）。
+- 待用户答复：`docs/rika-test`（约 282 MB）能否删；黄昏背景是否留给 Boss；75 Rika 积分补立绘；临时工作区 `C:\Users\phyll\.local\share\opencode\worktree\c31277\playtest-fixes` 能否删（改动都已合并）。
 
 ## 省 token 的做法
 
