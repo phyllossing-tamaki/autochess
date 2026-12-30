@@ -11,6 +11,8 @@ const RIGHT_W := 504.0
 const DIVIDER_X := 404.0
 const TITLE_POS := Vector2(32, 18)
 const DOT_HINT_POS := Vector2(140, 28)
+## 图鉴盖住整个商店，金币在标题行右侧另画一份。
+const GOLD_POS := Vector2(330, 28)
 const CLOSE_RECT := Rect2(900, 20, 24, 24)
 const TAB_X0 := 32.0
 const TAB_Y := 48.0
@@ -879,6 +881,8 @@ func _draw() -> void:
 	_panel(PANEL_RECT, INK, GOLD)
 	_t(TITLE_POS, RunFlowText.ATLAS_TITLE, GOLD, -1, HORIZONTAL_ALIGNMENT_LEFT, false, 24)
 	_t(DOT_HINT_POS, RunFlowText.ATLAS_DOT_HINT, MUTED)
+	_coin(GOLD_POS + Vector2(0, 2))
+	_t(GOLD_POS + Vector2(13, 0), str(_run.gold), GOLD)
 	var hot_close := CLOSE_RECT.has_point(_last_mouse)
 	_t(Vector2(CLOSE_RECT.position.x, CLOSE_RECT.position.y - 4.0), RunFlowText.ATLAS_CLOSE,
 		GOLD if hot_close else MUTED, CLOSE_RECT.size.x, HORIZONTAL_ALIGNMENT_CENTER, false, 24)

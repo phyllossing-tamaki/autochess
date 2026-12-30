@@ -15,7 +15,7 @@
 | 箭雨（精灵 + 游侠） | 已进游戏 | `docs/bd_jianyu.md`、实测 `docs/bd_jianyu_test.md` | `run_arrow.bat`、`run_musket.bat`、`run_ranger.bat` |
 | 符文工坊（矮人 + 战士 + 新职业重甲） | 已进游戏 | `docs/bd_fuwen.md`、实测 `docs/bd_fuwen_test.md` | `run_rune.bat`、`run_bear.bat`、`run_axe.bat`、`run_sweep.bat` |
 
-8 个流派都已提交推送（见 git log）。装备共 77 件、角色 52 名，测试现在是 48 项。**阶段 1、2 已做完，下一步是阶段 3（事件、遗物、条款）的设计稿。** 符文返工用子会话 `ses_d3f3f488fffeRpQpMjEzGdiTFt`；规格 `docs/_local/rune_runtime_spec.md`、改动前基线 `docs/_local/rune_baseline_before.json`、原型参考值 `docs/_local/rune_proto_ref.txt` 只在本机。
+8 个流派都已提交推送（见 git log）。装备共 77 件、角色 52 名，测试现在是 49 项。**阶段 1、2 已做完，下一步是阶段 3（事件、遗物、条款）的设计稿。** 符文返工用子会话 `ses_d3f3f488fffeRpQpMjEzGdiTFt`；规格 `docs/_local/rune_runtime_spec.md`、改动前基线 `docs/_local/rune_baseline_before.json`、原型参考值 `docs/_local/rune_proto_ref.txt` 只在本机。
 
 ## 两个新会话的起点
 
@@ -25,7 +25,7 @@
 - 各步的实现位置在 `docs/run_flow_design.md` 第 10 节，音效在 `docs/audio_sfx.md` 的“接入方式”。
 - 音效：用户试听后说时机对、音色难听，**先占位，以后和用户一起换**（同名替换文件即可；音量在 `sfx.gd` 的 `VOLUME_DB`）。整局难度等用户试玩后定。
 - 商店卡左上角的星星只在“再买这张就能合成”时出现，2 颗 = 合成 2 星，3 颗 = 合成 3 星（用户 2026-12-29 定）。
-- 新加的操作要响声音：成功调 `_sfx_ui()`，被拒绝用 `_error_hint()`；准备阶段以外的改动还要自己调 `_save_run()`。
+- 新加的操作要响声音：成功调 `_sfx_ui()`，被拒绝用 `_error_hint()`；准备和战斗中的鼠标、按键操作会自动存，其他改动要自己调 `_save_run()`。
 - 测试和脚本要避开玩家的真文件：存档用 `--save-path=`，设置用 `--settings-path=`；开窗口的加 `--audio-driver Dummy`。
 - 规格和报告是 `docs/_local/run_flow_step3_*.md`、`run_flow_step4_*.md`（只在本机），下一步的规格可以照着写。
 
@@ -40,7 +40,12 @@
   - 前 3 回合每赢一场多 80 金，让攒钱的玩家在第 4 回合有 500 金。
   - 游戏里不出现“战帮”这类内部流派名，一律写羁绊名；装备说明里不写符文翻倍的解释。
   - 图鉴用图标格、滚动、分类页签，右边是 LoL 那种合成树；先不补图标，没有的显示箱子。
-  - 装备商店货架横 3 竖 4：6 种基础 + 5 件优质 + 1 格特殊（30% 转职原型）；刷新 20 金只换后 6 格；店里能卖装备，卖价是成本的一半；买卖都弹窗确认。
+  - 装备商店货架横 3 竖 4：6 种基础 + 5 件优质 + 1 格特殊（15% 转职原型，用户试玩后从 30% 下调）；刷新 20 金只换后 6 格；店里能卖装备，卖价是成本的一半；买卖都弹窗确认。
+- **试玩后的 4 处调整（2026-12-30，已完成并提交）：** 装备商店原型 15%；等级、经验、人口、金币搬到商店上沿；悬停等级看实际概率；战斗中可以买牌、刷新、买经验、调整和卖备战席。规则见 `docs/run_flow_design.md` 第 5.5、5.6 节。
+  - 新操作要先想清楚用哪个判断：动商店和备战席用 `_run.can_shop()`，动棋盘、装备、锻造用 `is_prepare()`。
+  - 战斗中绝不能改 `_units` 里的我方角色。用到场上角色的三合一由 `_merge_after_battle()` 在结算时补，只改快照。
+  - 测试是 `test_battle_shop.gd`，截图脚本是 `capture_battle_shop.gd`。
+  - 第 4 节的通关率是按原型 30% 试算的，下调后没有重跑。
 - `_run.board` 只在存档或拍快照时更新。界面要读角色身上的装备时，先调 `_snapshot_player_board()`，否则刚取下的装备会列两次。
 - `forge_from` 只用来继承属性，不是配方；配方看 `GearRules`。
 

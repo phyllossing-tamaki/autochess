@@ -20,6 +20,8 @@ const SUN_DUSK := Vector2(0.80, -0.22)
 const SHADOW_COLOR := Color(0.10, 0.08, 0.17, 0.42)
 const GRID_COLOR := Color(0.33, 0.65, 0.76, 0.26)
 const TICK_SECONDS := 0.1
+## 结算前后这么久内的连点不算“点击继续”。
+const SETTLE_CLICK_GUARD_MS := 600
 ## v0.4：所有角色格位光环先停用（代码/数据保留，光环测试仍可单独跑）
 const AURAS_ENABLED := false
 
@@ -41,22 +43,25 @@ const BOSS_NAMES := {
 	"MON_002": "九头蛇",
 	"MON_003": "石魔像",
 }
-const TOP_RECT := Rect2(285, 6, 390, 26)
+const TOP_RECT := Rect2(388, 6, 184, 26)
 const RIGHT_RECT := Rect2(806, 8, 148, 280)
-const BENCH_RECT := Rect2(192, 384, 576, 64)
+const BENCH_RECT := Rect2(192, 384, 576, 58)
 const BENCH_SLOTS := RunState.BENCH_SLOTS
 const BENCH_SLOT_SIZE := Vector2(64, 64)
 ## 拖动落点提示状态：不可放（红）/ 可放（绿）/ 可交换（金）。
 const DROP_STATE_BLOCKED := 0
 const DROP_STATE_PLACE := 1
 const DROP_STATE_SWAP := 2
-const SHOP_RECT := Rect2(224, 448, 512, 90)
-const SHOP_XP_BTN := Rect2(231, 475, 78, 27)
-const SHOP_REFRESH_BTN := Rect2(231, 505, 78, 27)
-const SHOP_LOCK_BTN := Rect2(655, 454, 74, 22)
-const SHOP_START_BTN := Rect2(655, 480, 74, 52)
-const SHOP_CARD_ORIGIN := Vector2(315, 453)
-const SHOP_CARD_SIZE := Vector2(64, 80)
+const SHOP_RECT := Rect2(224, 442, 512, 98)
+## 商店面板最上面一行：等级、经验、人口、金币；悬停等级那段看概率。
+const SHOP_INFO_RECT := Rect2(231, 445, 498, 13)
+const SHOP_LEVEL_RECT := Rect2(224, 442, 234, 17)
+const SHOP_XP_BTN := Rect2(231, 460, 78, 36)
+const SHOP_REFRESH_BTN := Rect2(231, 500, 78, 36)
+const SHOP_LOCK_BTN := Rect2(655, 460, 74, 22)
+const SHOP_START_BTN := Rect2(655, 486, 74, 50)
+const SHOP_CARD_ORIGIN := Vector2(315, 459)
+const SHOP_CARD_SIZE := Vector2(64, 78)
 const SHOP_CARD_GAP := 4.0
 ## 商店卡池：购买后按 id 生成单位（数据表未填数值时用这里的演示 stats）。
 ## 定版价格（2026-12-10 面板）：普通 10 / 优秀 20 / 卓越 30 / 英雄 50 / 传说 100 / 神话 200。
@@ -477,6 +482,9 @@ var _card_by_id: Dictionary = {}
 var _shop_pool: Array = []
 ## 一局状态：金币、等级、经验、血量、回合、连胜/连败、人口、备战席、商店。
 var _run := RunState.new()
+## 战斗中最后一次按鼠标 / 进入结算的时刻（毫秒）：避免买牌连点把刚弹出的结算点掉。
+var _battle_press_ms: int = -100000
+var _settle_ms: int = -100000
 ## 指针拖拽状态机；幽灵贴图/名字与 sim 暂停标志属于表现层，留在本文件。
 var _drag := DragController.new()
 var _drag_tex: Texture2D = null
@@ -1886,6 +1894,9 @@ func _finish_battle(win: bool) -> void:
 	_close_forge()
 	_equip_drag_id = ""
 	_equip_drag_active = false
+	# 战斗中可以拖备战席和商店；还没松手就结算时直接放回去。
+	_reset_press()
+	_settle_ms = Time.get_ticks_msec()
 	var hunt_r := _hunt_rule()
 	var hunt_pts := 0
 	var hunt_bounty := 0
@@ -1912,6 +1923,8 @@ func _finish_battle(win: bool) -> void:
 		property_gold = rune_r.property_payout(0)
 	# 战后写回永久生命快照（战吼 perm_hp / 巨人之血 perm_hp_relic），再清掉变身等临时效果
 	VitalityRules.write_back_snapshots(_player_board, _units, _run.relics.has("REL_005"))
+	# 战斗中推迟的三合一在发奖励之前补上，和结算结果一起存一次档；没存成就从开战重打，不会合两次。
+	var merged := _merge_after_battle()
 	_run.board = _player_board.duplicate(true)
 	if _run.run_flow:
 		_accumulate_run_damage()
@@ -1925,6 +1938,8 @@ func _finish_battle(win: bool) -> void:
 		settle["timeout"] = sim != null and sim.tick >= BattleSim.MAX_TICKS and not sim.is_over()
 	else:
 		settle = _run.settle_round(win, "battle")
+	if not merged.is_empty():
+		settle["merged"] = merged
 	if hunt_bounty > 0:
 		_run.gain(hunt_bounty)
 		settle["bounty"] = hunt_bounty
@@ -2171,6 +2186,14 @@ func _settle_text(s: Dictionary) -> String:
 	if xp > 0:
 		lines.append("节点经验 +%d（Lv%d）" % [xp, int(s.get("level_after", 1))])
 	lines.append("剩余保险 %d" % _run.insurance)
+	var merged: Variant = s.get("merged", [])
+	if merged is Array and not (merged as Array).is_empty():
+		var names := PackedStringArray()
+		for raw_m: Variant in (merged as Array):
+			var m: Dictionary = raw_m
+			names.append("%s %d 星" % [str(DataLoader.get_character(str(m.get("id", ""))).get("name_zh", "")),
+				int(m.get("star", 1))])
+		lines.append(RunFlowText.SETTLE_MERGED % "、".join(names))
 	var reward := str(s.get("equip_reward", ""))
 	if reward != "":
 		lines.append("获得装备：%s" % _equip_name(reward))
@@ -2693,7 +2716,8 @@ func _bench_texture(slot: int) -> Texture2D:
 ## 备战席：石台已在舞台背景里，这里只画单位；平面场景仍铺旧贴图条。
 func _draw_bench() -> void:
 	if not _proj.perspective and _skin != null and _skin.bench_strip != null:
-		_bench_layer.draw_texture_rect(_skin.bench_strip, BENCH_RECT, false)
+		_bench_layer.draw_texture_rect(_skin.bench_strip,
+			Rect2(BENCH_RECT.position, Vector2(BENCH_RECT.size.x, BENCH_SLOT_SIZE.y)), false)
 	for i in BENCH_SLOTS:
 		var tex := _bench_texture(i)
 		if tex != null:
@@ -2770,7 +2794,7 @@ func _drop_bench_state(slot: int) -> int:
 
 ## 棋盘落点状态：空格绿色；我方单位格可交换（金色）；敌人格 / 商店卡拖到有人格红色。
 func _drop_cell_state(cell: Vector2i) -> int:
-	if cell.x < 0 or cell.y < 0:
+	if cell.x < 0 or cell.y < 0 or not _run.is_prepare():
 		return DROP_STATE_BLOCKED
 	if _drag.source == DragController.Source.SHOP:
 		return DROP_STATE_PLACE if _cell_free_for(cell) and _can_deploy_more() else DROP_STATE_BLOCKED
@@ -2869,7 +2893,7 @@ func _level_probabilities(level: int) -> Array:
 
 ## 购买经验：50 金 / 50 经验；基础 6 级封顶，7 级只走彩蛋/事件。
 func _buy_xp() -> void:
-	if not _run.is_prepare():
+	if not _run.can_shop():
 		return
 	if _run.level >= Economy.LEVEL_MAX:
 		_error_hint("已满级（%d 级）" % Economy.LEVEL_MAX)
@@ -2892,7 +2916,7 @@ func _buy_xp() -> void:
 
 ## 刷新商店：25 金；锁定状态下先提示解锁。
 func _reroll_shop() -> void:
-	if not _run.is_prepare():
+	if not _run.can_shop():
 		return
 	if _run.shop_locked:
 		_error_hint("商店已锁定，先解锁再刷新")
@@ -2956,7 +2980,7 @@ func _unit_cost(u: BattleUnit) -> int:
 
 ## 点击购买：扣钱 -> 最左侧空备战席。
 func _buy_card_to_bench(index: int) -> void:
-	if not _run.is_prepare():
+	if not _run.can_shop():
 		return
 	var slot := _run.first_empty_bench()
 	if slot < 0:
@@ -2967,7 +2991,7 @@ func _buy_card_to_bench(index: int) -> void:
 
 
 func _buy_card_to_slot(index: int, slot: int) -> bool:
-	if not _run.is_prepare():
+	if not _run.can_shop():
 		return false
 	var card := _run.shop_card(index)
 	if card.is_empty():
@@ -2991,6 +3015,8 @@ func _buy_card_to_slot(index: int, slot: int) -> bool:
 ## 拖动购买到棋盘：直接生成到该格并加入战斗。
 func _buy_card_to_board(index: int, cell: Vector2i) -> bool:
 	if not _run.is_prepare():
+		if _run.is_battle():
+			_error_hint(RunFlowText.HINT_BATTLE_BUY_BOARD)
 		return false
 	var card := _run.shop_card(index)
 	if card.is_empty():
@@ -3022,6 +3048,8 @@ func _buy_card_to_board(index: int, cell: Vector2i) -> bool:
 
 func _bench_to_board(slot: int, cell: Vector2i) -> bool:
 	if not _run.is_prepare():
+		if _run.is_battle():
+			_error_hint(RunFlowText.HINT_BATTLE_DEPLOY)
 		return false
 	var entry: Variant = _run.bench_at(slot)
 	if entry == null or not (entry is Dictionary) or entry.is_empty():
@@ -3072,49 +3100,106 @@ func _place_unit_on_board(u: BattleUnit, tex: Texture2D, cell: Vector2i) -> void
 
 
 ## 三合一：3 个同名同星 → 升 1 星，保留一个（优先棋盘位），其余移除。
+## 战斗中只看备战席：场上的角色绝不能变，差的那次留到 _merge_after_battle。
 func _try_merge_all() -> void:
-	var changed := true
-	while changed:
-		changed = false
-		for star: int in [1, 2]:
-			var groups: Dictionary = {}
-			for i in _run.bench.size():
-				var entry: Variant = _run.bench[i]
-				if entry == null:
-					continue
-				var bu: BattleUnit = entry.get("unit", null)
-				if bu == null or bu.star != star or bu.is_token:
-					continue
-				if not groups.has(bu.id):
-					groups[bu.id] = []
-				groups[bu.id].append({"where": "bench", "index": i, "unit": bu})
-			for i in _units.size():
-				var u: BattleUnit = _units[i]
-				if u.side != 0 or u.star != star or u.summoned or u.is_token:
-					continue
-				if not groups.has(u.id):
-					groups[u.id] = []
-				groups[u.id].append({"where": "board", "index": i, "unit": u})
-			for id: String in groups:
-				var picks: Array = groups[id]
-				if picks.size() >= 3:
-					_merge_three(picks.slice(0, 3))
-					changed = true
-					_update_visuals()
-					queue_redraw()
-					break
-			if changed:
-				break
+	var board_units: Array = [] if _run.is_battle() else _units
+	var picks := _find_merge(board_units)
+	while not picks.is_empty():
+		_merge_three(picks)
+		_update_visuals()
+		queue_redraw()
+		picks = _find_merge(board_units)
+
+
+## 找出能合成的 3 个（备战席在前，棋盘在后）；没有返回空数组。
+func _find_merge(board_units: Array) -> Array:
+	for star: int in [1, 2]:
+		var groups: Dictionary = {}
+		for i in _run.bench.size():
+			var entry: Variant = _run.bench[i]
+			if entry == null:
+				continue
+			var bu: BattleUnit = entry.get("unit", null)
+			if bu == null or bu.star != star or bu.is_token:
+				continue
+			if not groups.has(bu.id):
+				groups[bu.id] = []
+			groups[bu.id].append({"where": "bench", "index": i, "unit": bu})
+		for i in board_units.size():
+			var u: BattleUnit = board_units[i]
+			if u.side != 0 or u.star != star or u.summoned or u.is_token:
+				continue
+			if not groups.has(u.id):
+				groups[u.id] = []
+			groups[u.id].append({"where": "board", "index": i, "unit": u})
+		for id: String in groups:
+			var picks: Array = groups[id]
+			if picks.size() >= 3:
+				return picks.slice(0, 3)
+	return []
+
+
+## 合成后保留哪一个：有棋盘位就留棋盘位。
+func _merge_keep(picks: Array) -> Dictionary:
+	for p: Dictionary in picks:
+		if String(p["where"]) == "board":
+			return p
+	return picks[0]
+
+
+## 结算时补上战斗中推迟的三合一。只改棋盘快照和备战席，场上单位不动，下一回合按快照重建。
+## 返回 [{id, star}]，给结算文字用。
+func _merge_after_battle() -> Array:
+	var team: Array = []
+	for snap: Dictionary in _player_board:
+		var st: Dictionary = snap["stats"]
+		var u := BattleUnit.new(str(snap["id"]), 0)
+		u.star = int(snap["star"])
+		u.max_hp = int(st["hp"])
+		u.atk = int(st["atk"])
+		u.perm_hp = int(snap.get("perm_hp", 0))
+		u.perm_hp_relic = int(snap.get("perm_hp_relic", 0))
+		for eqp_id: Variant in snap.get("equips", []):
+			u.equips.append(str(eqp_id))
+		team.append(u)
+	var merged: Array = []
+	var picks := _find_merge(team)
+	while not picks.is_empty():
+		var keep := _merge_keep(picks)
+		var keep_unit: BattleUnit = keep["unit"]
+		var donors: Array = []
+		var gone: Array[int] = []
+		for p: Dictionary in picks:
+			if p == keep:
+				continue
+			donors.append(p["unit"])
+			if String(p["where"]) == "bench":
+				_run.bench[int(p["index"])] = null
+			else:
+				gone.append(int(p["index"]))
+		_upgrade_merged(keep_unit, donors, team)
+		if String(keep["where"]) == "board":
+			var snap: Dictionary = _player_board[int(keep["index"])]
+			var st: Dictionary = snap["stats"]
+			snap["star"] = keep_unit.star
+			snap["equips"] = keep_unit.equips.duplicate()
+			snap["perm_hp"] = keep_unit.perm_hp
+			snap["perm_hp_relic"] = keep_unit.perm_hp_relic
+			st["hp"] = keep_unit.max_hp
+			st["atk"] = keep_unit.atk
+		gone.sort()
+		gone.reverse()
+		for i: int in gone:
+			team.remove_at(i)
+			_player_board.remove_at(i)
+		merged.append({"id": keep_unit.id, "star": keep_unit.star})
+		picks = _find_merge(team)
+	return merged
 
 
 func _merge_three(picks: Array) -> void:
-	var keep: Dictionary = picks[0]
-	for p: Dictionary in picks:
-		if String(p["where"]) == "board":
-			keep = p
-			break
+	var keep := _merge_keep(picks)
 	var keep_unit: BattleUnit = keep["unit"]
-	var old_star := keep_unit.star
 	var bench_removals: Array[int] = []
 	var board_removals: Array[int] = []
 	var donor_units: Array = []
@@ -3132,6 +3217,12 @@ func _merge_three(picks: Array) -> void:
 	board_removals.reverse()
 	for i: int in board_removals:
 		_remove_board_unit_at(i)
+	_upgrade_merged(keep_unit, donor_units, _units)
+
+
+## 保留者升 1 星：属性按星级倍率换算，装备并过来（装不下的回背包），3 星后牌池不再出。
+func _upgrade_merged(keep_unit: BattleUnit, donor_units: Array, team: Array) -> void:
+	var old_star := keep_unit.star
 	keep_unit.star = old_star + 1
 	var old_mult: float = Economy.STAR_HP_MULT[clampi(old_star - 1, 0, Economy.STAR_HP_MULT.size() - 1)]
 	var new_mult: float = Economy.STAR_HP_MULT[clampi(old_star, 0, Economy.STAR_HP_MULT.size() - 1)]
@@ -3139,7 +3230,7 @@ func _merge_three(picks: Array) -> void:
 	keep_unit.max_hp = int(round(float(keep_unit.max_hp) * ratio))
 	keep_unit.atk = int(round(float(keep_unit.atk) * ratio))
 	keep_unit.hp = keep_unit.max_hp
-	_run.merge_unit_equips(keep_unit, donor_units, _units)
+	_run.merge_unit_equips(keep_unit, donor_units, team)
 	if keep_unit.star >= 3:
 		_run.remove_card_from_pool(String(keep_unit.id))
 	print("[merge] %s %d★ -> %d★（HP %d / ATK %d）" % [
@@ -3292,7 +3383,7 @@ func _remove_board_unit(u: BattleUnit) -> void:
 
 
 func _sell_bench(slot: int) -> void:
-	if not _run.is_prepare():
+	if not _run.can_shop():
 		return
 	var entry: Variant = _run.take_bench(slot)
 	if entry == null or not (entry is Dictionary) or entry.is_empty():
@@ -3313,6 +3404,8 @@ func _sell_bench(slot: int) -> void:
 
 func _sell_board(u: BattleUnit) -> void:
 	if not _run.is_prepare():
+		if _run.is_battle():
+			_error_hint(RunFlowText.HINT_BATTLE_BOARD)
 		return
 	if u == null or u.side != 0 or u.is_token or u.summoned:
 		return
@@ -3360,6 +3453,10 @@ func _reset_press() -> void:
 
 func _update_press(pos: Vector2) -> void:
 	if _drag.update(pos):
+		if _drag.source == DragController.Source.BOARD and not _run.is_prepare():
+			_reset_press()
+			_error_hint(RunFlowText.HINT_BATTLE_BOARD)
+			return
 		_prepare_drag()
 		queue_redraw()
 	elif _drag.is_dragging():
@@ -3412,7 +3509,7 @@ func _cancel_drag() -> void:
 
 
 func _on_left_press(pos: Vector2) -> bool:
-	if not _run.is_prepare():
+	if not _run.can_shop():
 		return false
 	var card := _shop_card_at(pos)
 	if card >= 0 and not _run.shop_card(card).is_empty():
@@ -3453,7 +3550,7 @@ func _drop_shop(pos: Vector2) -> void:
 		if slot >= 0:
 			_buy_card_to_slot(_drag.index, slot)
 		else:
-			_sfx_ui("ui_error")
+			_error_hint("备战席已满")
 			print("[shop] 备战席已满，取消购买")
 		return
 	var cell := _board_cell_at(pos)
@@ -3752,7 +3849,7 @@ func _accumulate_equip_stats(eqp_id: String, out: Dictionary, depth: int) -> voi
 # ---------------------------------------------------------------------------
 
 func _begin_equip_drag(eqp_id: String, pos: Vector2) -> void:
-	if not _run.is_prepare() or eqp_id == "":
+	if not _run.can_shop() or eqp_id == "":
 		return
 	if _run.inventory.find(eqp_id) < 0:
 		return
@@ -3861,7 +3958,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	if _pause_menu != null and _pause_menu.is_open():
 		return
 	_handle_input(event)
-	if _run.run_flow and _run.is_prepare() and not (event is InputEventMouseMotion) \
+	# 战斗中的买卖也立刻存，否则能靠退出重来刷商店；_save_run 在战斗中不会重拍棋盘。
+	if _run.run_flow and _run.can_shop() and not (event is InputEventMouseMotion) \
 			and not _drag.is_pressed() and _equip_drag_id == "":
 		_save_run()
 
@@ -3939,7 +4037,7 @@ func _handle_input(event: InputEvent) -> void:
 					return
 			if key.keycode == KEY_R and _run.is_game_over() and not _run.run_flow:
 				_restart_run()
-			elif key.keycode == KEY_E and _run.is_prepare():
+			elif key.keycode == KEY_E and _run.can_shop():
 				if _drag.is_pressed():
 					_cancel_drag()
 				_sell_at(get_viewport().get_mouse_position())
@@ -3949,7 +4047,11 @@ func _handle_input(event: InputEvent) -> void:
 		var motion := event as InputEventMouseMotion
 		if _equip_drag_id != "":
 			if not _equip_drag_active and motion.position.distance_to(_equip_drag_press) >= DragController.THRESHOLD:
-				_equip_drag_active = true
+				if _run.is_prepare():
+					_equip_drag_active = true
+				else:
+					_equip_drag_id = ""
+					_error_hint(RunFlowText.HINT_BATTLE_EQUIP)
 			queue_redraw()
 			return
 		if _drag.is_pressed():
@@ -3973,6 +4075,8 @@ func _handle_input(event: InputEvent) -> void:
 		return
 	if not mb.pressed:
 		return
+	if _run.is_battle():
+		_battle_press_ms = Time.get_ticks_msec()
 	# 最上层界面依次吃点击；面板范围内的点击不漏到棋盘。
 	if _atlas != null and _atlas.visible:
 		_atlas.handle_input(event)
@@ -4001,6 +4105,9 @@ func _handle_input(event: InputEvent) -> void:
 	if mb.button_index == MOUSE_BUTTON_LEFT and (_run.is_settle() or _run.is_game_over()):
 		if _choice_panel != null and _choice_panel.visible:
 			return
+		if _settle_ms - _battle_press_ms < SETTLE_CLICK_GUARD_MS \
+				and Time.get_ticks_msec() - _settle_ms < SETTLE_CLICK_GUARD_MS:
+			return
 		_continue_after_settle()
 		return
 	if mb.button_index == MOUSE_BUTTON_LEFT:
@@ -4014,6 +4121,8 @@ func _handle_input(event: InputEvent) -> void:
 		if BAG_FORGE_BTN.has_point(pos):
 			if not _forge_open and _run.is_prepare():
 				_open_forge("")
+			elif _run.is_battle():
+				_error_hint(RunFlowText.HINT_BATTLE_FORGE)
 			return
 		if BAG_ATLAS_BTN.has_point(pos):
 			_open_atlas()
@@ -4035,7 +4144,7 @@ func _handle_input(event: InputEvent) -> void:
 				_sfx_ui("ui_tab")
 				queue_redraw()
 			return
-		if _run.is_prepare() and _inventory_tab == 0:
+		if _run.can_shop() and _inventory_tab == 0:
 			var hit_eq: Dictionary = _inventory_row_at(pos)
 			if not hit_eq.is_empty():
 				_begin_equip_drag(str(hit_eq.get("id", "")), pos)
@@ -4060,14 +4169,16 @@ func _handle_input(event: InputEvent) -> void:
 				_on_gear_shop_leave()
 			elif _run.is_prepare():
 				_on_start_battle()
+			elif _run.is_battle():
+				_error_hint(RunFlowText.HINT_BATTLE_START)
 			return
-		if _run.is_prepare() and SHOP_XP_BTN.has_point(pos):
+		if _run.can_shop() and SHOP_XP_BTN.has_point(pos):
 			_buy_xp()
 			return
-		if _run.is_prepare() and SHOP_REFRESH_BTN.has_point(pos):
+		if _run.can_shop() and SHOP_REFRESH_BTN.has_point(pos):
 			_reroll_shop()
 			return
-		if _run.is_prepare() and SHOP_LOCK_BTN.has_point(pos):
+		if _run.can_shop() and SHOP_LOCK_BTN.has_point(pos):
 			_run.shop_locked = not _run.shop_locked
 			_sfx_ui("ui_lock")
 			queue_redraw()
@@ -4106,10 +4217,12 @@ func _handle_input(event: InputEvent) -> void:
 		if closed_info_by_click:
 			_sfx_ui("ui_click")
 	elif mb.button_index == MOUSE_BUTTON_RIGHT:
-		if _run.is_prepare() and _inventory_tab == 0:
+		if _run.can_shop() and _inventory_tab == 0:
 			var hit_forge: Dictionary = _inventory_row_at(pos)
 			if not hit_forge.is_empty():
-				if not _forge_open:
+				if _run.is_battle():
+					_error_hint(RunFlowText.HINT_BATTLE_FORGE)
+				elif not _forge_open:
 					_open_forge(str(hit_forge.get("id", "")))
 				return
 		if _forge_open:

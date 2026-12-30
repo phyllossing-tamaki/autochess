@@ -249,6 +249,11 @@ func is_settle() -> bool:
 	return phase == Phase.SETTLE
 
 
+## 能不能动商店和备战席：准备阶段和战斗中都可以；动棋盘、装备、锻造仍只看 is_prepare()。
+func can_shop() -> bool:
+	return phase == Phase.PREPARE or phase == Phase.BATTLE
+
+
 func is_game_over() -> bool:
 	return phase == Phase.GAME_OVER
 
@@ -728,6 +733,40 @@ func _candidates_for(by_rarity: Dictionary, rarity: String) -> Array:
 		if not list.is_empty():
 			return list
 	return []
+
+
+## 刷新一格时各稀有度的实际概率（%），顺序同 SHOP_RARITIES；不动随机数和牌池。
+## 某档没有可刷的角色时，按 _candidates_for 的规则算到实际落到的那一档。
+func shop_rarity_odds(pool: Array, probs: Array) -> Array[float]:
+	var out: Array[float] = []
+	out.resize(SHOP_RARITIES.size())
+	out.fill(0.0)
+	var total := 0
+	for v: Variant in probs:
+		total += maxi(0, int(v))
+	if total <= 0:
+		return out
+	var by_rarity: Dictionary = {}
+	for card: Dictionary in pool:
+		var rarity := String(card.get("rarity", ""))
+		if not by_rarity.has(rarity):
+			by_rarity[rarity] = []
+		by_rarity[rarity].append(card)
+	# 刷新前会先把没卖掉的卡退回牌池，这里按退回后的余量算。
+	var kept_pool := card_pool.duplicate()
+	_return_unsold_shop_to_pool()
+	for i in mini(probs.size(), SHOP_RARITIES.size()):
+		var p := maxi(0, int(probs[i]))
+		if p == 0:
+			continue
+		var candidates := _candidates_for(by_rarity, SHOP_RARITIES[i])
+		if candidates.is_empty():
+			continue
+		var landed := SHOP_RARITIES.find(String((candidates[0] as Dictionary).get("rarity", "")))
+		if landed >= 0:
+			out[landed] += 100.0 * float(p) / float(total)
+	card_pool = kept_pool
+	return out
 
 
 ## 某个稀有度的候选；启用牌池时只保留还有副本的棋。

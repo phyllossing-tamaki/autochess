@@ -10,7 +10,7 @@ const SYNERGY_POS := Vector2(6, 8)
 const SYNERGY_W := 130.0
 const SYNERGY_ROW := 21.0
 const SYNERGY_MAX_ROWS := 12
-const TOP_RECT_FLOW := Rect2(267, 6, 426, 26)
+const TOP_RECT_FLOW := Rect2(370, 6, 220, 26)
 
 var _ui_time := 0.0
 ## 叠最大生命飘字：BattleUnit -> {amount, last_t, start_t}
@@ -61,11 +61,11 @@ func reset_feedback() -> void:
 	_sweep_fx.clear()
 
 
-## 准备阶段可点的商店卡（未卖掉）和商店按钮才响悬停音；浮窗/拖动/锻造面板压住时不响。
+## 可点的商店卡（未卖掉）和商店按钮才响悬停音（准备和战斗中）；浮窗/拖动/锻造面板压住时不响。
 func _hover_index(pos: Vector2) -> int:
 	if _run == null or b == null or not visible:
 		return -1
-	if not _run.is_prepare():
+	if not _run.can_shop():
 		return -1
 	if _modal_open() or b._forge_open or b._drag.is_dragging() or b._equip_drag_active:
 		return -1
@@ -84,7 +84,7 @@ func _hover_index(pos: Vector2) -> int:
 		return 11
 	if b.SHOP_LOCK_BTN.has_point(pos):
 		return 12
-	if b.SHOP_START_BTN.has_point(pos):
+	if b.SHOP_START_BTN.has_point(pos) and _run.is_prepare():
 		return 13
 	if b.BAG_FORGE_BTN.has_point(pos) and _run.is_prepare():
 		return 21
@@ -389,12 +389,14 @@ func _draw() -> void:
 			HORIZONTAL_ALIGNMENT_LEFT, true)
 	if b._drag.is_dragging() or b._equip_drag_active:
 		_draw_drag()
+	elif b.SHOP_LEVEL_RECT.has_point(_last_mouse):
+		_draw_level_odds()
 	elif not _modal_open() and not b._forge_open:
 		_draw_tooltips()
 
 
 # ---------------------------------------------------------------------------
-# 顶部：回合 / 等级 / 人口 / 保险
+# 顶部：回合 / 阶段 / 保险（等级、经验、人口、金币在商店信息条）
 # ---------------------------------------------------------------------------
 
 func _top_rect() -> Rect2:
@@ -423,20 +425,6 @@ func _draw_top() -> void:
 		else String(PHASE_NAMES[clampi(phase_idx, 0, 3)])
 	_t(Vector2(x, y), phase, CYAN if _run.is_prepare() else Color("f0936c"))
 	x = r.position.x + (148 if _run.run_flow else 112)
-	draw_rect(Rect2(x - 9, y, 1, 12), Color("4b3f45"))
-	var lv := "等级 %d" % _run.level
-	_t(Vector2(x, y), lv)
-	x += _tw(lv) + 6
-	var need := _run.xp_to_next_level()
-	_bar(Rect2(x, y + 3, 42, 7), 1.0 if need <= 0 else float(_run.exp) / need, BLUE)
-	_t(Vector2(x + 46, y), "满级" if need <= 0 else "%d/%d" % [_run.exp, need], MUTED)
-	x = r.position.x + (288 if _run.run_flow else 252)
-	draw_rect(Rect2(x - 9, y, 1, 12), Color("4b3f45"))
-	var pop: int = b._board_population()
-	var cap := _run.population_cap()
-	_t(Vector2(x, y), "人口", MUTED)
-	_t(Vector2(x + 28, y), "%d/%d" % [pop, cap], GOLD if pop >= cap else TEXT)
-	x = r.position.x + (362 if _run.run_flow else 326)
 	draw_rect(Rect2(x - 9, y, 1, 12), Color("4b3f45"))
 	_t(Vector2(x, y), "保险", MUTED)
 	for i in maxi(RunState.START_INSURANCE, _run.insurance):
@@ -702,26 +690,105 @@ func _draw_right_damage(layout: Array) -> void:
 
 
 # ---------------------------------------------------------------------------
-# 底部：商店（金币放在花钱的按钮旁边）
+# 底部：商店（最上面一行是信息条：等级 / 经验 / 人口 / 金币）
 # ---------------------------------------------------------------------------
 
 func _draw_shop() -> void:
 	var r: Rect2 = b.SHOP_RECT
 	_panel(r)
-	var prep := _run.is_prepare()
-	var gx: float = b.SHOP_XP_BTN.position.x
-	_coin(Vector2(gx + 6, r.position.y + 11))
-	_t(Vector2(gx + 19, r.position.y + 9), str(_run.gold), GOLD)
-	_button(b.SHOP_XP_BTN, "经验", Economy.XP_COST, false, prep)
-	_button(b.SHOP_REFRESH_BTN, "刷新", Economy.REFRESH_COST, false, prep)
+	_draw_shop_info()
+	var open := _run.can_shop()
+	_button(b.SHOP_XP_BTN, "经验", Economy.XP_COST, false, open)
+	_button(b.SHOP_REFRESH_BTN, "刷新", Economy.REFRESH_COST, false, open)
 	for i in _run.shop.size():
 		_draw_card(i)
-	_button(b.SHOP_LOCK_BTN, "已锁定" if _run.shop_locked else "锁定", -1, _run.shop_locked, prep)
+	_button(b.SHOP_LOCK_BTN, "已锁定" if _run.shop_locked else "锁定", -1, _run.shop_locked, open)
 	_draw_start()
 	if b._drag.is_dragging() and b._drag.source != DragController.Source.SHOP:
 		var over := r.has_point(b._drag_point())
-		draw_rect(r.grow(-3), Color(0.42, 0.10, 0.09, 0.94 if over else 0.62))
-		draw_rect(r.grow(-3), Color("f0936c") if over else Color("a3523f"), false, 1.0)
+		var cover := _sell_cover_rect()
+		draw_rect(cover, Color(0.42, 0.10, 0.09, 0.94 if over else 0.62))
+		draw_rect(cover, Color("f0936c") if over else Color("a3523f"), false, 1.0)
+
+
+## 出售时的红色遮罩：不盖信息条，卖之前能看到现在有多少金币（松手范围仍是整个商店面板）。
+func _sell_cover_rect() -> Rect2:
+	var r: Rect2 = b.SHOP_RECT
+	var top: float = b.SHOP_CARD_ORIGIN.y
+	return Rect2(r.position.x + 3, top, r.size.x - 6, r.end.y - 3 - top)
+
+
+func _draw_shop_info() -> void:
+	var r: Rect2 = b.SHOP_INFO_RECT
+	var y := r.position.y
+	var level_rect: Rect2 = b.SHOP_LEVEL_RECT
+	var hot := level_rect.has_point(_last_mouse)
+	var x := r.position.x
+	_t(Vector2(x, y), RunFlowText.INFO_LEVEL % _run.level, GOLD if hot else TEXT)
+	var need := _run.xp_to_next_level()
+	_bar(Rect2(x + 44, y + 3, 112, 7), 1.0 if need <= 0 else float(_run.exp) / need, BLUE)
+	_t(Vector2(x + 162, y), RunFlowText.INFO_LEVEL_MAX if need <= 0 else "%d/%d" % [_run.exp, need],
+		GOLD if hot else MUTED)
+	x = level_rect.end.x + 10
+	draw_rect(Rect2(x - 10, y + 1, 1, 11), Color("4b3f45"))
+	var pop: int = b._board_population()
+	var cap := _run.population_cap()
+	_t(Vector2(x, y), RunFlowText.INFO_POPULATION, MUTED)
+	_t(Vector2(x + 28, y), "%d/%d" % [pop, cap], GOLD if pop >= cap else TEXT)
+	x += 80
+	draw_rect(Rect2(x - 10, y + 1, 1, 11), Color("4b3f45"))
+	_coin(Vector2(x, y + 2))
+	_t(Vector2(x + 13, y), str(_run.gold), GOLD)
+
+
+## [{name, color, now, next}]：当前等级和下一级各稀有度的实际概率；满级时没有 next。
+func _level_odds_rows() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var pool: Array = b._shop_pool
+	var now := _run.shop_rarity_odds(pool, b._level_probabilities(_run.level))
+	var has_next := _run.xp_to_next_level() > 0
+	var next: Array[float] = []
+	if has_next:
+		next = _run.shop_rarity_odds(pool, b._level_probabilities(_run.level + 1))
+	for i in RunState.SHOP_RARITIES.size():
+		var rarity := RunState.SHOP_RARITIES[i]
+		var row := {"name": rarity, "color": RARITY_COLORS[rarity], "now": now[i]}
+		if has_next:
+			row["next"] = next[i]
+		out.append(row)
+	return out
+
+
+func _draw_level_odds() -> void:
+	var rows := _level_odds_rows()
+	var has_next: bool = rows[0].has("next")
+	var w := 176.0
+	var h := 46.0 + rows.size() * 16.0
+	var shop: Rect2 = b.SHOP_RECT
+	var p := Vector2(shop.position.x, shop.position.y - h - 4)
+	_panel(Rect2(p, Vector2(w, h)), INK, GOLD)
+	_t(p + Vector2(10, 7), RunFlowText.ODDS_TITLE, GOLD)
+	var now_x := p.x + 52
+	var next_x := p.x + 112
+	var col_w := 54.0
+	_t(Vector2(now_x, p.y + 23), RunFlowText.ODDS_LEVEL % _run.level, TEXT, col_w, HORIZONTAL_ALIGNMENT_RIGHT)
+	_t(Vector2(next_x, p.y + 23), RunFlowText.ODDS_LEVEL % (_run.level + 1) if has_next else RunFlowText.ODDS_MAX,
+		CYAN if has_next else MUTED, col_w, HORIZONTAL_ALIGNMENT_RIGHT)
+	draw_rect(Rect2(p.x + 10, p.y + 38, w - 20, 1), Color("4b3f45"))
+	for i in rows.size():
+		var row := rows[i]
+		var y := p.y + 41 + i * 16
+		var col: Color = row["color"]
+		_t(Vector2(p.x + 10, y), String(row["name"]), col)
+		var now := float(row["now"])
+		_t(Vector2(now_x, y), _odds_text(now), col if now > 0.0 else MUTED, col_w, HORIZONTAL_ALIGNMENT_RIGHT)
+		if has_next:
+			var next := float(row["next"])
+			_t(Vector2(next_x, y), _odds_text(next), col if next > 0.0 else MUTED, col_w, HORIZONTAL_ALIGNMENT_RIGHT)
+
+
+func _odds_text(v: float) -> String:
+	return "%d%%" % roundi(v) if is_equal_approx(v, roundf(v)) else "%.1f%%" % v
 
 
 func _draw_start() -> void:
@@ -746,23 +813,27 @@ func _draw_start() -> void:
 		r.size.x, HORIZONTAL_ALIGNMENT_CENTER, prep, fs)
 
 
-## 再买 1 张能合成到几星：2 / 3；不能合成返回 0。计数口径与 battle_960._try_merge_all 一致。
+## 再买 1 张能合成到几星：2 / 3；不能合成返回 0。计数口径与 battle_960._try_merge_all 一致；
+## 战斗中也算场上的（等结算时合）；结算后场上还是旧单位，改看已经合好的快照。
 func _merge_star_after_buy(id: String) -> int:
 	var ones := 0
 	var twos := 0
-	var owned: Array[BattleUnit] = []
+	var stars: Array[int] = []
 	for e: Variant in _run.bench:
-		if e is Dictionary and e.get("unit", null) is BattleUnit:
-			owned.append(e["unit"])
-	for u: BattleUnit in b._units:
-		if u.side == 0 and not u.summoned:
-			owned.append(u)
-	for u: BattleUnit in owned:
-		if u.id != id or u.is_token:
-			continue
-		if u.star == 1:
+		if e is Dictionary and e.get("unit", null) is BattleUnit and (e["unit"] as BattleUnit).id == id:
+			stars.append((e["unit"] as BattleUnit).star)
+	if _run.is_settle() or _run.is_game_over():
+		for snap: Dictionary in _run.board:
+			if str(snap.get("id", "")) == id:
+				stars.append(int(snap.get("star", 1)))
+	else:
+		for u: BattleUnit in b._units:
+			if u.side == 0 and not u.summoned and not u.is_token and u.id == id:
+				stars.append(u.star)
+	for star: int in stars:
+		if star == 1:
 			ones += 1
-		elif u.star == 2:
+		elif star == 2:
 			twos += 1
 	if ones < 2:
 		return 0
@@ -779,12 +850,12 @@ func _draw_card(i: int) -> void:
 	var id := str(card.get("id", ""))
 	var row := DataLoader.get_character(id)
 	var col: Color = RARITY_COLORS.get(str(row.get("rarity", card.get("rarity", ""))), RARITY_COLORS["普通"])
-	var hot := r.has_point(_last_mouse) and _run.is_prepare()
+	var hot := r.has_point(_last_mouse) and _run.can_shop()
 	var afford := _run.can_afford(int(card["cost"]))
 	_box(r, col.darkened(0.72) if not hot else col.darkened(0.58), GOLD if hot else col)
 	var tex: Texture2D = b._shop_textures.get(String(card["tex"]), null)
 	if tex != null:
-		draw_texture_rect(tex, Rect2(r.position.x + (r.size.x - 64) * 0.5, r.position.y - 6, 64, 64), false,
+		draw_texture_rect(tex, Rect2(r.position.x + (r.size.x - 64) * 0.5, r.position.y - 8, 64, 64), false,
 			Color.WHITE if afford else Color(0.62, 0.58, 0.62))
 	draw_rect(Rect2(r.position.x + 1, r.end.y - 28, r.size.x - 2, 27), Color("171420"))
 	draw_rect(Rect2(r.position.x + 1, r.end.y - 28, r.size.x - 2, 1), col)
@@ -1102,7 +1173,7 @@ func _draw_drag() -> void:
 	var shop: Rect2 = b.SHOP_RECT
 	if b._drag.source != DragController.Source.SHOP:
 		var over := shop.has_point(p)
-		_t(Vector2(shop.position.x, shop.position.y + 10), "%s  +%d 金币" % ["松手解约" if over else "拖到这里解约", b._drag_refund()],
+		_t(Vector2(shop.position.x, _sell_cover_rect().position.y + 6), "%s  +%d 金币" % ["松手解约" if over else "拖到这里解约", b._drag_refund()],
 			GOLD if over else TEXT, shop.size.x, HORIZONTAL_ALIGNMENT_CENTER, true)
 	if b._drag_name != "" and not shop.has_point(p):
 		_t(p + Vector2(-40, 22), b._drag_name, TEXT, 80, HORIZONTAL_ALIGNMENT_CENTER, true)
@@ -1156,7 +1227,7 @@ func _draw_tooltips() -> void:
 			_tooltip(Vector2(b.INVENTORY_RECT.end.x + 4, _last_mouse.y - 20), str(hit.get("name_zh", "")),
 				_equip_color(hit).lightened(0.25), "%s\n%s" % [hit.get("rarity", ""), fx.get("desc_zh", "")], 220.0)
 		return
-	if _run.is_prepare() or _run.is_choosing():
+	if _run.can_shop() or _run.is_choosing():
 		var card_i: int = b._shop_card_at(_last_mouse)
 		if card_i >= 0 and card_i < _run.shop.size():
 			_draw_shop_card_tooltip(_run.shop[card_i], card_i)
@@ -1188,11 +1259,12 @@ func _draw_shop_card_tooltip(card: Dictionary, card_i: int) -> void:
 			if sn != "":
 				lines.append("技能·%s：%s" % [sn, sd])
 	var card_rect: Rect2 = b._shop_card_rect(card_i)
+	var shop: Rect2 = b.SHOP_RECT
 	var body := "\n".join(lines)
 	var tw := 260.0
 	var th := _wrap_h(body, tw - 20.0) + 30.0
 	var px := clampf(card_rect.position.x - 20.0, 6.0, 960.0 - tw - 6.0)
-	var py := clampf(card_rect.position.y - th - 6.0, 6.0, 534.0 - th)
+	var py := clampf(shop.position.y - th - 4.0, 6.0, 534.0 - th)
 	_tooltip(Vector2(px, py), title, title_col, body, tw)
 
 

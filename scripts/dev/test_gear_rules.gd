@@ -1316,8 +1316,8 @@ func _test_shop() -> void:
 			tail_proto += 1
 	_check(bad_shelves == 0,
 		"1000 shelves: 6 fixed basics + 5 distinct qualities(>=2 lineup) + slot12 proto/quality")
-	_check(tail_proto >= 240 and tail_proto <= 360,
-		"slot 12 proto ~30%% of 1000 seeds (%d)" % tail_proto)
+	_check(Economy.GEAR_SHOP_PROTO_PCT == 15 and tail_proto >= 105 and tail_proto <= 195,
+		"slot 12 proto ~15%% of 1000 seeds (%d)" % tail_proto)
 
 	# 没有阵容信息：随机但不报错
 	var no_info_ok := true
