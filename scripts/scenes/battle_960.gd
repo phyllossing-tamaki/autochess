@@ -19,6 +19,8 @@ const SUN_DAY := Vector2(0.55, -0.16)
 const SUN_DUSK := Vector2(0.80, -0.22)
 const SHADOW_COLOR := Color(0.10, 0.08, 0.17, 0.42)
 const GRID_COLOR := Color(0.33, 0.65, 0.76, 0.26)
+const DANGER_COLOR := Color("e2402f")
+const DANGER_BURST_COLOR := Color(1.0, 0.72, 0.42, 0.62)
 const TICK_SECONDS := 0.1
 ## 结算前后这么久内的连点不算“点击继续”。
 const SETTLE_CLICK_GUARD_MS := 600
@@ -1022,6 +1024,7 @@ func _start() -> void:
 	# 音效规则只收事件，插在流派规则前，保持 Orc/Hunt/Arcane/Arrow 尾部顺序（旧测试按此断言）。
 	_battle_sfx = BattleSfx.new()
 	sim.rules.append(_battle_sfx)
+	sim.rules.append(MonsterRules.new())
 	# 战帮规则在狩猎之前；狩猎规则在奥术之前；奥术超载其次；箭雨规则放最后（回合末还原全部临时加成）。
 	sim.rules.append(OrcRules.new())
 	sim.rules.append(HuntRules.new())
@@ -1108,13 +1111,8 @@ func _spawn_foes(option: Dictionary) -> void:
 			_units_root.add_child(mspr)
 			_views.append(mspr)
 			continue
-		var card: Dictionary = _card_by_id.get(u.id, {})
-		var key := str(card.get("tex", ""))
-		if key == "":
-			key = str(DataLoader.get_character(u.id).get("icon", ""))
-		var tex: Texture2D = _shop_textures.get(key, null)
-		if tex == null and key != "":
-			tex = _load(CHAR_64 % key)
+		var key := _icon_key(u.id)
+		var tex := _icon_tex(key)
 		if tex != null:
 			var spr := _new_char_sprite(tex)
 			spr.flip_h = true
@@ -1127,6 +1125,23 @@ func _spawn_foes(option: Dictionary) -> void:
 			empty.z_index = 1
 			_units_root.add_child(empty)
 			_views.append(empty)
+
+
+## 角色或怪物的小图名（units64 下的文件名，不带后缀）；没有返回空。
+func _icon_key(id: String) -> String:
+	var key := str((_card_by_id.get(id, {}) as Dictionary).get("tex", ""))
+	if key == "":
+		var row := DataLoader.get_monster(id) if id.begins_with("MON_") else DataLoader.get_character(id)
+		key = str(row.get("icon", ""))
+	return key
+
+
+func _icon_tex(key: String) -> Texture2D:
+	if key == "":
+		return null
+	if _shop_textures.get(key, null) == null:
+		_shop_textures[key] = _load(CHAR_64 % key)
+	return _shop_textures[key]
 
 
 ## 从跨回合快照重建一个上阵单位（满血，属性/星级/装备按快照还原）。
@@ -1674,6 +1689,10 @@ func _on_sim_event(event: String, payload: Dictionary) -> void:
 		var rt_unit: Variant = payload.get("unit", payload.get("target", payload.get("owner", null)))
 		if rt_unit is BattleUnit and _hud != null:
 			_hud.add_root_float(rt_unit as BattleUnit)
+	elif event == "on_stun":
+		var st_unit: Variant = payload.get("unit", null)
+		if st_unit is BattleUnit and _hud != null:
+			_hud.add_stun_float(st_unit as BattleUnit)
 	elif event == "on_glove_gold":
 		var gg_unit: Variant = payload.get("unit", payload.get("owner", null))
 		var gg_amount := int(payload.get("amount", 0))
@@ -1767,6 +1786,15 @@ func _event_rule() -> EventRules:
 	for r: BattleRule in sim.rules:
 		if r is EventRules:
 			return r as EventRules
+	return null
+
+
+func _monster_rule() -> MonsterRules:
+	if sim == null:
+		return null
+	for r: BattleRule in sim.rules:
+		if r is MonsterRules:
+			return r as MonsterRules
 	return null
 
 
@@ -2078,11 +2106,9 @@ func _attach_spawned_unit_view(u: BattleUnit) -> void:
 		return
 	_units.append(u)
 	var v: Node2D
-	if u.is_token:
-		# 战帮杂兵：现有 goblin 图按 75% 缩小 + 最近邻，和 64 画布哥布林区分。
-		var gtex: Texture2D = _shop_textures.get("goblin", null)
-		if gtex == null:
-			gtex = _load(CHAR_64 % "goblin")
+	if u.is_token or u.id.begins_with("MON_"):
+		# 战帮杂兵和怪物召来的小怪：原图按 75% 缩小 + 最近邻，和正常单位区分。
+		var gtex := _icon_tex("goblin" if u.is_token else _icon_key(u.id))
 		if gtex != null:
 			var tspr := Sprite2D.new()
 			tspr.texture = gtex
@@ -2100,14 +2126,8 @@ func _attach_spawned_unit_view(u: BattleUnit) -> void:
 		_move_anim.erase(u)
 		queue_redraw()
 		return
-	var card: Dictionary = _card_by_id.get(u.id, {})
-	var key := str(card.get("tex", ""))
-	if key == "":
-		var row_c: Dictionary = DataLoader.get_character(u.id)
-		key = str(row_c.get("icon", ""))
-	var tex: Texture2D = _shop_textures.get(key, null)
-	if tex == null and key != "":
-		tex = _load(CHAR_64 % key)
+	var key := _icon_key(u.id)
+	var tex := _icon_tex(key)
 	if tex != null:
 		var spr := _new_char_sprite(tex)
 		spr.flip_h = u.side == 1
@@ -3173,6 +3193,7 @@ func _update_visuals() -> void:
 func _draw() -> void:
 	_draw_grid()
 	_draw_aura_cells()
+	_draw_danger_cells()
 	_draw_drop_cell()
 	_draw_jump_dust()
 	_shadow_layer.queue_redraw()
@@ -3304,6 +3325,20 @@ func _draw_jump_dust() -> void:
 		draw_rect(Rect2((pos + Vector2(-spread - 6.0, -3.0)).floor(), Vector2(5, 2)), col)
 		draw_rect(Rect2((pos + Vector2(spread, -1.0)).floor(), Vector2(4, 2)), col)
 		draw_rect(Rect2((pos + Vector2(-2.0, 1.0 + k * 2.0)).floor(), Vector2(6, 2)), col)
+
+
+## 怪物的圈地技能：越快落下越红，落下那一刻闪一下。格子直接取规则里结算用的那份。
+func _draw_danger_cells() -> void:
+	var rule := _monster_rule()
+	if rule == null or not _run.is_battle():
+		return
+	var danger := rule.danger_cells(sim.tick)
+	for cell: Vector2i in danger:
+		var poly := _proj.cell_polygon(cell)
+		draw_colored_polygon(poly, Color(DANGER_COLOR, 0.20 + 0.30 * float(danger[cell])))
+		_outline(poly, Color(DANGER_COLOR, 0.9), 1.0)
+	for cell: Vector2i in rule.burst_cells():
+		draw_colored_polygon(_proj.cell_polygon(cell), DANGER_BURST_COLOR)
 
 
 ## 拖动落点：绿色可放，金色可交换，红色不可放。
@@ -5069,7 +5104,9 @@ func _refresh_info() -> void:
 	_info_name.text = _display_name(u)
 	var who := _side_text(u)
 	var row_c: Dictionary = DataLoader.get_character(u.id)
-	if not row_c.is_empty():
+	if row_c.is_empty():
+		who = _hud._right_sub_text(u)
+	else:
 		if u.side == 0:
 			who = "%s · %s" % [row_c.get("race", ""), row_c.get("class", "")]
 		else:
@@ -5087,7 +5124,6 @@ func _refresh_info() -> void:
 	var owed := RunEvents.unit_cost_text(u)
 	if owed != "" and not _run.is_battle():
 		_info_damage.text = RunFlowText.NEXT_INFO % owed
-	_refresh_info_equips(u)
 	var skill := u.skill_id if u.skill_id != "" else "无主动技能"
 	var desc := ""
 	if u.skill_id != "":
@@ -5099,7 +5135,12 @@ func _refresh_info() -> void:
 			var d := str(row.get("desc_zh", ""))
 			if d != "":
 				desc = d
-	_info_skill.text = "技能：%s\n%s" % [skill, desc]
+	# 怪物的说明比角色长，面板跟着变高。
+	_info_skill.text = "技能：%s\n%s" % [skill, _hud._wrap_text(desc, 290.0)]
+	_info_panel.size.y = maxf(INFO_SIZE.y,
+		_info_skill.position.y + _info_skill.get_line_count() * _info_skill.get_line_height() + 18.0)
+	_info_panel.position.y = minf(_info_panel.position.y, 532.0 - _info_panel.size.y)
+	_refresh_info_equips(u)
 
 
 func _refresh_info_equips(u: BattleUnit) -> void:

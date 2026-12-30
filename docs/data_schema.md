@@ -225,9 +225,11 @@ EFF_AURA_KNIGHT
 | race / class | string | 可选 | |
 | stage | int | 可选 | 1~3 阶段 |
 | hp / mana / atk / def / atk_speed / range | number | 可选* | 战斗前必填 |
-| skill_id | ref | 可选 | → `skills.id` |
-| icon | string | 可选 | |
-| tags / note | string | 可选 | |
+| skill_id | ref | 可选 | → `monster_skills.id`（`MSK_`，本地表，见 3.7.3） |
+| icon | string | 可选 | `units64/<icon>.png` |
+| tags / note | string | 可选 | 精英怪的 `tags` 写 `精英` |
+
+> 怪物的 `race` 写怪类（墓穴 / 兽穴 / 菌沼 / 石像 / 深渊），不算羁绊。MON_004～020 已在本地填好，**飞书还是空的，导出会覆盖**。MON_001～003 是 Boss，属性暂时写在对手表的 `stats` 里。
 
 ### 3.3 skills（技能）
 
@@ -348,7 +350,7 @@ EFF_AURA_KNIGHT
 |---|---|---|
 | `id` | `RTE_1_05` | 前缀 `RTE_` |
 | `stage` / `cell` | 1 / 5 | 第几段、第几格；一段内必须连续 |
-| `pool` | `s1_c` | 从 encounters 的哪一批抽 |
+| `pool` | `cellar_c` | 从 encounters 的哪一批抽；这一批里不能有玩家角色，会打精英的还要写 `elite` |
 | `power` | 0.9 | 本格强度，乘在对手生命和攻击上 |
 | `win_gold` | 80 | 可选，不小于 0 的整数。这一格打赢战斗多给的金币；现在只有第 1～3 格填 80 |
 | `slots` | `[{"type":"battle","tier":"normal"}]` | 每个选项一项。`type`：`battle` / `boss` / `shop`（装备商店，第 3 格起，每段最多 2 格）/ `rest`（休息处）/ `random`（开局时抽成普通、事件或精英）；事件只能由 `random` 抽出来，不能固定写；`forge` 是占位，填了会校验失败。`tier`：`normal` / `elite`（只能固定写在第 6 格，而且第 6 格必须正好 3 个）/ `boss`；`hard`（困难）已不用，只为读旧存档保留 |
@@ -361,12 +363,13 @@ EFF_AURA_KNIGHT
 
 | 字段 | 例子 | 说明 |
 |---|---|---|
-| `id` / `name_zh` | `ENC_S1_C2` / 影豹猎群 | 前缀 `ENC_` |
-| `theme` | 野兽 | 同一格的选项类别不重复 |
-| `pool` | `s1_c` | 所属批次 |
+| `id` / `name_zh` | `ENC_CELLAR_C2` / 裂齿兽穴 | 前缀 `ENC_`；`ENC_S1_*` 是换怪群以前的角色队伍，不再抽到，只为读旧存档保留，不能删 |
+| `theme` | 兽穴 | 同一格的选项类别不重复；怪群写怪类，选路卡按它挑痕迹（`RunFlowText.ROUTE_TRACES`） |
+| `pool` | `cellar_c` | 所属批次 |
 | `adj` | 0.85 | 本队强度修正，和 `power` 相乘 |
-| `leader` | 0 | 精英时第几个单位 +1 星（从 0 数）；-1 = 没有 |
-| `units` | `[{"id":"CH_031","star":1}]` | 属性取自 characters；写了 `stats` 就用自带属性（Boss、以后的新敌人）；`x`、`y` 不填则自动站位（4～7 列） |
+| `elite` | `MON_018` | 精英战时由这名精英怪顶替第 1 名，星级照旧 |
+| `leader` | 0 | 只有旧的角色队伍用：精英时第几个单位 +1 星（从 0 数）；-1 = 没有 |
+| `units` | `[{"id":"CH_031","star":1}]` | `MON_` 的属性取自 monsters，其他取自 characters；写了 `stats` 就用自带属性（Boss、以后的新敌人）；`x`、`y` 不填则自动站位（4～7 列） |
 
 ### 3.7.2 条款表（本地配置，不入飞书）
 
@@ -381,6 +384,17 @@ EFF_AURA_KNIGHT
 | `need` / `need_any` | `{"术士": 3}` | 羁绊名和人数；要全部满足 / 满足任意一项，不满足就不出现，可空 |
 | `sign_gold` | 50 | 签约金 |
 | `params` | `{"per": 5, "cap": 30}` | 规则数值，都是正整数（百分比写 8 表示 8%，时间写秒） |
+
+### 3.7.3 怪物技能表（本地配置，不入飞书）
+
+**`data/monster_skills.json`**：每行一个技能，规则在 `scripts/battle/rules/monster_rules.gd`，数值全部从这里读。
+
+| 字段 | 例子 | 说明 |
+|---|---|---|
+| `id` / `name_zh` | `MSK_SPORE` / 孢子云 | 前缀 `MSK_`；`DataLoader.get_skill()` 能直接取到 |
+| `kind` | 群攻 | 群攻 / 单体 / 召唤 / 突袭 / 被动，只用来归类 |
+| `params` | `{"delay_tick": 8, "radius": 1, "mult_pct": 100}` | 都是正整数；`_pct` 是百分比，`_tick` 是 0.1 秒。每个技能该有哪几项见 `MonsterRules.SKILL_PARAMS` |
+| `desc_zh` | 锁定最近的敌人…… | 必须写出 `params` 的每个数值（`_tick` 写成“0.8 秒”），校验会查 |
 
 ### 3.8 synergies（羁绊）
 

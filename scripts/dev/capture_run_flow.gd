@@ -179,29 +179,20 @@ func _run_all() -> void:
 	await _capture(SHOT_CELL1)
 	_route_sheet_imgs.append(SHOT_CELL1)
 
-	# 2) 第 8 格 6 人队选路（含 符文工坊：最长角色名 矮人火枪手 + 3 条激活羁绊）
-	var seed8 := _find_seed(8, "ENC_S1_D4", RunRoute.TIER_NORMAL)
-	if seed8 == 1:
-		seed8 = _find_seed(8, "ENC_S1_D4", RunRoute.TIER_HARD)
+	# 2) 第 8 格选路
+	var seed8 := _find_seed(8, "ENC_CELLAR_D3", RunRoute.TIER_NORMAL)
 	_setup(seed8, 8, _board_six(), 4, 120)
 	await _wait(3)
 	await _capture(SHOT_CELL8)
 	_route_sheet_imgs.append(SHOT_CELL8)
 
-	# 3) 悬停说明（悬停 符文工坊 的 矮人火枪手）
-	var card_i := -1
-	for i in _scene._route_panel._cards.size():
-		var c: Dictionary = _scene._route_panel._cards[i]
-		if str((c["enc"] as Dictionary).get("id", "")) == "ENC_S1_D4":
+	# 3) 悬停战斗卡
+	var card_i := 0
+	for i in _scene._run.route_options.size():
+		if str(_scene._run.route_options[i].get("encounter", "")) == "ENC_CELLAR_D3":
 			card_i = i
-	if card_i >= 0:
-		var entries: Array = _scene._route_panel._cards[card_i]["units"]
-		for e: Dictionary in entries:
-			var u: BattleUnit = e["unit"]
-			if _scene._display_name(u) == "矮人火枪手":
-				_scene._route_panel._last_mouse = (e["cell"] as Rect2).get_center()
-				break
-		_scene._route_panel.queue_redraw()
+	_scene._route_panel._last_mouse = _scene._route_panel._card_rect(card_i).get_center()
+	_scene._route_panel.queue_redraw()
 	await _wait(3)
 	await _capture(SHOT_HOVER)
 	_route_sheet_imgs.append(SHOT_HOVER)
@@ -213,7 +204,7 @@ func _run_all() -> void:
 	await _capture(SHOT_BOSS)
 	_route_sheet_imgs.append(SHOT_BOSS)
 
-	# 5) 选完后的备战画面（第 8 格选 符文工坊 普通）
+	# 5) 选完后的备战画面（第 8 格）
 	_setup(seed8, 8, _board_six(), 4, 120)
 	_scene._on_route_chosen(card_i)
 	await _wait(3)

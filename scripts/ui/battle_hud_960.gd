@@ -40,6 +40,7 @@ var _oath_flash_until: Dictionary = {}
 ## 箭雨飘字：闪避（count）/ 缠住（count）/ 点金手套（amount）/ 齐射箭伤（amount），0.5 秒合并。
 var _dodge_floaters: Dictionary = {}
 var _root_floaters: Dictionary = {}
+var _stun_floaters: Dictionary = {}
 var _glove_floaters: Dictionary = {}
 var _arrow_dmg_floaters: Dictionary = {}
 ## 箭矢飞行表现：[{from, to, t, dur}]
@@ -62,6 +63,7 @@ func reset_feedback() -> void:
 	_oath_flash_until.clear()
 	_dodge_floaters.clear()
 	_root_floaters.clear()
+	_stun_floaters.clear()
 	_glove_floaters.clear()
 	_arrow_dmg_floaters.clear()
 	_arrow_flights.clear()
@@ -201,6 +203,11 @@ func add_root_float(u: BattleUnit) -> void:
 	_add_merged_text_float(_root_floaters, u)
 
 
+## 怪物震地的眩晕飘字，0.5 秒内合并刷新。
+func add_stun_float(u: BattleUnit) -> void:
+	_add_merged_text_float(_stun_floaters, u)
+
+
 ## 箭雨·点金手套飘字（金色“+N金”，0.5 秒内合并金额）。
 func add_glove_float(u: BattleUnit, amount: int) -> void:
 	_add_merged_float(_glove_floaters, u, amount)
@@ -309,6 +316,9 @@ func _tick_feedback(delta: float) -> void:
 	for u9: Variant in _root_floaters.keys():
 		if now - float((_root_floaters[u9] as Dictionary).get("start_t", 0.0)) >= 1.0:
 			_root_floaters.erase(u9)
+	for u12: Variant in _stun_floaters.keys():
+		if now - float((_stun_floaters[u12] as Dictionary).get("start_t", 0.0)) >= 1.0:
+			_stun_floaters.erase(u12)
 			changed = true
 	for u10: Variant in _glove_floaters.keys():
 		if now - float((_glove_floaters[u10] as Dictionary).get("start_t", 0.0)) >= 1.0:
@@ -356,7 +366,7 @@ func _tick_feedback(delta: float) -> void:
 			or not _exec_floaters.is_empty() or not _oath_flash_until.is_empty() \
 			or not _chain_floaters.is_empty() or not _backlash_floaters.is_empty() \
 			or not _arcane_heal_floaters.is_empty() or not _chain_flash_until.is_empty() \
-			or not _dodge_floaters.is_empty() or not _root_floaters.is_empty() \
+			or not _dodge_floaters.is_empty() or not _root_floaters.is_empty() or not _stun_floaters.is_empty() \
 			or not _glove_floaters.is_empty() or not _arrow_dmg_floaters.is_empty() \
 			or not _arrow_flights.is_empty() or not _heavy_floaters.is_empty() \
 			or not _sweep_fx.is_empty():
@@ -718,7 +728,8 @@ func _right_sub_text(u: BattleUnit) -> String:
 	var row: Dictionary = DataLoader.get_character(u.id)
 	if u.side == 1:
 		if row.is_empty():
-			return "敌方"
+			var kind := str(DataLoader.get_monster(u.id).get("race", ""))
+			return "敌方" if kind == "" else RunFlowText.ENEMY_KIND % kind
 		return "敌方 · %s / %s" % [row.get("race", ""), row.get("class", "")]
 	return "%s / %s" % [row.get("race", "—"), row.get("class", "—")]
 
@@ -735,7 +746,10 @@ func _draw_right_info() -> void:
 	var aura: String = b._aura_text_for(u)
 	var aura_h := 0.0 if aura == "" else _wrap_h(aura, w) + 12
 	var mana_h := 16.0 if u.max_mana > 0 else 0.0
-	_panel(Rect2(base.position, Vector2(base.size.x, 146 + mana_h + aura_h)))
+	var skill := DataLoader.get_skill(u.skill_id) if u.skill_id.begins_with("MSK_") else {}
+	var skill_text := _wrap_text(str(skill.get("desc_zh", "")), w)
+	var skill_h := 0.0 if skill.is_empty() else _wrap_h(skill_text, w) + 24
+	_panel(Rect2(base.position, Vector2(base.size.x, 146 + mana_h + aura_h + skill_h)))
 	var y := base.position.y + 32
 	_t(Vector2(x, y), b._display_name(u), GOLD if u.side == 0 else Color("f0936c"))
 	for i in u.star:
@@ -760,6 +774,11 @@ func _draw_right_info() -> void:
 		_t(p, stats[i][0], MUTED)
 		_t(p, stats[i][1], TEXT, half, HORIZONTAL_ALIGNMENT_RIGHT)
 	y += 38
+	if not skill.is_empty():
+		draw_rect(Rect2(x, y - 2, w, 1), Color("4b3f45"))
+		_t(Vector2(x, y + 3), RunFlowText.ENEMY_SKILL % str(skill["name_zh"]), CYAN)
+		_tm(Vector2(x, y + 18), skill_text, w)
+		y += skill_h
 	if aura != "":
 		draw_rect(Rect2(x, y - 2, w, 1), Color("4b3f45"))
 		_t(Vector2(x, y + 3), "格位光环", CYAN)
@@ -1201,7 +1220,7 @@ func _floater_views() -> Array[Dictionary]:
 		["chain", _chain_floaters], ["backlash", _backlash_floaters],
 		["arcane_heal", _arcane_heal_floaters], ["exec", _exec_floaters],
 		["arrow_dmg", _arrow_dmg_floaters], ["dodge", _dodge_floaters],
-		["root", _root_floaters], ["glove", _glove_floaters],
+		["root", _root_floaters], ["stun", _stun_floaters], ["glove", _glove_floaters],
 		["heavy", _heavy_floaters],
 	]
 	for entry: Array in stores:
@@ -1257,6 +1276,9 @@ func _floater_views() -> Array[Dictionary]:
 				"root":
 					col = ROOT_FLOAT_COLOR
 					text = "缠住"
+				"stun":
+					col = STUN_FLOAT_COLOR
+					text = "眩晕"
 				"glove":
 					col = GLOVE_FLOAT_COLOR
 					text = "+%d金" % int(f.get("amount", 0))
@@ -1274,7 +1296,7 @@ func _floater_views() -> Array[Dictionary]:
 		if not present.has(uu):
 			present[uu] = {}
 		(present[uu] as Dictionary)[str(v0["kind"])] = true
-	var row_order := ["hp", "blood", "backlash", "arcane_heal", "arrow_dmg", "heavy", "chain", "dodge", "root", "glove"]
+	var row_order := ["hp", "blood", "backlash", "arcane_heal", "arrow_dmg", "heavy", "chain", "dodge", "root", "stun", "glove"]
 	for v: Dictionary in views:
 		var unit_v: BattleUnit = v["unit"]
 		var kinds: Dictionary = present.get(unit_v, {})
@@ -1303,7 +1325,7 @@ func _draw_floaters() -> void:
 	if _hp_floaters.is_empty() and _blood_floaters.is_empty() and _exec_floaters.is_empty() \
 			and _chain_floaters.is_empty() and _backlash_floaters.is_empty() \
 			and _arcane_heal_floaters.is_empty() and _dodge_floaters.is_empty() \
-			and _root_floaters.is_empty() and _glove_floaters.is_empty() \
+			and _root_floaters.is_empty() and _stun_floaters.is_empty() and _glove_floaters.is_empty() \
 			and _arrow_dmg_floaters.is_empty() and _heavy_floaters.is_empty():
 		return
 	for raw: Dictionary in _floater_views():

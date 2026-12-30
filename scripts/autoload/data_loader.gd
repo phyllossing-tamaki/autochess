@@ -26,6 +26,7 @@ const TABLES := {
 	"routes": "routes",          ## 本地表，不走飞书导出
 	"encounters": "encounters",  ## 本地表，不走飞书导出
 	"clauses": "clauses",        ## 本地表，不走飞书导出
+	"monster_skills": "monster_skills",  ## 本地表，不走飞书导出
 }
 
 var _tables: Dictionary = {}   ## 表名 -> Array[Dictionary]
@@ -115,8 +116,9 @@ func get_relic(id: String) -> Dictionary:
 func get_synergy(id: String) -> Dictionary:
 	return get_row("synergies", id)
 
+## 角色技能（SKL_）和怪物技能（MSK_）都从这里取。
 func get_skill(id: String) -> Dictionary:
-	return get_row("skills", id)
+	return get_row("monster_skills" if id.begins_with("MSK_") else "skills", id)
 
 func get_blessing(id: String) -> Dictionary:
 	return get_row("blessings", id)

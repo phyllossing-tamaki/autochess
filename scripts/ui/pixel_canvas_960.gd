@@ -28,6 +28,7 @@ const BACKLASH_FLOAT_COLOR := Color("ff9d3f")    ## 反噬：橙色
 const SHIELDED_FLOAT_COLOR := Color("dcdce4")    ## 反噬被护盾全挡：灰白
 const ARCANE_HEAL_FLOAT_COLOR := Color("4fe3b5") ## 4 档回血：青绿
 const DODGE_FLOAT_COLOR := Color("dcdce4")       ## 闪避：灰白
+const STUN_FLOAT_COLOR := Color("f2d16b")        ## 眩晕：亮黄
 const ROOT_FLOAT_COLOR := Color("9cab62")        ## 缠住：褐绿
 const GLOVE_FLOAT_COLOR := Color("ffd166")       ## 点金手套：金色
 const ARROW_DMG_FLOAT_COLOR := Color("ffe6b0")   ## 齐射箭伤：暖白

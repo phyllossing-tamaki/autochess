@@ -222,7 +222,7 @@ func fight(board: Array, foes: Array[BattleUnit], battle_seed: int, run: RunStat
 		sim.rules.append(ClauseRules.new())
 		event_rules.team_hp_cut = int(run.next_fight.get("team_hp_cut", 0))
 		sim.rules.append(event_rules)
-	for r: BattleRule in [OrcRules.new(), HuntRules.new(), ArcaneRules.new(), ArrowRules.new()]:
+	for r: BattleRule in [MonsterRules.new(), OrcRules.new(), HuntRules.new(), ArcaneRules.new(), ArrowRules.new()]:
 		sim.rules.append(r)
 	if run != null:
 		RunClauses.apply(sim.rules, run.clauses)
@@ -1649,8 +1649,8 @@ func _rate(boards: Array, enc: Dictionary, tier: String, power: float) -> float:
 
 func _find(boards: Array, enc: Dictionary, tier: String, target: float) -> float:
 	var lo := 0.3
-	var hi := 3.0
-	for it in 7:
+	var hi := 6.0
+	for it in 8:
 		var mid := sqrt(lo * hi)
 		if _rate(boards, enc, tier, mid) >= target:
 			lo = mid

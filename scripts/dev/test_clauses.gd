@@ -85,14 +85,15 @@ func _types(st: RunState) -> Array:
 
 func _test_route() -> void:
 	var ok := true
+	var power := float(RunRoute.cell_row(1, 6)["slots"][0]["power"])
 	for s in 1000:
 		var opts := RunRoute.options(s, 1, 6)
 		var themes: Dictionary = {}
 		for o: Dictionary in opts:
-			ok = ok and str(o["type"]) == "battle" and str(o["tier"]) == "elite" and is_equal_approx(float(o["power"]), 1.1)
+			ok = ok and str(o["type"]) == "battle" and str(o["tier"]) == "elite" and is_equal_approx(float(o["power"]), power)
 			themes[RunRoute.encounter(str(o["encounter"]))["theme"]] = true
 		ok = ok and opts.size() == 3 and themes.size() == 3 and opts == RunRoute.options(s, 1, 6)
-	_check(ok, "cell 6: 3 different elites at power 1.1, same seed same result (1000 seeds)")
+	_check(ok, "cell 6: 3 different elites at their own power, same seed same result (1000 seeds)")
 
 
 # ---------------------------------------------------------------------------

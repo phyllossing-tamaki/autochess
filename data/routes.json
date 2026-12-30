@@ -3,8 +3,8 @@
 		"id": "RTE_1_01",
 		"stage": 1,
 		"cell": 1,
-		"pool": "s1_a",
-		"power": 0.9,
+		"pool": "cellar_a",
+		"power": 1.04,
 		"win_gold": 80,
 		"slots": [
 			{"type": "battle", "tier": "normal"},
@@ -16,8 +16,8 @@
 		"id": "RTE_1_02",
 		"stage": 1,
 		"cell": 2,
-		"pool": "s1_a",
-		"power": 1.3,
+		"pool": "cellar_a",
+		"power": 1.51,
 		"win_gold": 80,
 		"slots": [
 			{"type": "battle", "tier": "normal"},
@@ -29,8 +29,8 @@
 		"id": "RTE_1_03",
 		"stage": 1,
 		"cell": 3,
-		"pool": "s1_b",
-		"power": 0.9,
+		"pool": "cellar_b",
+		"power": 1.2,
 		"win_gold": 80,
 		"slots": [
 			{"type": "battle", "tier": "normal"},
@@ -42,8 +42,8 @@
 		"id": "RTE_1_04",
 		"stage": 1,
 		"cell": 4,
-		"pool": "s1_b",
-		"power": 1.2,
+		"pool": "cellar_b",
+		"power": 1.62,
 		"slots": [
 			{"type": "battle", "tier": "normal"},
 			{"type": "random", "tier": "normal", "event_pct": 35, "elite_pct": 15, "group": "early"},
@@ -54,8 +54,8 @@
 		"id": "RTE_1_05",
 		"stage": 1,
 		"cell": 5,
-		"pool": "s1_c",
-		"power": 0.9,
+		"pool": "cellar_c",
+		"power": 1.34,
 		"slots": [
 			{"type": "battle", "tier": "normal"},
 			{"type": "random", "tier": "normal", "event_pct": 35, "elite_pct": 15, "group": "early"},
@@ -66,20 +66,20 @@
 		"id": "RTE_1_06",
 		"stage": 1,
 		"cell": 6,
-		"pool": "s1_c",
-		"power": 0.9,
+		"pool": "cellar_c",
+		"power": 1.34,
 		"slots": [
-			{"type": "battle", "tier": "elite", "power": 1.1},
-			{"type": "battle", "tier": "elite", "power": 1.1},
-			{"type": "battle", "tier": "elite", "power": 1.1}
+			{"type": "battle", "tier": "elite", "power": 1.42},
+			{"type": "battle", "tier": "elite", "power": 1.42},
+			{"type": "battle", "tier": "elite", "power": 1.42}
 		]
 	},
 	{
 		"id": "RTE_1_07",
 		"stage": 1,
 		"cell": 7,
-		"pool": "s1_c",
-		"power": 1.15,
+		"pool": "cellar_c",
+		"power": 1.71,
 		"slots": [
 			{"type": "battle", "tier": "normal"},
 			{"type": "rest", "tier": "normal"},
@@ -90,8 +90,8 @@
 		"id": "RTE_1_08",
 		"stage": 1,
 		"cell": 8,
-		"pool": "s1_d",
-		"power": 0.85,
+		"pool": "cellar_d",
+		"power": 1.58,
 		"slots": [
 			{"type": "battle", "tier": "normal"},
 			{"type": "random", "tier": "normal", "event_pct": 35, "elite_pct": 15, "group": "late"},
@@ -102,8 +102,8 @@
 		"id": "RTE_1_09",
 		"stage": 1,
 		"cell": 9,
-		"pool": "s1_d",
-		"power": 1.05,
+		"pool": "cellar_d",
+		"power": 1.95,
 		"slots": [
 			{"type": "battle", "tier": "normal"},
 			{"type": "random", "tier": "normal", "event_pct": 35, "elite_pct": 15, "group": "late"},
@@ -114,8 +114,8 @@
 		"id": "RTE_1_10",
 		"stage": 1,
 		"cell": 10,
-		"pool": "s1_d",
-		"power": 1.2,
+		"pool": "cellar_d",
+		"power": 2.23,
 		"slots": [
 			{"type": "battle", "tier": "normal"},
 			{"type": "random", "tier": "normal", "event_pct": 35, "elite_pct": 15, "group": "late"},
@@ -126,8 +126,8 @@
 		"id": "RTE_1_11",
 		"stage": 1,
 		"cell": 11,
-		"pool": "s1_d",
-		"power": 1.1,
+		"pool": "cellar_d",
+		"power": 2.05,
 		"slots": [
 			{"type": "battle", "tier": "normal"},
 			{"type": "shop", "tier": "normal"},
@@ -138,8 +138,8 @@
 		"id": "RTE_1_12",
 		"stage": 1,
 		"cell": 12,
-		"pool": "s1_boss",
-		"power": 1.1,
+		"pool": "cellar_boss",
+		"power": 1.3,
 		"slots": [
 			{"type": "boss", "tier": "boss"}
 		]

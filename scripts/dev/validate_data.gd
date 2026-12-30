@@ -90,7 +90,7 @@ const SCHEMA := {
 	"monsters": {
 		"prefix": "MON_",
 		"required": ["id", "name_zh"],
-		"refs": {"skill_id": "skills"},
+		"refs": {"skill_id": "monster_skills"},
 		"ranges": {"hp": [0, 999999], "atk": [0, 99999], "def": [0, 99999]},
 	},
 	"probabilities": {
@@ -107,6 +107,10 @@ const SCHEMA := {
 		"prefix": "ENC_",
 		"required": ["id", "name_zh", "theme", "pool"],
 		"ranges": {"adj": [0.1, 10], "leader": [-1, 15]},
+	},
+	"monster_skills": {
+		"prefix": "MSK_",
+		"required": ["id", "name_zh", "kind", "params", "desc_zh"],
 	},
 	"clauses": {
 		"prefix": "CLS_",
@@ -155,6 +159,7 @@ func _initialize() -> void:
 	for row_ch: Dictionary in loader.table("characters"):
 		char_index[str(row_ch.get("id", ""))] = row_ch
 	errors.append_array(RunRoute.check_data(loader.table("routes"), loader.table("encounters"), char_index))
+	errors.append_array(MonsterRules.check_data(loader.table("monster_skills")))
 	errors.append_array(RunClauses.check_data(loader.table("clauses"), loader.table("synergies")))
 	var event_refs: Dictionary = {}
 	for ref_name: String in ["synergies", "equipment", "relics", "characters"]:

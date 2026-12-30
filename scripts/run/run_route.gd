@@ -83,6 +83,11 @@ static func event_seed(run_seed: int, stage: int, cell: int) -> int:
 	return _mix(_mix(run_seed) + 3000000 + stage * 1000 + cell)
 
 
+## 选路卡上那句痕迹用哪一句；只看位置，退出重进不变。
+static func trace_seed(run_seed: int, stage: int, cell: int, slot: int) -> int:
+	return _mix(_mix(run_seed) + 4000000 + stage * 1000 + cell * 10 + slot)
+
+
 static func _mix(v: int) -> int:
 	var z := v + 0x1E3779B97F4A7C15
 	z = (z ^ (z >> 30)) * 0x3F58476D1CE4E5B9
@@ -302,7 +307,8 @@ static func _shuffled(list: Array[Dictionary], rng: RandomNumberGenerator) -> Ar
 # 生成对手
 # ---------------------------------------------------------------------------
 
-## 选项里的对手（side 1，已算星级和强度）；选路卡片和战场共用，保证看到的就是打到的。
+## 选项里的对手（side 1，已算星级和强度）。精英战：队伍写了 elite 就由它顶替第 1 名（星级照旧），
+## 没写的是旧存档里的角色队伍，leader 那名 +1 星。
 ## next_fight：RunState.next_fight，事件让下一场敌人攻击、生命多百分之几。
 static func build_foes(option: Dictionary, next_fight: Dictionary = {}) -> Array[BattleUnit]:
 	var out: Array[BattleUnit] = []
@@ -312,13 +318,14 @@ static func build_foes(option: Dictionary, next_fight: Dictionary = {}) -> Array
 	var atk_mult := 1.0 + int(next_fight.get("foe_atk", 0)) / 100.0
 	var tier := str(option.get("tier", ""))
 	var leader := int(enc.get("leader", -1)) if tier == TIER_HARD or tier == TIER_ELITE else -1
+	var elite := str(enc.get("elite", "")) if tier == TIER_ELITE else ""
 	var specs: Array = enc.get("units", [])
 	var melee := 0
 	var ranged := 0
 	for i in specs.size():
 		var spec: Dictionary = specs[i]
-		var id := str(spec.get("id", ""))
-		var row: Dictionary = spec["stats"] if spec.has("stats") else RuleData.index("characters").get(id, {})
+		var id := elite if elite != "" and i == 0 else str(spec.get("id", ""))
+		var row: Dictionary = spec["stats"] if spec.has("stats") and id != elite else _unit_row(id)
 		if row.is_empty():
 			push_error("[RunRoute] %s 找不到单位：%s" % [enc.get("id", ""), id])
 			continue
@@ -340,6 +347,10 @@ static func build_foes(option: Dictionary, next_fight: Dictionary = {}) -> Array
 	return out
 
 
+static func _unit_row(id: String) -> Dictionary:
+	return RuleData.index("monsters" if id.begins_with("MON_") else "characters").get(id, {})
+
+
 # ---------------------------------------------------------------------------
 # 数据校验（validate_data.gd 与单测共用）
 # ---------------------------------------------------------------------------
@@ -355,7 +366,11 @@ static func _is_nonneg_int(v: Variant) -> bool:
 
 static func check_data(routes: Array, encounters: Array, characters: Dictionary) -> Array[String]:
 	var errors: Array[String] = []
+	var monsters: Dictionary = RuleData.index("monsters")
 	var themes_by_pool: Dictionary = {}
+	## 批次 -> 有问题的队伍：混进玩家角色的 / 没有精英怪的。
+	var human_pools: Dictionary = {}
+	var no_elite_pools: Dictionary = {}
 	for enc: Dictionary in encounters:
 		var eid := str(enc.get("id", ""))
 		var pool := str(enc.get("pool", ""))
@@ -370,15 +385,26 @@ static func check_data(routes: Array, encounters: Array, characters: Dictionary)
 		var taken: Dictionary = {}
 		for spec: Dictionary in specs:
 			var uid := str(spec.get("id", ""))
-			if not spec.has("stats") and not characters.has(uid):
-				errors.append("[encounters] %s 引用的单位 %s 不存在，也没有 stats" % [eid, uid])
-		for u: BattleUnit in build_foes({"encounter": eid}):
-			for dx in u.footprint:
-				for dy in u.footprint:
-					var c := Vector2i(u.x + dx, u.y + dy)
-					if taken.has(c) or not Rect2i(FRONT_COL, 0, COLS - FRONT_COL, ROWS).has_point(c):
-						errors.append("[encounters] %s 的 %s 站位重叠或越界：%s" % [eid, u.id, c])
-					taken[c] = true
+			if not uid.begins_with("MON_"):
+				human_pools[pool] = eid
+			if spec.has("stats") or characters.has(uid):
+				continue
+			if str((monsters.get(uid, {}) as Dictionary).get("hp", "")) == "":
+				errors.append("[encounters] %s 引用的单位 %s 不存在或没填属性，也没有 stats" % [eid, uid])
+		var elite := str(enc.get("elite", ""))
+		if elite == "":
+			no_elite_pools[pool] = eid
+		elif str((monsters.get(elite, {}) as Dictionary).get("tags", "")) != "精英":
+			errors.append("[encounters] %s 的 elite 不是精英怪：%s" % [eid, elite])
+		for tier_name: String in [TIER_NORMAL, TIER_ELITE]:
+			taken.clear()
+			for u: BattleUnit in build_foes({"encounter": eid, "tier": tier_name}):
+				for dx in u.footprint:
+					for dy in u.footprint:
+						var c := Vector2i(u.x + dx, u.y + dy)
+						if taken.has(c) or not Rect2i(FRONT_COL, 0, COLS - FRONT_COL, ROWS).has_point(c):
+							errors.append("[encounters] %s 的 %s 站位重叠或越界：%s" % [eid, u.id, c])
+						taken[c] = true
 	var seen: Dictionary = {}
 	var shop_cells_by_stage: Dictionary = {}
 	## 段 + 组名 -> {cells: 有几格, open: 其中一定没有商店和休息处的格数, shop: 会不会占掉 1 格}
@@ -471,7 +497,13 @@ static func check_data(routes: Array, encounters: Array, characters: Dictionary)
 		if key.y == ELITE_CELL:
 			if fixed_elites != ELITE_CELL_SLOTS or slots.size() != ELITE_CELL_SLOTS:
 				errors.append("[routes] %s 必须正好是 %d 个精英" % [rid, ELITE_CELL_SLOTS])
-		var themes: Dictionary = themes_by_pool.get(str(row.get("pool", "")), {})
+		var row_pool := str(row.get("pool", ""))
+		if human_pools.has(row_pool):
+			errors.append("[routes] %s 的对手里混进了玩家角色：%s" % [rid, human_pools[row_pool]])
+		if no_elite_pools.has(row_pool) and slots.any(func(slot: Dictionary) -> bool:
+				return str(slot.get("tier", "")) == TIER_ELITE or slot.has("elite_pct")):
+			errors.append("[routes] %s 会打精英，但 %s 没写精英怪" % [rid, no_elite_pools[row_pool]])
+		var themes: Dictionary = themes_by_pool.get(row_pool, {})
 		if themes.size() < combat_max:
 			errors.append("[routes] %s 的队伍类别不够 %d 种" % [rid, combat_max])
 	for shop_group: String in shop_groups:

@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 ## 选路面板（正式流程）：3 选 1 卡片 / Boss 大卡 / 悬停说明 / 看棋盘收起。
+## 战斗卡只写类型和一句痕迹，不泄露对手的名字、人数、技能；Boss 卡照常全写。
 class_name RoutePanel960
 extends PixelCanvas960
 
@@ -12,8 +13,6 @@ const CARD_W := 204.0
 const CARD_H := 288.0
 const CARD_GAP := 8.0
 const BOSS_CARD := Rect2(160, 80, 628, 288)
-const UNIT_TOP := 42.0
-const ROW_H := 80.0
 const BOSS_RX := 456.0
 const BOSS_RW := 316.0
 const TIP_W := 250.0
@@ -94,29 +93,21 @@ func _card_rect(i: int) -> Rect2:
 
 func _rebuild_cards() -> void:
 	_cards.clear()
-	var syn_rows: Array = DataLoader.table("synergies")
-	var char_rows: Array = DataLoader.table("characters")
 	for i in _run.route_options.size():
 		var option: Dictionary = _run.route_options[i]
 		var enc := RunRoute.encounter(str(option.get("encounter", "")))
 		var type := str(option.get("type", ""))
 		var is_quiet := RunRoute.TYPES_QUIET.has(type)
-		var foes: Array[BattleUnit] = []
-		var syn_text := RunFlowText.ROUTE_SYNERGY_NONE
-		if not is_quiet:
-			foes = RunRoute.build_foes(option, _run.next_fight)
-			var active := SynergyCalculator.active(foes, syn_rows, char_rows)
-			var parts: Array[String] = []
-			for s: Dictionary in active:
-				parts.append("%s %d" % [str(s.get("name_zh", "")), int(s.get("count", 0))])
-			syn_text = RunFlowText.ROUTE_SYNERGY_NONE if parts.is_empty() else " · ".join(parts)
 		var is_boss := type == RunRoute.TYPE_BOSS
+		var foes: Array[BattleUnit] = []
+		if is_boss:
+			foes = RunRoute.build_foes(option, _run.next_fight)
 		var tier := str(option.get("tier", RunRoute.TIER_NORMAL))
 		var card := {
 			"option": option,
-			"enc": enc,
 			"foes": foes,
-			"synergy": syn_text,
+			"trace": "" if is_quiet or is_boss else RunFlowText.route_trace(str(enc.get("theme", "")),
+				RunRoute.trace_seed(_run.run_seed, _run.stage, _run.cell, i)),
 			"rect": BOSS_CARD if is_boss else _card_rect(i),
 			"boss": is_boss,
 			"quiet": is_quiet,
@@ -126,55 +117,7 @@ func _rebuild_cards() -> void:
 		}
 		if is_boss:
 			_build_boss_layout(card)
-		elif not is_quiet:
-			_build_card_layout(card)
 		_cards.append(card)
-
-
-func _build_card_layout(card: Dictionary) -> void:
-	var r: Rect2 = card["rect"]
-	var foes: Array = card["foes"]
-	var leader := int((card["enc"] as Dictionary).get("leader", -1))
-	var leader_gold := bool(card.get("hard", false)) or bool(card.get("elite", false))
-	var units: Array = []
-	for k in foes.size():
-		var u: BattleUnit = foes[k]
-		var col := k % 3
-		var row := int(k / 3.0)
-		var x := r.position.x + 6.0 + float(col) * 64.0
-		var y := r.position.y + UNIT_TOP + float(row) * ROW_H
-		units.append({
-			"unit": u,
-			"icon": Rect2(x, y, 64, 64),
-			"cell": Rect2(x, y, 64, ROW_H),
-			"name_pos": Vector2(x, y + 62.0),
-			"star_pos": Vector2(x, y + 74.0),
-			"leader": leader_gold and k == leader,
-		})
-	card["units"] = units
-	var max_w := r.size.x - 24.0
-	var syn_text := _format_synergy(str(card["synergy"]), max_w)
-	card["syn_display"] = syn_text
-	card["syn_h"] = _wrap_h(syn_text, max_w)
-
-
-## 羁绊逐项换行，不把「种族 数字」从中间拆开。
-func _format_synergy(syn_text: String, max_w: float) -> String:
-	var prefix := RunFlowText.ROUTE_SYNERGY_PREFIX
-	if syn_text == RunFlowText.ROUTE_SYNERGY_NONE:
-		return prefix + syn_text
-	var parts := syn_text.split(" · ")
-	var lines: Array[String] = []
-	var cur := prefix + parts[0]
-	for i in range(1, parts.size()):
-		var candidate := cur + " · " + parts[i]
-		if _tw(candidate) <= max_w:
-			cur = candidate
-		else:
-			lines.append(cur)
-			cur = parts[i]
-	lines.append(cur)
-	return "\n".join(lines)
 
 
 func _build_boss_layout(card: Dictionary) -> void:
@@ -213,7 +156,6 @@ func _build_boss_layout(card: Dictionary) -> void:
 	card["units"] = units
 	card["others"] = others
 	card["hydra_rect"] = hydra_rect
-	card["syn_h"] = 0.0
 
 
 func _hydra_region() -> Rect2:
@@ -244,19 +186,7 @@ func _unit_tex(u: BattleUnit) -> Texture2D:
 		return null
 	if u.id == "MON_002" and b._mon_tex.size() > 1:
 		return b._mon_tex[1]
-	var key := ""
-	var card: Dictionary = b._card_by_id.get(u.id, {})
-	key = str(card.get("tex", ""))
-	if key == "":
-		key = str(DataLoader.get_character(u.id).get("icon", ""))
-	if key == "":
-		return null
-	var tex: Texture2D = b._shop_textures.get(key, null)
-	if tex == null:
-		var path := "res://assets/sprites/units/units64/%s.png" % key
-		if ResourceLoader.exists(path):
-			tex = load(path) as Texture2D
-	return tex
+	return b._icon_tex(b._icon_key(u.id))
 
 
 func _draw() -> void:
@@ -280,7 +210,7 @@ func _draw() -> void:
 		elif bool(card["quiet"]):
 			_draw_quiet_card(card)
 		else:
-			_draw_card(card, i)
+			_draw_card(card)
 	var hover_u := _unit_at_mouse()
 	if hover_u != null:
 		_draw_unit_tooltip(hover_u)
@@ -301,63 +231,39 @@ func _draw_tex_flipped(tex: Texture2D, r: Rect2) -> void:
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
-func _draw_card(card: Dictionary, index: int) -> void:
+func _draw_card(card: Dictionary) -> void:
 	var r: Rect2 = card["rect"]
 	var opt: Dictionary = card["option"]
-	var tier := str(opt.get("tier", RunRoute.TIER_NORMAL))
-	var hard := tier == RunRoute.TIER_HARD
-	var elite := tier == RunRoute.TIER_ELITE
-	var hover := r.has_point(_last_mouse)
-	var edge := GOLD if elite else (RED if hard else BRONZE)
-	if hover:
-		edge = GOLD.lightened(0.25) if elite else (RED.lightened(0.25) if hard else GOLD)
-	_panel(r, INK_SOFT, edge)
-	var tier_text := RunFlowText.ROUTE_TIER_NORMAL
-	var tier_col: Color = MUTED
+	var hard := bool(card["hard"])
+	var elite := bool(card["elite"])
+	var title := RunFlowText.ROUTE_BATTLE_TITLE
+	var title_col: Color = TEXT
+	var edge := BRONZE
 	if elite:
-		tier_text = RunFlowText.ROUTE_TIER_ELITE
-		tier_col = GOLD
+		title = RunFlowText.ROUTE_TIER_ELITE
+		title_col = GOLD
+		edge = GOLD
 	elif hard:
-		tier_text = RunFlowText.ROUTE_TIER_HARD
-		tier_col = RED
-	_t(r.position + Vector2(12, 8), tier_text, tier_col)
-	var team_name := str((card["enc"] as Dictionary).get("name_zh", ""))
-	_t(r.position + Vector2(12, 22), team_name, TEXT, r.size.x - 24.0, HORIZONTAL_ALIGNMENT_LEFT, false, 24)
-	for entry: Dictionary in card["units"]:
-		var u: BattleUnit = entry["unit"]
-		var icon: Rect2 = entry["icon"]
-		var tex := _unit_tex(u)
-		_draw_tex_flipped(tex, icon)
-		var ncol := GOLD if bool(entry["leader"]) else TEXT
-		_t(entry["name_pos"], b._display_name(u), ncol, 64.0, HORIZONTAL_ALIGNMENT_CENTER)
-		var star_n := maxi(1, u.star)
-		var sw := float(star_n) * 7.0 - 2.0
-		var sx: float = icon.position.x + 32.0 - sw * 0.5
-		for k in star_n:
-			_star(Vector2(sx + float(k) * 7.0, float(entry["star_pos"].y)))
-	var syn_text := str(card.get("syn_display", RunFlowText.ROUTE_SYNERGY_PREFIX + str(card["synergy"])))
-	var syn_y := r.position.y + 204.0
-	_tm(Vector2(r.position.x + 12.0, syn_y), syn_text, r.size.x - 24.0)
-	var syn_h := float(card.get("syn_h", 14.0))
-	var reward_y := maxf(r.position.y + 244.0, syn_y + syn_h + 4.0)
-	var reward_n := int(opt.get("reward_gold", 0))
+		title = RunFlowText.ROUTE_TIER_HARD
+		title_col = RED
+		edge = RED
+	if r.has_point(_last_mouse):
+		edge = edge.lightened(0.25) if elite or hard else GOLD
+	_panel(r, INK_SOFT, edge)
+	_t(r.position + Vector2(12, 10), title, title_col, -1, HORIZONTAL_ALIGNMENT_LEFT, false, 24)
+	_tm(r.position + Vector2(12, 62), _wrap_text(str(card["trace"]), r.size.x - 24.0), r.size.x - 24.0)
+	var lines: Array[String] = []
 	if elite:
-		_t(Vector2(r.position.x + 12.0, reward_y), RunFlowText.ROUTE_REWARD_ELITE, GOLD)
+		lines.append(RunFlowText.ROUTE_REWARD_ELITE)
 		if _run.cell == RunRoute.ELITE_CELL:
-			reward_y += 16.0
-			_t(Vector2(r.position.x + 12.0, reward_y), RunFlowText.ROUTE_REWARD_ELITE_RELIC, GOLD)
-		if reward_n > 0:
-			_t(Vector2(r.position.x + 12.0, reward_y + 16.0),
-				RunFlowText.ROUTE_REWARD_GOLD % reward_n, GOLD)
+			lines.append(RunFlowText.ROUTE_REWARD_ELITE_RELIC)
 	else:
-		_t(Vector2(r.position.x + 12.0, reward_y),
-			RunFlowText.ROUTE_REWARD_NORMAL % Economy.GEAR_NORMAL_DROP_PCT, TEXT)
-		if hard:
-			_t(Vector2(r.position.x + 12.0, reward_y + 16.0),
-				RunFlowText.ROUTE_REWARD_HARD % Economy.HARD_WIN_GOLD, GOLD)
-		elif reward_n > 0:
-			_t(Vector2(r.position.x + 12.0, reward_y + 16.0),
-				RunFlowText.ROUTE_REWARD_GOLD % reward_n, GOLD)
+		lines.append(RunFlowText.ROUTE_REWARD_NORMAL % Economy.GEAR_NORMAL_DROP_PCT)
+	if int(opt.get("reward_gold", 0)) > 0:
+		lines.append(RunFlowText.ROUTE_REWARD_GOLD % int(opt["reward_gold"]))
+	for i in lines.size():
+		_t(r.position + Vector2(12, 168 + i * 16), lines[i], TEXT if i == 0 and not elite else GOLD)
+	_t(r.position + Vector2(12, 262), RunFlowText.ROUTE_BLIND, MUTED)
 
 
 ## 不打架的去处：装备商店 / 事件 / 休息处。
@@ -474,6 +380,8 @@ func _draw_unit_tooltip(u: BattleUnit) -> void:
 	var meta := RunFlowText.ROUTE_MONSTER
 	if not row.is_empty():
 		meta = "%s / %s" % [str(row.get("race", "")), str(row.get("class", ""))]
+	elif str(DataLoader.get_monster(u.id).get("race", "")) != "":
+		meta = str(DataLoader.get_monster(u.id)["race"])
 	meta = RunFlowText.ROUTE_TOOLTIP_META % [meta, maxi(1, u.star)]
 	var per_sec := 10.0 / maxf(0.1, u.atk_speed)
 	var lines := PackedStringArray()

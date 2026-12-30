@@ -100,19 +100,19 @@ func _test_options() -> void:
 	_check(gold, "battle options add row win_gold; shop 50, rest 100; no hard reward")
 	_check(win_gold_layout, "only cells 1-3 carry non-negative win_gold")
 	_check(elite_limits, "at most one random elite per cell")
-	_check(str(RunRoute.options(7, 1, 12)[0]["encounter"]) == "ENC_S1_BOSS", "cell 12 is the boss")
+	_check(str(RunRoute.options(7, 1, 12)[0]["encounter"]) == "ENC_CELLAR_BOSS1", "cell 12 is the boss")
 
 	var seen: Dictionary = {}
 	for s in SEEDS:
 		for o: Dictionary in RunRoute.options(s, 1, 8):
 			seen[o["encounter"]] = true
-	_check(seen.size() == 7, "all 7 teams of a pool show up")
+	_check(seen.size() == 3, "all 3 teams of a pool show up")
 
 	var repeated := false
 	for s in SEEDS:
-		for o: Dictionary in RunRoute.options(s, 1, 8, "亡灵"):
-			repeated = repeated or RunRoute.encounter(str(o["encounter"]))["theme"] == "亡灵"
-	_check(not repeated, "last fought theme is skipped when others are enough")
+		var first: Dictionary = RunRoute.options(s, 1, 8, "墓穴")[0]
+		repeated = repeated or RunRoute.encounter(str(first["encounter"]))["theme"] == "墓穴"
+	_check(not repeated, "last fought theme comes last")
 	_check(RunRoute.options(1, 9, 9).is_empty(), "missing cell gives no options")
 
 
@@ -149,8 +149,8 @@ func _test_foes() -> void:
 	_check(RunRoute.build_foes(opt)[1].max_hp == roundi(95 * 2.0 * 0.85), "power applied")
 
 	var boss := RunRoute.build_foes(RunRoute.options(1, 1, 12)[0])
-	_check(boss[0].id == "MON_002" and boss[0].footprint == 2 and boss[0].max_hp == 1320 and boss[0].atk == 88,
-		"boss is a 2x2 hydra, 1200/80 with the +10% of cell 12")
+	_check(boss[0].id == "MON_002" and boss[0].footprint == 2 and boss[0].max_hp == 1560 and boss[0].atk == 104,
+		"boss is a 2x2 hydra, 1200/80 with the +30% of cell 12")
 	_check(boss.size() == 4 and boss[1].star == 2, "boss has 3 two-star guards")
 
 
@@ -184,7 +184,7 @@ func _test_check_data() -> void:
 	var bad_unit := encounters.duplicate(true)
 	bad_unit[0]["units"][0]["id"] = "CH_999"
 	_check(_errors(routes, bad_unit).size() == 1, "unknown unit is rejected")
-	var few := encounters.filter(func(e: Dictionary) -> bool: return not str(e["id"]) in ["ENC_S1_A1", "ENC_S1_A2", "ENC_S1_A3"])
+	var few := encounters.filter(func(e: Dictionary) -> bool: return not str(e["id"]) in ["ENC_CELLAR_A1"])
 	_check(_errors(routes, few).size() == 2, "too few themes for the slots is rejected")
 	var bad_wg_neg := routes.duplicate(true)
 	bad_wg_neg[0]["win_gold"] = -1

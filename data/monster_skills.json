@@ -1,0 +1,100 @@
+[
+	{
+		"id": "MSK_CALL",
+		"name_zh": "招魂",
+		"kind": "召唤",
+		"params": {"count": 1, "hp_pct": 50, "atk_pct": 80, "max": 4},
+		"desc_zh": "召来 1 名骸骨卫兵，生命是自己的 50%，攻击是自己的 80%。每场最多 4 名。"
+	},
+	{
+		"id": "MSK_LEAP",
+		"name_zh": "扑袭",
+		"kind": "突袭",
+		"params": {"at_tick": 15},
+		"desc_zh": "开战 1.5 秒后，跳到最远的敌人身边，一直盯着他打。"
+	},
+	{
+		"id": "MSK_HIDE",
+		"name_zh": "厚皮",
+		"kind": "被动",
+		"params": {"cut_pct": 30},
+		"desc_zh": "受到的普攻和技能伤害 -30%。"
+	},
+	{
+		"id": "MSK_ACID",
+		"name_zh": "酸爆",
+		"kind": "群攻",
+		"params": {"radius": 1, "mult_pct": 100, "def_down": 2},
+		"desc_zh": "倒下时炸开酸液：周围 1 格的敌人受到 100% 攻击的伤害，本场防御 -2。"
+	},
+	{
+		"id": "MSK_SPORE",
+		"name_zh": "孢子云",
+		"kind": "群攻",
+		"params": {"delay_tick": 8, "radius": 1, "mult_pct": 100},
+		"desc_zh": "锁定最近的敌人和他周围 1 格，0.8 秒后，还站在里面的敌人受到 100% 攻击的伤害。施法者先倒下就不会落下。"
+	},
+	{
+		"id": "MSK_STONE",
+		"name_zh": "石化",
+		"kind": "被动",
+		"params": {"line_pct": 50, "shield_pct": 40},
+		"desc_zh": "第一次低于 50% 生命时，得到最大生命 40% 的护盾。"
+	},
+	{
+		"id": "MSK_BEAM",
+		"name_zh": "射线",
+		"kind": "群攻",
+		"params": {"delay_tick": 10, "mult_pct": 130},
+		"desc_zh": "锁定最近的敌人所在的一整行，1 秒后，还站在里面的敌人受到 130% 攻击的伤害。施法者先倒下就不会落下。"
+	},
+	{
+		"id": "MSK_MUTE",
+		"name_zh": "夺魔",
+		"kind": "单体",
+		"params": {"mult_pct": 100, "mana": 40},
+		"desc_zh": "对法力最多的敌人造成 100% 攻击的伤害，并夺走 40 点法力。"
+	},
+	{
+		"id": "MSK_FIRE",
+		"name_zh": "爆燃",
+		"kind": "单体",
+		"params": {"mult_pct": 220},
+		"desc_zh": "对最近的敌人造成 220% 攻击的伤害。"
+	},
+	{
+		"id": "MSK_LORD",
+		"name_zh": "亡者号令",
+		"kind": "召唤",
+		"params": {"count": 2, "hp_pct": 18, "atk_pct": 40, "max": 4},
+		"desc_zh": "召来 2 名骸骨卫兵，生命是自己的 18%，攻击是自己的 40%。每场最多 4 名。"
+	},
+	{
+		"id": "MSK_PACK",
+		"name_zh": "狼群首领",
+		"kind": "被动",
+		"params": {"aura_pct": 15, "kill_pct": 15},
+		"desc_zh": "开战时，同伴攻击 +15%。自己每击倒 1 名敌人，攻击 +15%。"
+	},
+	{
+		"id": "MSK_TIDE",
+		"name_zh": "腐潮",
+		"kind": "群攻",
+		"params": {"delay_tick": 10, "radius": 2, "mult_pct": 90, "acid_radius": 1, "acid_mult_pct": 100, "def_down": 2},
+		"desc_zh": "锁定自己周围 2 格，1 秒后，还站在里面的敌人受到 90% 攻击的伤害。施法者先倒下就不会落下。倒下时酸爆：周围 1 格的敌人受到 100% 攻击的伤害，本场防御 -2。"
+	},
+	{
+		"id": "MSK_QUAKE",
+		"name_zh": "震地",
+		"kind": "群攻",
+		"params": {"delay_tick": 10, "radius": 1, "mult_pct": 80, "stun_tick": 10},
+		"desc_zh": "锁定自己周围 1 格，1 秒后，还站在里面的敌人受到 80% 攻击的伤害，并眩晕 1 秒。施法者先倒下就不会落下。"
+	},
+	{
+		"id": "MSK_RAIN",
+		"name_zh": "火雨",
+		"kind": "群攻",
+		"params": {"delay_tick": 10, "count": 3, "radius": 1, "mult_pct": 100},
+		"desc_zh": "随机锁定 3 名敌人和他们周围 1 格，1 秒后，还站在里面的敌人受到 100% 攻击的伤害，几处重叠只算 1 次。施法者先倒下就不会落下。"
+	}
+]

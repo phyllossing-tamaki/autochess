@@ -375,5 +375,188 @@
 			{"id": "CH_012", "star": 2},
 			{"id": "CH_008", "star": 2}
 		]
+	},
+	{
+		"id": "ENC_CELLAR_A1",
+		"name_zh": "游荡的骸骨",
+		"theme": "墓穴",
+		"pool": "cellar_a",
+		"adj": 0.85,
+		"elite": "MON_016",
+		"units": [
+			{"id": "MON_004", "star": 1},
+			{"id": "MON_004", "star": 1},
+			{"id": "MON_005", "star": 1}
+		]
+	},
+	{
+		"id": "ENC_CELLAR_A2",
+		"name_zh": "离群的饿狼",
+		"theme": "兽穴",
+		"pool": "cellar_a",
+		"adj": 1.18,
+		"elite": "MON_017",
+		"units": [
+			{"id": "MON_007", "star": 1},
+			{"id": "MON_007", "star": 1}
+		]
+	},
+	{
+		"id": "ENC_CELLAR_A3",
+		"name_zh": "渗漏的黏液",
+		"theme": "菌沼",
+		"pool": "cellar_a",
+		"adj": 1.2,
+		"elite": "MON_018",
+		"units": [
+			{"id": "MON_010", "star": 1},
+			{"id": "MON_011", "star": 1}
+		]
+	},
+	{
+		"id": "ENC_CELLAR_B1",
+		"name_zh": "守墓残兵",
+		"theme": "墓穴",
+		"pool": "cellar_b",
+		"adj": 0.93,
+		"elite": "MON_016",
+		"units": [
+			{"id": "MON_004", "star": 1},
+			{"id": "MON_004", "star": 1},
+			{"id": "MON_005", "star": 1},
+			{"id": "MON_005", "star": 1}
+		]
+	},
+	{
+		"id": "ENC_CELLAR_B2",
+		"name_zh": "石缝猎群",
+		"theme": "兽穴",
+		"pool": "cellar_b",
+		"adj": 1.12,
+		"elite": "MON_017",
+		"units": [
+			{"id": "MON_007", "star": 1},
+			{"id": "MON_007", "star": 1},
+			{"id": "MON_008", "star": 1}
+		]
+	},
+	{
+		"id": "ENC_CELLAR_B3",
+		"name_zh": "酸液浅滩",
+		"theme": "菌沼",
+		"pool": "cellar_b",
+		"adj": 1.14,
+		"elite": "MON_018",
+		"units": [
+			{"id": "MON_010", "star": 1},
+			{"id": "MON_010", "star": 1},
+			{"id": "MON_011", "star": 1}
+		]
+	},
+	{
+		"id": "ENC_CELLAR_C1",
+		"name_zh": "招魂队列",
+		"theme": "墓穴",
+		"pool": "cellar_c",
+		"adj": 1.06,
+		"elite": "MON_016",
+		"units": [
+			{"id": "MON_004", "star": 1},
+			{"id": "MON_004", "star": 1},
+			{"id": "MON_004", "star": 1},
+			{"id": "MON_005", "star": 1},
+			{"id": "MON_006", "star": 1}
+		]
+	},
+	{
+		"id": "ENC_CELLAR_C2",
+		"name_zh": "裂齿兽穴",
+		"theme": "兽穴",
+		"pool": "cellar_c",
+		"adj": 1.09,
+		"elite": "MON_017",
+		"units": [
+			{"id": "MON_008", "star": 1},
+			{"id": "MON_007", "star": 1},
+			{"id": "MON_007", "star": 1},
+			{"id": "MON_009", "star": 1},
+			{"id": "MON_007", "star": 1}
+		]
+	},
+	{
+		"id": "ENC_CELLAR_C3",
+		"name_zh": "孢子菌丛",
+		"theme": "菌沼",
+		"pool": "cellar_c",
+		"adj": 1.03,
+		"elite": "MON_018",
+		"units": [
+			{"id": "MON_010", "star": 1},
+			{"id": "MON_010", "star": 1},
+			{"id": "MON_009", "star": 1},
+			{"id": "MON_011", "star": 1},
+			{"id": "MON_011", "star": 1}
+		]
+	},
+	{
+		"id": "ENC_CELLAR_D1",
+		"name_zh": "骸骨墓室",
+		"theme": "墓穴",
+		"pool": "cellar_d",
+		"adj": 1.15,
+		"elite": "MON_016",
+		"units": [
+			{"id": "MON_004", "star": 1},
+			{"id": "MON_004", "star": 1},
+			{"id": "MON_004", "star": 1},
+			{"id": "MON_005", "star": 1},
+			{"id": "MON_005", "star": 1},
+			{"id": "MON_006", "star": 1}
+		]
+	},
+	{
+		"id": "ENC_CELLAR_D2",
+		"name_zh": "岩背兽巢",
+		"theme": "兽穴",
+		"pool": "cellar_d",
+		"adj": 1.07,
+		"elite": "MON_017",
+		"units": [
+			{"id": "MON_009", "star": 1},
+			{"id": "MON_008", "star": 1},
+			{"id": "MON_008", "star": 1},
+			{"id": "MON_007", "star": 1},
+			{"id": "MON_007", "star": 1},
+			{"id": "MON_007", "star": 1}
+		]
+	},
+	{
+		"id": "ENC_CELLAR_D3",
+		"name_zh": "腐沼深处",
+		"theme": "菌沼",
+		"pool": "cellar_d",
+		"adj": 1.01,
+		"elite": "MON_018",
+		"units": [
+			{"id": "MON_010", "star": 1},
+			{"id": "MON_010", "star": 1},
+			{"id": "MON_010", "star": 1},
+			{"id": "MON_009", "star": 1},
+			{"id": "MON_011", "star": 1},
+			{"id": "MON_011", "star": 1}
+		]
+	},
+	{
+		"id": "ENC_CELLAR_BOSS1",
+		"name_zh": "九头蛇",
+		"theme": "Boss",
+		"pool": "cellar_boss",
+		"adj": 1,
+		"units": [
+			{"id": "MON_002", "star": 1, "x": 5, "y": 1, "stats": {"hp": 1200, "atk": 80, "def": 8, "atk_speed": 10, "range": 2, "mana": 0, "skill_id": "", "footprint": 2}},
+			{"id": "MON_010", "star": 2},
+			{"id": "MON_010", "star": 2},
+			{"id": "MON_011", "star": 2}
+		]
 	}
 ]

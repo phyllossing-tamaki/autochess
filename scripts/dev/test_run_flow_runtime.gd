@@ -217,6 +217,12 @@ func _run_flow_tests() -> void:
 	_click(_scene._route_panel.COLLAPSED_RECT.get_center())
 	_check(_scene._route_panel.is_expanded(), "选择对手 button reopens panel")
 
+	# 选路卡只有类型和痕迹，没有对手的任何东西
+	_check(_scene._route_panel._cards.all(func(c: Dictionary) -> bool:
+		return bool(c["quiet"]) or (not c.has("enc") and (c["foes"] as Array).is_empty()
+			and (c["units"] as Array).is_empty() and str(c["trace"]) != "")), "fight cards show a trace, nothing about the foes")
+	_check(_scene._route_panel._unit_at_mouse() == null, "fight cards have nothing to hover")
+
 	# 点卡片选择（面板范围内点击生效，且不能改选）
 	var c0: Vector2 = _scene._route_panel._card_rect(0).get_center()
 	_click(c0)
