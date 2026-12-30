@@ -1,9 +1,12 @@
 # -*- coding: utf-8 -*-
-## 正式流程整局试算：正式 RunState 流程（选路/商店/锻造/奖励/走格子）+ 战斗。
+## 正式流程整局试算：正式 RunState 流程（选路/商店/事件/休息处/锻造/奖励/遗物/条款/走格子）+ 战斗。
 ## 运行：
 ##   godot --headless --path . --quit-after 3000 -s res://scripts/dev/sim_run_flow.gd -- mode=eval runs=200
 ## 参数：mode=eval|check|calib|elite|school|items；runs；only=；from/to；seed0=；elite_pct=
-##   mode=eval   整局各打法；only=0..12 只跑一种（可并行）
+##   boss_try=1.0,1.1  到 Boss 时用同一支队伍把几档强度各打一遍，赢的局数记在 led 的 boss@强度 里
+##   evp=1.5  事件里要付的金币乘几倍
+##   rest_forge_max=1  试算“安心锻造每局最多几次”，不写就不限
+##   mode=eval   整局各打法；only= STYLES 的下标，只跑一种（可并行）
 ##   mode=check  每支队伍在每一格的胜率（普通/精英）；from=1 to=12
 ##   mode=calib  反推每支队伍该用多大强度；tn=95 th=75
 ##   mode=items  每件优质、传说的单件价值（同一批阵容，带和不带的胜率差；分阵容对得上和对不上）
@@ -30,22 +33,40 @@ const WEAR_TANK := ["EQP_003", "EQP_010", "EQP_015", "EQP_018", "EQP_019", "EQP_
 	"EQP_038", "EQP_039", "EQP_050", "EQP_057", "EQP_071", "EQP_072"]
 const WEAR_CASTER := ["EQP_004", "EQP_005", "EQP_023", "EQP_024", "EQP_027", "EQP_030", "EQP_047", "EQP_056", "EQP_058", "EQP_061"]
 const WEAR_ORDER := {"legend": 0, "quality": 1, "transform": 2, "proto": 3, "basic": 4}
+## 遗物、条款值多少，和 GEAR_VALUE 同一把尺（设计稿 7.2、8.2 的实测；10 金约值 1）；用不上的遗物按 0。
+const RELIC_VALUE := {
+	"REL_001": 1.0, "REL_002": 8.0, "REL_003": 3.0, "REL_004": 1.0, "REL_005": 3.0, "REL_006": 12.0, "REL_007": 5.0,
+	"REL_008": 7.0, "REL_009": 1.0, "REL_010": 6.0, "REL_011": 4.0, "REL_012": 3.0, "REL_013": 1.0,
+}
+const CLAUSE_VALUE := {
+	"deductible": 2.0, "group": 3.0, "joint": 1.0, "bounty": 11.0, "swift": 9.0, "life": 10.0, "surcharge": 6.0, "property": 5.0,
+}
+## 阵容分（VAL、羁绊分）换成上面这把尺。
+const SCORE_TO_VALUE := 0.3
 ## 打法配置：route=normal|elite|elite_stable|stable_shop；shop=normal|casual|greedy|idle；
 ## reward=smart|first|skip；forge/gear_shop/equip 为对应行为开关。
+## visit：空=不去事件和休息处；mix=见到不打架的就去（稳的时候先打精英）；event / rest=专挑这一种。
+## rest_forge：休息处会不会锻造，不写就跟 forge 一样。
 const STYLES := [
-	{"name": "熟手攒钱", "route": "stable_shop", "shop": "normal", "forge": true, "gear_shop": true, "reward": "smart", "equip": true, "syn": true, "tank": 0, "save_mode": true},
+	{"name": "熟手攒钱", "route": "stable_shop", "shop": "normal", "forge": true, "gear_shop": true, "reward": "smart", "equip": true, "syn": true, "tank": 0, "save_mode": true, "visit": "mix"},
 	{"name": "熟手只走普通", "route": "normal", "shop": "normal", "forge": true, "gear_shop": false, "reward": "smart", "equip": true, "syn": true, "tank": 0},
 	{"name": "熟手有精英就打", "route": "elite", "shop": "normal", "forge": true, "gear_shop": false, "reward": "smart", "equip": true, "syn": true, "tank": 0},
 	{"name": "熟手稳了才打精英", "route": "elite_stable", "shop": "normal", "forge": true, "gear_shop": false, "reward": "smart", "equip": true, "syn": true, "tank": 0},
-	{"name": "熟手稳了才打精英并逛店", "route": "stable_shop", "shop": "normal", "forge": true, "gear_shop": true, "reward": "smart", "equip": true, "syn": true, "tank": 0},
-	{"name": "熟手不锻造", "route": "stable_shop", "shop": "normal", "forge": false, "gear_shop": true, "reward": "smart", "equip": true, "syn": true, "tank": 0},
-	{"name": "新手", "route": "normal", "shop": "casual", "forge": false, "gear_shop": false, "reward": "first", "equip": true, "syn": false, "tank": 0},
-	{"name": "新手有精英就打", "route": "elite", "shop": "casual", "forge": false, "gear_shop": false, "reward": "first", "equip": true, "syn": false, "tank": 0},
+	{"name": "熟手", "route": "stable_shop", "shop": "normal", "forge": true, "gear_shop": true, "reward": "smart", "equip": true, "syn": true, "tank": 0, "visit": "mix"},
+	{"name": "熟手不锻造", "route": "stable_shop", "shop": "normal", "forge": false, "gear_shop": true, "reward": "smart", "equip": true, "syn": true, "tank": 0, "visit": "mix"},
+	{"name": "新手", "route": "normal", "shop": "casual", "forge": false, "gear_shop": false, "reward": "first", "equip": true, "syn": false, "tank": 0, "visit": "mix"},
+	{"name": "新手有精英就打", "route": "elite", "shop": "casual", "forge": false, "gear_shop": false, "reward": "first", "equip": true, "syn": false, "tank": 0, "visit": "mix"},
 	{"name": "只买最贵", "route": "normal", "shop": "greedy", "forge": false, "gear_shop": false, "reward": "skip", "equip": false, "syn": true, "tank": 0},
 	{"name": "什么都不买", "route": "normal", "shop": "idle", "forge": false, "gear_shop": false, "reward": "skip", "equip": false, "syn": true, "tank": 0},
-	{"name": "先故意输3场", "route": "stable_shop", "shop": "normal", "forge": true, "gear_shop": true, "reward": "smart", "equip": true, "syn": true, "tank": 3},
-	{"name": "先故意输1场", "route": "stable_shop", "shop": "normal", "forge": true, "gear_shop": true, "reward": "smart", "equip": true, "syn": true, "tank": 1},
-	{"name": "熟手攒钱花满120", "route": "stable_shop", "shop": "normal", "forge": true, "gear_shop": true, "reward": "smart", "equip": true, "syn": true, "tank": 0, "save_mode": true, "save_full": true},
+	{"name": "先故意输3场", "route": "stable_shop", "shop": "normal", "forge": true, "gear_shop": true, "reward": "smart", "equip": true, "syn": true, "tank": 3, "visit": "mix"},
+	{"name": "先故意输1场", "route": "stable_shop", "shop": "normal", "forge": true, "gear_shop": true, "reward": "smart", "equip": true, "syn": true, "tank": 1, "visit": "mix"},
+	{"name": "熟手攒钱花满120", "route": "stable_shop", "shop": "normal", "forge": true, "gear_shop": true, "reward": "smart", "equip": true, "syn": true, "tank": 0, "save_mode": true, "save_full": true, "visit": "mix"},
+	{"name": "熟手专挑事件", "route": "stable_shop", "shop": "normal", "forge": true, "gear_shop": true, "reward": "smart", "equip": true, "syn": true, "tank": 0, "visit": "event"},
+	{"name": "熟手专去休息处", "route": "stable_shop", "shop": "normal", "forge": true, "gear_shop": true, "reward": "smart", "equip": true, "syn": true, "tank": 0, "visit": "rest"},
+	{"name": "熟手不去事件和休息处", "route": "stable_shop", "shop": "normal", "forge": true, "gear_shop": true, "reward": "smart", "equip": true, "syn": true, "tank": 0},
+	{"name": "新手会用休息处锻造", "route": "normal", "shop": "casual", "forge": false, "rest_forge": true, "gear_shop": false, "reward": "first", "equip": true, "syn": false, "tank": 0, "visit": "mix"},
+	{"name": "新手只打架", "route": "normal", "shop": "casual", "forge": false, "gear_shop": false, "reward": "first", "equip": true, "syn": false, "tank": 0},
+	{"name": "熟手专去休息处不锻造", "route": "stable_shop", "shop": "normal", "forge": false, "gear_shop": true, "reward": "smart", "equip": true, "syn": true, "tank": 0, "visit": "rest"},
 ]
 
 var chars: Array = []
@@ -58,6 +79,12 @@ var fights := 0
 var syn_w := 1.0
 var school_target := ""
 var _uid := 0
+## 这一局的遗物（和 RunState.relics 是同一个数组），算阵容分时联军名册要用。
+var _relics: Array = []
+## 和 run.board 同序的角色，战后按它写回永久生命和事件代价。
+var _board_owned: Array = []
+## 玩家做选择用的随机数，不占用正式流程的随机源。
+var _pick_rng := RandomNumberGenerator.new()
 ## 一局里各项开销合计（买人/刷新/经验/锻造/逛店/卖装备）。
 var led: Dictionary = {}
 
@@ -78,6 +105,7 @@ func _initialize() -> void:
 	_apply_elite_override()
 	_apply_win_gold_override()
 	_apply_power_override()
+	_apply_event_price_override()
 	var t0 := Time.get_ticks_msec()
 	match str(cli.get("mode", "eval")):
 		"calib": _per_cell(true)
@@ -134,6 +162,19 @@ func _apply_power_override() -> void:
 		RunRoute.encounter(kv[0])["adj"] = float(kv[1])
 
 
+func _apply_event_price_override() -> void:
+	if not cli.has("evp"):
+		return
+	for event: Dictionary in RuleData.table("events"):
+		if str(event.get("choices", "")) == "":
+			continue
+		var list: Array = JSON.parse_string(str(event["choices"]))
+		for choice: Dictionary in list:
+			if choice.has("cost_gold"):
+				choice["cost_gold"] = roundi(float(choice["cost_gold"]) * float(cli["evp"]))
+		event["choices"] = JSON.stringify(list)
+
+
 # ---------------------------------------------------------------- 战斗
 
 func _unit(id: String, star: int, x: int, y: int, eq: Array) -> BattleUnit:
@@ -148,8 +189,8 @@ func _unit(id: String, star: int, x: int, y: int, eq: Array) -> BattleUnit:
 	return u
 
 
-func _apply_syn(res: EffectResolver, units: Array, side_units: Array) -> void:
-	for s: Dictionary in SynergyCalculator.active(side_units, syn, chars, []):
+func _apply_syn(res: EffectResolver, units: Array, side_units: Array, relics: Array = []) -> void:
+	for s: Dictionary in SynergyCalculator.active(side_units, syn, chars, relics):
 		for tok: String in str(s.get("effect_id", "")).split("|", false):
 			var row := res.effect_row(tok)
 			if row.is_empty() or str(row.get("target", "")) == "self":
@@ -157,8 +198,9 @@ func _apply_syn(res: EffectResolver, units: Array, side_units: Array) -> void:
 			res.apply(tok, "s%d:%s" % [side_units[0].side, s.get("id", "")], {"units": units, "owner": side_units[0], "bounds": Rect2i(0, 0, 8, 4)})
 
 
-## board: [[id, star, x, y, [eq]]]
-func fight(board: Array, foes: Array[BattleUnit], battle_seed: int) -> Dictionary:
+## board: [[id, star, x, y, [eq], perm_hp, perm_hp_relic, next_hp_cut, next_silence]]，后 4 项可以不写。
+## run：带上本局的遗物、条款和事件的“下一场”改动，规则顺序和 battle_960 一致；不传就是只比阵容和装备。
+func fight(board: Array, foes: Array[BattleUnit], battle_seed: int, run: RunState = null) -> Dictionary:
 	fights += 1
 	if board.is_empty():
 		return {"win": false, "tick": 0}
@@ -168,17 +210,35 @@ func fight(board: Array, foes: Array[BattleUnit], battle_seed: int) -> Dictionar
 	sim.resolver = res
 	sim.before_action = res.refresh_conditions
 	sim.event_sink = func(ev: String, p: Dictionary) -> void: res.fire(ev, p)
+	var relics: Array = run.relics.duplicate() if run != null else []
+	var relic_rules := RelicRules.new()
+	relic_rules.set_side_relics(0, relics)
+	sim.relics_by_side[0] = relics
 	for r: BattleRule in [EquipRules.new(), RuneRules.new(), HumanRules.new(), OathRules.new(), VitalityRules.new(),
-			CurseRules.new(), BloodRules.new(), UndeadRules.new(), RelicRules.new(), OrcRules.new(), HuntRules.new(),
-			ArcaneRules.new(), ArrowRules.new()]:
+			CurseRules.new(), BloodRules.new(), UndeadRules.new(), relic_rules]:
 		sim.rules.append(r)
+	var event_rules := EventRules.new()
+	if run != null:
+		sim.rules.append(ClauseRules.new())
+		event_rules.team_hp_cut = int(run.next_fight.get("team_hp_cut", 0))
+		sim.rules.append(event_rules)
+	for r: BattleRule in [OrcRules.new(), HuntRules.new(), ArcaneRules.new(), ArrowRules.new()]:
+		sim.rules.append(r)
+	if run != null:
+		RunClauses.apply(sim.rules, run.clauses)
 	var a: Array[BattleUnit] = []
 	for b: Array in board:
-		a.append(_unit(b[0], b[1], b[2], b[3], b[4]))
+		var mine := _unit(b[0], b[1], b[2], b[3], b[4])
+		if b.size() > 5:
+			mine.perm_hp = int(b[5])
+			mine.perm_hp_relic = int(b[6])
+			mine.next_hp_cut = int(b[7])
+			mine.next_silence = bool(b[8])
+		a.append(mine)
 	var all: Array = a + foes
 	for u: BattleUnit in all:
 		sim.add_unit(u)
-	_apply_syn(res, all, a)
+	_apply_syn(res, all, a, relics)
 	_apply_syn(res, all, foes)
 	res.refresh_conditions()
 	sim.start_battle()
@@ -191,14 +251,42 @@ func fight(board: Array, foes: Array[BattleUnit], battle_seed: int) -> Dictionar
 	var tk := sim.tick
 	sim.event_sink = Callable()
 	sim.before_action = Callable()
-	return {"win": w, "tick": tk, "timeout": tk >= BattleSim.MAX_TICKS}
+	var out := {"win": w, "tick": tk, "timeout": tk >= BattleSim.MAX_TICKS}
+	if run != null:
+		out["units"] = a
+		out["report"] = {"ticks": tk, "leader_alive": event_rules.leader_alive(sim)}
+		out["hunt_points"] = 0
+		out["gold"] = _battle_gold(sim, w, out)
+	return out
+
+
+## 战斗里挣的钱（悬赏、点金手套、各条款），算法和 battle_960._finish_battle 一样；顺便记下狩猎积分。
+func _battle_gold(sim: BattleSim, win: bool, out: Dictionary) -> Dictionary:
+	var gold := {}
+	for r: BattleRule in sim.rules:
+		if r is HuntRules:
+			var hunt := r as HuntRules
+			out["hunt_points"] = hunt.battle_points(0)
+			if hunt.bounty_enabled:
+				gold["bounty"] = hunt.bounty_gold(0)
+		elif r is ArcaneRules:
+			gold["surcharge"] = (r as ArcaneRules).surcharge_gold(0)
+		elif r is EquipRules:
+			gold["glove"] = (r as EquipRules).glove_gold(0)
+		elif r is ArrowRules:
+			gold["swift"] = (r as ArrowRules).swift_gold(0, win, sim.tick)
+		elif r is RuneRules and not win and (r as RuneRules).property_insurance_enabled:
+			gold["property"] = (r as RuneRules).property_payout(0)
+		elif r is ClauseRules:
+			gold["life"] = (r as ClauseRules).life_gold()
+	return gold
 
 
 # ---------------------------------------------------------------- 玩家策略
 
 func _new(id: String) -> Dictionary:
 	_uid += 1
-	return {"id": id, "star": 1, "u": _uid, "equips": []}
+	return {"id": id, "star": 1, "u": _uid, "equips": [], "perm_hp": 0, "perm_hp_relic": 0, "cut": 0, "silence": false}
 
 
 func _val(o: Dictionary) -> float:
@@ -219,6 +307,8 @@ func _score(team: Array) -> float:
 		for k: String in ["race", "class"]:
 			var n := str(cb[o["id"]][k])
 			cnt[n] = int(cnt.get(n, 0)) + 1
+	if _relics.has(SynergyCalculator.RELIC_HUMAN_BOOK):
+		cnt["人族"] = int(cnt.get("人族", 0)) + 1
 	var melee := 0
 	for o: Dictionary in team:
 		if int(cb[o["id"]]["range"]) <= 1:
@@ -287,6 +377,11 @@ func _merge(owned: Array) -> void:
 					owned.erase(group[1])
 					owned.erase(group[2])
 					keep["star"] = star + 1
+					# 和 RunState.merge_unit_equips 一样：永久生命和事件代价取最高的，合成躲不掉。
+					for donor: Dictionary in [group[1], group[2]]:
+						for k: String in ["perm_hp", "perm_hp_relic", "cut"]:
+							keep[k] = maxi(int(keep[k]), int(donor[k]))
+						keep["silence"] = bool(keep["silence"]) or bool(donor["silence"])
 					again = true
 					break
 			if again:
@@ -484,8 +579,8 @@ func _buy_good(run: RunState, owned: Array, min_keep: int = 0) -> void:
 
 func _team_for(run: RunState, owned: Array, smart: bool) -> Array:
 	if smart:
-		return _best_team(owned, run.population_cap())
-	return owned.slice(0, run.population_cap())
+		return _best_team(owned, run.deploy_cap())
+	return owned.slice(0, run.deploy_cap())
 
 
 func _layout(team: Array, smart: bool) -> Array:
@@ -535,10 +630,12 @@ func _sync_board(run: RunState, owned: Array, smart: bool) -> void:
 		snaps.append({
 			"id": id, "tex": str(row.get("icon", "")),
 			"x": int(layout[i][0]), "y": int(layout[i][1]), "star": int(o["star"]),
-			"equips": eqs.duplicate(), "perm_hp": 0, "perm_hp_relic": 0,
+			"equips": eqs.duplicate(), "perm_hp": int(o["perm_hp"]), "perm_hp_relic": int(o["perm_hp_relic"]),
+			"next_hp_cut": int(o["cut"]), "next_silence": bool(o["silence"]),
 			"stats": _snapshot_stats(row, int(o["star"])),
 		})
 	run.board = snaps
+	_board_owned = team
 
 
 func _unequip_all(run: RunState, owned: Array) -> void:
@@ -596,7 +693,7 @@ func _transform_order(run: RunState, pairs: Array, id: String) -> Array:
 
 func _tier_sum(units: Array) -> int:
 	var n := 0
-	for s: Dictionary in SynergyCalculator.active(units, syn, chars, []):
+	for s: Dictionary in SynergyCalculator.active(units, syn, chars, _relics):
 		n += int(s.get("tier", 0))
 	return n
 
@@ -767,7 +864,7 @@ func _transform_raises_tier(run: RunState, owned: Array, smart: bool, transform_
 	var units: Array = []
 	for o: Dictionary in team:
 		units.append(_unit_from_owned(o))
-	var before := SynergyCalculator.active(run.board, syn, chars, [])
+	var before := SynergyCalculator.active(run.board, syn, chars, _relics)
 	var before_tiers := {}
 	for s: Dictionary in before:
 		before_tiers[str(s.get("id", ""))] = int(s.get("tier", 0))
@@ -782,7 +879,7 @@ func _transform_raises_tier(run: RunState, owned: Array, smart: bool, transform_
 		var eqs: Array = (snap.get("equips", []) as Array).duplicate()
 		eqs.append(transform_id)
 		snap["equips"] = eqs
-		var after := SynergyCalculator.active(hyp, syn, chars, [])
+		var after := SynergyCalculator.active(hyp, syn, chars, _relics)
 		for s: Dictionary in after:
 			var sid := str(s.get("id", ""))
 			if int(s.get("tier", 0)) > int(before_tiers.get(sid, 0)):
@@ -946,18 +1043,24 @@ func _sell_spare_gear(run: RunState) -> void:
 
 func _resolve_rewards(run: RunState, owned: Array, smart: bool, reward_mode: String, school_override: String) -> void:
 	while not run.pending_rewards.is_empty() and not run.is_defeated():
-		# 遗物和条款还没算进试算战斗，先固定拿第 1 个（条款不能跳过）。
-		if RunState.reward_type(run.pending_rewards[0]) != RunState.REWARD_EQUIP:
-			run.claim_reward(0)
-			continue
-		if reward_mode == "skip":
+		var reward: Dictionary = run.pending_rewards[0]
+		var opts: Array = reward.get("options", [])
+		if reward_mode == "skip" and not RunState.must_pick(reward):
 			run.skip_reward()
 			continue
-		if reward_mode == "first":
+		if reward_mode != "smart":
+			_note_reward(run, reward, 0)
 			run.claim_reward(0)
 			continue
+		if RunState.reward_type(reward) != RunState.REWARD_EQUIP:
+			var pick := _pick_relic(run, opts) if RunState.reward_type(reward) == RunState.REWARD_RELIC else _pick_clause(run, opts)
+			if pick < 0:
+				run.skip_reward()
+			else:
+				_note_reward(run, reward, pick)
+				run.claim_reward(pick)
+			continue
 		_sync_board(run, owned, smart)
-		var opts: Array = (run.pending_rewards[0] as Dictionary).get("options", [])
 		var idx := _pick_idx(opts, _first_school(run), school_override)
 		if idx < 0:
 			run.skip_reward()
@@ -965,10 +1068,271 @@ func _resolve_rewards(run: RunState, owned: Array, smart: bool, reward_mode: Str
 			run.claim_reward(idx)
 
 
+func _note_reward(_run: RunState, reward: Dictionary, i: int) -> void:
+	if RunState.reward_type(reward) != RunState.REWARD_EQUIP:
+		_note_gold("get_" + str((reward["options"] as Array)[i]), 1)
+
+
+func _relic_value(run: RunState, id: String) -> float:
+	var equips: Array = run.inventory.duplicate()
+	for snap: Dictionary in run.board:
+		equips.append_array(snap.get("equips", []))
+	return float(RELIC_VALUE.get(id, 0.0)) if RunRelics.unusable_reason(id, run.board, equips) == "" else 0.0
+
+
+## 熟手挑最值钱的遗物；都不如跳过拿的 40 金就返回 -1。
+func _pick_relic(run: RunState, options: Array) -> int:
+	var best := -1
+	var best_v := Economy.GEAR_REWARD_SKIP_GOLD / 10.0
+	for i in options.size():
+		var v := _relic_value(run, str(options[i]))
+		if v >= best_v:
+			best_v = v
+			best = i
+	return best
+
+
+func _pick_clause(run: RunState, options: Array) -> int:
+	var names := {}
+	for s: Dictionary in SynergyCalculator.active(run.board, syn, chars, _relics):
+		names[str(s.get("name_zh", ""))] = true
+	var best := 0
+	var best_v := -1.0
+	for i in options.size():
+		var row := RunClauses.row(str(options[i]))
+		var v := float(CLAUSE_VALUE.get(str(row.get("key", "")), 0.0))
+		for n: Variant in row.get("fits", []):
+			if names.has(str(n)):
+				v += 2.0
+				break
+		if v > best_v:
+			best_v = v
+			best = i
+	return best
+
+
+# ---------------------------------------------------------------- 事件和休息处
+
+## 把试算用的角色摆成正式的样子：上场的给 board，其余放进 run.bench，好直接调 claim_event。
+## 返回 {board: [BattleUnit], owned_of: {BattleUnit: 角色字典}}。
+func _seat_units(run: RunState, owned: Array) -> Dictionary:
+	var board_units: Array = []
+	var owned_of := {}
+	for o: Dictionary in _board_owned + owned.filter(func(x: Dictionary) -> bool: return not _board_owned.has(x)):
+		var u := _unit_from_owned(o)
+		u.perm_hp = int(o["perm_hp"])
+		u.next_hp_cut = int(o["cut"])
+		u.next_silence = bool(o["silence"])
+		owned_of[u] = o
+		if board_units.size() < _board_owned.size():
+			board_units.append(u)
+		elif run.place_first_empty({"id": u.id, "unit": u, "cost": int(cb[u.id]["cost"])}) < 0:
+			push_error("[Sim] 备战席放不下")
+	return {"board": board_units, "owned_of": owned_of}
+
+
+## 选完事件后把正式状态写回试算用的角色；gone 是献出去的那名。
+func _unseat_units(run: RunState, owned: Array, owned_of: Dictionary, gone: BattleUnit) -> void:
+	for u: BattleUnit in owned_of:
+		var o: Dictionary = owned_of[u]
+		o["star"] = u.star
+		o["perm_hp"] = u.perm_hp
+		o["cut"] = u.next_hp_cut
+		o["silence"] = u.next_silence
+	if gone != null:
+		owned.erase(owned_of[gone])
+	for i in run.bench.size():
+		var entry: Variant = run.bench[i]
+		if entry is Dictionary and not owned_of.has(entry["unit"]):
+			var n := _new(str(entry["id"]))
+			n["star"] = (entry["unit"] as BattleUnit).star
+			owned.append(n)
+		run.bench[i] = null
+	_merge(owned)
+
+
+## 多了（或少了、升星了）角色以后，阵容分变多少，换成装备的尺。
+func _team_gain(run: RunState, owned: Array, changed: Array) -> float:
+	_merge(changed)
+	var cap := run.population_cap()
+	return (_score(_best_team(changed, cap)) - _score(_best_team(owned, cap))) * SCORE_TO_VALUE
+
+
+## 熟手给一个选项估价，并定下选谁、选哪件；返回 {v, unit_pick, pick}。
+func _plan_choice(run: RunState, owned: Array, i: int, seat: Dictionary, school: String) -> Dictionary:
+	var choice: Dictionary = run.event_choices()[i]
+	var pick := {}
+	var unit_pick := 0
+	var v := (float(choice.get("gain_gold", 0)) - float(choice.get("cost_gold", 0))) * 0.1
+	v -= 12.0 * int(choice.get("cost_insurance", 0))
+	for key: String in ["foe_atk", "foe_hp", "team_hp_cut", "unit_hp_cut"]:
+		v -= {"foe_atk": 0.3, "foe_hp": 0.2, "team_hp_cut": 0.2, "unit_hp_cut": 0.07}[key] * float(choice.get(key, 0))
+	v -= 4.0 * int(choice.get("fewer_units", 0)) + (2.0 if choice.has("unit_silence") else 0.0)
+	var gear := 0.0
+	for id: Variant in choice.get("gain_equips", []) + (choice.get("gain_pick", []) as Array).slice(0, 1):
+		gear += {"basic": 2.0, "proto": 6.0}.get(GearRules.tier_of(str(id)), _gear_value(str(id), school))
+	v += gear * float({"swift": 0.5, "win": 0.9, "leader": 0.6}.get(str(choice.get("bet", "")), 1.0))
+	if choice.has("gain_relic"):
+		v += _relic_value(run, str(choice["gain_relic"]))
+	if choice.has("sign_ledger"):
+		v += 8.0
+	v += 0.05 * float(choice.get("unit_perm_hp", 0))
+	var ids := run.event_unit_ids(i)
+	var best_unit := -999.0
+	for k in ids.size():
+		var n := _new(ids[k])
+		n["star"] = int(choice.get("gain_star", 1))
+		var g := maxf(_team_gain(run, owned, owned.duplicate(true) + [n]),
+			Economy.sell_refund(int(cb[ids[k]]["cost"]), int(n["star"])) * 0.1)
+		if g > best_unit:
+			best_unit = g
+			unit_pick = k
+	if not ids.is_empty():
+		v += best_unit
+	if RunEvents.needs_unit(choice):
+		var best_u := -999.0
+		for u: BattleUnit in run.event_targets(i, seat["board"]):
+			var o: Dictionary = seat["owned_of"][u]
+			var g := 0.0
+			if choice.has("cost_unit"):
+				g = _team_gain(run, owned, owned.filter(func(x: Dictionary) -> bool: return x != o).duplicate(true)) \
+					- Economy.sell_refund(int(cb[u.id]["cost"]), u.star) * 0.05
+			elif choice.has("unit_star_up"):
+				var changed := owned.duplicate(true)
+				changed[owned.find(o)]["star"] = 2
+				g = _team_gain(run, owned, changed)
+			elif choice.has("unit_perm_hp"):
+				g = _tank_of(o) * 0.0001
+			else:
+				g = -_val(o) * 0.0001
+			if g > best_u:
+				best_u = g
+				pick = {"unit": u}
+		v += best_u
+	if choice.has("cost_gear"):
+		v -= 2.0
+	if RunEvents.needs_gear(choice):
+		var best_g := -999.0
+		for id: String in run.inventory.duplicate():
+			if run.event_gear_reason(i, id) != "":
+				continue
+			var g := 0.0
+			var make := ""
+			if choice.has("remake"):
+				var makes := run.event_remakes(i, id)
+				make = makes[_pick_idx(makes, school)]
+				g = _gear_value(make, school) - (_gear_value(id, school) if GearRules.tier_of(id) == "quality" else 2.0)
+			if g > best_g:
+				best_g = g
+				pick = {"gear": id, "make": make}
+		v += best_g
+	return {"v": v, "unit_pick": unit_pick, "pick": pick}
+
+
+## 新手随便挑一个能选的，目标也随便。
+func _random_choice(run: RunState, i: int, seat: Dictionary) -> Dictionary:
+	var choice: Dictionary = run.event_choices()[i]
+	var out := {"v": 1.0 + _pick_rng.randf(), "unit_pick": 0, "pick": {}}
+	if RunEvents.needs_unit(choice):
+		var targets := run.event_targets(i, seat["board"])
+		out["pick"] = {"unit": targets[_pick_rng.randi_range(0, targets.size() - 1)]}
+	if RunEvents.needs_gear(choice):
+		for id: String in run.inventory:
+			if run.event_gear_reason(i, id) == "":
+				out["pick"] = {"gear": id}
+				break
+		if choice.has("remake"):
+			out["pick"]["make"] = run.event_remakes(i, str(out["pick"]["gear"]))[0]
+	return out
+
+
+func _visit_event(run: RunState, owned: Array, style: Dictionary) -> void:
+	var event_id := str(run.current_option().get("event", ""))
+	_note_gold("n_event", 1)
+	var seat := _seat_units(run, owned)
+	var school := _first_school(run)
+	var min_keep := _min_keep(run, style)
+	var best := -1
+	var best_plan := {"v": 0.0}
+	var choices := run.event_choices()
+	for i in choices.size():
+		if run.event_choice_reason(i, seat["board"]) != "":
+			continue
+		if int(choices[i].get("cost_insurance", 0)) > 0 and run.insurance <= 1:
+			continue
+		var cost := int(choices[i].get("cost_gold", 0))
+		if bool(style.get("save_mode", false)) and cost > 0 and (run.cell <= 3 or run.gold - cost < min_keep):
+			continue
+		var plan := _plan_choice(run, owned, i, seat, school) if str(style.get("reward", "")) == "smart" else _random_choice(run, i, seat)
+		if float(plan["v"]) > float(best_plan["v"]):
+			best = i
+			best_plan = plan
+	var gone: BattleUnit = null
+	if best >= 0:
+		var why := run.claim_event(best, int(best_plan["unit_pick"]), best_plan["pick"], seat["board"])
+		if why != "":
+			push_error("[Sim] %s 选项 %d：%s" % [event_id, best, why])
+		else:
+			_note_gold("ev_take", 1)
+			_note_gold("%s_%d" % [event_id, best], 1)
+			if choices[best].has("cost_unit"):
+				gone = best_plan["pick"]["unit"]
+	if not run.visit_done:
+		run.skip_visit()
+		_note_gold("%s_no" % event_id, 1)
+	_unseat_units(run, owned, seat["owned_of"], gone)
+
+
+## 休息处：快出局先修保险；会锻造就挑最划算的一对；否则操练。
+func _visit_rest(run: RunState, style: Dictionary, ctx: Dictionary) -> void:
+	_note_gold("n_rest", 1)
+	if run.insurance <= 1 and run.rest_repair() == "":
+		_note_gold("rest_fix", 1)
+		return
+	if bool(style.get("rest_forge", style.get("forge", false))) \
+			and int(led.get("rest_forge", 0)) < int(cli.get("rest_forge_max", "99")) and _rest_forge(run, ctx):
+		_note_gold("rest_forge", 1)
+		return
+	if run.rest_train() == "":
+		_note_gold("rest_xp", 1)
+	elif run.rest_repair() == "":
+		_note_gold("rest_fix", 1)
+	else:
+		run.skip_visit()
+
+
+func _rest_forge(run: RunState, ctx: Dictionary) -> bool:
+	var school := _first_school(run)
+	var best: Array = []
+	var best_v := GOLD_80_VALUE
+	for tier: String in ["quality", "basic"]:
+		for p: Array in _pairs_of(run, tier):
+			var opts := run.pair_options(p[0], p[1])
+			var idx := _pick_idx(opts, school)
+			if idx < 0:
+				continue
+			var keep: String = p[0] if _gear_value(p[0], school) >= _gear_value(p[1], school) else p[1]
+			var lost: String = p[1] if keep == p[0] else p[0]
+			var gain := _gear_value(str(opts[idx]), school) - _gear_value(lost, school)
+			if gain >= best_v:
+				best_v = gain
+				best = [p[0], p[1], str(opts[idx]), keep]
+	if best.is_empty() or run.rest_forge(best[0], best[1], best[2], best[3]) != "":
+		return false
+	if GearRules.tier_of(best[2]) == "legend" and int(ctx.get("first_legend_round", 0)) == 0:
+		ctx["first_legend_round"] = run.round_num
+	return true
+
+
+## 攒钱的打法第 4～8 格至少留 500 金。
+func _min_keep(run: RunState, style: Dictionary) -> int:
+	return 500 if bool(style.get("save_mode", false)) and run.cell >= 4 and run.cell <= 8 else 0
+
+
 func _prep(run: RunState, owned: Array, style: Dictionary, target_school: String, ctx: Dictionary) -> void:
 	var smart := bool(style.get("equip", true))
 	var save_mode := bool(style.get("save_mode", false))
-	var min_keep := 500 if save_mode and run.cell >= 4 and run.cell <= 8 else 0
+	var min_keep := _min_keep(run, style)
 	_unequip_all(run, owned)
 	_sync_board(run, owned, smart)
 	if bool(style.get("gear_shop", false)):
@@ -991,40 +1355,73 @@ func _prep(run: RunState, owned: Array, style: Dictionary, target_school: String
 ## 分配装备并写出 run.board；返回给 fight 用的棋盘数组。
 func _prepare_board(run: RunState, owned: Array, style: Dictionary) -> Array:
 	var smart := bool(style.get("equip", true))
-	if smart and bool(style.get("equip", true)):
-		var team := _team_for(run, owned, smart)
-		var layout := _layout(team, smart)
-		_allocate_equips(run, team)
-		_sync_board(run, owned, smart)
-		var out: Array = []
-		for i in team.size():
-			var o: Dictionary = team[i]
-			out.append([str(o["id"]), int(o["star"]), int(layout[i][0]), int(layout[i][1]), (o.get("equips", []) as Array).duplicate()])
-		return out
+	if smart:
+		_allocate_equips(run, _team_for(run, owned, smart))
 	_sync_board(run, owned, smart)
-	var team2 := _team_for(run, owned, smart)
-	var layout2 := _layout(team2, smart)
-	var out2: Array = []
-	for i in team2.size():
-		var o2: Dictionary = team2[i]
-		out2.append([str(o2["id"]), int(o2["star"]), int(layout2[i][0]), int(layout2[i][1]), []])
-	return out2
+	var out: Array = []
+	for snap: Dictionary in run.board:
+		out.append([snap["id"], snap["star"], snap["x"], snap["y"], (snap["equips"] as Array).duplicate(),
+			snap["perm_hp"], snap["perm_hp_relic"], snap["next_hp_cut"], snap["next_silence"]])
+	return out
 
 
-func _pick_option(run: RunState, style: Dictionary) -> int:
+## 打完写回：永久生命照正式流程算，上过场的事件代价清掉，战斗里挣的钱和积分入账。
+func _after_battle(run: RunState, f: Dictionary) -> void:
+	VitalityRules.write_back_snapshots(run.board, f.get("units", []), run.relics.has("REL_005"))
+	for i in run.board.size():
+		var snap: Dictionary = run.board[i]
+		snap["next_hp_cut"] = 0
+		snap["next_silence"] = false
+		var o: Dictionary = _board_owned[i]
+		o["perm_hp"] = int(snap["perm_hp"])
+		o["perm_hp_relic"] = int(snap["perm_hp_relic"])
+		o["cut"] = 0
+		o["silence"] = false
+
+
+func _try_boss(run: RunState, board: Array, opt: Dictionary) -> void:
+	for power: String in str(cli.get("boss_try", "")).split(",", false):
+		var alt := opt.duplicate()
+		alt["power"] = float(power)
+		var f := fight(board, RunRoute.build_foes(alt, run.next_fight), RunRoute.battle_seed(run.run_seed, run.battle_index), run)
+		_note_gold("boss@" + power, 1 if f["win"] else 0)
+
+
+func _find_type(opts: Array, type: String) -> int:
+	for i in opts.size():
+		if str(opts[i].get("type", "")) == type:
+			return i
+	return -1
+
+
+## fight_only：故意输的那几场必须去打架。
+func _pick_option(run: RunState, style: Dictionary, fight_only: bool = false) -> int:
 	var opts := run.route_options
 	if opts.is_empty():
 		return -1
 	var route := str(style.get("route", "normal"))
+	var visit := str(style.get("visit", "")) if not fight_only else ""
 	var stable := run.insurance >= 2 and run.win_streak >= 1
-	if bool(style.get("gear_shop", false)):
-		for i in opts.size():
-			if str(opts[i].get("type", "")) == RunRoute.TYPE_SHOP:
-				return i
+	var shop_i := _find_type(opts, RunRoute.TYPE_SHOP) if bool(style.get("gear_shop", false)) and not fight_only else -1
+	if visit == "event" or visit == "rest":
+		var want := _find_type(opts, visit)
+		if want >= 0:
+			return want
+	if visit != "mix" and shop_i >= 0:
+		return shop_i
 	if route == "elite" or ((route == "elite_stable" or route == "stable_shop") and stable):
 		for i in opts.size():
 			if str(opts[i].get("tier", "")) == RunRoute.TIER_ELITE:
 				return i
+	if visit == "mix":
+		if shop_i >= 0 and run.cell == LAST_SHOP_CELL:
+			return shop_i
+		var quiet: Array = []
+		for i: int in [shop_i, _find_type(opts, RunRoute.TYPE_EVENT), _find_type(opts, RunRoute.TYPE_REST)]:
+			if i >= 0:
+				quiet.append(i)
+		if not quiet.is_empty():
+			return quiet[_pick_rng.randi_range(0, quiet.size() - 1)]
 	for i in opts.size():
 		var t := str(opts[i].get("type", ""))
 		var tier := str(opts[i].get("tier", ""))
@@ -1070,9 +1467,12 @@ func _play_core(run_seed: int, style: Dictionary, until: int = 0, boards: Array 
 	var target_school := str(style.get("target_school", ""))
 	var ctx := {"first_legend_round": 0, "first_target_legend_round": 0}
 	led = {}
+	var started := Time.get_ticks_msec()
 	var run := RunState.new()
 	run.start_flow(run_seed)
 	run.init_card_pool(pool)
+	_relics = run.relics
+	_pick_rng.seed = run_seed * 7 + 3
 	_roll(run)
 	var owned: Array = [_new("CH_001")]
 	var forced_left := int(style.get("tank", 0))
@@ -1106,7 +1506,7 @@ func _play_core(run_seed: int, style: Dictionary, until: int = 0, boards: Array 
 				break
 		if has_elite:
 			elite_seen += 1
-		var pick_i := _pick_option(run, style)
+		var pick_i := _pick_option(run, style, forced_left > 0)
 		if pick_i < 0:
 			break
 		if not run.choose_option(pick_i):
@@ -1122,6 +1522,19 @@ func _play_core(run_seed: int, style: Dictionary, until: int = 0, boards: Array 
 			if not run.leave_gear_shop():
 				break
 			if run.is_run_over():
+				break
+			_roll(run)
+			continue
+		if opt_type == RunRoute.TYPE_EVENT or opt_type == RunRoute.TYPE_REST:
+			_unequip_all(run, owned)
+			_sync_board(run, owned, bool(style.get("equip", true)))
+			if opt_type == RunRoute.TYPE_EVENT:
+				_visit_event(run, owned, style)
+			else:
+				_visit_rest(run, style, ctx)
+			_prep(run, owned, style, target_school, ctx)
+			_prepare_board(run, owned, style)
+			if not run.leave_visit():
 				break
 			_roll(run)
 			continue
@@ -1147,15 +1560,26 @@ func _play_core(run_seed: int, style: Dictionary, until: int = 0, boards: Array 
 		var win := false
 		var tick := 0
 		var timed_out := false
+		var f := {}
 		if bool(style.get("school_mode", false)):
 			win = true
 		else:
-			var foes := RunRoute.build_foes(opt)
-			var f := fight(board_arrays, foes, RunRoute.battle_seed(run.run_seed, run.battle_index))
+			var foes := RunRoute.build_foes(opt, run.next_fight)
+			f = fight(board_arrays, foes, RunRoute.battle_seed(run.run_seed, run.battle_index), run)
 			win = bool(f["win"])
+			if opt_type == RunRoute.TYPE_BOSS:
+				_try_boss(run, board_arrays, opt)
 			tick = int(f["tick"])
 			timed_out = bool(f.get("timeout", false))
-		run.settle_round(win, opt_type, int(opt.get("reward_gold", 0)))
+		_after_battle(run, f)
+		var settled := run.settle_round(win, opt_type, int(opt.get("reward_gold", 0)), f.get("report", {}))
+		for bet: Dictionary in settled.get("bets", []):
+			_note_gold("bet_" + str(bet["kind"]), 1)
+			_note_gold("won_" + str(bet["kind"]), 1 if bool(bet["won"]) else 0)
+		for k: String in f.get("gold", {}):
+			run.gain(int(f["gold"][k]))
+			_note_gold("in_" + k, int(f["gold"][k]))
+		run.add_hunt_points(int(f.get("hunt_points", 0)))
 		rounds.append([cell_now, str(opt.get("tier", "")), win, tick, run.level, owned.size()])
 		tick_total += tick
 		if timed_out:
@@ -1178,6 +1602,9 @@ func _play_core(run_seed: int, style: Dictionary, until: int = 0, boards: Array 
 	var counts := _gear_counts(run, owned, target_school)
 	var clear := run.phase == RunState.Phase.CLEARED
 	return {
+		"stuck": not until_hit and not run.is_run_over(),
+		"ms": Time.get_ticks_msec() - started,
+		"relics": run.relics.size(),
 		"clear": clear,
 		"until": until_hit,
 		"end": run.cell,
@@ -1295,8 +1722,14 @@ func _aggregate_style(st_idx: int, runs: int, seed0: int) -> Dictionary:
 	var elite_wins := 0
 	var r4_values: Array = []
 	var led_sum := {}
+	var stuck := 0
+	var max_ms := 0
+	var relic_sum := 0
 	for s in runs:
 		var res := _play_core(seed0 + s, st)
+		stuck += 1 if res["stuck"] else 0
+		max_ms = maxi(max_ms, int(res["ms"]))
+		relic_sum += int(res["relics"])
 		if int(res.get("gold_r4", -1)) >= 0:
 			r4_values.append(int(res["gold_r4"]))
 		if res["clear"]:
@@ -1340,6 +1773,7 @@ func _aggregate_style(st_idx: int, runs: int, seed0: int) -> Dictionary:
 		"first_leg_sum": first_leg_sum, "first_leg_runs": first_leg_runs,
 		"elite_seen": seen_sum, "elite_fought": fought_sum, "elite_wins": elite_wins,
 		"timeout_count": tmo, "r4_values": r4_values, "led": led_sum,
+		"stuck": stuck, "max_ms": max_ms, "relics": relic_sum,
 	}
 
 
@@ -1381,6 +1815,12 @@ func _print_eval(tag: String, agg: Dictionary) -> void:
 	var lv: Dictionary = agg["lv"]
 	for k: int in lv:
 		t2 += " %.1f" % (float(lv[k]) / float(wr[k][1]))
+	var led_sum: Dictionary = agg["led"]
+	var t3 := ""
+	for k: String in ["n_event", "ev_take", "n_rest", "rest_forge", "rest_xp", "rest_fix"]:
+		t3 += " %s=%.2f" % [k, float(led_sum.get(k, 0)) / float(n)]
+	print("   visits%s relics=%.2f fights=%.2f stuck=%d slowest=%.1fs" % [
+		t3, float(agg["relics"]) / float(n), float(agg["tn"]) / float(n), int(agg["stuck"]), int(agg["max_ms"]) / 1000.0])
 	var avg_time := float(agg["tk"]) / float(maxi(1, int(agg["tn"]))) / 10.0
 	print("   cells%s level%s avg=%.1fs tmo=%d maxt=%d" % [t1, t2, avg_time, int(agg["timeout_count"]), int(agg["maxt"])])
 	if cli.has("raw"):

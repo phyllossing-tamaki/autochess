@@ -15,7 +15,7 @@
 | 箭雨（精灵 + 游侠） | 已进游戏 | `docs/bd_jianyu.md`、实测 `docs/bd_jianyu_test.md` | `run_arrow.bat`、`run_musket.bat`、`run_ranger.bat` |
 | 符文工坊（矮人 + 战士 + 新职业重甲） | 已进游戏 | `docs/bd_fuwen.md`、实测 `docs/bd_fuwen_test.md` | `run_rune.bat`、`run_bear.bat`、`run_axe.bat`、`run_sweep.bat` |
 
-8 个流派都已提交推送（见 git log）。装备共 77 件、角色 52 名，测试现在是 50 项。**阶段 1、2 已做完；阶段 3（事件、遗物、条款）第 1、2、3 步已验收，下一步是第 4 步。** 符文返工用子会话 `ses_d3f3f488fffeRpQpMjEzGdiTFt`；规格 `docs/_local/rune_runtime_spec.md`、改动前基线 `docs/_local/rune_baseline_before.json`、原型参考值 `docs/_local/rune_proto_ref.txt` 只在本机。
+8 个流派都已提交推送（见 git log）。装备共 77 件、角色 52 名，测试现在是 50 项。**阶段 1、2 已做完；阶段 3（事件、遗物、条款）4 步全部验收，下一步是阶段 4（怪物和 Boss）。** 符文返工用子会话 `ses_d3f3f488fffeRpQpMjEzGdiTFt`；规格 `docs/_local/rune_runtime_spec.md`、改动前基线 `docs/_local/rune_baseline_before.json`、原型参考值 `docs/_local/rune_proto_ref.txt` 只在本机。
 
 ## 两个新会话的起点
 
@@ -49,11 +49,10 @@
 - `_run.board` 只在存档或拍快照时更新。界面要读角色身上的装备时，先调 `_snapshot_player_board()`，否则刚取下的装备会列两次。
 - `forge_from` 只用来继承属性，不是配方；配方看 `GearRules`。
 
-**阶段 3（事件、休息处、遗物、条款）：设计稿 `docs/event_relic_clause_design.md` v0.2，分 4 步（第 10.3 节）。第 1、2、3 步用户 2026-12-30 已验收（23 个事件全部开放）；下一步是第 4 步：试算脚本学会走新内容、正式试算、调 Boss、总验收。**
+**阶段 3（事件、休息处、遗物、条款）：设计稿 `docs/event_relic_clause_design.md` v0.2，分 4 步（第 10.3 节）。第 1、2、3 步用户 2026-12-30 已验收（23 个事件全部开放）；第 4 步（试算、调 Boss、总验收）也已验收，阶段 3 完成。**
 - 第 1 步：第 6 格 3 支精英必打、打赢给遗物 3 选 1、第 6 回合后签条款、顶栏下面的遗物条款条、人寿险和连带责任、存档。抽取和开关在 `scripts/run/run_clauses.gd`、`run_relics.gd`，人寿险在 `scripts/battle/rules/clause_rules.gd`；测试 `test_clauses.gd`，截图 `capture_clauses.gd`。
 - 待选奖励 `pending_rewards` 带 `type`（`relic` / `clause`，没有就是装备），顺序固定装备 → 遗物 → 条款；条款不能跳过。
 - 遗物“需要什么”写在 `RunRelics.NEEDS`，不在 `relics.json`（飞书导出会覆盖）。加新遗物要同时补这里和 `ICON_CHARS`。
-- 试算脚本遇到遗物、条款固定拿第 1 个，战斗里还没算它们的效果，第 4 步补。每种打法 60 局约 1～2 分钟，全部打法要分开跑，不是卡死。
 - 第 1 步做完、Boss 还没加强时粗跑的通关率（没算遗物和条款效果）：熟手逛店 95%、攒钱 83%（各 60 局），新手 15%（20 局）；攒钱的人第 6 格精英只赢 23%。正式数字等第 4 步；用户定攒钱变难先不改。
 - 免赔额挡所有掉血（用户定）：不走 `modify_damage` 的掉血都要先过 `BattleSim.loss_after_block()`，以后新加掉血入口也要接上。
 - 卡片和悬停说明的换行用 `PixelCanvas960._wrap_text()`，数字不拆行、标点不落行首。
@@ -65,7 +64,10 @@
 - 积分簿门槛：正式流程 12 / 25 / 50 / 100，试玩入口仍是 20 / 50 / 90 / 140。
 - “同局不重复”按**在选路卡上出现过**算（`events_seen`），没走进去也算用过（用户 2026-12-30 定）。休息处有“离开”，老兵酒馆招人挑定才扣钱、可以返回，也都是用户定的。
 - 事件和休息处的面板不挡点击，玩家可以先卖人、卖装备再选；选没选过看 `visit_done`，没选不能走下一格。
-- 试算脚本还不会去事件和休息处，第 4 步补。
+- 第 4 步：**Boss +10%（`routes.json` 第 12 格 `power` 1.1），事件价格不变。** 600 局合计：熟手 92%、不锻造 92%、专挑事件 91%、专去休息处 89%、攒钱 91%～94%；新手 24%（会用休息处锻造 32%，只打架 13%）；第 6 格精英新手胜率 53%。完整表和 3 轮怎么调的在设计稿 10.5。
+- **没达标的三项，用户 2026-12-30 已定：** 熟手比目标高 2 个点，接受；专去休息处的打法平均 2.9 件传说（上限 2.5），安心锻造先不限次数；一般熟手锻造和不锻造打平，**留到阶段 5 调装备数值时处理**。调 Boss 或事件价格都会把新手一起拉低，解决不了。
+- `sim_run_flow.gd` 现在会走事件、休息处、遗物、条款，战斗规则和 `battle_960` 逐场对照一致；**以后 `battle_960` 开战加新规则或结算加新的钱，要同步改它的 `fight()` 和 `_battle_gold()`。** 熟手挑遗物、条款看 `RELIC_VALUE`、`CLAUSE_VALUE`，改了数值要跟着改。
+- 试算参数：`pw=12:1.15` 换强度，`boss_try=1.0,1.1` 一次看几档 Boss，`evp=1.5` 事件价格，`rest_forge_max=1` 限制安心锻造次数，都不改数据文件。19 种打法各 200 局约 12～18 分钟，要并行跑：`node C:\Users\phyll\AppData\Local\Temp\opencode\s4_run.js 标签 200 起始种子 all [参数]`，已用过的种子是 30001～、40001～、90001～ 各 200 个。
 
 **整体开发进度**（先出规划）
 - 8 个流派都已进游戏。没做的大块：事件/奖励/遗物/条款流程、怪物技能（现在怪物从不放技能）、数值统一调（待调项见“遗留”）、立绘和图标、飞书数据表回填。

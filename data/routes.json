@@ -139,7 +139,7 @@
 		"stage": 1,
 		"cell": 12,
 		"pool": "s1_boss",
-		"power": 1,
+		"power": 1.1,
 		"slots": [
 			{"type": "boss", "tier": "boss"}
 		]

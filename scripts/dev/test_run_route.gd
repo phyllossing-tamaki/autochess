@@ -149,8 +149,8 @@ func _test_foes() -> void:
 	_check(RunRoute.build_foes(opt)[1].max_hp == roundi(95 * 2.0 * 0.85), "power applied")
 
 	var boss := RunRoute.build_foes(RunRoute.options(1, 1, 12)[0])
-	_check(boss[0].id == "MON_002" and boss[0].footprint == 2 and boss[0].max_hp == 1200 and boss[0].atk == 80,
-		"boss is a 2x2 hydra, 1200/80")
+	_check(boss[0].id == "MON_002" and boss[0].footprint == 2 and boss[0].max_hp == 1320 and boss[0].atk == 88,
+		"boss is a 2x2 hydra, 1200/80 with the +10% of cell 12")
 	_check(boss.size() == 4 and boss[1].star == 2, "boss has 3 two-star guards")
 
 
