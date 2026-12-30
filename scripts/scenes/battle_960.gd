@@ -545,6 +545,8 @@ var _choice_panel: ChoicePanel960
 var _forge_panel: ForgePanel960
 ## 事件里正在挑第几个选项的角色；-1 = 还在看选项。
 var _visit_unit_choice := -1
+## 正在给哪个选项指定角色或装备：{choice, unit, gear, make}；make = 已经在看 3 件里选哪件。空 = 没在选。
+var _visit_pick: Dictionary = {}
 var _gear_shop_panel: GearShopPanel960
 var _atlas: GearAtlas960
 var _run_end: RunEnd960
@@ -701,6 +703,7 @@ func _build_stage() -> void:
 	_choice_panel.setup(self)
 	_choice_panel.chosen.connect(_on_reward_chosen)
 	_choice_panel.skipped.connect(_on_reward_skipped)
+	_choice_panel.confirmed.connect(_on_pick_confirmed)
 	_forge_panel = ForgePanel960.new()
 	_forge_panel.name = "ForgePanel"
 	_forge_panel.z_index = 620
@@ -969,6 +972,7 @@ func _start() -> void:
 		_hud.reset_feedback()
 	_close_forge()
 	_visit_unit_choice = -1
+	_visit_pick = {}
 	if _choice_panel != null:
 		_choice_panel.close()
 	if _gear_shop_panel != null:
@@ -1012,6 +1016,9 @@ func _start() -> void:
 	sim.rules.append(relic_rules)
 	if _run.run_flow:
 		sim.rules.append(ClauseRules.new())
+		var event_rules := EventRules.new()
+		event_rules.team_hp_cut = int(_run.next_fight.get("team_hp_cut", 0))
+		sim.rules.append(event_rules)
 	# 音效规则只收事件，插在流派规则前，保持 Orc/Hunt/Arcane/Arrow 尾部顺序（旧测试按此断言）。
 	_battle_sfx = BattleSfx.new()
 	sim.rules.append(_battle_sfx)
@@ -1088,7 +1095,7 @@ func _add_char(id: String, unit: String, x: int, y: int, demo: Dictionary) -> Ba
 
 ## 正式流程对手上场：数值/站位直接取 RunRoute.build_foes，不加倍率；视图朝左。
 func _spawn_foes(option: Dictionary) -> void:
-	for u: BattleUnit in RunRoute.build_foes(option):
+	for u: BattleUnit in RunRoute.build_foes(option, _run.next_fight):
 		sim.add_unit(u)
 		_units.append(u)
 		if u.id == "MON_002":
@@ -1135,6 +1142,8 @@ func _spawn_snapshot(snap: Dictionary) -> void:
 		u.star = maxi(1, int(snap.get("star", 1)))
 		u.perm_hp = maxi(0, int(snap.get("perm_hp", 0)))
 		u.perm_hp_relic = maxi(0, int(snap.get("perm_hp_relic", 0)))
+		u.next_hp_cut = maxi(0, int(snap.get("next_hp_cut", 0)))
+		u.next_silence = bool(snap.get("next_silence", false))
 		var stats_raw: Variant = snap.get("stats", {})
 		if stats_raw is Dictionary and not (stats_raw as Dictionary).is_empty():
 			var st: Dictionary = stats_raw
@@ -1452,7 +1461,13 @@ func _board_population() -> int:
 
 
 func _can_deploy_more() -> bool:
-	return _board_population() < _run.population_cap()
+	return _board_population() < _run.deploy_cap()
+
+
+func _pop_full_text() -> String:
+	if _run.deploy_cap() < _run.population_cap():
+		return RunFlowText.HINT_POP_FEWER % _run.deploy_cap()
+	return RunFlowText.HINT_POP_FULL % [_board_population(), _run.population_cap()]
 
 
 func _enter_prepare() -> void:
@@ -1463,6 +1478,10 @@ func _enter_prepare() -> void:
 
 ## 准备阶段点「开战」：开始 tick，进入 BATTLE。
 func _on_start_battle() -> void:
+	var extra := _board_population() - _run.deploy_cap()
+	if int(_run.next_fight.get("fewer_units", 0)) > 0 and extra > 0:
+		_error_hint(RunFlowText.HINT_TOO_MANY % [_run.deploy_cap(), extra])
+		return
 	if not _run.begin_battle():
 		return
 	if not _run.run_flow:
@@ -1742,6 +1761,15 @@ func _clause_rule() -> ClauseRules:
 	return null
 
 
+func _event_rule() -> EventRules:
+	if sim == null:
+		return null
+	for r: BattleRule in sim.rules:
+		if r is EventRules:
+			return r as EventRules
+	return null
+
+
 func _rune_rule() -> RuneRules:
 	if sim == null:
 		return null
@@ -1946,6 +1974,13 @@ func _finish_battle(win: bool) -> void:
 	var life_gold := clause_r.life_gold() if clause_r != null else 0
 	# 战后写回永久生命快照（战吼 perm_hp / 巨人之血 perm_hp_relic），再清掉变身等临时效果
 	VitalityRules.write_back_snapshots(_player_board, _units, _run.relics.has("REL_005"))
+	# 上过场的，事件代价算付完了；没上场的还留着。
+	for snap: Dictionary in _player_board:
+		snap["next_hp_cut"] = 0
+		snap["next_silence"] = false
+	var event_r := _event_rule()
+	var report := {"ticks": sim.tick if sim != null else 0,
+		"leader_alive": event_r != null and event_r.leader_alive(sim)}
 	# 战斗中推迟的三合一在发奖励之前补上，和结算结果一起存一次档；没存成就从开战重打，不会合两次。
 	var merged := _merge_after_battle()
 	_run.board = _player_board.duplicate(true)
@@ -1957,7 +1992,7 @@ func _finish_battle(win: bool) -> void:
 	var settle: Dictionary
 	if _run.run_flow:
 		var opt := _run.current_option()
-		settle = _run.settle_round(win, str(opt.get("type", "battle")), int(opt.get("reward_gold", 0)))
+		settle = _run.settle_round(win, str(opt.get("type", "battle")), int(opt.get("reward_gold", 0)), report)
 		settle["timeout"] = sim != null and sim.tick >= BattleSim.MAX_TICKS and not sim.is_over()
 	else:
 		settle = _run.settle_round(win, "battle")
@@ -1992,6 +2027,8 @@ func _finish_battle(win: bool) -> void:
 		settle["hunt_added"] = int(res.get("added", 0)) if not res.is_empty() else 0
 		settle["hunt_total"] = _run.hunt_points
 		settle["hunt_rewards"] = res.get("rewards", []) if not res.is_empty() else []
+		if _run.run_flow:
+			settle["gold_after"] = _run.gold
 	_run.last_settle = settle
 	_result_text = _settle_text(settle)
 	_sfx_play("victory" if win else "defeat")
@@ -2104,6 +2141,8 @@ func _snapshot_player_board() -> void:
 			"equips": u.equips.duplicate(),
 			"perm_hp": u.perm_hp,
 			"perm_hp_relic": u.perm_hp_relic,
+			"next_hp_cut": u.next_hp_cut,
+			"next_silence": u.next_silence,
 			"stats": {
 				"hp": u.max_hp,
 				"atk": u.atk,
@@ -2245,7 +2284,18 @@ func _settle_text(s: Dictionary) -> String:
 	var reward_choices := int(s.get("reward_choices", 0))
 	if reward_choices > 0:
 		lines.append(RunFlowText.SETTLE_REWARD_CHOICES % reward_choices)
+	for bet: Dictionary in s.get("bets", []):
+		var bet_name := str(RunEvents.row(str(bet["event"])).get("name_zh", ""))
+		lines.append(RunFlowText.SETTLE_BET_WON % [bet_name, RunEvents.bet_prize(bet)] if bool(bet["won"])
+			else RunFlowText.SETTLE_BET_LOST % [bet_name, RunEvents.bet_goal(bet)])
 	var hunt_rewards: Variant = s.get("hunt_rewards", [])
+	if _run.run_flow and int(s.get("hunt_added", 0)) > 0:
+		lines.append(RunFlowText.SETTLE_HUNT_POINTS % [int(s["hunt_added"]), int(s.get("hunt_total", 0))])
+		for rw: Dictionary in hunt_rewards:
+			if str(rw.get("kind", "")) == "gold":
+				lines.append(RunFlowText.SETTLE_HUNT_GOLD % int(rw.get("amount", 0)))
+			elif str(rw.get("kind", "")) == "relic":
+				lines.append(RunFlowText.SETTLE_HUNT_RELIC % str(RunRelics.row(str(rw.get("id", ""))).get("name_zh", "")))
 	if hunt_rewards is Array:
 		for raw_rw: Variant in (hunt_rewards as Array):
 			if raw_rw is Dictionary and str((raw_rw as Dictionary).get("kind", "")) == "equipment":
@@ -2327,27 +2377,32 @@ func _open_pending_reward() -> void:
 	var raw_options: Variant = reward.get("options", [])
 	if raw_options is Array:
 		for raw_id: Variant in (raw_options as Array):
-			var id := str(raw_id)
-			var row: Dictionary = DataLoader.get_equipment(id)
-			if row.is_empty():
-				continue
-			var col: Color = _hud._equip_color(row) if _hud != null else Color("f4ead6")
-			cards.append({
-				"icon_row": row,
-				"name": str(row.get("name_zh", id)),
-				"color": col,
-				"tag": _equip_tag(id),
-				"body": _equip_tooltip_text(row),
-			})
+			if not DataLoader.get_equipment(str(raw_id)).is_empty():
+				cards.append(_equip_card(str(raw_id)))
 	if cards.is_empty():
 		return
-	var title_fmt := RunFlowText.CHOICE_HUNT_TITLE \
-		if str(reward.get("source", "")) == "hunt" else RunFlowText.CHOICE_REWARD_TITLE
+	var title_fmt := RunFlowText.CHOICE_REWARD_TITLE
+	match str(reward.get("source", "")):
+		"hunt":
+			title_fmt = RunFlowText.CHOICE_HUNT_TITLE
+		"event":
+			title_fmt = RunFlowText.CHOICE_EVENT_TITLE
 	var title := title_fmt % [rarity, cards.size()]
-	var skip_text := RunFlowText.CHOICE_SKIP % int(
+	var skip_text := "" if RunState.must_pick(reward) else RunFlowText.CHOICE_SKIP % int(
 		reward.get("skip_gold", Economy.GEAR_REWARD_SKIP_GOLD))
 	_choice_panel.open(title, cards, skip_text)
 	queue_redraw()
+
+
+func _equip_card(id: String) -> Dictionary:
+	var row: Dictionary = DataLoader.get_equipment(id)
+	return {
+		"icon_row": row,
+		"name": str(row.get("name_zh", id)),
+		"color": _hud._equip_color(row) if _hud != null else Color("f4ead6"),
+		"tag": _equip_tag(id),
+		"body": _equip_tooltip_text(row),
+	}
 
 
 func _open_relic_reward(reward: Dictionary) -> void:
@@ -2541,7 +2596,17 @@ func _open_visit_panel() -> void:
 	if _run.is_event():
 		title = str(RunEvents.row(_event_id()).get("name_zh", ""))
 	var skip := RunFlowText.VISIT_LEAVE
-	if _visit_unit_choice >= 0:
+	if not _visit_pick.is_empty() and not bool(_visit_pick["make"]):
+		var picking := _run.event_choices()[int(_visit_pick["choice"])]
+		_choice_panel.open_prompt("%s：%s" % [picking["title"], picking["text"]], _pick_text(picking),
+			RunFlowText.PICK_MAKE if picking.has("remake") else RunFlowText.PICK_OK,
+			_visit_pick["unit"] != null or str(_visit_pick["gear"]) != "")
+		queue_redraw()
+		return
+	if not _visit_pick.is_empty():
+		title = RunFlowText.PICK_MAKE_TITLE % _equip_name(str(_visit_pick["gear"]))
+		skip = RunFlowText.VISIT_BACK
+	elif _visit_unit_choice >= 0:
 		title = RunFlowText.VISIT_PICK_UNIT
 		skip = RunFlowText.VISIT_BACK
 	elif _run.is_event() and not RunEvents.can_leave(_event_id()):
@@ -2558,23 +2623,121 @@ func _event_id() -> String:
 
 ## 买卖、换装备以后，能不能选会变，卡片跟着更新。
 func _refresh_visit_panel() -> void:
-	if _run.is_visit_open() and _choice_panel != null and _choice_panel.visible:
-		_choice_panel.set_cards(_visit_cards())
+	if not _run.is_visit_open() or _choice_panel == null or not _choice_panel.visible:
+		return
+	if not _visit_pick.is_empty():
+		# 选中的人被卖掉、装备被穿走或锻造掉了：回到还没选的样子。
+		var i := int(_visit_pick["choice"])
+		if _visit_pick["unit"] != null and not _run.event_targets(i, _units).has(_visit_pick["unit"]):
+			_visit_pick["unit"] = null
+		if str(_visit_pick["gear"]) != "" and _run.event_gear_reason(i, _visit_pick["gear"]) != "":
+			_visit_pick["gear"] = ""
+			_visit_pick["make"] = false
+		if not bool(_visit_pick["make"]):
+			_open_visit_panel()
+			return
+	_choice_panel.set_cards(_visit_cards())
+
+
+## 提示条第二行：还没选就说点哪里，选了就说选了谁、会怎样。
+func _pick_text(choice: Dictionary) -> String:
+	if RunEvents.needs_gear(choice):
+		if str(_visit_pick["gear"]) != "":
+			return RunFlowText.PICK_CHOSEN % _equip_name(str(_visit_pick["gear"]))
+		return RunFlowText.PICK_GEAR % ("优质" if RunEvents.gear_tier(choice) == "quality" else "基础")
+	var u: BattleUnit = _visit_pick["unit"]
+	if u == null:
+		return RunFlowText.PICK_UNIT_BOARD if RunEvents.only_on_board(choice) else RunFlowText.PICK_UNIT
+	var parts := PackedStringArray([RunFlowText.PICK_CHOSEN % (RunFlowText.PICK_UNIT_NAME % [_display_name(u), u.star])])
+	if choice.has("cost_unit"):
+		parts.append(RunFlowText.PICK_LOSE)
+	if choice.has("unit_star_up"):
+		parts.append(RunFlowText.PICK_STAR % (u.star + 1))
+	if choice.has("unit_perm_hp"):
+		parts.append(str(RunEvents.TEXT_FORMS["unit_perm_hp"]) % int(choice["unit_perm_hp"]))
+	if choice.has("unit_hp_cut"):
+		parts.append(RunFlowText.PICK_NEXT % (str(RunEvents.TEXT_FORMS["unit_hp_cut"]) % (u.next_hp_cut + int(choice["unit_hp_cut"]))))
+	if choice.has("unit_silence"):
+		parts.append(RunFlowText.PICK_NEXT % str(RunEvents.TEXT_WORDS["unit_silence"]))
+	return "，".join(parts)
+
+
+## 选目标时点场上、备战席或背包；点到能选的东西返回 true，不再当成拖动。
+func _pick_click(pos: Vector2) -> bool:
+	var i := int(_visit_pick["choice"])
+	var choice := _run.event_choices()[i]
+	var reason := ""
+	if RunEvents.needs_gear(choice):
+		var row := _inventory_row_at(pos)
+		if row.is_empty():
+			return false
+		reason = _run.event_gear_reason(i, str(row["id"]))
+		if reason == "":
+			_visit_pick["gear"] = str(row["id"])
+	else:
+		var u := _unit_at_screen(pos)
+		if u == null:
+			u = _bench_unit_at_screen(pos)
+		if u == null or u.side != 0:
+			return false
+		reason = RunEvents.unit_reason(choice, u, _units.has(u))
+		if reason == "":
+			_visit_pick["unit"] = u
+	if reason != "":
+		_error_hint(reason)
+		return true
+	_sfx_ui("ui_click")
+	_open_visit_panel()
+	return true
+
+
+func _on_pick_confirmed() -> void:
+	if _visit_pick.is_empty():
+		return
+	var i := int(_visit_pick["choice"])
+	var choice := _run.event_choices()[i]
+	if (_visit_pick["unit"] == null and RunEvents.needs_unit(choice)) \
+			or (str(_visit_pick["gear"]) == "" and RunEvents.needs_gear(choice)):
+		_error_hint(_pick_text(choice))
+		return
+	if choice.has("remake"):
+		_snapshot_player_board()
+		_visit_pick["make"] = true
+		_sfx_ui("ui_click")
+		_open_visit_panel()
+		return
+	_claim_visit(i, 0, _visit_pick)
+
+
+func _claim_visit(i: int, unit_pick: int = 0, pick: Dictionary = {}) -> void:
+	var lost: BattleUnit = pick.get("unit", null) if _run.event_choices()[i].has("cost_unit") else null
+	var reason := _run.claim_event(i, unit_pick, pick, _units)
+	if reason != "":
+		_error_hint(reason)
+		return
+	if lost != null and _units.has(lost):
+		_remove_board_unit(lost)
+	_try_merge_all()
+	_update_visuals()
+	_finish_visit()
 
 
 func _visit_cards() -> Array:
 	if _run.is_rest():
 		return _rest_cards()
 	var cards: Array = []
-	if _visit_unit_choice >= 0:
-		var choice := _run.event_choices()[_visit_unit_choice]
-		for id: Variant in choice["gain_units"]:
-			cards.append(_with_reason(_unit_card(str(id), int(choice.get("gain_star", 1))),
-				_run.event_choice_reason(_visit_unit_choice)))
+	if not _visit_pick.is_empty():
+		var picking := int(_visit_pick["choice"])
+		for id: String in _run.event_remakes(picking, str(_visit_pick["gear"])):
+			cards.append(_with_reason(_equip_card(id), _run.event_choice_reason(picking, _units)))
 		return cards
-	var list := _run.event_choices()
-	for i in list.size():
-		cards.append(_with_reason(_event_card(list[i]), _run.event_choice_reason(i)))
+	if _visit_unit_choice >= 0:
+		var star := int(_run.event_choices()[_visit_unit_choice].get("gain_star", 1))
+		for id: String in _run.event_unit_ids(_visit_unit_choice):
+			cards.append(_with_reason(_unit_card(id, star), _run.event_choice_reason(_visit_unit_choice, _units)))
+		return cards
+	for i in _run.event_choices().size():
+		cards.append(_with_reason(_event_card(i), _run.event_choice_reason(i, _units)))
 	return cards
 
 
@@ -2587,7 +2750,8 @@ func _with_reason(card: Dictionary, reason: String) -> Dictionary:
 
 
 ## 事件选项：标题 + 花什么得什么 + 得到的东西有什么用。
-func _event_card(choice: Dictionary) -> Dictionary:
+func _event_card(index: int) -> Dictionary:
+	var choice := _run.event_choices()[index]
 	var card := {
 		"name": str(choice.get("title", "")),
 		"badge": str(choice.get("title", "")).left(1),
@@ -2621,9 +2785,26 @@ func _event_card(choice: Dictionary) -> Dictionary:
 		var useless := _relic_unusable(relic)
 		if useless != "":
 			card["note"] = RunFlowText.RELIC_UNUSABLE % useless
-	var units: Array = choice.get("gain_units", [])
+	if choice.has("cost_unit"):
+		details.append(RunFlowText.VISIT_GEAR_BACK)
+	if RunEvents.only_on_board(choice):
+		details.append(RunFlowText.VISIT_STICKY)
+	if choice.has("remake"):
+		details.append(RunFlowText.VISIT_REMAKE)
+	if str(choice.get("bet", "")) == RunEvents.BET_LEADER:
+		var leader := RunEvents.leader(_units)
+		if leader != null:
+			details.append(RunFlowText.VISIT_LEADER % _display_name(leader))
+	if choice.has("sign_ledger"):
+		details.append(RunFlowText.VISIT_LEDGER % [" / ".join(PackedStringArray(RunState.HUNT_THRESHOLDS_FLOW.map(
+			func(n: int) -> String: return str(n)))), RunState.HUNT_GOLD_REWARD,
+			RunRelics.row(RunState.HUNT_RELIC_ID).get("name_zh", "")])
+	var units := _run.event_unit_ids(index)
 	if not units.is_empty():
 		card["tag"] = RunFlowText.VISIT_TAG_UNIT
+	if units.size() > 1:
+		details.append(RunFlowText.VISIT_UNITS % "、".join(PackedStringArray(units.map(func(id: String) -> String:
+			return str(DataLoader.get_character(id).get("name_zh", id))))))
 	if units.size() == 1:
 		var unit := _unit_card(str(units[0]), int(choice.get("gain_star", 1)))
 		card["color"] = unit["color"]
@@ -2670,23 +2851,30 @@ func _on_visit_chosen(index: int) -> void:
 	if _run.is_rest():
 		_on_rest_chosen(index)
 		return
+	if not _visit_pick.is_empty():
+		var picking := int(_visit_pick["choice"])
+		var gear := str(_visit_pick["gear"])
+		_claim_visit(picking, 0, {"gear": gear, "make": _run.event_remakes(picking, gear)[index]})
+		return
 	var choice_i := _visit_unit_choice if _visit_unit_choice >= 0 else index
-	var reason := _run.event_choice_reason(choice_i)
+	var reason := _run.event_choice_reason(choice_i, _units)
 	if reason != "":
 		_error_hint(reason)
 		return
 	# 能招的不止 1 名时，先挑人再付钱；可以返回。
-	if _visit_unit_choice < 0 and (_run.event_choices()[index].get("gain_units", []) as Array).size() > 1:
+	if _visit_unit_choice < 0 and _run.event_unit_ids(index).size() > 1:
 		_visit_unit_choice = index
 		_sfx_ui("ui_click")
 		_open_visit_panel()
 		return
-	reason = _run.claim_event(choice_i, index if _visit_unit_choice >= 0 else 0)
-	if reason != "":
-		_error_hint(reason)
+	var choice := _run.event_choices()[choice_i]
+	if RunEvents.needs_unit(choice) or RunEvents.needs_gear(choice):
+		_visit_pick = {"choice": choice_i, "unit": null, "gear": "", "make": false}
+		_close_info()
+		_sfx_ui("ui_click")
+		_open_visit_panel()
 		return
-	_try_merge_all()
-	_finish_visit()
+	_claim_visit(choice_i, index if _visit_unit_choice >= 0 else 0)
 
 
 func _on_rest_chosen(index: int) -> void:
@@ -2715,6 +2903,14 @@ func _on_rest_forged() -> void:
 
 
 func _on_visit_skipped() -> void:
+	if not _visit_pick.is_empty():
+		if bool(_visit_pick["make"]):
+			_visit_pick["make"] = false
+		else:
+			_visit_pick = {}
+		_sfx_ui("ui_click")
+		_open_visit_panel()
+		return
 	if _visit_unit_choice >= 0:
 		_visit_unit_choice = -1
 		_sfx_ui("ui_click")
@@ -2727,12 +2923,37 @@ func _on_visit_skipped() -> void:
 ## 选完收起面板并马上存档；之后还能买人、锻造、布阵，再点“下一格”。
 func _finish_visit(sound: String = "ui_buy") -> void:
 	_visit_unit_choice = -1
+	_visit_pick = {}
 	if sound != "":
 		_sfx_ui(sound)
 	_choice_panel.close()
 	_clamp_inventory_page()
 	_save_run()
 	queue_redraw()
+
+
+## 下一场的变化，一条一句：整队的在前，单人的代价在后。
+func _next_fight_lines() -> Array[String]:
+	if not _run.run_flow or _run.is_settle() or _run.is_game_over():
+		return []
+	var out := RunEvents.next_lines(_run.next_fight)
+	for u: BattleUnit in _run._own_units(_units):
+		var text := RunEvents.unit_cost_text(u)
+		# 战斗中只说场上的，备战席的代价这一场用不上。
+		if text != "" and (not _run.is_battle() or _units.has(u)):
+			out.append(RunFlowText.NEXT_UNIT % [_display_name(u), text])
+	return out
+
+
+## 押了首领的那一场，谁是首领；没押返回 null。
+func _bet_leader() -> BattleUnit:
+	if not (_run.next_fight.get("bets", []) as Array).any(func(bet: Dictionary) -> bool:
+			return str(bet["kind"]) == RunEvents.BET_LEADER):
+		return null
+	var rule := _event_rule()
+	if _run.is_battle() and rule != null:
+		return rule.leader()
+	return RunEvents.leader(_units)
 
 
 ## 商店里卖装备：RunState 改状态，棋盘单位同步卸下，马上存档，避免重进重复拿钱。
@@ -3360,7 +3581,7 @@ func _buy_card_to_board(index: int, cell: Vector2i) -> bool:
 	if card.is_empty():
 		return false
 	if not _can_deploy_more():
-		_error_hint("人口已满（%d/%d），先升级或下阵" % [_board_population(), _run.population_cap()])
+		_error_hint(_pop_full_text())
 		print("[shop] 人口已满，无法上阵")
 		return false
 	if _run.run_flow and cell.x >= RunRoute.FRONT_COL:
@@ -3401,7 +3622,7 @@ func _bench_to_board(slot: int, cell: Vector2i) -> bool:
 		if target != null:
 			return _swap_bench_with_board(slot, target)
 	if not _can_deploy_more():
-		_error_hint("人口已满（%d/%d），先升级或下阵" % [_board_population(), _run.population_cap()])
+		_error_hint(_pop_full_text())
 		print("[bench] 人口已满，无法上阵")
 		return false
 	if _run.run_flow and cell.x >= RunRoute.FRONT_COL:
@@ -3497,6 +3718,8 @@ func _merge_after_battle() -> Array:
 		u.atk = int(st["atk"])
 		u.perm_hp = int(snap.get("perm_hp", 0))
 		u.perm_hp_relic = int(snap.get("perm_hp_relic", 0))
+		u.next_hp_cut = int(snap.get("next_hp_cut", 0))
+		u.next_silence = bool(snap.get("next_silence", false))
 		for eqp_id: Variant in snap.get("equips", []):
 			u.equips.append(str(eqp_id))
 		team.append(u)
@@ -3523,6 +3746,8 @@ func _merge_after_battle() -> Array:
 			snap["equips"] = keep_unit.equips.duplicate()
 			snap["perm_hp"] = keep_unit.perm_hp
 			snap["perm_hp_relic"] = keep_unit.perm_hp_relic
+			snap["next_hp_cut"] = keep_unit.next_hp_cut
+			snap["next_silence"] = keep_unit.next_silence
 			st["hp"] = keep_unit.max_hp
 			st["atk"] = keep_unit.atk
 		gone.sort()
@@ -4376,6 +4601,10 @@ func _handle_input(event: InputEvent) -> void:
 						_sfx_ui("ui_click")
 						get_viewport().set_input_as_handled()
 						return
+					if not _visit_pick.is_empty():
+						_on_visit_skipped()
+						get_viewport().set_input_as_handled()
+						return
 					_open_pause_menu()
 					get_viewport().set_input_as_handled()
 					return
@@ -4427,6 +4656,9 @@ func _handle_input(event: InputEvent) -> void:
 		return
 	if _choice_panel != null and _choice_panel.visible and not _forge_open:
 		if _choice_panel.handle_input(event):
+			return
+		if _choice_panel.is_prompt() and mb.button_index == MOUSE_BUTTON_LEFT \
+				and not (_info_panel.visible and _info_panel.get_global_rect().has_point(pos)) and _pick_click(pos):
 			return
 	if _forge_open and _forge_panel != null:
 		if _forge_panel.handle_input(event):
@@ -4844,10 +5076,17 @@ func _refresh_info() -> void:
 			who = "%s · %s / %s" % [_side_text(u), row_c.get("race", ""), row_c.get("class", "")]
 	_info_meta.text = "%s · %d★" % [who, u.star]
 	var per_sec := 1.0 / maxf(0.01, u.atk_speed * TICK_SECONDS)
-	var stack_note := "" if u.stacked_hp <= 0 else "  +%d" % u.stacked_hp
+	var bonus_hp := u.stacked_hp
+	# 永久生命开战才加进最大生命，准备阶段先写在后面。
+	if _run.run_flow and _run.is_prepare() and u.side == 0:
+		bonus_hp += u.perm_hp + u.perm_hp_relic
+	var stack_note := "" if bonus_hp <= 0 else "  +%d" % bonus_hp
 	_info_stats.text = "生命 %d / %d%s\n攻击 %d    护甲 %d\n射程 %d    攻速 %.2f 次/秒" % [
 		u.hp, u.max_hp, stack_note, u.atk, u.defense, u.attack_range, per_sec]
 	_info_damage.text = "本场伤害：造成 %d    承受 %d" % [u.damage_dealt, u.damage_taken]
+	var owed := RunEvents.unit_cost_text(u)
+	if owed != "" and not _run.is_battle():
+		_info_damage.text = RunFlowText.NEXT_INFO % owed
 	_refresh_info_equips(u)
 	var skill := u.skill_id if u.skill_id != "" else "无主动技能"
 	var desc := ""

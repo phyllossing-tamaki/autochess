@@ -303,10 +303,13 @@ static func _shuffled(list: Array[Dictionary], rng: RandomNumberGenerator) -> Ar
 # ---------------------------------------------------------------------------
 
 ## 选项里的对手（side 1，已算星级和强度）；选路卡片和战场共用，保证看到的就是打到的。
-static func build_foes(option: Dictionary) -> Array[BattleUnit]:
+## next_fight：RunState.next_fight，事件让下一场敌人攻击、生命多百分之几。
+static func build_foes(option: Dictionary, next_fight: Dictionary = {}) -> Array[BattleUnit]:
 	var out: Array[BattleUnit] = []
 	var enc := encounter(str(option.get("encounter", "")))
 	var scale := float(option.get("power", 1.0)) * float(enc.get("adj", 1.0))
+	var hp_mult := 1.0 + int(next_fight.get("foe_hp", 0)) / 100.0
+	var atk_mult := 1.0 + int(next_fight.get("foe_atk", 0)) / 100.0
 	var tier := str(option.get("tier", ""))
 	var leader := int(enc.get("leader", -1)) if tier == TIER_HARD or tier == TIER_ELITE else -1
 	var specs: Array = enc.get("units", [])
@@ -330,9 +333,9 @@ static func build_foes(option: Dictionary) -> Array[BattleUnit]:
 		var u := BattleUnit.from_row(row, 1, pos.x, pos.y)
 		u.id = id
 		u.star = clampi(int(spec.get("star", 1)) + (1 if i == leader else 0), 1, 3)
-		u.max_hp = maxi(1, roundi(u.max_hp * Economy.star_hp_mult(u.star) * scale))
+		u.max_hp = maxi(1, roundi(u.max_hp * Economy.star_hp_mult(u.star) * scale * hp_mult))
 		u.hp = u.max_hp
-		u.atk = roundi(u.atk * Economy.star_atk_mult(u.star) * scale)
+		u.atk = roundi(u.atk * Economy.star_atk_mult(u.star) * scale * atk_mult)
 		out.append(u)
 	return out
 

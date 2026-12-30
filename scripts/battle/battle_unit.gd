@@ -58,6 +58,11 @@ var jump_seq: int = 0
 var stacked_hp: int = 0
 var perm_hp: int = 0
 var perm_hp_relic: int = 0
+## 事件代价：他下一次上场时开战生命少百分之几、不能放技能。跟着角色走，真的打过一场才清掉。
+var next_hp_cut: int = 0
+var next_silence: bool = false
+## 本场不能放技能（EventRules 开战时按 next_silence 写入，不进存档）。
+var silenced: bool = false
 ## 变身/法术期间禁止回法力（自然、普攻、受击、装备都不回）。
 var no_mana_gain: bool = false
 ## 开战时数值快照（所有“按开战数值 x%”效果的基准）；0 = 尚未记录。
@@ -225,6 +230,8 @@ func to_dict() -> Dictionary:
 		"stacked_hp": stacked_hp,
 		"perm_hp": perm_hp,
 		"perm_hp_relic": perm_hp_relic,
+		"next_hp_cut": next_hp_cut,
+		"next_silence": next_silence,
 		"start_max_hp": start_max_hp,
 		"start_atk": start_atk,
 		"revives_left": revives_left,
@@ -280,6 +287,8 @@ static func from_dict(data: Dictionary) -> BattleUnit:
 	u.stacked_hp = maxi(0, int(data.get("stacked_hp", 0)))
 	u.perm_hp = maxi(0, int(data.get("perm_hp", 0)))
 	u.perm_hp_relic = maxi(0, int(data.get("perm_hp_relic", 0)))
+	u.next_hp_cut = maxi(0, int(data.get("next_hp_cut", 0)))
+	u.next_silence = bool(data.get("next_silence", false))
 	u.start_max_hp = int(data.get("start_max_hp", 0))
 	u.start_atk = int(data.get("start_atk", 0))
 	u.revives_left = maxi(0, int(data.get("revives_left", 0)))

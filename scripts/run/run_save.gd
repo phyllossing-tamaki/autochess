@@ -263,8 +263,8 @@ static func _valid(data: Dictionary) -> bool:
 			for raw_id: Variant in (raw_options as Array):
 				if typeof(raw_id) != TYPE_STRING or not id_index.has(raw_id):
 					return false
-			# 条款不能跳过，没有选项就会卡住。
-			if RunState.reward_type(rw) == RunState.REWARD_CLAUSE and (raw_options as Array).is_empty():
+			# 条款和事件给的装备不能跳过，没有选项就会卡住。
+			if RunState.must_pick(rw) and (raw_options as Array).is_empty():
 				return false
 	if data.has("clauses") and not _string_array_ok(data["clauses"]):
 		return false
@@ -302,6 +302,14 @@ static func _valid(data: Dictionary) -> bool:
 		return false
 	if data.has("events_seen") and not _string_array_ok(data["events_seen"]):
 		return false
+	if data.has("next_fight") and not RunEvents.next_fight_ok(data["next_fight"]):
+		return false
+	if data.has("event_rolls"):
+		if typeof(data["event_rolls"]) != TYPE_DICTIONARY:
+			return false
+		for ids: Variant in (data["event_rolls"] as Dictionary).values():
+			if not _string_array_ok(ids) or not (ids as Array).all(func(id: String) -> bool: return equipment_index.has(id)):
+				return false
 	if data.has("insurance_repairs"):
 		if not _is_int_val(data["insurance_repairs"]) or int(data["insurance_repairs"]) < 0:
 			return false
@@ -365,6 +373,10 @@ static func _valid_snapshot(snap: Dictionary, chars: Dictionary) -> bool:
 		return false
 	if snap.has("perm_hp_relic") and not _is_int_val(snap.get("perm_hp_relic")):
 		return false
+	if snap.has("next_hp_cut") and (not _is_int_val(snap["next_hp_cut"]) or int(snap["next_hp_cut"]) < 0):
+		return false
+	if snap.has("next_silence") and typeof(snap["next_silence"]) != TYPE_BOOL:
+		return false
 	if snap.has("equips") and not _string_array_ok(snap.get("equips")):
 		return false
 	if snap.has("stats"):
@@ -398,7 +410,7 @@ static func _valid_bench_entry(entry: Dictionary, chars: Dictionary) -> bool:
 			return false
 		for k: String in ["side", "star", "max_hp", "hp", "shield", "atk", "defense",
 				"attack_range", "move_ticks", "max_mana", "mana", "cast_time", "cast_cd",
-				"stacked_hp", "perm_hp", "perm_hp_relic", "start_max_hp", "start_atk",
+				"stacked_hp", "perm_hp", "perm_hp_relic", "next_hp_cut", "start_max_hp", "start_atk",
 				"revives_left", "damage_dealt", "damage_taken", "x", "y", "state",
 				"move_cd", "footprint", "attack_seq", "move_seq", "cast_seq"]:
 			if u.has(k) and not _is_num(u.get(k)):
@@ -407,7 +419,7 @@ static func _valid_bench_entry(entry: Dictionary, chars: Dictionary) -> bool:
 				"skill_amp", "crit_chance", "lifesteal", "atk_cd"]:
 			if u.has(k) and not _is_num(u.get(k)):
 				return false
-		for k: String in ["summoned", "is_token"]:
+		for k: String in ["summoned", "is_token", "next_silence"]:
 			if u.has(k) and typeof(u.get(k)) != TYPE_BOOL:
 				return false
 		for k: String in ["job", "skill_id"]:

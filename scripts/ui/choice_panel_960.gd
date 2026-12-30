@@ -5,11 +5,17 @@ extends PixelCanvas960
 
 signal chosen(index: int)
 signal skipped()
+## 提示条上点了“确定”。
+signal confirmed()
 
 const PANEL_RECT := Rect2(148, 40, 652, 336)
 const TOGGLE_RECT := Rect2(722, 49, 64, 24)
 const COLLAPSED_RECT := Rect2(148, 40, 104, 28)
 const SKIP_RECT := Rect2(590, 49, 120, 24)
+## 提示条：选棋盘、备战席或背包里的东西时，面板收成这一条，下面全都看得见、点得到。
+const PROMPT_RECT := Rect2(148, 36, 652, 46)
+const PROMPT_OK_RECT := Rect2(662, 47, 64, 24)
+const PROMPT_BACK_RECT := Rect2(732, 47, 60, 24)
 const CARD_X0 := 160.0
 const CARD_Y := 80.0
 const CARD_W := 204.0
@@ -25,6 +31,10 @@ var _collapsed_text := ""
 var _subtitle := ""
 ## 模态：展开和收起时都不让点击漏给别处。事件和休息处不是模态，还能买人、换装备。
 var _modal := true
+var _prompt := false
+var _prompt_text := ""
+var _ok_text := ""
+var _ok_ready := false
 
 
 func _process(_delta: float) -> void:
@@ -38,12 +48,29 @@ func open(title: String, cards: Array, skip_text: String, subtitle: String = "",
 	_subtitle = subtitle
 	_collapsed_text = collapsed_text
 	_modal = modal
+	_prompt = false
 	set_cards(cards)
 	_skip_text = skip_text
 	_collapsed = false
 	visible = true
 	_last_mouse = Vector2.INF
 	queue_redraw()
+
+
+## 收成提示条：title 是选了哪一项，text 是接下来点哪里或已经选了谁。
+func open_prompt(title: String, text: String, ok_text: String, ok_ready: bool) -> void:
+	_title = title
+	_prompt_text = text
+	_ok_text = ok_text
+	_ok_ready = ok_ready
+	_prompt = true
+	_collapsed = false
+	visible = true
+	queue_redraw()
+
+
+func is_prompt() -> bool:
+	return visible and _prompt
 
 
 ## 只换卡片内容（能不能选变了），收起状态和鼠标不动。
@@ -58,6 +85,7 @@ func set_cards(cards: Array) -> void:
 func close() -> void:
 	visible = false
 	_collapsed = false
+	_prompt = false
 	queue_redraw()
 
 
@@ -76,6 +104,8 @@ func card_count() -> int:
 func _hover_index(pos: Vector2) -> int:
 	if not visible or _collapsed:
 		return -1
+	if _prompt:
+		return 3 if PROMPT_OK_RECT.has_point(pos) else (4 if PROMPT_BACK_RECT.has_point(pos) else -1)
 	if TOGGLE_RECT.has_point(pos):
 		return 1
 	if _skip_text != "" and SKIP_RECT.has_point(pos):
@@ -92,6 +122,15 @@ func handle_input(event: InputEvent) -> bool:
 	if not (event is InputEventMouseButton):
 		return false
 	var mb := event as InputEventMouseButton
+	if _prompt:
+		if mb.button_index == MOUSE_BUTTON_LEFT and mb.pressed:
+			if PROMPT_OK_RECT.has_point(mb.position):
+				confirmed.emit()
+				return true
+			if PROMPT_BACK_RECT.has_point(mb.position):
+				skipped.emit()
+				return true
+		return PROMPT_RECT.has_point(mb.position)
 	if _collapsed:
 		if mb.button_index == MOUSE_BUTTON_LEFT and mb.pressed \
 				and COLLAPSED_RECT.has_point(mb.position):
@@ -122,6 +161,9 @@ func handle_input(event: InputEvent) -> bool:
 func _draw() -> void:
 	if not visible:
 		return
+	if _prompt:
+		_draw_prompt()
+		return
 	if _collapsed:
 		var hot := COLLAPSED_RECT.has_point(_last_mouse)
 		_box(COLLAPSED_RECT, Color("302632"), GOLD if hot else BRONZE)
@@ -144,6 +186,23 @@ func _draw() -> void:
 		GOLD if hot_toggle else TEXT, TOGGLE_RECT.size.x, HORIZONTAL_ALIGNMENT_CENTER)
 	for i in _cards.size():
 		_draw_card(i)
+
+
+func _draw_prompt() -> void:
+	_panel(PROMPT_RECT, INK, GOLD)
+	var at := PROMPT_RECT.position + Vector2(12, 7)
+	var w := PROMPT_OK_RECT.position.x - at.x - 10.0
+	_t(at, _fit_text(_title, w), MUTED)
+	_t(at + Vector2(0, 18), _fit_text(_prompt_text, w), GOLD if _ok_ready else TEXT)
+	var ok_hot := _ok_ready and PROMPT_OK_RECT.has_point(_last_mouse)
+	_box(PROMPT_OK_RECT, Color("8a3226") if _ok_ready else Color("302632"),
+		GOLD if ok_hot else (BRONZE_HI if _ok_ready else BRONZE))
+	_t(PROMPT_OK_RECT.position + Vector2(0, 6), _ok_text, TEXT if _ok_ready else OFF_COLOR,
+		PROMPT_OK_RECT.size.x, HORIZONTAL_ALIGNMENT_CENTER)
+	var back_hot := PROMPT_BACK_RECT.has_point(_last_mouse)
+	_box(PROMPT_BACK_RECT, Color("2b2431"), GOLD if back_hot else BRONZE)
+	_t(PROMPT_BACK_RECT.position + Vector2(0, 6), RunFlowText.VISIT_BACK, GOLD if back_hot else TEXT,
+		PROMPT_BACK_RECT.size.x, HORIZONTAL_ALIGNMENT_CENTER)
 
 
 func _draw_card(i: int) -> void:

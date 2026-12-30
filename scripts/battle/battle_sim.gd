@@ -443,7 +443,7 @@ func _update_unit(u: BattleUnit) -> void:
 	if u.move_cd > 0:
 		u.move_cd -= 1
 
-	if u.max_mana > 0 and u.skill_id != "" and u.mana >= u.max_mana:
+	if u.max_mana > 0 and u.skill_id != "" and u.mana >= u.max_mana and not u.silenced:
 		u.state = BattleUnit.State.CAST
 		u.cast_cd = u.cast_time
 		u.cast_seq += 1

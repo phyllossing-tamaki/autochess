@@ -104,7 +104,7 @@ func _rebuild_cards() -> void:
 		var foes: Array[BattleUnit] = []
 		var syn_text := RunFlowText.ROUTE_SYNERGY_NONE
 		if not is_quiet:
-			foes = RunRoute.build_foes(option)
+			foes = RunRoute.build_foes(option, _run.next_fight)
 			var active := SynergyCalculator.active(foes, syn_rows, char_rows)
 			var parts: Array[String] = []
 			for s: Dictionary in active:

@@ -15,7 +15,7 @@
 | 箭雨（精灵 + 游侠） | 已进游戏 | `docs/bd_jianyu.md`、实测 `docs/bd_jianyu_test.md` | `run_arrow.bat`、`run_musket.bat`、`run_ranger.bat` |
 | 符文工坊（矮人 + 战士 + 新职业重甲） | 已进游戏 | `docs/bd_fuwen.md`、实测 `docs/bd_fuwen_test.md` | `run_rune.bat`、`run_bear.bat`、`run_axe.bat`、`run_sweep.bat` |
 
-8 个流派都已提交推送（见 git log）。装备共 77 件、角色 52 名，测试现在是 50 项。**阶段 1、2 已做完；阶段 3（事件、遗物、条款）第 1、2 步已验收，下一步是第 3 步。** 符文返工用子会话 `ses_d3f3f488fffeRpQpMjEzGdiTFt`；规格 `docs/_local/rune_runtime_spec.md`、改动前基线 `docs/_local/rune_baseline_before.json`、原型参考值 `docs/_local/rune_proto_ref.txt` 只在本机。
+8 个流派都已提交推送（见 git log）。装备共 77 件、角色 52 名，测试现在是 50 项。**阶段 1、2 已做完；阶段 3（事件、遗物、条款）第 1、2、3 步已验收，下一步是第 4 步。** 符文返工用子会话 `ses_d3f3f488fffeRpQpMjEzGdiTFt`；规格 `docs/_local/rune_runtime_spec.md`、改动前基线 `docs/_local/rune_baseline_before.json`、原型参考值 `docs/_local/rune_proto_ref.txt` 只在本机。
 
 ## 两个新会话的起点
 
@@ -49,7 +49,7 @@
 - `_run.board` 只在存档或拍快照时更新。界面要读角色身上的装备时，先调 `_snapshot_player_board()`，否则刚取下的装备会列两次。
 - `forge_from` 只用来继承属性，不是配方；配方看 `GearRules`。
 
-**阶段 3（事件、休息处、遗物、条款）：设计稿 `docs/event_relic_clause_design.md` v0.2，分 4 步（第 10.3 节）。第 1、2 步用户 2026-12-30 已验收；下一步是第 3 步（6.3 的 5 种新机制，开放全部事件）。**
+**阶段 3（事件、休息处、遗物、条款）：设计稿 `docs/event_relic_clause_design.md` v0.2，分 4 步（第 10.3 节）。第 1、2、3 步用户 2026-12-30 已验收（23 个事件全部开放）；下一步是第 4 步：试算脚本学会走新内容、正式试算、调 Boss、总验收。**
 - 第 1 步：第 6 格 3 支精英必打、打赢给遗物 3 选 1、第 6 回合后签条款、顶栏下面的遗物条款条、人寿险和连带责任、存档。抽取和开关在 `scripts/run/run_clauses.gd`、`run_relics.gd`，人寿险在 `scripts/battle/rules/clause_rules.gd`；测试 `test_clauses.gd`，截图 `capture_clauses.gd`。
 - 待选奖励 `pending_rewards` 带 `type`（`relic` / `clause`，没有就是装备），顺序固定装备 → 遗物 → 条款；条款不能跳过。
 - 遗物“需要什么”写在 `RunRelics.NEEDS`，不在 `relics.json`（飞书导出会覆盖）。加新遗物要同时补这里和 `ICON_CHARS`。
@@ -58,7 +58,11 @@
 - 免赔额挡所有掉血（用户定）：不走 `modify_damage` 的掉血都要先过 `BattleSim.loss_after_block()`，以后新加掉血入口也要接上。
 - 卡片和悬停说明的换行用 `PixelCanvas960._wrap_text()`，数字不拆行、标点不落行首。
 - 第 2 步：随机路线（`RunRoute.plan` 按种子一次排好整段）、事件（`scripts/run/run_events.gd`）、休息处三项、赔付每档只领 1 次。测试 `test_events.gd`，截图 `capture_events.gd`。
-- 事件只开放 002、006、007、008。第 3 步做完一种新机制，就把 `data/events.json` 里对应选项的 `todo` 换成真字段；一个事件的 `todo` 全没了就自动开放，还要补 `effect_zh` 一句话。
+- 第 3 步：下一场改动、选角色/装备、失去角色、升星、赌约。字段见 `docs/data_schema.md` §3.7；抽取、校验、文字在 `run_events.gd`，付代价拿奖励在 `RunState.claim_event`，战斗里扣生命和禁技能在 `scripts/battle/rules/event_rules.gd`，选目标的提示条是 `ChoicePanel960.open_prompt`（状态在 `battle_960._visit_pick`）。
+- 单人代价（开战生命 -X%、禁技能）只能选场上的，换下场躲不掉，真的打过一场才清（用户 2026-12-30 定）；三合一会把代价带过去。同一人开战生命最多叠到 -90%（用户定）。
+- 押注首领只看首领活没活到最后，那场打输了也给开山斧（用户 2026-12-30 定）。
+- 整队改动记在 `RunState.next_fight`，离开这场战斗时（`leave_node`）才清，这样结算画面读档时对手数值不变；逛商店、休息、进事件都不清。
+- 积分簿门槛：正式流程 12 / 25 / 50 / 100，试玩入口仍是 20 / 50 / 90 / 140。
 - “同局不重复”按**在选路卡上出现过**算（`events_seen`），没走进去也算用过（用户 2026-12-30 定）。休息处有“离开”，老兵酒馆招人挑定才扣钱、可以返回，也都是用户定的。
 - 事件和休息处的面板不挡点击，玩家可以先卖人、卖装备再选；选没选过看 `visit_done`，没选不能走下一格。
 - 试算脚本还不会去事件和休息处，第 4 步补。
@@ -149,7 +153,7 @@
 - 符文待调：清单在 `docs/bd_fuwen.md` §12。最突出的是三星斧手 94%、火枪手 + 万箭弓、符文战锤（+34～54）、符文王冠（+29～50）、矮人转给巨熊凑满 6 矮人（39% → 89%）；重甲低费队偏弱。
 - 狩猎待调：清单在 `docs/bd_shoulie.md` §13，**积分簿的计分是用户点名要调的**（数值集中在 `scripts/run/run_state.gd` 的 `HUNT_*`）。刺客羁绊改掉、哥布林改成战士后，战帮铺满棋盘从 51% 掉到 40%，用户定留到最后调，候选改法是杂兵攻击 8 → 10。
 - 偏弱：蚀心杖、饮血剑、猩红战靴。可能偏强：铁壁反击、叠生命三件套。等用户试玩后调。
-- 新装备、遗物、条款没有图标（遗物、条款先用底色加 1 个字）；事件只开放了 4 个，其余 19 个等阶段 3 第 3 步。
+- 新装备、遗物、条款没有图标（遗物、条款先用底色加 1 个字）；很多装备也还是宝箱占位图。
 - 遗物待调：白骨王座、殉誓徽、群葬坑、祖传铁砧测不出提升；干涸圣杯（+12）、守墓人提灯（+8）偏强。条款在第 1 段普遍偏弱。
 - 飞书正式表是旧数据，同步前不要跑 `tools/feishu/export.mjs`，会覆盖本地新数据。
 - 飞书评审表 04 页最后两行状态误标“原型已测”，下次更新时改正。

@@ -307,6 +307,7 @@ EFF_AURA_KNIGHT
 | weight | int | 可选 | 权重 |
 | choices | string(JSON) | ✅ | 选项数组，写法见下 |
 | fits | string | ✅ | 和哪些羁绊有关，羁绊名用 `\|` 分隔；抽事件时优先抽已激活羁绊的 |
+| cells | string | 可选 | 只在第几格到第几格出现，如 `2-5`；不写就哪一格都行 |
 | effect_zh / en / ja | string | 可选 | 展示 |
 | tags / note | string | 可选 | |
 
@@ -318,10 +319,24 @@ EFF_AURA_KNIGHT
 | `cost_gold` / `cost_insurance` | 40 / 1 | 付出什么，可空 |
 | `gain_equips` / `gain_relic` / `gain_gold` | `["EQP_013"]` / `REL_003` / 40 | 得到什么 |
 | `gain_units` / `gain_star` | `["CH_039","CH_040"]` / 2 | 得 1 名角色，多于 1 名时由玩家挑；星级不填是 1 |
+| `gain_race` + `gain_max_cost` | `亡灵` + 30 | 从这个种族、这个价钱以下的角色里抽 3 名，玩家挑 1 名；同一格每次抽的都一样 |
+| `cost_unit` | true | 失去 1 名角色：20 金以上或 2 星以上，装备回背包，副本还牌池，最后 1 名不能献 |
+| `cost_gear` | true | 用掉背包里 1 件基础装备（转职原型不算） |
+| `remake` | `upgrade` / `swap` | 1 件基础变优质 / 1 件优质换另一件，都是 3 选 1；抽出的 3 件存档，反复看不变 |
+| `unit_perm_hp` / `unit_star_up` | 60 / 30 | 指定的角色永久生命 +60 / 30 金以下的 1 星角色升 2 星（牌池再扣 2 张） |
+| `unit_hp_cut` / `unit_silence` | 30 / true | 指定的角色开战生命 -30%（同一人最多叠到 90%）/ 不能放技能。只能选场上的；代价跟着他，**真的打过一场才清掉** |
+| `foe_atk` / `foe_hp` / `team_hp_cut` / `fewer_units` | 10 / 15 / 20 / 1 | 下一场敌人攻击 +10%、敌人生命 +15%、全队开战生命 -20%、少上 1 人；同一项相加，打完一场清掉 |
+| `bet` + `bet_sec` | `swift` + 12 | 赌约，做到了才给 `gain_equips`：`swift` 几秒内赢、`win` 打赢、`leader` 开战时装备最多的角色活到最后（不要求打赢） |
+| `gain_pick` | `["EQP_001","EQP_003"]` | 只能和 `bet` 一起写：做到后再从里面选 1 件，不能跳过 |
+| `sign_ledger` | true | 签下积分簿 |
 | `todo` | `AB` | 还缺设计稿 6.3 的哪种新机制。带它的事件**整个不出现** |
 | `leave` | true | “离开”，放在跳过按钮上 |
 
-> 每个选项都要有实际效果。事件的一句话介绍写在 `effect_zh`，会显示在选路卡上。`choices` 和 `fits` 只在本地改过，飞书还是旧的，导出会覆盖。
+> `text` 里的写法是固定的（`RunEvents.TEXT_FORMS`、`TEXT_WORDS`），写错校验会提示该怎么写。加新字段要同时改：`CHOICE_KEYS`、`RunState.claim_event`、选不了的原因、卡片说明、存档校验。
+>
+> 存档：整队改动和赌约在 `next_fight`，单人代价在角色和棋盘快照的 `next_hp_cut` / `next_silence`，001 抽出的 3 件在 `event_rolls`；旧存档没有这些字段也能读。
+>
+> 每个选项都要有实际效果。事件的一句话介绍写在 `effect_zh`，会显示在选路卡上。`choices`、`fits`、`cells` 只在本地改过，飞书还是旧的，导出会覆盖。
 
 ### 3.7.1 路线表与对手表（本地配置，不入飞书 12 表）
 

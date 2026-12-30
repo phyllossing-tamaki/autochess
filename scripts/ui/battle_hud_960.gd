@@ -13,6 +13,7 @@ const SYNERGY_MAX_ROWS := 12
 const TOP_RECT_FLOW := Rect2(370, 6, 220, 26)
 ## 顶栏下面的一条：遗物每个 1 格，条款写名字；只在正式流程、有东西时显示。
 const PERK_Y := 35.0
+const NEXT_MAX_W := 222.0
 const PERK_CELL := 20.0
 const PERK_GAP := 2.0
 const PERK_PAD := 4.0
@@ -103,7 +104,7 @@ func _hover_index(pos: Vector2) -> int:
 func _modal_open() -> bool:
 	if b == null:
 		return false
-	return (b._choice_panel != null and b._choice_panel.visible) \
+	return (b._choice_panel != null and b._choice_panel.visible and not b._choice_panel.is_prompt()) \
 		or (b._forge_panel != null and b._forge_panel.visible) \
 		or (b._gear_shop_panel != null and b._gear_shop_panel.visible) \
 		or (b._atlas != null and b._atlas.visible) \
@@ -368,7 +369,7 @@ func _draw() -> void:
 	if b._atlas != null and b._atlas.visible:
 		return
 	var hide_board: bool = b._route_panel != null and b._route_panel.is_expanded()
-	if b._choice_panel != null and b._choice_panel.visible:
+	if b._choice_panel != null and b._choice_panel.visible and not b._choice_panel.is_prompt():
 		hide_board = true
 	if b._forge_open:
 		hide_board = true
@@ -386,6 +387,8 @@ func _draw() -> void:
 	_draw_inventory()
 	_draw_right()
 	_draw_shop()
+	_draw_bench_tags()
+	_draw_pick_marks()
 	_draw_messages()
 	if _run.is_settle() or _run.is_game_over():
 		if b._choice_panel == null or not b._choice_panel.visible:
@@ -437,6 +440,25 @@ func _draw_top() -> void:
 	_t(Vector2(x, y), "保险", MUTED)
 	for i in maxi(RunState.START_INSURANCE, _run.insurance):
 		_policy(Vector2(x + 28 + i * 12, y), i < _run.insurance)
+	var next := _next_hint()
+	if not next.is_empty():
+		var nr: Rect2 = next["rect"]
+		_panel(nr, INK, GOLD if nr.has_point(_last_mouse) else BRONZE)
+		_t(nr.position + Vector2(8, 7), str(next["text"]), BACKLASH_FLOAT_COLOR)
+
+
+## 顶栏左边：下一场和平时不一样的地方；放不下就只写几项，悬停看明细。
+func _next_hint() -> Dictionary:
+	var lines: Array[String] = b._next_fight_lines()
+	if lines.is_empty():
+		return {}
+	var prefix := RunFlowText.NEXT_PREFIX_BATTLE if _run.is_battle() else RunFlowText.NEXT_PREFIX
+	var text := prefix + "，".join(PackedStringArray(lines))
+	if _tw(text) > NEXT_MAX_W - 16.0:
+		text = RunFlowText.NEXT_COUNT % [prefix, lines.size()]
+	var w := _tw(text) + 16.0
+	return {"rect": Rect2(_top_rect().position.x - 6.0 - w, _top_rect().position.y, w, _top_rect().size.y),
+		"text": text, "lines": lines}
 
 
 # ---------------------------------------------------------------------------
@@ -815,9 +837,9 @@ func _draw_shop_info() -> void:
 	x = level_rect.end.x + 10
 	draw_rect(Rect2(x - 10, y + 1, 1, 11), Color("4b3f45"))
 	var pop: int = b._board_population()
-	var cap := _run.population_cap()
+	var cap := _run.deploy_cap()
 	_t(Vector2(x, y), RunFlowText.INFO_POPULATION, MUTED)
-	_t(Vector2(x + 28, y), "%d/%d" % [pop, cap], GOLD if pop >= cap else TEXT)
+	_t(Vector2(x + 28, y), "%d/%d" % [pop, cap], RED if pop > cap else (GOLD if pop >= cap else TEXT))
 	x += 80
 	draw_rect(Rect2(x - 10, y + 1, 1, 11), Color("4b3f45"))
 	_coin(Vector2(x, y + 2))
@@ -965,6 +987,7 @@ func _draw_card(i: int) -> void:
 
 func _draw_unit_bars() -> void:
 	var hover: Vector2i = b._board_view.hover_cell
+	var leader: BattleUnit = b._bet_leader()
 	for i in b._units.size():
 		var u: BattleUnit = b._units[i]
 		if not u.is_alive() or (b._drag.is_dragging() and b._drag.unit == u):
@@ -993,6 +1016,15 @@ func _draw_unit_bars() -> void:
 				marker_y = top.y + 10.0
 			var marker := Vector2(top.x + w * 0.5, marker_y)
 			_draw_rune_marker(marker, u.side == 0)
+		var tags := _cost_tags(u) if _run.is_prepare() or _run.is_choosing() else []
+		if u == leader and not _run.is_settle():
+			tags.append([RunFlowText.TAG_LEADER, GOLD])
+		var tag_y := top.y - (20.0 if u.star > 1 else (13.0 if show_bars else 4.0))
+		if is_rune_core:
+			tag_y -= 19.0 if u.star > 1 or show_bars else 6.0
+		for tag: Array in tags:
+			_tag(foot.x, tag_y, tag)
+			tag_y -= 14.0
 		if not _run.is_battle() and not hovered and u.star <= 1:
 			continue
 		if _run.is_battle() or hovered:
@@ -1033,6 +1065,75 @@ func _draw_unit_bars() -> void:
 				var sp := top + Vector2(w * 0.5 - u.star * 3.5 + k * 7, -7 if u.footprint == 1 else -20)
 				draw_rect(Rect2(sp - Vector2.ONE, Vector2(7, 7)), LINE_DARK)
 				_star(sp)
+
+
+## 这名角色下次上场要付的代价：[[文字, 颜色]]。
+func _cost_tags(u: BattleUnit) -> Array:
+	var out: Array = []
+	if u.side == 0 and u.next_hp_cut > 0:
+		out.append([RunFlowText.TAG_HP_CUT % u.next_hp_cut, BLOOD_FLOAT_COLOR])
+	if u.side == 0 and u.next_silence:
+		out.append([RunFlowText.TAG_SILENCE, CURSE_COLOR])
+	return out
+
+
+## 角色头顶的小字条，带深色底，压在石台和树丛上也看得清。
+func _tag(center_x: float, y: float, tag: Array) -> void:
+	var w := _tw(str(tag[0])) + 4.0
+	var x := roundf(center_x - w * 0.5)
+	draw_rect(Rect2(x, roundf(y), w, 13), INK)
+	_t(Vector2(x + 2.0, roundf(y)), str(tag[0]), tag[1])
+
+
+func _bench_slot_rect(slot: int) -> Rect2:
+	return Rect2(b.BENCH_RECT.position + Vector2(slot * b.BENCH_SLOT_SIZE.x + 3.0, 1.0), Vector2(58, 56))
+
+
+func _draw_bench_tags() -> void:
+	for i in _run.bench.size():
+		var entry: Variant = _run.bench[i]
+		if not (entry is Dictionary) or not (entry.get("unit", null) is BattleUnit):
+			continue
+		var r := _bench_slot_rect(i)
+		var y := r.position.y
+		for tag: Array in _cost_tags(entry["unit"]):
+			_tag(r.get_center().x, y, tag)
+			y += 14.0
+
+
+## 事件里选角色或装备：能选的画亮框，选中的画金框。
+func _draw_pick_marks() -> void:
+	if b._choice_panel == null or not b._choice_panel.is_prompt() or b._visit_pick.is_empty():
+		return
+	var choice_i := int(b._visit_pick["choice"])
+	if RunEvents.needs_gear(_run.event_choices()[choice_i]):
+		var rows: Array = b._inventory_rows()
+		var per_page: int = b.INVENTORY_COLUMNS * b.INVENTORY_ROWS
+		for i in per_page:
+			var at: int = b._inventory_page * per_page + i
+			if at < rows.size() and _run.event_gear_reason(choice_i, str(rows[at]["id"])) == "":
+				_pick_mark(b._inventory_cell_rect(i), str(rows[at]["id"]) == str(b._visit_pick["gear"]))
+		return
+	for u: BattleUnit in _run.event_targets(choice_i, b._units):
+		var i: int = b._units.find(u)
+		if i < 0:
+			_pick_mark(_bench_slot_rect(_run.bench_index_of(u)), u == b._visit_pick["unit"])
+			continue
+		var foot: Vector2 = b._unit_draw_foot(u)
+		var h: float = b._unit_visual_height(i)
+		_pick_mark(Rect2(roundf(foot.x - 26.0), roundf(foot.y - h - 4.0), 52, h + 9.0), u == b._visit_pick["unit"])
+
+
+## 四个角的框；选中的更粗。
+func _pick_mark(r: Rect2, chosen: bool) -> void:
+	var col := GOLD if chosen else CYAN
+	var t := 3.0 if chosen else 2.0
+	for c: Vector2 in [Vector2(0, 0), Vector2(1, 0), Vector2(0, 1), Vector2(1, 1)]:
+		var p := r.position + r.size * c
+		for size: Vector2 in [Vector2(12, t), Vector2(t, 12)]:
+			draw_rect(Rect2(p - size * c, size).grow(1.0), LINE_DARK)
+		for size: Vector2 in [Vector2(12, t), Vector2(t, 12)]:
+			draw_rect(Rect2(p - size * c, size), col)
 
 
 ## 核心符文标记（现有绘制手段，不新增贴图）：加粗深色描边 + 深色底 + 菱形符文 + 亮色内芯。
@@ -1267,6 +1368,13 @@ func _draw_drag() -> void:
 
 func _draw_tooltips() -> void:
 	if b._forge_open:
+		return
+	var next := _next_hint()
+	if not next.is_empty() and (next["rect"] as Rect2).has_point(_last_mouse):
+		var nr: Rect2 = next["rect"]
+		_tooltip(Vector2(nr.position.x, nr.end.y + 4.0),
+			RunFlowText.NEXT_TITLE_BATTLE if _run.is_battle() else RunFlowText.NEXT_TITLE, BACKLASH_FLOAT_COLOR,
+			_wrap_text("\n".join(PackedStringArray(next["lines"])), 240.0), 260.0)
 		return
 	var perk := _perk_tooltip()
 	if not perk.is_empty():

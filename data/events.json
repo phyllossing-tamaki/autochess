@@ -8,13 +8,13 @@
 		"stage": "任意",
 		"weight": "",
 		"effect_id": "EFF_FORGE",
-		"effect_zh": "可选择最多 3 件装备，随机提升稀有度",
+		"effect_zh": "老铁匠的炉火从不熄灭，他只收现钱，不问来历。",
 		"effect_en": "",
 		"effect_ja": "",
 		"tags": "强化",
-		"note": "未开放：有选项缺机制，见 choices 的 todo 和设计稿 6.3",
+		"note": "已开放（阶段 3 第 3 步）",
 		"fits": "",
-		"choices": "[{\"title\":\"付钱锻造\",\"text\":\"付 40 金，1 件基础装备直接变成优质，3 选 1\",\"cost_gold\":40,\"todo\":\"B\"},{\"title\":\"重新熔铸\",\"text\":\"1 件优质装备换成另一件，3 选 1\",\"todo\":\"B\"},{\"title\":\"离开\",\"leave\":true}]"
+		"choices": "[{\"title\":\"付钱锻造\",\"text\":\"付 40 金，1 件基础装备直接变成优质，3 选 1\",\"cost_gold\":40,\"remake\":\"upgrade\"},{\"title\":\"重新熔铸\",\"text\":\"1 件优质装备换成另一件，3 选 1\",\"remake\":\"swap\"},{\"title\":\"离开\",\"leave\":true}]"
 	},
 	{
 		"id": "EVT_002",
@@ -42,13 +42,13 @@
 		"stage": "",
 		"weight": "",
 		"effect_id": "EFF_PENDING",
-		"effect_zh": "",
+		"effect_zh": "祭坛上的血槽早已干涸，灯芯却还等着一个名字。",
 		"effect_en": "",
 		"effect_ja": "",
 		"tags": "风险",
-		"note": "未开放：有选项缺机制，见 choices 的 todo 和设计稿 6.3",
+		"note": "已开放（阶段 3 第 3 步）",
 		"fits": "亡灵",
-		"choices": "[{\"title\":\"献上同伴\",\"text\":\"失去 1 名角色（20 金以上或 2 星以上），得白骨王座\",\"todo\":\"C\",\"gain_relic\":\"REL_001\"},{\"title\":\"点燃冥灯\",\"text\":\"失去 1 份保险，得冥灯\",\"cost_insurance\":1,\"gain_equips\":[\"EQP_037\"]},{\"title\":\"离开\",\"leave\":true}]"
+		"choices": "[{\"title\":\"献上同伴\",\"text\":\"失去 1 名角色（20 金以上或 2 星以上），得白骨王座\",\"cost_unit\":true,\"gain_relic\":\"REL_001\"},{\"title\":\"点燃冥灯\",\"text\":\"失去 1 份保险，得冥灯\",\"cost_insurance\":1,\"gain_equips\":[\"EQP_037\"]},{\"title\":\"离开\",\"leave\":true}]"
 	},
 	{
 		"id": "EVT_004",
@@ -59,13 +59,13 @@
 		"stage": "",
 		"weight": "",
 		"effect_id": "EFF_PENDING",
-		"effect_zh": "",
+		"effect_zh": "墓碑上没有名字，泥土却在夜里一次次被翻开。",
 		"effect_en": "",
 		"effect_ja": "",
 		"tags": "招募",
-		"note": "未开放：有选项缺机制，见 choices 的 todo 和设计稿 6.3",
+		"note": "已开放（阶段 3 第 3 步）",
 		"fits": "亡灵",
-		"choices": "[{\"title\":\"唤醒亡者\",\"text\":\"3 名 30 金以下的亡灵里选 1 名，免费；下一场敌人攻击 +10%\",\"todo\":\"A\"},{\"title\":\"取走提灯\",\"text\":\"付 60 金，得守墓人提灯\",\"cost_gold\":60,\"gain_relic\":\"REL_002\"},{\"title\":\"离开\",\"leave\":true}]"
+		"choices": "[{\"title\":\"唤醒亡者\",\"text\":\"3 名 30 金以下的亡灵里选 1 名，免费；下一场敌人攻击 +10%\",\"gain_race\":\"亡灵\",\"gain_max_cost\":30,\"foe_atk\":10},{\"title\":\"取走提灯\",\"text\":\"付 60 金，得守墓人提灯\",\"cost_gold\":60,\"gain_relic\":\"REL_002\"},{\"title\":\"离开\",\"leave\":true}]"
 	},
 	{
 		"id": "EVT_005",
@@ -76,13 +76,13 @@
 		"stage": "任意",
 		"weight": "",
 		"effect_id": "EFF_PENDING",
-		"effect_zh": "v0.3 事件：巨人遗骨",
+		"effect_zh": "巨人的肋骨撑起半座山洞，骨髓里仍有温热的血。",
 		"effect_en": "",
 		"effect_ja": "",
 		"tags": "风险",
-		"note": "未开放：有选项缺机制，见 choices 的 todo 和设计稿 6.3",
+		"note": "已开放（阶段 3 第 3 步）",
 		"fits": "",
-		"choices": "[{\"title\":\"饮巨人血\",\"text\":\"1 名角色永久生命 +60，下一场开战生命 -30%\",\"todo\":\"AB\"},{\"title\":\"装瓶带走\",\"text\":\"付 40 金，得巨人之血\",\"cost_gold\":40,\"gain_relic\":\"REL_005\"},{\"title\":\"离开\",\"leave\":true}]"
+		"choices": "[{\"title\":\"饮巨人血\",\"text\":\"场上 1 名角色永久生命 +60，下一场开战生命 -30%\",\"unit_perm_hp\":60,\"unit_hp_cut\":30},{\"title\":\"装瓶带走\",\"text\":\"付 40 金，得巨人之血\",\"cost_gold\":40,\"gain_relic\":\"REL_005\"},{\"title\":\"离开\",\"leave\":true}]"
 	},
 	{
 		"id": "EVT_006",
@@ -144,13 +144,13 @@
 		"stage": "任意",
 		"weight": "",
 		"effect_id": "EFF_PENDING",
-		"effect_zh": "血契事件：血月祭坛",
+		"effect_zh": "红月升到正中，祭坛上的剑开始渗血。",
 		"effect_en": "",
 		"effect_ja": "",
 		"tags": "风险",
-		"note": "未开放：有选项缺机制，见 choices 的 todo 和设计稿 6.3",
+		"note": "已开放（阶段 3 第 3 步）",
 		"fits": "恶魔",
-		"choices": "[{\"title\":\"献出鲜血\",\"text\":\"1 名角色下一场开战生命 -50%，得转职原型和法杖\",\"todo\":\"AB\",\"gain_equips\":[\"EQP_077\",\"EQP_005\"]},{\"title\":\"拔出血剑\",\"text\":\"付 40 金，得饮血剑\",\"cost_gold\":40,\"gain_equips\":[\"EQP_028\"]},{\"title\":\"离开\",\"leave\":true}]"
+		"choices": "[{\"title\":\"献出鲜血\",\"text\":\"场上 1 名角色下一场开战生命 -50%，得转职原型和法杖\",\"unit_hp_cut\":50,\"gain_equips\":[\"EQP_077\",\"EQP_005\"]},{\"title\":\"拔出血剑\",\"text\":\"付 40 金，得饮血剑\",\"cost_gold\":40,\"gain_equips\":[\"EQP_028\"]},{\"title\":\"离开\",\"leave\":true}]"
 	},
 	{
 		"id": "EVT_010",
@@ -161,13 +161,13 @@
 		"stage": "任意",
 		"weight": "",
 		"effect_id": "EFF_PENDING",
-		"effect_zh": "血契事件：女巫的坩埚",
+		"effect_zh": "坩埚里的药汤翻滚不止，女巫请你先尝一口。",
 		"effect_en": "",
 		"effect_ja": "",
 		"tags": "交易",
-		"note": "未开放：有选项缺机制，见 choices 的 todo 和设计稿 6.3",
+		"note": "已开放（阶段 3 第 3 步）",
 		"fits": "术士",
-		"choices": "[{\"title\":\"买下药方\",\"text\":\"付 40 金，得转职原型和水晶球\",\"cost_gold\":40,\"gain_equips\":[\"EQP_077\",\"EQP_004\"]},{\"title\":\"喝下药汤\",\"text\":\"下一场全队开战生命 -20%，得干涸圣杯\",\"todo\":\"A\",\"gain_relic\":\"REL_006\"},{\"title\":\"离开\",\"leave\":true}]"
+		"choices": "[{\"title\":\"买下药方\",\"text\":\"付 40 金，得转职原型和水晶球\",\"cost_gold\":40,\"gain_equips\":[\"EQP_077\",\"EQP_004\"]},{\"title\":\"喝下药汤\",\"text\":\"下一场全队开战生命 -20%，得干涸圣杯\",\"team_hp_cut\":20,\"gain_relic\":\"REL_006\"},{\"title\":\"离开\",\"leave\":true}]"
 	},
 	{
 		"id": "EVT_011",
@@ -178,13 +178,13 @@
 		"stage": "任意",
 		"weight": "",
 		"effect_id": "EFF_PENDING",
-		"effect_zh": "血契事件：被缚的恶魔",
+		"effect_zh": "铁链缠着一名恶魔巫师，他许诺为解开锁链的人效力。",
 		"effect_en": "",
 		"effect_ja": "",
 		"tags": "招募",
-		"note": "未开放：有选项缺机制，见 choices 的 todo 和设计稿 6.3",
+		"note": "已开放（阶段 3 第 3 步）",
 		"fits": "恶魔",
-		"choices": "[{\"title\":\"解开锁链\",\"text\":\"恶魔巫师加入；下一场敌人攻击 +10%\",\"todo\":\"A\",\"gain_units\":[\"CH_026\"]},{\"title\":\"取走血石\",\"text\":\"付 40 金，得血月石\",\"cost_gold\":40,\"gain_relic\":\"REL_007\"},{\"title\":\"离开\",\"leave\":true}]"
+		"choices": "[{\"title\":\"解开锁链\",\"text\":\"恶魔巫师加入；下一场敌人攻击 +10%\",\"foe_atk\":10,\"gain_units\":[\"CH_026\"]},{\"title\":\"取走血石\",\"text\":\"付 40 金，得血月石\",\"cost_gold\":40,\"gain_relic\":\"REL_007\"},{\"title\":\"离开\",\"leave\":true}]"
 	},
 	{
 		"id": "EVT_012",
@@ -195,13 +195,13 @@
 		"stage": "任意",
 		"weight": "",
 		"effect_id": "EFF_PENDING",
-		"effect_zh": "v0.6 事件：哥布林营地",
+		"effect_zh": "营火旁挤着一群哥布林，他们被自己的部族赶了出来。",
 		"effect_en": "",
 		"effect_ja": "",
 		"tags": "招募",
-		"note": "未开放：有选项缺机制，见 choices 的 todo 和设计稿 6.3",
+		"note": "已开放（阶段 3 第 3 步）",
 		"fits": "兽人",
-		"choices": "[{\"title\":\"买下骨哨\",\"text\":\"付 40 金，得兽骨哨\",\"cost_gold\":40,\"gain_equips\":[\"EQP_009\"]},{\"title\":\"收留他们\",\"text\":\"1 名 2 星哥布林加入；下一场敌人攻击 +10%\",\"todo\":\"A\",\"gain_units\":[\"CH_009\"],\"gain_star\":2},{\"title\":\"离开\",\"leave\":true}]"
+		"choices": "[{\"title\":\"买下骨哨\",\"text\":\"付 40 金，得兽骨哨\",\"cost_gold\":40,\"gain_equips\":[\"EQP_009\"]},{\"title\":\"收留他们\",\"text\":\"1 名 2 星哥布林加入；下一场敌人攻击 +10%\",\"foe_atk\":10,\"gain_units\":[\"CH_009\"],\"gain_star\":2},{\"title\":\"离开\",\"leave\":true}]"
 	},
 	{
 		"id": "EVT_013",
@@ -212,13 +212,13 @@
 		"stage": "任意",
 		"weight": "",
 		"effect_id": "EFF_PENDING",
-		"effect_zh": "v0.6 事件：兽人角斗场",
+		"effect_zh": "兽人围着沙坑呼喊，等着下一名敢走进去的人。",
 		"effect_en": "",
 		"effect_ja": "",
 		"tags": "风险",
-		"note": "未开放：有选项缺机制，见 choices 的 todo 和设计稿 6.3",
+		"note": "已开放（阶段 3 第 3 步）",
 		"fits": "兽人",
-		"choices": "[{\"title\":\"派人出战\",\"text\":\"1 名角色下一场开战生命 -30%，得转职原型和铁剑\",\"todo\":\"AB\",\"gain_equips\":[\"EQP_077\",\"EQP_001\"]},{\"title\":\"买下图腾\",\"text\":\"付 40 金，得战争图腾\",\"cost_gold\":40,\"gain_relic\":\"REL_008\"},{\"title\":\"离开\",\"leave\":true}]"
+		"choices": "[{\"title\":\"派人出战\",\"text\":\"场上 1 名角色下一场开战生命 -30%，得转职原型和铁剑\",\"unit_hp_cut\":30,\"gain_equips\":[\"EQP_077\",\"EQP_001\"]},{\"title\":\"买下图腾\",\"text\":\"付 40 金，得战争图腾\",\"cost_gold\":40,\"gain_relic\":\"REL_008\"},{\"title\":\"离开\",\"leave\":true}]"
 	},
 	{
 		"id": "EVT_014",
@@ -229,13 +229,13 @@
 		"stage": "任意",
 		"weight": "",
 		"effect_id": "EFF_PENDING",
-		"effect_zh": "v0.6 事件：无名万人坑",
+		"effect_zh": "坑里埋着一整支军队，没有人为他们立过碑。",
 		"effect_en": "",
 		"effect_ja": "",
 		"tags": "风险",
-		"note": "未开放：有选项缺机制，见 choices 的 todo 和设计稿 6.3",
+		"note": "已开放（阶段 3 第 3 步）",
 		"fits": "兽人|亡灵",
-		"choices": "[{\"title\":\"留下一人\",\"text\":\"失去 1 名角色（20 金以上或 2 星以上），得群葬坑\",\"todo\":\"C\",\"gain_relic\":\"REL_009\"},{\"title\":\"翻找尸骨\",\"text\":\"付 40 金，得兽皮盾\",\"cost_gold\":40,\"gain_equips\":[\"EQP_010\"]},{\"title\":\"离开\",\"leave\":true}]"
+		"choices": "[{\"title\":\"留下一人\",\"text\":\"失去 1 名角色（20 金以上或 2 星以上），得群葬坑\",\"cost_unit\":true,\"gain_relic\":\"REL_009\"},{\"title\":\"翻找尸骨\",\"text\":\"付 40 金，得兽皮盾\",\"cost_gold\":40,\"gain_equips\":[\"EQP_010\"]},{\"title\":\"离开\",\"leave\":true}]"
 	},
 	{
 		"id": "EVT_015",
@@ -246,13 +246,14 @@
 		"stage": "任意",
 		"weight": "",
 		"effect_id": "EFF_PENDING",
-		"effect_zh": "v0.7 事件：猎人公会的积分簿",
+		"effect_zh": "公会的书记摊开账簿，每一头猎物都会记在名下。",
 		"effect_en": "",
 		"effect_ja": "",
 		"tags": "交易",
-		"note": "未开放：有选项缺机制，见 choices 的 todo 和设计稿 6.3",
+		"note": "已开放（阶段 3 第 3 步）",
 		"fits": "",
-		"choices": "[{\"title\":\"签积分簿\",\"text\":\"签下积分簿，下一场敌人生命 +15%\",\"todo\":\"A\"},{\"title\":\"领取赏金\",\"text\":\"得 40 金\",\"gain_gold\":40}]"
+		"choices": "[{\"title\":\"签积分簿\",\"text\":\"签下积分簿，下一场敌人生命 +15%\",\"sign_ledger\":true,\"foe_hp\":15},{\"title\":\"领取赏金\",\"text\":\"得 40 金\",\"gain_gold\":40}]",
+		"cells": "2-5"
 	},
 	{
 		"id": "EVT_016",
@@ -263,13 +264,13 @@
 		"stage": "任意",
 		"weight": "",
 		"effect_id": "EFF_PENDING",
-		"effect_zh": "v0.7 事件：猎人小屋",
+		"effect_zh": "墙上挂满兽皮和捕兽夹，老猎人正在磨一把剥皮刀。",
 		"effect_en": "",
 		"effect_ja": "",
 		"tags": "交易",
-		"note": "未开放：有选项缺机制，见 choices 的 todo 和设计稿 6.3",
+		"note": "已开放（阶段 3 第 3 步）",
 		"fits": "刺客|野兽",
-		"choices": "[{\"title\":\"买下猎刀\",\"text\":\"付 40 金，得剥皮刀\",\"cost_gold\":40,\"gain_equips\":[\"EQP_048\"]},{\"title\":\"陷阱练手\",\"text\":\"1 名角色下一场开战生命 -30%，得转职原型和草鞋\",\"todo\":\"AB\",\"gain_equips\":[\"EQP_077\",\"EQP_006\"]},{\"title\":\"离开\",\"leave\":true}]"
+		"choices": "[{\"title\":\"买下猎刀\",\"text\":\"付 40 金，得剥皮刀\",\"cost_gold\":40,\"gain_equips\":[\"EQP_048\"]},{\"title\":\"陷阱练手\",\"text\":\"场上 1 名角色下一场开战生命 -30%，得转职原型和草鞋\",\"unit_hp_cut\":30,\"gain_equips\":[\"EQP_077\",\"EQP_006\"]},{\"title\":\"离开\",\"leave\":true}]"
 	},
 	{
 		"id": "EVT_017",
@@ -280,13 +281,13 @@
 		"stage": "任意",
 		"weight": "",
 		"effect_id": "EFF_PENDING",
-		"effect_zh": "v0.7 事件：受伤的巨兽",
+		"effect_zh": "巨兽倒在林间空地上，呼吸沉重，箭还插在肩头。",
 		"effect_en": "",
 		"effect_ja": "",
 		"tags": "风险",
-		"note": "未开放：有选项缺机制，见 choices 的 todo 和设计稿 6.3",
+		"note": "已开放（阶段 3 第 3 步）",
 		"fits": "野兽",
-		"choices": "[{\"title\":\"治疗巨兽\",\"text\":\"付 40 金，得转职原型和草鞋\",\"cost_gold\":40,\"gain_equips\":[\"EQP_077\",\"EQP_006\"]},{\"title\":\"剥下皮毛\",\"text\":\"得夜行斗篷；下一场敌人攻击 +10%\",\"todo\":\"A\",\"gain_equips\":[\"EQP_050\"]},{\"title\":\"离开\",\"leave\":true}]"
+		"choices": "[{\"title\":\"治疗巨兽\",\"text\":\"付 40 金，得转职原型和草鞋\",\"cost_gold\":40,\"gain_equips\":[\"EQP_077\",\"EQP_006\"]},{\"title\":\"剥下皮毛\",\"text\":\"得夜行斗篷；下一场敌人攻击 +10%\",\"foe_atk\":10,\"gain_equips\":[\"EQP_050\"]},{\"title\":\"离开\",\"leave\":true}]"
 	},
 	{
 		"id": "EVT_018",
@@ -297,13 +298,13 @@
 		"stage": "任意",
 		"weight": "",
 		"effect_id": "EFF_PENDING",
-		"effect_zh": "v0.8 事件：坍塌的法师塔",
+		"effect_zh": "塔身断成三截，瓦砾下的水晶仍在低声嗡鸣。",
 		"effect_en": "",
 		"effect_ja": "",
 		"tags": "风险",
-		"note": "未开放：有选项缺机制，见 choices 的 todo 和设计稿 6.3",
+		"note": "已开放（阶段 3 第 3 步）",
 		"fits": "法师",
-		"choices": "[{\"title\":\"翻找废墟\",\"text\":\"付 40 金，得秘银法袍\",\"cost_gold\":40,\"gain_equips\":[\"EQP_057\"]},{\"title\":\"触碰水晶\",\"text\":\"1 名角色下一场开战生命 -30%，得转职原型和法杖\",\"todo\":\"AB\",\"gain_equips\":[\"EQP_077\",\"EQP_005\"]},{\"title\":\"离开\",\"leave\":true}]"
+		"choices": "[{\"title\":\"翻找废墟\",\"text\":\"付 40 金，得秘银法袍\",\"cost_gold\":40,\"gain_equips\":[\"EQP_057\"]},{\"title\":\"触碰水晶\",\"text\":\"场上 1 名角色下一场开战生命 -30%，得转职原型和法杖\",\"unit_hp_cut\":30,\"gain_equips\":[\"EQP_077\",\"EQP_005\"]},{\"title\":\"离开\",\"leave\":true}]"
 	},
 	{
 		"id": "EVT_019",
@@ -314,13 +315,13 @@
 		"stage": "任意",
 		"weight": "",
 		"effect_id": "EFF_PENDING",
-		"effect_zh": "v0.8 事件：流亡的宗师",
+		"effect_zh": "被学院驱逐的老法师在路边扎营，只带着一只沙漏。",
 		"effect_en": "",
 		"effect_ja": "",
 		"tags": "交易",
-		"note": "未开放：有选项缺机制，见 choices 的 todo 和设计稿 6.3",
+		"note": "已开放（阶段 3 第 3 步）",
 		"fits": "法师",
-		"choices": "[{\"title\":\"买下沙漏\",\"text\":\"付 40 金，得星辰沙漏\",\"cost_gold\":40,\"gain_relic\":\"REL_011\"},{\"title\":\"请他指点\",\"text\":\"任意 1 名 30 金以下的 1 星角色升 2 星；下一场敌人攻击 +10%\",\"todo\":\"ABD\"},{\"title\":\"离开\",\"leave\":true}]"
+		"choices": "[{\"title\":\"买下沙漏\",\"text\":\"付 40 金，得星辰沙漏\",\"cost_gold\":40,\"gain_relic\":\"REL_011\"},{\"title\":\"请他指点\",\"text\":\"任意 1 名 30 金以下的 1 星角色升 2 星；下一场敌人攻击 +10%\",\"unit_star_up\":30,\"foe_atk\":10},{\"title\":\"离开\",\"leave\":true}]"
 	},
 	{
 		"id": "EVT_020",
@@ -331,13 +332,13 @@
 		"stage": "任意",
 		"weight": "",
 		"effect_id": "EFF_PENDING",
-		"effect_zh": "v0.9 事件：烧毁的哨塔",
+		"effect_zh": "哨塔只剩焦黑的木梁，守塔人的弓断成了两截。",
 		"effect_en": "",
 		"effect_ja": "",
 		"tags": "风险",
-		"note": "未开放：有选项缺机制，见 choices 的 todo 和设计稿 6.3",
+		"note": "已开放（阶段 3 第 3 步）",
 		"fits": "游侠|精灵",
-		"choices": "[{\"title\":\"修好哨塔\",\"text\":\"付 40 金，得鹰羽箭筒\",\"cost_gold\":40,\"gain_relic\":\"REL_012\"},{\"title\":\"捡起断弓\",\"text\":\"1 名角色下一场开战生命 -30%，得转职原型和长矛\",\"todo\":\"AB\",\"gain_equips\":[\"EQP_077\",\"EQP_002\"]},{\"title\":\"离开\",\"leave\":true}]"
+		"choices": "[{\"title\":\"修好哨塔\",\"text\":\"付 40 金，得鹰羽箭筒\",\"cost_gold\":40,\"gain_relic\":\"REL_012\"},{\"title\":\"捡起断弓\",\"text\":\"场上 1 名角色下一场开战生命 -30%，得转职原型和长矛\",\"unit_hp_cut\":30,\"gain_equips\":[\"EQP_077\",\"EQP_002\"]},{\"title\":\"离开\",\"leave\":true}]"
 	},
 	{
 		"id": "EVT_021",
@@ -348,13 +349,14 @@
 		"stage": "任意",
 		"weight": "",
 		"effect_id": "EFF_PENDING",
-		"effect_zh": "v0.9 事件：月下比箭",
+		"effect_zh": "精灵射手在月光下立起箭靶，邀请过路人比试一轮。",
 		"effect_en": "",
 		"effect_ja": "",
 		"tags": "交易",
-		"note": "未开放：有选项缺机制，见 choices 的 todo 和设计稿 6.3",
+		"note": "已开放（阶段 3 第 3 步）",
 		"fits": "精灵|游侠",
-		"choices": "[{\"title\":\"付钱比箭\",\"text\":\"付 20 金，下一场 12 秒内赢，得连弩\",\"cost_gold\":20,\"todo\":\"E\",\"gain_equips\":[\"EQP_062\"]},{\"title\":\"月下立誓\",\"text\":\"1 名角色下一场不能放技能，得转职原型和草鞋\",\"todo\":\"AB\",\"gain_equips\":[\"EQP_077\",\"EQP_006\"]},{\"title\":\"离开\",\"leave\":true}]"
+		"choices": "[{\"title\":\"付钱比箭\",\"text\":\"付 20 金，下一场 12 秒内赢，得连弩\",\"cost_gold\":20,\"bet\":\"swift\",\"bet_sec\":12,\"gain_equips\":[\"EQP_062\"]},{\"title\":\"月下立誓\",\"text\":\"场上 1 名角色下一场不能放技能，得转职原型和草鞋\",\"unit_silence\":true,\"gain_equips\":[\"EQP_077\",\"EQP_006\"]},{\"title\":\"离开\",\"leave\":true}]",
+		"cells": "2-9"
 	},
 	{
 		"id": "EVT_022",
@@ -365,13 +367,13 @@
 		"stage": "任意",
 		"weight": "",
 		"effect_id": "EFF_PENDING",
-		"effect_zh": "v1.0 事件：熄火的熔炉",
+		"effect_zh": "矮人的熔炉已经冷了百年，铁砧上还留着最后一道锤痕。",
 		"effect_en": "",
 		"effect_ja": "",
 		"tags": "v1.0 符文工坊",
-		"note": "未开放：有选项缺机制，见 choices 的 todo 和设计稿 6.3",
+		"note": "已开放（阶段 3 第 3 步）",
 		"fits": "矮人",
-		"choices": "[{\"title\":\"重新点火\",\"text\":\"付 40 金，得祖传铁砧\",\"cost_gold\":40,\"gain_relic\":\"REL_013\"},{\"title\":\"熔掉装备\",\"text\":\"熔掉 1 件基础装备，得转职原型和小圆盾\",\"todo\":\"B\",\"gain_equips\":[\"EQP_077\",\"EQP_003\"]},{\"title\":\"离开\",\"leave\":true}]"
+		"choices": "[{\"title\":\"重新点火\",\"text\":\"付 40 金，得祖传铁砧\",\"cost_gold\":40,\"gain_relic\":\"REL_013\"},{\"title\":\"熔掉装备\",\"text\":\"熔掉 1 件基础装备，得转职原型和小圆盾\",\"cost_gear\":true,\"gain_equips\":[\"EQP_077\",\"EQP_003\"]},{\"title\":\"离开\",\"leave\":true}]"
 	},
 	{
 		"id": "EVT_023",
@@ -382,13 +384,14 @@
 		"stage": "任意",
 		"weight": "",
 		"effect_id": "EFF_PENDING",
-		"effect_zh": "v1.0 事件：地下角斗场",
+		"effect_zh": "地窖深处传来欢呼，庄家正在为下一场角斗收注。",
 		"effect_en": "",
 		"effect_ja": "",
 		"tags": "v1.0 符文工坊",
-		"note": "未开放：有选项缺机制，见 choices 的 todo 和设计稿 6.3",
+		"note": "已开放（阶段 3 第 3 步）",
 		"fits": "战士|重甲|矮人",
-		"choices": "[{\"title\":\"少带一人\",\"text\":\"下一场少上 1 人，赢了得转职原型，再从铁剑、小圆盾里选 1 件\",\"todo\":\"AE\"},{\"title\":\"押注首领\",\"text\":\"付 20 金，下一场装备最多的角色活到最后，得开山斧\",\"cost_gold\":20,\"todo\":\"E\",\"gain_equips\":[\"EQP_070\"]},{\"title\":\"离开\",\"leave\":true}]"
+		"choices": "[{\"title\":\"少带一人\",\"text\":\"下一场少上 1 人，赢了得转职原型，再从铁剑、小圆盾里选 1 件\",\"fewer_units\":1,\"bet\":\"win\",\"gain_equips\":[\"EQP_077\"],\"gain_pick\":[\"EQP_001\",\"EQP_003\"]},{\"title\":\"押注首领\",\"text\":\"付 20 金，下一场装备最多的角色活到最后，得开山斧\",\"cost_gold\":20,\"bet\":\"leader\",\"gain_equips\":[\"EQP_070\"]},{\"title\":\"离开\",\"leave\":true}]",
+		"cells": "2-9"
 	},
 	{
 		"id": "EVT_024",

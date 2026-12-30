@@ -22,6 +22,8 @@ const HUNT_POINTS_KILL := 1
 const HUNT_POINTS_EXECUTE := 2
 const HUNT_POINTS_BOSS := 5
 const HUNT_THRESHOLDS: Array[int] = [20, 50, 90, 140]
+## 正式流程的积分簿由事件签下，剩的场数少，前几档放低；试玩入口仍用上面那组。
+const HUNT_THRESHOLDS_FLOW: Array[int] = [12, 25, 50, 100]
 const HUNT_REPEAT_STEP := 40
 const HUNT_GOLD_REWARD := 50
 const HUNT_RELIC_ID := "REL_010"
@@ -91,6 +93,11 @@ var gear_visit: Dictionary = {}
 var visit_done: bool = false
 ## 本局抽到过的事件 id，不重复出现。
 var events_seen: Array[String] = []
+## 事件留给下一场的改动：{foe_atk, foe_hp, team_hp_cut, fewer_units, bets}，真的打过一场才清掉。
+## 单人的代价写在角色身上（BattleUnit.next_hp_cut / next_silence）。
+var next_fight: Dictionary = {}
+## 事件里换装备抽出的 3 张：“选项/装备 id” -> 装备 id，离开事件时清掉。
+var event_rolls: Dictionary = {}
 ## 领过赔付的保险档位（0 / 1 / 2 对应 100 / 150 / 200），每局各 1 次。
 var paid_claims: Array[int] = []
 ## 休息处修过几次保险。
@@ -149,6 +156,8 @@ func reset() -> void:
 	gear_visit = {}
 	visit_done = false
 	events_seen.clear()
+	next_fight = {}
+	event_rolls.clear()
 	paid_claims.clear()
 	insurance_repairs = 0
 	hunt_ledger_signed = false
@@ -171,6 +180,11 @@ func reset() -> void:
 ## 人口上限：人口 = 等级 + 3；Lv1 初始 4 人口，常规 Lv6=9 人口，彩蛋 Lv7=10 人口。
 func population_cap() -> int:
 	return Economy.population_for_level(level)
+
+
+## 这一场最多能上几人：人口上限减去事件扣掉的。
+func deploy_cap() -> int:
+	return maxi(1, population_cap() - int(next_fight.get("fewer_units", 0)))
 
 
 ## 当前等级升下一级需要的经验；满级返回 -1。
@@ -331,7 +345,8 @@ func is_visit_open() -> bool:
 
 ## 战斗结束结算：利息 + 基础收入 + 事件金币 + 保险赔付 + 节点经验。
 ## node_type: battle / boss / event / shop_rest。reward_gold：打赢才给的额外金币（困难对手）。
-func settle_round(win: bool, node_type: String = "battle", reward_gold: int = 0) -> Dictionary:
+## report：结算事件赌约用的 {ticks, leader_alive}。
+func settle_round(win: bool, node_type: String = "battle", reward_gold: int = 0, report: Dictionary = {}) -> Dictionary:
 	if phase != Phase.BATTLE:
 		return {}
 	var gold_before := gold
@@ -358,7 +373,10 @@ func settle_round(win: bool, node_type: String = "battle", reward_gold: int = 0)
 	var reward_choices := 0
 	var relic_choice := false
 	var clause_choice := false
+	var bets: Array = []
 	if run_flow:
+		if not defeated:
+			bets = _settle_bets(win, report)
 		var option := current_option()
 		var opt_type := str(option.get("type", node_type))
 		var tier := str(option.get("tier", ""))
@@ -440,14 +458,34 @@ func settle_round(win: bool, node_type: String = "battle", reward_gold: int = 0)
 		"reward_choices": reward_choices,
 		"relic_choice": relic_choice,
 		"clause_choice": clause_choice,
+		"bets": bets,
 	}
 	return last_settle
+
+
+## 事件赌约：做到了当场给装备，要挑的进待选奖励；没做到什么也不给。返回每条赌约加上 won。
+func _settle_bets(win: bool, report: Dictionary) -> Array:
+	var out: Array = []
+	for bet: Dictionary in next_fight.get("bets", []):
+		var won := RunEvents.bet_won(bet, win, int(report.get("ticks", 0)), bool(report.get("leader_alive", false)))
+		if won:
+			for id: Variant in bet["equips"]:
+				inventory.append(str(id))
+			if not (bet["pick"] as Array).is_empty():
+				_insert_equip_reward("event", "基础", _to_string_array(bet["pick"]), 0)
+		var row := bet.duplicate(true)
+		row["won"] = won
+		out.append(row)
+	return out
 
 
 func _add_reward(source: String, rarity: String) -> void:
 	var pool: Array[String] = GearRules.all_of("quality" if rarity == "优质" else "legend")
 	var order := _school_order()
-	var options := GearRules.pick_three(pool, [], order, rng)
+	_insert_equip_reward(source, rarity, GearRules.pick_three(pool, [], order, rng), Economy.GEAR_REWARD_SKIP_GOLD)
+
+
+func _insert_equip_reward(source: String, rarity: String, options: Array[String], skip_gold: int) -> void:
 	# 积分簿的装备在结算之后才加，也要排在遗物和条款前面。
 	var at := 0
 	while at < pending_rewards.size() and reward_type(pending_rewards[at]) == REWARD_EQUIP:
@@ -456,7 +494,7 @@ func _add_reward(source: String, rarity: String) -> void:
 		"source": source,
 		"rarity": rarity,
 		"options": options,
-		"skip_gold": Economy.GEAR_REWARD_SKIP_GOLD,
+		"skip_gold": skip_gold,
 	})
 
 
@@ -567,6 +605,7 @@ func leave_node() -> bool:
 	if type == RunRoute.TYPE_BATTLE or type == RunRoute.TYPE_BOSS:
 		var enc := RunRoute.encounter(str(option.get("encounter", "")))
 		last_theme = str(enc.get("theme", ""))
+		next_fight = {}
 	var won := bool(last_settle.get("win", false))
 	return _walk_after_node(type == RunRoute.TYPE_BOSS and won)
 
@@ -1136,12 +1175,17 @@ func claim_reward(i: int) -> String:
 	return id
 
 
-## 跳过队首奖励并出队，加 skip_gold 金；没有奖励、或是必须选的条款，返回 0 且不改状态。
+## 条款和事件给的装备必须选 1 个，不能跳过。
+static func must_pick(reward: Dictionary) -> bool:
+	return reward_type(reward) == REWARD_CLAUSE or str(reward.get("source", "")) == "event"
+
+
+## 跳过队首奖励并出队，加 skip_gold 金；没有奖励、或是必须选的（条款、事件给的装备），返回 0 且不改状态。
 func skip_reward() -> int:
 	if pending_rewards.is_empty():
 		return 0
 	var reward: Dictionary = pending_rewards[0]
-	if reward_type(reward) == REWARD_CLAUSE:
+	if must_pick(reward):
 		return 0
 	pending_rewards.remove_at(0)
 	var amount := maxi(0, int(reward.get("skip_gold", Economy.GEAR_REWARD_SKIP_GOLD)))
@@ -1612,8 +1656,55 @@ func event_choices() -> Array[Dictionary]:
 	return RunEvents.choices(str(current_option().get("event", "")))
 
 
-## 第 i 个选项现在能不能选；空串 = 能选，否则返回原因。
-func event_choice_reason(i: int) -> String:
+## 第 i 个选项能招的角色 id；没有就是空的。
+func event_unit_ids(i: int) -> Array[String]:
+	return RunEvents.unit_ids(event_choices()[i], run_seed, stage, cell)
+
+
+## 第 i 个选项能指定的角色：场上的（由场景传进来）加备战席的。
+func event_targets(i: int, board_units: Array) -> Array[BattleUnit]:
+	var out: Array[BattleUnit] = []
+	var choice := event_choices()[i]
+	for u: BattleUnit in _own_units(board_units):
+		if RunEvents.unit_reason(choice, u, board_units.has(u)) == "":
+			out.append(u)
+	return out
+
+
+func _own_units(board_units: Array) -> Array[BattleUnit]:
+	var out: Array[BattleUnit] = []
+	for u: BattleUnit in board_units:
+		if u.side == 0 and not u.summoned and not u.is_token:
+			out.append(u)
+	for entry: Variant in bench:
+		if entry is Dictionary and entry.get("unit", null) is BattleUnit:
+			out.append(entry["unit"])
+	return out
+
+
+## 背包里这件装备能不能给第 i 个选项用；空串 = 能。
+func event_gear_reason(i: int, gear: String) -> String:
+	if not inventory.has(gear):
+		return "要选背包里的装备，穿着的先卸下"
+	if RunEvents.gear_tier(event_choices()[i]) == "quality":
+		return "" if GearRules.tier_of(gear) == "quality" else "要选 1 件优质装备"
+	return "" if GearRules.tier_of(gear) == "basic" else "要选 1 件基础装备"
+
+
+## 这件装备能变成哪 3 件；第一次看时抽好存下来，反复看、退出重进都不变。
+func event_remakes(i: int, gear: String) -> Array[String]:
+	var key := "%d/%s" % [i, gear]
+	if not event_rolls.has(key):
+		var pool: Array[String] = GearRules.qualities_of_base(gear)
+		if str(event_choices()[i].get("remake", "")) == RunEvents.REMAKE_SWAP:
+			pool = GearRules.all_of("quality")
+			pool.erase(gear)
+		event_rolls[key] = GearRules.pick_three(pool, [], _school_order(), rng)
+	return _to_string_array(event_rolls[key])
+
+
+## 第 i 个选项现在能不能选；空串 = 能选，否则返回原因。board_units：场上的单位。
+func event_choice_reason(i: int, board_units: Array = []) -> String:
 	if not is_event() or visit_done:
 		return "这里已经选过了"
 	var list := event_choices()
@@ -1627,31 +1718,114 @@ func event_choice_reason(i: int) -> String:
 		return "已经没有保险了"
 	if relics.has(str(choice.get("gain_relic", ""))):
 		return "已经有这个遗物了"
-	if choice.has("gain_units") and first_empty_bench() < 0:
+	if (choice.has("gain_units") or choice.has("gain_race")) and first_empty_bench() < 0:
 		return "备战席满了，先腾出 1 格"
+	if choice.has("sign_ledger") and hunt_ledger_signed:
+		return "已经签过积分簿了"
+	if choice.has("cost_unit") and _own_units(board_units).size() < 2:
+		return "只剩 1 名角色了"
+	if RunEvents.needs_unit(choice) and event_targets(i, board_units).is_empty():
+		return _no_target_reason(choice)
+	if RunEvents.needs_gear(choice) and not inventory.any(func(id: String) -> bool: return event_gear_reason(i, id) == ""):
+		return "背包里没有%s装备（穿着的先卸下）" % ("优质" if RunEvents.gear_tier(choice) == "quality" else "基础")
 	return ""
 
 
+func _no_target_reason(choice: Dictionary) -> String:
+	if choice.has("cost_unit"):
+		return "没有 %d 金以上或 2 星以上的角色" % RunEvents.SACRIFICE_MIN_COST
+	if choice.has("unit_star_up"):
+		return "没有 %d 金以下的 1 星角色" % int(choice["unit_star_up"])
+	if choice.has("unit_silence"):
+		return "场上没有能选的角色，要有靠法力放的技能"
+	return "场上没有能选的角色"
+
+
 ## 选第 i 个选项，付代价、拿奖励；unit_pick：招人时选第几名。失败返回原因且不改状态。
-func claim_event(i: int, unit_pick: int = 0) -> String:
-	var reason := event_choice_reason(i)
+## pick：要指定对象时传 {unit: BattleUnit} 或 {gear: 装备 id, make: 变成哪件}；board_units：场上的单位。
+## 献出去的如果是场上的角色，由场景把他从棋盘上拿掉。
+func claim_event(i: int, unit_pick: int = 0, pick: Dictionary = {}, board_units: Array = []) -> String:
+	var reason := event_choice_reason(i, board_units)
 	if reason != "":
 		return reason
 	var choice := event_choices()[i]
-	var unit_ids: Array = choice.get("gain_units", [])
+	var unit_ids := event_unit_ids(i)
 	if not unit_ids.is_empty() and (unit_pick < 0 or unit_pick >= unit_ids.size()):
 		return "没有这名角色"
+	var target: BattleUnit = pick.get("unit", null)
+	if RunEvents.needs_unit(choice):
+		if target == null or not _own_units(board_units).has(target):
+			return "先选 1 名角色"
+		reason = RunEvents.unit_reason(choice, target, board_units.has(target))
+	var gear := str(pick.get("gear", ""))
+	var make := str(pick.get("make", ""))
+	if RunEvents.needs_gear(choice):
+		reason = event_gear_reason(i, gear)
+		if reason == "" and choice.has("remake") and not event_remakes(i, gear).has(make):
+			reason = "先选变成哪一件"
+	if reason != "":
+		return reason
+
 	spend(int(choice.get("cost_gold", 0)))
 	insurance -= int(choice.get("cost_insurance", 0))
+	if target != null and RunEvents.needs_unit(choice):
+		_change_unit(choice, target)
+	if RunEvents.needs_gear(choice):
+		_remove_one_from_inventory(gear)
+		if choice.has("remake"):
+			inventory.append(make)
+	for key: String in RunEvents.NEXT_KEYS:
+		if choice.has(key):
+			next_fight[key] = int(next_fight.get(key, 0)) + int(choice[key])
 	gain(int(choice.get("gain_gold", 0)))
-	for id: Variant in choice.get("gain_equips", []):
-		inventory.append(str(id))
+	if choice.has("bet"):
+		if not next_fight.has("bets"):
+			next_fight["bets"] = []
+		next_fight["bets"].append({
+			"event": str(current_option().get("event", "")), "kind": str(choice["bet"]),
+			"sec": int(choice.get("bet_sec", 0)),
+			"equips": _to_string_array(choice.get("gain_equips", [])),
+			"pick": _to_string_array(choice.get("gain_pick", [])),
+		})
+	else:
+		for id: Variant in choice.get("gain_equips", []):
+			inventory.append(str(id))
+	if choice.has("sign_ledger"):
+		hunt_ledger_signed = true
 	if choice.has("gain_relic"):
 		relics.append(str(choice["gain_relic"]))
 	if not unit_ids.is_empty():
 		_recruit(str(unit_ids[unit_pick]), int(choice.get("gain_star", 1)))
 	visit_done = true
 	return ""
+
+
+## 指定的那名角色：献出去（装备回背包）、加永久生命、升星，或者记下他下一场的代价。
+func _change_unit(choice: Dictionary, u: BattleUnit) -> void:
+	if choice.has("cost_unit"):
+		return_unit_equips(u)
+		return_copies_to_pool(u.id, u.star)
+		var slot := bench_index_of(u)
+		if slot >= 0:
+			bench[slot] = null
+		return
+	u.perm_hp += int(choice.get("unit_perm_hp", 0))
+	u.next_hp_cut += int(choice.get("unit_hp_cut", 0))
+	u.next_silence = u.next_silence or choice.has("unit_silence")
+	if choice.has("unit_star_up"):
+		var had := Economy.star_copies(u.star)
+		raise_star(u)
+		if card_pool.has(u.id):
+			card_pool[u.id] = maxi(0, int(card_pool[u.id]) - Economy.star_copies(u.star) + had)
+
+
+## 升 1 星：生命和攻击按星级倍率换算，生命回满。
+func raise_star(u: BattleUnit) -> void:
+	var ratio := Economy.star_hp_mult(u.star + 1) / Economy.star_hp_mult(u.star)
+	u.star += 1
+	u.max_hp = roundi(u.max_hp * ratio)
+	u.atk = roundi(u.atk * ratio)
+	u.hp = u.max_hp
 
 
 ## 免费得到 1 名角色，放进备战席；和买的一样占牌池张数。
@@ -1767,6 +1941,7 @@ func leave_visit() -> bool:
 	round_num += 1
 	gear_visit = {}
 	visit_done = false
+	event_rolls.clear()
 	return _walk_after_node(false)
 
 
@@ -1784,6 +1959,9 @@ func merge_unit_equips(keep_unit: BattleUnit, donor_units: Array, board_units: A
 		# 三合一：永久生命（战吼 / 巨人之血）各取三者最高，不相加
 		keep_unit.perm_hp = maxi(keep_unit.perm_hp, donor.perm_hp)
 		keep_unit.perm_hp_relic = maxi(keep_unit.perm_hp_relic, donor.perm_hp_relic)
+		# 事件代价也留着，合成躲不掉
+		keep_unit.next_hp_cut = maxi(keep_unit.next_hp_cut, donor.next_hp_cut)
+		keep_unit.next_silence = keep_unit.next_silence or donor.next_silence
 		for eqp_id: String in donor.equips:
 			moved.append(eqp_id)
 		donor.equips.clear()
@@ -1798,13 +1976,13 @@ func merge_unit_equips(keep_unit: BattleUnit, donor_units: Array, board_units: A
 # 狩猎积分簿（待调）
 # ---------------------------------------------------------------------------
 
-## 下一档所需累计积分：20 / 50 / 90 / 140，之后每 40。
+## 下一档所需累计积分：正式流程 12 / 25 / 50 / 100，试玩 20 / 50 / 90 / 140，之后每 40。
 func hunt_next_threshold() -> int:
 	var tier := maxi(0, hunt_reward_tier)
-	if tier < HUNT_THRESHOLDS.size():
-		return int(HUNT_THRESHOLDS[tier])
-	return int(HUNT_THRESHOLDS[HUNT_THRESHOLDS.size() - 1]) \
-		+ (tier - HUNT_THRESHOLDS.size() + 1) * HUNT_REPEAT_STEP
+	var steps := HUNT_THRESHOLDS_FLOW if run_flow else HUNT_THRESHOLDS
+	if tier < steps.size():
+		return steps[tier]
+	return steps[steps.size() - 1] + (tier - steps.size() + 1) * HUNT_REPEAT_STEP
 
 
 ## 界面显示：只在签下后返回“积分 X / Y”。
@@ -1917,6 +2095,8 @@ func to_dict() -> Dictionary:
 		"gear_visit": gear_visit.duplicate(true),
 		"visit_done": visit_done,
 		"events_seen": events_seen.duplicate(),
+		"next_fight": next_fight.duplicate(true),
+		"event_rolls": event_rolls.duplicate(true),
 		"paid_claims": paid_claims.duplicate(),
 		"insurance_repairs": insurance_repairs,
 		"hunt_ledger_signed": hunt_ledger_signed,
@@ -2058,6 +2238,13 @@ func from_dict(data: Dictionary) -> bool:
 			gear_visit[str(k)] = int(gv[k])
 	visit_done = bool(data.get("visit_done", false))
 	events_seen = _to_string_array(data.get("events_seen", []))
+	next_fight = {}
+	if data.get("next_fight") is Dictionary:
+		next_fight = (data["next_fight"] as Dictionary).duplicate(true)
+	event_rolls.clear()
+	if data.get("event_rolls") is Dictionary:
+		for k: Variant in data["event_rolls"]:
+			event_rolls[str(k)] = _to_string_array(data["event_rolls"][k])
 	insurance_repairs = maxi(0, int(data.get("insurance_repairs", 0)))
 	paid_claims.clear()
 	if data.get("paid_claims") is Array:
