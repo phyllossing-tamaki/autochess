@@ -49,7 +49,7 @@ func _test_options() -> void:
 				layout_ok = opts.size() == 3 and str(opts[2]["type"]) == "shop" \
 					and str(opts[2]["tier"]) == "normal"
 			elif cell == 6:
-				layout_ok = _tiers(opts) == ["normal", "normal", "elite"]
+				layout_ok = _tiers(opts) == ["elite", "elite", "elite"]
 			else:
 				layout_ok = opts.size() == 3
 				for o: Dictionary in opts:
@@ -88,7 +88,7 @@ func _test_options() -> void:
 				win_gold_layout = false
 		elif wrow.has("win_gold"):
 			win_gold_layout = false
-	_check(layout, "new layout: normal/elite only, shop at 5/11 third, cell6 fixed elite, 12 boss")
+	_check(layout, "new layout: normal/elite only, shop at 5/11 third, cell6 three elites, 12 boss")
 	_check(distinct, "options never share a theme (shop excluded)")
 	_check(ready_only, "only ready types drawn")
 	_check(gold, "battle options add row win_gold; shop unchanged; no hard reward")

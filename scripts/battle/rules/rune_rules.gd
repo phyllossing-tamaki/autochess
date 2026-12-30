@@ -90,7 +90,7 @@ var dwarf_trans_dmg_pct: float = 0.08 ## 矮人转：每件其他装备伤害 +8
 var heavy_trans_def_step: int = 1     ## 重甲转：每次受到普攻防御 +1，最多 +8
 var heavy_trans_def_max: int = 8
 
-## 条款「财产险」（默认关闭）：战败时按开战核心装备总价 10% 返钱，每场最多 30 金。
+## 条款「财产险」（默认关闭）：战败时按开战核心装备总价返钱；正式数值在 data/clauses.json。
 var property_insurance_enabled: bool = false
 var property_insurance_pct: float = 0.10
 var property_insurance_cap: int = 30

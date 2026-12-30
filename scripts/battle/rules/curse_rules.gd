@@ -28,6 +28,8 @@ var etch_spread_radius: int = 2
 var staff_curse: int = 3
 const RELIC_DRY_GRAIL_CURSE := 2
 var contract_step: int = 6
+## 诅咒转给几名敌人；条款「连带责任」改为 2，只对我方生效。
+var joint_targets: int = 1
 
 var force_warlock_tier: int = -1  ## 测试强制档位（只作用于 side 0）：-1 自动，0 无，1=2 档，2=3 档
 var _chars_rows: Array = []
@@ -86,11 +88,16 @@ func on_death_pre(sim: BattleSim, u: BattleUnit, _src: Variant) -> void:
 		return
 	var owner_side := 1 - u.side
 	if _tier[owner_side] >= 2:
-		var nxt := _nearest_same_side_enemy(sim, u)
-		if nxt != null:
-			var raw_applier: Variant = _last_applier.get(u, null)
-			var applier: BattleUnit = raw_applier as BattleUnit if raw_applier is BattleUnit else null
-			_add_curse(sim, nxt, ceili(float(stacks) * transfer_pct), applier)
+		var raw_applier: Variant = _last_applier.get(u, null)
+		var applier: BattleUnit = raw_applier as BattleUnit if raw_applier is BattleUnit else null
+		var targets: Array[BattleUnit] = []
+		for _i in joint_targets if owner_side == 0 else 1:
+			var nxt := _nearest_same_side_enemy(sim, u, targets)
+			if nxt == null:
+				break
+			targets.append(nxt)
+		for t: BattleUnit in targets:
+			_add_curse(sim, t, ceili(float(stacks) * transfer_pct), applier)
 	_remove_curse(u)
 
 
@@ -293,12 +300,12 @@ func _remove_curse(u: BattleUnit) -> void:
 	_last_applier.erase(u)
 
 
-func _nearest_same_side_enemy(sim: BattleSim, dead: BattleUnit) -> BattleUnit:
+func _nearest_same_side_enemy(sim: BattleSim, dead: BattleUnit, skip: Array[BattleUnit]) -> BattleUnit:
 	var best: BattleUnit = null
 	var best_d := 1 << 30
 	var best_id := ""
 	for e: BattleUnit in sim.units:
-		if e == null or e == dead or not e.is_alive() or e.side != dead.side:
+		if e == null or e == dead or skip.has(e) or not e.is_alive() or e.side != dead.side:
 			continue
 		var d := dead.distance_to(e)
 		if best == null or d < best_d or (d == best_d and str(e.id) < best_id):

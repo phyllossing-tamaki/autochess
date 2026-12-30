@@ -11,6 +11,13 @@ const SYNERGY_W := 130.0
 const SYNERGY_ROW := 21.0
 const SYNERGY_MAX_ROWS := 12
 const TOP_RECT_FLOW := Rect2(370, 6, 220, 26)
+## 顶栏下面的一条：遗物每个 1 格，条款写名字；只在正式流程、有东西时显示。
+const PERK_Y := 35.0
+const PERK_CELL := 20.0
+const PERK_GAP := 2.0
+const PERK_PAD := 4.0
+## 左边不越过收起后的面板按钮（右沿 x=252）。
+const PERK_MIN_X := 258.0
 
 var _ui_time := 0.0
 ## 叠最大生命飘字：BattleUnit -> {amount, last_t, start_t}
@@ -374,6 +381,7 @@ func _draw() -> void:
 		_draw_arrow_flights()
 		_draw_floaters()
 	_draw_top()
+	_draw_perks()
 	_draw_synergy()
 	_draw_inventory()
 	_draw_right()
@@ -429,6 +437,78 @@ func _draw_top() -> void:
 	_t(Vector2(x, y), "保险", MUTED)
 	for i in maxi(RunState.START_INSURANCE, _run.insurance):
 		_policy(Vector2(x + 28 + i * 12, y), i < _run.insurance)
+
+
+# ---------------------------------------------------------------------------
+# 顶栏下面：遗物 / 条款
+# ---------------------------------------------------------------------------
+
+## 中间的大面板（y=40 起）展开时会盖住这一条，那时不画。
+func _perks_visible() -> bool:
+	if not _run.run_flow or (_run.relics.is_empty() and _run.clauses.is_empty()):
+		return false
+	return not (b._forge_open
+		or (b._route_panel != null and b._route_panel.is_expanded())
+		or (b._choice_panel != null and b._choice_panel.visible and not b._choice_panel.is_collapsed())
+		or (b._gear_shop_panel != null and b._gear_shop_panel.visible and not b._gear_shop_panel.is_collapsed()))
+
+
+## [{id, clause, text, rect}]：遗物在前，条款在后，整条居中。
+func _perk_entries() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var x := 0.0
+	for id: String in _run.relics:
+		out.append({"id": id, "clause": false, "text": RunRelics.icon_char(id),
+			"rect": Rect2(x, PERK_Y + PERK_PAD, PERK_CELL, PERK_CELL)})
+		x += PERK_CELL + PERK_GAP
+	if not _run.relics.is_empty() and not _run.clauses.is_empty():
+		x += 6.0
+	for id: String in _run.clauses:
+		var text := str(RunClauses.row(id).get("name_zh", id))
+		var w := _tw(text) + 12.0
+		out.append({"id": id, "clause": true, "text": text,
+			"rect": Rect2(x, PERK_Y + PERK_PAD, w, PERK_CELL)})
+		x += w + PERK_GAP
+	var left := maxf(PERK_MIN_X, roundf(480.0 - (x - PERK_GAP) * 0.5))
+	for e: Dictionary in out:
+		var r: Rect2 = e["rect"]
+		e["rect"] = Rect2(r.position + Vector2(left, 0), r.size)
+	return out
+
+
+func _draw_perks() -> void:
+	if not _perks_visible():
+		return
+	var entries := _perk_entries()
+	var first: Rect2 = entries[0]["rect"]
+	var last: Rect2 = entries[entries.size() - 1]["rect"]
+	_panel(Rect2(first.position - Vector2(PERK_PAD, PERK_PAD),
+		Vector2(last.end.x - first.position.x + PERK_PAD * 2.0, PERK_CELL + PERK_PAD * 2.0)))
+	for e: Dictionary in entries:
+		var r: Rect2 = e["rect"]
+		var col: Color = b._clause_color(str(e["id"])) if bool(e["clause"]) else b.RELIC_COLOR
+		_badge(r, str(e["text"]), col, FS, r.has_point(_last_mouse))
+
+
+## 悬停说明；没停在上面返回空字典。
+func _perk_tooltip() -> Dictionary:
+	if not _perks_visible():
+		return {}
+	for e: Dictionary in _perk_entries():
+		var r: Rect2 = e["rect"]
+		if not r.has_point(_last_mouse):
+			continue
+		var id := str(e["id"])
+		if bool(e["clause"]):
+			var clause := RunClauses.row(id)
+			return {"rect": r, "title": str(clause.get("name_zh", id)), "color": b._clause_color(id),
+				"body": str(clause.get("effect_zh", ""))}
+		var body := str(RunRelics.row(id).get("effect_zh", ""))
+		var reason: String = b._relic_unusable(id)
+		if reason != "":
+			body += "\n" + RunFlowText.RELIC_UNUSABLE % reason
+		return {"rect": r, "title": str(RunRelics.row(id).get("name_zh", id)), "color": b.RELIC_COLOR, "body": body}
+	return {}
 
 
 # ---------------------------------------------------------------------------
@@ -522,8 +602,11 @@ func _draw_synergy() -> void:
 
 func _draw_inventory() -> void:
 	_panel(b.INVENTORY_RECT)
-	_tab(b.INVENTORY_EQUIP_TAB_RECT, "装备", b._inventory_tab == 0)
-	_tab(b.INVENTORY_ITEM_TAB_RECT, "道具", b._inventory_tab == 1)
+	if _run.run_flow:
+		_tab(b.INVENTORY_EQUIP_TAB_RECT_FLOW, "装备", true)
+	else:
+		_tab(b.INVENTORY_EQUIP_TAB_RECT, "装备", b._inventory_tab == 0)
+		_tab(b.INVENTORY_ITEM_TAB_RECT, "道具", b._inventory_tab == 1)
 	var skin: BattleUiSkin = b._skin
 	var rows: Array = b._inventory_rows()
 	var per_page: int = b.INVENTORY_COLUMNS * b.INVENTORY_ROWS
@@ -1181,6 +1264,12 @@ func _draw_drag() -> void:
 
 func _draw_tooltips() -> void:
 	if b._forge_open:
+		return
+	var perk := _perk_tooltip()
+	if not perk.is_empty():
+		var pr: Rect2 = perk["rect"]
+		_tooltip(Vector2(pr.position.x, pr.end.y + PERK_PAD + 2.0), str(perk["title"]), perk["color"],
+			_wrap_text(str(perk["body"]), 200.0), 220.0)
 		return
 	var rows := _synergy_rows()
 	var sr := _synergy_rect(rows.size())

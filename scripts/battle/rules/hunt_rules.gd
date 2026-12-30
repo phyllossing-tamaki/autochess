@@ -101,7 +101,7 @@ var crown_basic_line: float = 0.20
 var crown_assassin_add: float = 0.10
 var compass_shield: int = 40
 
-## 条款「悬赏」（默认关闭）：每斩杀 1 名敌人 +5 金，每场最多 30 金；全队普攻斩杀线 +8%。
+## 条款「悬赏」（默认关闭，只对我方生效）：每斩杀 1 名敌人 +5 金，每场最多 30 金；全队普攻斩杀线 +8%。
 var bounty_enabled: bool = false
 var bounty_per_execute: int = 5
 var bounty_cap: int = 30
@@ -400,7 +400,7 @@ func on_death(sim: BattleSim, u: BattleUnit, src: Variant) -> void:
 		pts = int(RunState.HUNT_POINTS_EXECUTE)
 	_battle_points[killer_side] = int(_battle_points[killer_side]) + pts
 	# 悬赏：每个有效敌人只付一次（斩杀）。
-	if bounty_enabled and _executed.has(u) and not _bounty_paid.has(u):
+	if bounty_enabled and killer_side == 0 and _executed.has(u) and not _bounty_paid.has(u):
 		_bounty_paid[u] = true
 		_bounty_gold[killer_side] = mini(bounty_cap, int(_bounty_gold[killer_side]) + bounty_per_execute)
 	# 野兽 4 档：战利品（所有野兽本场攻击 +8%、回复 10% 最大生命，最多 8 份）。
@@ -899,7 +899,7 @@ func _execute_line(u: BattleUnit, target: BattleUnit, is_basic: bool) -> float:
 	if is_basic:
 		# 处决斧（full）：斩杀线 +10% 按 eqp_count，总上限 execute_cap 35% 不变。
 		line += axe_execute_add * float(u.eqp_count(EXECUTION_AXE_ID))
-		if bounty_enabled and _is_enabled(u.side):
+		if bounty_enabled and u.side == 0 and _is_enabled(u.side):
 			line += bounty_execute_line
 	# 猎王之牙（part）：只翻斩杀线；总上限 35% 不变。
 	line += fang_execute_add * float(u.eqp_count(KING_FANG_ID))

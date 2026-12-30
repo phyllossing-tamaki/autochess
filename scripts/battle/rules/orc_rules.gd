@@ -284,9 +284,9 @@ func modify_basic_damage(sim: BattleSim, attacker: BattleUnit, target: BattleUni
 	return amount
 
 
-## 条款「团体险」（默认关闭）：每有 1 名存活友军，全队受到的伤害 -2%，最多 -24%。
+## 条款「团体险」（默认关闭，只对我方生效）：每有 1 名存活友军，全队受到的伤害 -2%，最多 -24%。
 func modify_damage(sim: BattleSim, _src: Variant, target: BattleUnit, amount: int) -> int:
-	if not group_insurance_enabled or target == null or amount <= 0:
+	if not group_insurance_enabled or target == null or target.side != 0 or amount <= 0:
 		return amount
 	if not _is_enabled(target.side):
 		return amount

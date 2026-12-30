@@ -81,7 +81,7 @@ func on_battle_start(sim: BattleSim) -> void:
 			_crown_used[u] = false
 			_warcry_uses[u] = 0
 			_warcry_gain[u] = 0
-			if deductible_enabled:
+			if deductible_enabled and s == 0:
 				_deductible_left[u] = deductible_amount
 
 
@@ -176,17 +176,22 @@ func modify_damage(sim: BattleSim, src: Variant, target: BattleUnit, amount: int
 	return result
 
 
+## 免赔额：每人每场最先掉的一段血不算，不管是谁造成的。
+func block_loss(_sim: BattleSim, u: BattleUnit, amount: int) -> int:
+	var left := int(_deductible_left.get(u, 0))
+	if left <= 0 or amount <= 0:
+		return amount
+	var blocked := mini(left, amount)
+	_deductible_left[u] = left - blocked
+	return amount - blocked
+
+
 func _modify_active(sim: BattleSim, src: BattleUnit, target: BattleUnit, amount: int) -> int:
 	var out := amount
 	# 免赔额
-	if deductible_enabled:
-		var left := int(_deductible_left.get(target, 0))
-		if left > 0:
-			var absorbed := mini(left, out)
-			_deductible_left[target] = left - absorbed
-			out -= absorbed
-			if out <= 0:
-				return 0
+	out = block_loss(sim, target, out)
+	if out <= 0:
+		return 0
 	# 承担：4 守卫档，其他守卫（不含自己）均摊 30%
 	var coverers := _collect_coverers(sim, target)
 	var shares: Array = []
@@ -263,6 +268,9 @@ func _modify_active(sim: BattleSim, src: BattleUnit, target: BattleUnit, amount:
 
 func _apply_share(sim: BattleSim, src: BattleUnit, bearer: BattleUnit, share: int) -> void:
 	if bearer == null or not bearer.is_alive() or share <= 0:
+		return
+	share = block_loss(sim, bearer, share)
+	if share <= 0:
 		return
 	var absorbed := mini(bearer.shield, share)
 	bearer.shield -= absorbed

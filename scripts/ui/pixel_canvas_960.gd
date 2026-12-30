@@ -53,6 +53,7 @@ var _run: RunState
 var _asc := 10.0
 var _last_mouse := Vector2.INF
 var _last_hover_idx := -1
+var _wrap_re: RegEx
 
 
 func setup(battle: Node2D) -> void:
@@ -124,6 +125,25 @@ func _tm(pos: Vector2, text: String, width: float, color := TEXT) -> void:
 		-1, color, TextServer.BREAK_MANDATORY | TextServer.BREAK_GRAPHEME_BOUND)
 
 
+## 先排好换行：数字不拆成两行，标点不落在行首。
+func _wrap_text(text: String, width: float) -> String:
+	if _wrap_re == null:
+		_wrap_re = RegEx.create_from_string("[（(]*([A-Za-z0-9+\\-%./]+|\\n|.)[，。；：、！？）)]*")
+	var out := ""
+	var line := ""
+	for m: RegExMatch in _wrap_re.search_all(text):
+		var token := m.get_string()
+		if token == "\n":
+			out += line.strip_edges(false, true) + "\n"
+			line = ""
+		elif line != "" and _tw(line + token) > width:
+			out += line.strip_edges(false, true) + "\n"
+			line = token.strip_edges(true, false)
+		else:
+			line += token
+	return out + line
+
+
 ## 深色底 + 铜边 + 缺角，所有面板共用。
 func _panel(r: Rect2, fill := INK, edge := BRONZE) -> void:
 	var skin: BattleUiSkin = b._skin
@@ -142,6 +162,13 @@ func _panel(r: Rect2, fill := INK, edge := BRONZE) -> void:
 func _box(r: Rect2, fill: Color, edge: Color) -> void:
 	draw_rect(r, edge)
 	draw_rect(r.grow(-1.0), fill)
+
+
+## 没有图标时的占位：底色加 1 个字。
+func _badge(r: Rect2, text: String, col: Color, fs := FS, hot := false) -> void:
+	_box(r, col.darkened(0.62), GOLD if hot else col.darkened(0.15))
+	_t(Vector2(r.position.x, r.position.y + floorf((r.size.y - float(fs)) * 0.5)), text, col.lightened(0.35),
+		r.size.x, HORIZONTAL_ALIGNMENT_CENTER, false, fs)
 
 
 func _bar(r: Rect2, frac: float, col: Color) -> void:

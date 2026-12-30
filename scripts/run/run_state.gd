@@ -26,6 +26,11 @@ const HUNT_REPEAT_STEP := 40
 const HUNT_GOLD_REWARD := 50
 const HUNT_RELIC_ID := "REL_010"
 
+## 待选奖励的类型。
+const REWARD_EQUIP := "equip"
+const REWARD_RELIC := "relic"
+const REWARD_CLAUSE := "clause"
+
 ## 一局内的阶段：准备（买/上阵）→ 战斗 → 结算 → 下一回合准备；正式流程另有选对手/通关/结束。
 enum Phase { PREPARE, BATTLE, SETTLE, GAME_OVER, CHOOSE, CLEARED, STAGE_END }
 
@@ -64,12 +69,15 @@ var last_settle: Dictionary = {}
 var inventory: Array[String] = []
 ## 已拥有的遗物 id。
 var relics: Array[String] = []
+## 已签的条款 id。
+var clauses: Array[String] = []
 ## 深渊核心（神话锻造材料）。
 var abyss_cores: int = 0
 ## 优质锻造候选缓存：base_id -> Array[String]（打开界面保留，刷新才重掷）。
 ## 新配对候选键为排序后用 + 连接的两个装备 id。
 var forge_cache: Dictionary = {}
-## 待选装备奖励队列：{source, rarity, options, skip_gold}。
+## 待选奖励队列：{source, rarity, options, skip_gold}；遗物和条款另有 type，没有 type 就是装备。
+## 顺序固定：装备 → 遗物 → 条款。
 var pending_rewards: Array[Dictionary] = []
 ## 普通掉落保底：连续打赢没掉的场数。
 var drop_dry: int = 0
@@ -123,6 +131,7 @@ func reset() -> void:
 	last_settle = {}
 	inventory.clear()
 	relics.clear()
+	clauses.clear()
 	abyss_cores = 0
 	forge_cache.clear()
 	pending_rewards.clear()
@@ -315,6 +324,8 @@ func settle_round(win: bool, node_type: String = "battle", reward_gold: int = 0)
 	var extra_equips: Array = []
 	var cores := 0
 	var reward_choices := 0
+	var relic_choice := false
+	var clause_choice := false
 	if run_flow:
 		var option := current_option()
 		var opt_type := str(option.get("type", node_type))
@@ -346,6 +357,8 @@ func settle_round(win: bool, node_type: String = "battle", reward_gold: int = 0)
 					abyss_cores += 1
 					cores += 1
 					core_owed = false
+				if cell == RunRoute.ELITE_CELL:
+					relic_choice = _add_relic_reward("elite")
 		elif win and opt_type == RunRoute.TYPE_BATTLE \
 				and (tier == RunRoute.TIER_NORMAL or tier == RunRoute.TIER_HARD):
 			var dropped := false
@@ -367,6 +380,8 @@ func settle_round(win: bool, node_type: String = "battle", reward_gold: int = 0)
 					equip_reward = reward_id
 			else:
 				drop_dry += 1
+		if not defeated and RunClauses.signs_after(stage, cell):
+			clause_choice = _add_clause_reward()
 	else:
 		if win and (node_type == "battle" or node_type == "boss"):
 			equip_reward = grant_random_basic_equipment()
@@ -391,6 +406,8 @@ func settle_round(win: bool, node_type: String = "battle", reward_gold: int = 0)
 		"extra_equips": extra_equips,
 		"cores": cores,
 		"reward_choices": reward_choices,
+		"relic_choice": relic_choice,
+		"clause_choice": clause_choice,
 	}
 	return last_settle
 
@@ -399,12 +416,48 @@ func _add_reward(source: String, rarity: String) -> void:
 	var pool: Array[String] = GearRules.all_of("quality" if rarity == "优质" else "legend")
 	var order := _school_order()
 	var options := GearRules.pick_three(pool, [], order, rng)
-	pending_rewards.append({
+	# 积分簿的装备在结算之后才加，也要排在遗物和条款前面。
+	var at := 0
+	while at < pending_rewards.size() and reward_type(pending_rewards[at]) == REWARD_EQUIP:
+		at += 1
+	pending_rewards.insert(at, {
 		"source": source,
 		"rarity": rarity,
 		"options": options,
 		"skip_gold": Economy.GEAR_REWARD_SKIP_GOLD,
 	})
+
+
+static func reward_type(reward: Dictionary) -> String:
+	return str(reward.get("type", REWARD_EQUIP))
+
+
+func _add_relic_reward(source: String) -> bool:
+	var options := RunRelics.pick_three(board, _owned_equipment_ids(), relics, rng)
+	if options.is_empty():
+		return false
+	pending_rewards.append({
+		"type": REWARD_RELIC,
+		"source": source,
+		"rarity": "",
+		"options": options,
+		"skip_gold": Economy.GEAR_REWARD_SKIP_GOLD,
+	})
+	return true
+
+
+func _add_clause_reward() -> bool:
+	var options := RunClauses.pick_three(board, clauses, relics, rng)
+	if options.is_empty():
+		return false
+	pending_rewards.append({
+		"type": REWARD_CLAUSE,
+		"source": "round",
+		"rarity": "",
+		"options": options,
+		"skip_gold": 0,
+	})
+	return true
 
 
 ## 结算 → 下一回合准备；出局后或还有待选奖励时不可推进。
@@ -1020,7 +1073,7 @@ func _school_order() -> Array[String]:
 # 装备获取：奖励队列 / 新锻造 / 装备商店
 # ---------------------------------------------------------------------------
 
-## 领取队首奖励的第 i 件并出队；越界返回空串且不改状态。
+## 领取队首奖励的第 i 件并出队；越界返回空串且不改状态。装备进背包，遗物和条款进各自的列表，条款另给签约金。
 func claim_reward(i: int) -> String:
 	if pending_rewards.is_empty():
 		return ""
@@ -1033,15 +1086,26 @@ func claim_reward(i: int) -> String:
 		return ""
 	var id := str(options[i])
 	pending_rewards.remove_at(0)
-	inventory.append(id)
+	match reward_type(reward):
+		REWARD_RELIC:
+			if not relics.has(id):
+				relics.append(id)
+		REWARD_CLAUSE:
+			if not clauses.has(id):
+				clauses.append(id)
+				gain(int(RunClauses.row(id).get("sign_gold", 0)))
+		_:
+			inventory.append(id)
 	return id
 
 
-## 跳过队首奖励并出队，加 skip_gold 金；没有奖励返回 0。
+## 跳过队首奖励并出队，加 skip_gold 金；没有奖励、或是必须选的条款，返回 0 且不改状态。
 func skip_reward() -> int:
 	if pending_rewards.is_empty():
 		return 0
 	var reward: Dictionary = pending_rewards[0]
+	if reward_type(reward) == REWARD_CLAUSE:
+		return 0
 	pending_rewards.remove_at(0)
 	var amount := maxi(0, int(reward.get("skip_gold", Economy.GEAR_REWARD_SKIP_GOLD)))
 	gold += amount
@@ -1568,9 +1632,17 @@ func _grant_hunt_reward(step: int) -> Dictionary:
 	if step == 2:
 		if not relics.has(HUNT_RELIC_ID):
 			relics.append(HUNT_RELIC_ID)
+			_reroll_pending_relic(HUNT_RELIC_ID)
 		return {"kind": "relic", "id": HUNT_RELIC_ID}
 	_add_reward("hunt", "传说")
 	return {"kind": "equipment", "rarity": "传说"}
+
+
+## 刚拿到的遗物如果正好在待选的 3 个里，重抽那 3 个，免得选到重复的。
+func _reroll_pending_relic(id: String) -> void:
+	for reward: Dictionary in pending_rewards:
+		if reward_type(reward) == REWARD_RELIC and (reward["options"] as Array).has(id):
+			reward["options"] = RunRelics.pick_three(board, _owned_equipment_ids(), relics, rng)
 
 
 ## 出售单位：装备全部回背包。
@@ -1625,6 +1697,7 @@ func to_dict() -> Dictionary:
 		"last_settle": last_settle.duplicate(true),
 		"inventory": inventory.duplicate(),
 		"relics": relics.duplicate(),
+		"clauses": clauses.duplicate(),
 		"abyss_cores": abyss_cores,
 		"forge_cache": forge_cache.duplicate(true),
 		"pending_rewards": pending_rewards.duplicate(true),
@@ -1721,6 +1794,7 @@ func from_dict(data: Dictionary) -> bool:
 			var relic_id := str(v).strip_edges()
 			if relic_id != "":
 				relics.append(relic_id)
+	clauses = _to_string_array(data.get("clauses", []))
 	abyss_cores = maxi(0, int(data.get("abyss_cores", 0)))
 	forge_cache.clear()
 	var saved_forge: Variant = data.get("forge_cache", {})
@@ -1739,12 +1813,15 @@ func from_dict(data: Dictionary) -> bool:
 			if not (raw_reward is Dictionary):
 				continue
 			var rw: Dictionary = raw_reward
-			pending_rewards.append({
+			var restored := {
 				"source": str(rw.get("source", "")),
 				"rarity": str(rw.get("rarity", "")),
 				"options": _to_string_array(rw.get("options", [])),
 				"skip_gold": int(rw.get("skip_gold", Economy.GEAR_REWARD_SKIP_GOLD)),
-			})
+			}
+			if reward_type(rw) != REWARD_EQUIP:
+				restored["type"] = reward_type(rw)
+			pending_rewards.append(restored)
 	drop_dry = maxi(0, int(data.get("drop_dry", 0)))
 	core_owed = bool(data.get("core_owed", false))
 	gear_shop.clear()

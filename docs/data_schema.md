@@ -56,6 +56,7 @@ occupations  职业病
 | probabilities | `PRB_` | `PRB_1` |
 | routes（本地） | `RTE_` | `RTE_1_05` |
 | encounters（本地） | `ENC_` | `ENC_S1_C2` |
+| clauses（本地） | `CLS_` | `CLS_002` |
 | blessings | `CB_` | `CB_001` |
 | occupations | `OCC_` | `OCC_01` |
 
@@ -323,9 +324,9 @@ EFF_AURA_KNIGHT
 | `pool` | `s1_c` | 从 encounters 的哪一批抽 |
 | `power` | 0.9 | 本格强度，乘在对手生命和攻击上 |
 | `win_gold` | 80 | 可选，不小于 0 的整数。这一格打赢战斗多给的金币；现在只有第 1～3 格填 80 |
-| `slots` | `[{"type":"battle","tier":"normal"}]` | 每个选项一项。`type`：`battle` / `boss` / `shop`（装备商店，第 3 格起，每段最多 2 格）；`event` / `rest` / `forge` 是占位，**后续做**，现在填了会校验失败。`tier`：`normal` / `elite`（只能固定写在第 6 格）/ `boss`；`hard`（困难）已不用，只为读旧存档保留 |
+| `slots` | `[{"type":"battle","tier":"normal"}]` | 每个选项一项。`type`：`battle` / `boss` / `shop`（装备商店，第 3 格起，每段最多 2 格）；`event` / `rest` / `forge` 是占位，**后续做**，现在填了会校验失败。`tier`：`normal` / `elite`（只能固定写在第 6 格，而且第 6 格必须正好 3 个）/ `boss`；`hard`（困难）已不用，只为读旧存档保留 |
 | `slots[].elite_pct` | 25 | 可选，0～100，只能写在普通战斗位，第 3 格起。这个普通对手有多大机会变成精英 |
-| `slots[].power` | 1.25 | 可选。只给这个选项用的强度，不填就用本格的 `power`；现在只有第 6 格的精英填了 |
+| `slots[].power` | 1.1 | 可选。只给这个选项用的强度，不填就用本格的 `power`；现在只有第 6 格的精英填了 |
 
 **`data/encounters.json`**：每行一支队伍。
 
@@ -337,6 +338,20 @@ EFF_AURA_KNIGHT
 | `adj` | 0.85 | 本队强度修正，和 `power` 相乘 |
 | `leader` | 0 | 精英时第几个单位 +1 星（从 0 数）；-1 = 没有 |
 | `units` | `[{"id":"CH_031","star":1}]` | 属性取自 characters；写了 `stats` 就用自带属性（Boss、以后的新敌人）；`x`、`y` 不填则自动站位（4～7 列） |
+
+### 3.7.2 条款表（本地配置，不入飞书）
+
+**`data/clauses.json`**：每行一条条款，规则见 `docs/event_relic_clause_design.md` 第 8 节，抽取、开关和校验在 `scripts/run/run_clauses.gd`。
+
+| 字段 | 例子 | 说明 |
+|---|---|---|
+| `id` / `name_zh` / `effect_zh` | `CLS_002` / 人寿险 | 前缀 `CLS_`；说明里必须写出 `params` 的每个数值，校验会查 |
+| `key` | `life` | 对应哪段规则，8 个固定值，不能重复 |
+| `kind` | `gold` / `battle` | 收钱还是帮打架 |
+| `fits` | `["亡灵"]` | 羁绊名；已激活其中任意一个时，优先放第 1 张 |
+| `need` / `need_any` | `{"术士": 3}` | 羁绊名和人数；要全部满足 / 满足任意一项，不满足就不出现，可空 |
+| `sign_gold` | 50 | 签约金 |
+| `params` | `{"per": 5, "cap": 30}` | 规则数值，都是正整数（百分比写 8 表示 8%，时间写秒） |
 
 ### 3.8 synergies（羁绊）
 

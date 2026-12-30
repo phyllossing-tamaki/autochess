@@ -108,6 +108,11 @@ const SCHEMA := {
 		"required": ["id", "name_zh", "theme", "pool"],
 		"ranges": {"adj": [0.1, 10], "leader": [-1, 15]},
 	},
+	"clauses": {
+		"prefix": "CLS_",
+		"required": ["id", "name_zh", "effect_zh", "key", "kind", "fits", "params"],
+		"ranges": {"sign_gold": [0, 999]},
+	},
 }
 
 
@@ -150,6 +155,7 @@ func _initialize() -> void:
 	for row_ch: Dictionary in loader.table("characters"):
 		char_index[str(row_ch.get("id", ""))] = row_ch
 	errors.append_array(RunRoute.check_data(loader.table("routes"), loader.table("encounters"), char_index))
+	errors.append_array(RunClauses.check_data(loader.table("clauses"), loader.table("synergies")))
 
 	if not warnings.is_empty():
 		print("---- 警告 %d 处（不阻塞） ----" % warnings.size())

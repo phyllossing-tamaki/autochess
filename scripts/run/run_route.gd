@@ -20,6 +20,9 @@ const COLS := 8
 const ROWS := 4
 ## 自动站位：近战从这一列往后排，玩家半场（0～3 列）留空。
 const FRONT_COL := 4
+## 每段这一格必打精英：3 支里挑 1 支。
+const ELITE_CELL := 6
+const ELITE_CELL_SLOTS := 3
 const ROW_ORDER: Array[int] = [1, 2, 0, 3]
 
 
@@ -260,6 +263,7 @@ static func check_data(routes: Array, encounters: Array, characters: Dictionary)
 			errors.append("[routes] %s 没有选项" % rid)
 		var shop_count := 0
 		var elite_count := 0
+		var fixed_elites := 0
 		var combat_count := 0
 		for slot: Dictionary in slots:
 			var type := str(slot.get("type", ""))
@@ -282,8 +286,9 @@ static func check_data(routes: Array, encounters: Array, characters: Dictionary)
 				combat_count += 1
 			if tier_name == TIER_ELITE:
 				elite_count += 1
-				if key.y != 6:
-					errors.append("[routes] %s 的精英只能在第 6 格" % rid)
+				fixed_elites += 1
+				if key.y != ELITE_CELL:
+					errors.append("[routes] %s 的固定精英只能在第 %d 格" % [rid, ELITE_CELL])
 			if slot.has("elite_pct"):
 				var raw_pct: Variant = slot.get("elite_pct")
 				if type != TYPE_BATTLE or tier_name != TIER_NORMAL:
@@ -308,7 +313,10 @@ static func check_data(routes: Array, encounters: Array, characters: Dictionary)
 				errors.append("[routes] 第 %d 段商店最多 2 格" % key.x)
 		elif combat_count < 1:
 			errors.append("[routes] %s 至少要 1 个战斗选项" % rid)
-		if elite_count > 1:
+		if key.y == ELITE_CELL:
+			if fixed_elites != ELITE_CELL_SLOTS or slots.size() != ELITE_CELL_SLOTS:
+				errors.append("[routes] %s 必须正好是 %d 个精英" % [rid, ELITE_CELL_SLOTS])
+		elif elite_count > 1:
 			errors.append("[routes] %s 每格最多 1 个精英" % rid)
 		var themes: Dictionary = themes_by_pool.get(str(row.get("pool", "")), {})
 		if themes.size() < combat_count:

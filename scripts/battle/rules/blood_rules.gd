@@ -173,7 +173,7 @@ func on_cast(sim: BattleSim, u: BattleUnit) -> bool:
 func pay_blood(sim: BattleSim, u: BattleUnit, amount: int) -> int:
 	if sim == null or u == null or not u.is_alive() or amount <= 0:
 		return 0
-	var actual := mini(amount, maxi(0, u.hp - 1))
+	var actual := sim.loss_after_block(u, mini(amount, maxi(0, u.hp - 1)))
 	if actual <= 0:
 		return 0
 	var was_low := u.hp * 2 < u.max_hp

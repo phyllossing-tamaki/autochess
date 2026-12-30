@@ -1139,13 +1139,18 @@ func _test_ui_sounds() -> void:
 	# 页签 / 翻页：确实变了才响
 	await _ui_clear(vp)
 	_vp_click(vp, b.INVENTORY_ITEM_TAB_RECT.get_center())
-	_check(_log_is(["ui_tab"]) and b._inventory_tab == 1, "inventory item tab -> ui_tab", str(_log_copy()))
-	await _ui_clear(vp)
-	_vp_click(vp, b.INVENTORY_ITEM_TAB_RECT.get_center())
-	_check(_log_is([]), "click active inventory tab -> silent", str(_log_copy()))
+	_check(_log_is([]) and b._inventory_tab == 0, "run flow has no item tab -> silent", str(_log_copy()))
 	await _ui_clear(vp)
 	_vp_click(vp, b.INVENTORY_EQUIP_TAB_RECT.get_center())
-	_check(_log_is(["ui_tab"]) and b._inventory_tab == 0, "inventory equip tab -> ui_tab", str(_log_copy()))
+	_check(_log_is([]), "click active inventory tab -> silent", str(_log_copy()))
+	b._run.run_flow = false
+	await _ui_clear(vp)
+	_vp_click(vp, b.INVENTORY_ITEM_TAB_RECT.get_center())
+	_check(_log_is(["ui_tab"]) and b._inventory_tab == 1, "trial item tab -> ui_tab", str(_log_copy()))
+	await _ui_clear(vp)
+	_vp_click(vp, b.INVENTORY_EQUIP_TAB_RECT.get_center())
+	_check(_log_is(["ui_tab"]) and b._inventory_tab == 0, "trial equip tab -> ui_tab", str(_log_copy()))
+	b._run.run_flow = true
 	# 造 13 种装备 -> 2 页
 	b._run.inventory.clear()
 	for row: Variant in RuleData.table("equipment"):

@@ -241,12 +241,29 @@ static func _valid(data: Dictionary) -> bool:
 				return false
 			if not _is_int_val(rw.get("skip_gold")):
 				return false
+			if rw.has("type") and typeof(rw["type"]) != TYPE_STRING:
+				return false
+			var id_index := equipment_index
+			match RunState.reward_type(rw):
+				RunState.REWARD_EQUIP:
+					pass
+				RunState.REWARD_RELIC:
+					id_index = RuleData.index("relics")
+				RunState.REWARD_CLAUSE:
+					id_index = RuleData.index("clauses")
+				_:
+					return false
 			var raw_options: Variant = rw.get("options")
 			if typeof(raw_options) != TYPE_ARRAY:
 				return false
 			for raw_id: Variant in (raw_options as Array):
-				if typeof(raw_id) != TYPE_STRING or not equipment_index.has(raw_id):
+				if typeof(raw_id) != TYPE_STRING or not id_index.has(raw_id):
 					return false
+			# 条款不能跳过，没有选项就会卡住。
+			if RunState.reward_type(rw) == RunState.REWARD_CLAUSE and (raw_options as Array).is_empty():
+				return false
+	if data.has("clauses") and not _string_array_ok(data["clauses"]):
+		return false
 	if data.has("drop_dry"):
 		if not _is_int_val(data["drop_dry"]) or int(data["drop_dry"]) < 0:
 			return false

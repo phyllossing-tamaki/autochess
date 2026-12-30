@@ -11,6 +11,8 @@ const ROSTER_ROW_H := 96.0
 var _title := ""
 var _subtitle := ""
 var _lines: Array[String] = []
+## 这局的遗物、条款，没有就不列。
+var _perk_lines: Array[String] = []
 var _roster: Array[Dictionary] = []
 
 
@@ -117,6 +119,13 @@ func _build_cache() -> void:
 	])
 	_lines.append(RunFlowText.END_SUMMARY_SYNERGY % syn_text)
 	_lines.append(top_text)
+	_perk_lines.clear()
+	if not _run.relics.is_empty():
+		_perk_lines.append(RunFlowText.END_SUMMARY_RELICS % "、".join(_run.relics.map(
+			func(id: String) -> String: return str(RunRelics.row(id).get("name_zh", id)))))
+	if not _run.clauses.is_empty():
+		_perk_lines.append(RunFlowText.END_SUMMARY_CLAUSES % "、".join(_run.clauses.map(
+			func(id: String) -> String: return str(RunClauses.row(id).get("name_zh", id)))))
 	# 最终阵容（最多 10 人）
 	_roster.clear()
 	for snap: Variant in _run.board:
@@ -241,6 +250,11 @@ func _draw() -> void:
 			var eq_text := str(item["equips"])
 			if eq_text != "":
 				_tm(Vector2(tx, iy + 24.0), eq_text, tw, MUTED)
+	# 遗物 / 条款：阵容（最多 2 行）和按钮之间
+	var perk_y := roster_top + ROSTER_ROW_H * 2.0 + 4.0
+	for line: String in _perk_lines:
+		_tm(Vector2(r.position.x + 24, perk_y), line, r.size.x - 48.0, CYAN)
+		perk_y += _wrap_h(line, r.size.x - 48.0) + 4.0
 	# 再来一局 / 回主菜单
 	_draw_end_button(button_rect(), RunFlowText.END_BUTTON_RESTART)
 	_draw_end_button(menu_button_rect(), RunFlowText.END_BUTTON_MENU)

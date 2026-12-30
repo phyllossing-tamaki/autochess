@@ -927,8 +927,13 @@ func _test_drops() -> void:
 		"4th win after 3 misses guaranteed drop and resets counter")
 
 
+func _is_gear_then_clause(st: RunState) -> bool:
+	return st.pending_rewards.size() == 2 and not st.pending_rewards[0].has("type") \
+		and str(st.pending_rewards[1].get("type", "")) == "clause"
+
+
 func _run_elite_trials(stage_val: int, n: int, seed_val: int) -> Dictionary:
-	var st := _make_settle_state(stage_val, 6, _option_battle("elite"), seed_val)
+	var st := _make_settle_state(stage_val, 4, _option_battle("elite"), seed_val)
 	var proto_hits := 0
 	var bad := 0
 	for _i in n:
@@ -956,7 +961,7 @@ func _run_elite_trials(stage_val: int, n: int, seed_val: int) -> Dictionary:
 
 
 func _test_elite_boss_core() -> void:
-	var st := _make_settle_state(1, 6, _option_battle("elite"), 930001, 50)
+	var st := _make_settle_state(1, 4, _option_battle("elite"), 930001, 50)
 	st.drop_dry = 2
 	st.begin_battle()
 	var r := st.settle_round(true, "battle", 0)
@@ -998,7 +1003,8 @@ func _test_elite_boss_core() -> void:
 	sb1.drop_dry = 1
 	sb1.begin_battle()
 	var rb1 := sb1.settle_round(true, "boss", 0)
-	var b1_rw: Dictionary = sb1.pending_rewards[0] if sb1.pending_rewards.size() == 1 else {}
+	# 第 12、24 回合后还要签条款，排在装备后面
+	var b1_rw: Dictionary = sb1.pending_rewards[0] if _is_gear_then_clause(sb1) else {}
 	var b1_opts: Array = b1_rw.get("options", [])
 	var b1_opts_ok := b1_opts.size() == 3
 	for raw: Variant in b1_opts:
@@ -1017,7 +1023,7 @@ func _test_elite_boss_core() -> void:
 	var sb2 := _make_settle_state(2, 12, _option_boss(), 940002, 0)
 	sb2.begin_battle()
 	var rb2 := sb2.settle_round(true, "boss", 0)
-	var b2_rw: Dictionary = sb2.pending_rewards[0] if sb2.pending_rewards.size() == 1 else {}
+	var b2_rw: Dictionary = sb2.pending_rewards[0] if _is_gear_then_clause(sb2) else {}
 	var b2_opts: Array = b2_rw.get("options", [])
 	var b2_opts_ok := b2_opts.size() == 3
 	var b2_seen := {}
@@ -1036,7 +1042,8 @@ func _test_elite_boss_core() -> void:
 	var sl := _make_settle_state(2, 12, _option_boss(), 940003, 0, 2)
 	sl.begin_battle()
 	var rls := sl.settle_round(false, "boss", 0)
-	_check(not bool(rls.get("win", true)) and sl.core_owed and sl.pending_rewards.is_empty()
+	_check(not bool(rls.get("win", true)) and sl.core_owed
+		and sl.pending_rewards.all(func(p: Dictionary) -> bool: return str(p.get("type", "")) == "clause")
 		and (rls.get("extra_equips", []) as Array).is_empty() and int(rls.get("cores", 0)) == 0
 		and int(rls.get("reward_choices", 0)) == 0,
 		"stage 2 boss loss with next cell and not defeated sets core_owed")
@@ -1044,7 +1051,7 @@ func _test_elite_boss_core() -> void:
 	sl.route_options.append(_option_battle("elite"))
 	sl.route_pick = 0
 	sl.stage = 1
-	sl.cell = 6
+	sl.cell = 4
 	sl.phase = RunState.Phase.PREPARE
 	sl.inventory.clear()
 	sl.pending_rewards.clear()
@@ -1094,7 +1101,7 @@ func _test_elite_boss_core() -> void:
 # ---------------------------------------------------------------------------
 
 func _test_rewards() -> void:
-	var st := _make_settle_state(1, 6, _option_battle("elite"), 950001)
+	var st := _make_settle_state(1, 4, _option_battle("elite"), 950001)
 	st.board = [{"id": "CH_001"}, {"id": "CH_003"}]  # 人族 -> 守誓
 	var first_ok := true
 	for seed_i in 40:
@@ -1135,7 +1142,7 @@ func _test_rewards() -> void:
 		stl.defeated = false
 		stl.begin_battle()
 		stl.settle_round(true, "boss", 0)
-		if stl.pending_rewards.size() != 1:
+		if not _is_gear_then_clause(stl):
 			legend_ok = false
 			continue
 		var opts: Array = stl.pending_rewards[0].get("options", [])
@@ -1154,7 +1161,7 @@ func _test_rewards() -> void:
 	routes.pop_back()
 
 	# 靠已有优质对得上
-	var st_owned := _make_settle_state(1, 6, _option_battle("elite"), 950400)
+	var st_owned := _make_settle_state(1, 4, _option_battle("elite"), 950400)
 	st_owned.inventory.append("EQP_026")
 	st_owned.inventory.append("EQP_026")
 	var owned_first := true
@@ -1176,7 +1183,7 @@ func _test_rewards() -> void:
 	_check(owned_first, "reward first card matches owned quality school (血契)")
 
 	# 领取一次、越界不消耗、跳过得 40
-	var st2 := _make_settle_state(1, 6, _option_battle("elite"), 950600)
+	var st2 := _make_settle_state(1, 4, _option_battle("elite"), 950600)
 	st2.begin_battle()
 	st2.settle_round(true, "battle", 0)
 	var opts2: Array = st2.pending_rewards[0].get("options", [])
@@ -1189,7 +1196,7 @@ func _test_rewards() -> void:
 		and st2.inventory[inv_before] == got and st2.pending_rewards.is_empty()
 		and st2.claim_reward(0) == "", "claim_reward takes only once and dequeues")
 
-	var st3 := _make_settle_state(1, 6, _option_battle("elite"), 950700)
+	var st3 := _make_settle_state(1, 4, _option_battle("elite"), 950700)
 	st3.begin_battle()
 	st3.settle_round(true, "battle", 0)
 	var gold_before := st3.gold
@@ -1201,18 +1208,18 @@ func _test_rewards() -> void:
 		"skip_reward gives 40 gold once, empty gives 0")
 
 	# 没领完不能离开/推进；领完可以
-	var st4 := _make_settle_state(1, 6, _option_battle("elite"), 950800)
+	var st4 := _make_settle_state(1, 4, _option_battle("elite"), 950800)
 	st4.begin_battle()
 	st4.settle_round(true, "battle", 0)
 	_check(st4.phase == RunState.Phase.SETTLE and st4.pending_rewards.size() == 1,
 		"elite settle creates one pending reward in SETTLE")
 	_check(not st4.leave_node() and not st4.advance_round() and st4.phase == RunState.Phase.SETTLE
-		and st4.cell == 6, "pending reward blocks leave_node and advance_round")
+		and st4.cell == 4, "pending reward blocks leave_node and advance_round")
 	st4.claim_reward(0)
 	var left := st4.leave_node()
-	_check(left and st4.phase == RunState.Phase.CHOOSE and st4.cell == 7,
+	_check(left and st4.phase == RunState.Phase.CHOOSE and st4.cell == 5,
 		"after claiming reward leave_node advances to next cell")
-	var st5 := _make_settle_state(1, 6, _option_battle("elite"), 950900)
+	var st5 := _make_settle_state(1, 4, _option_battle("elite"), 950900)
 	st5.begin_battle()
 	st5.settle_round(true, "battle", 0)
 	st5.claim_reward(0)
@@ -1646,14 +1653,14 @@ func _test_route_rules() -> void:
 		"more than 2 shop cells per stage rejected")
 	var bad_elite_pos: Array = base_routes.duplicate(true)
 	bad_elite_pos[4]["slots"][0]["tier"] = "elite"
-	_check(_has_err(_route_errors(bad_elite_pos, encounters), "精英只能在第 6 格"),
+	_check(_has_err(_route_errors(bad_elite_pos, encounters), "固定精英只能在第 6 格"),
 		"elite outside cell 6 rejected")
 	var bad_two_elite: Array = base_routes.duplicate(true)
-	bad_two_elite[5]["slots"][1]["tier"] = "elite"
-	_check(_has_err(_route_errors(bad_two_elite, encounters), "每格最多 1 个精英"),
-		"two elites in cell 6 rejected")
+	bad_two_elite[5]["slots"][1]["tier"] = "normal"
+	_check(_has_err(_route_errors(bad_two_elite, encounters), "必须正好是 3 个精英"),
+		"cell 6 with only two elites rejected")
 	_check(_route_errors(base_routes, encounters).is_empty(),
-		"one fixed elite in cell 6 accepted")
+		"three fixed elites in cell 6 accepted")
 	var bad_power_zero: Array = base_routes.duplicate(true)
 	bad_power_zero[0]["slots"][0]["power"] = 0.0
 	_check(_has_err(_route_errors(bad_power_zero, encounters), "slot.power 必须大于 0"),
@@ -1722,8 +1729,8 @@ func _test_route_rules() -> void:
 	_check(_has_err(_route_errors(pct_two, encounters), "每格最多 1 个精英"),
 		"two potential elites in one cell rejected")
 	var pct_with_fixed: Array = base_routes.duplicate(true)
-	pct_with_fixed[5]["slots"][0]["elite_pct"] = 15
-	_check(_has_err(_route_errors(pct_with_fixed, encounters), "每格最多 1 个精英"),
+	pct_with_fixed[5]["slots"][0] = {"type": "battle", "tier": "normal", "elite_pct": 15}
+	_check(_has_err(_route_errors(pct_with_fixed, encounters), "必须正好是 3 个精英"),
 		"elite_pct in fixed-elite cell rejected")
 	var pct_ok: Array = base_routes.duplicate(true)
 	pct_ok[2]["slots"][2].erase("elite_pct")
@@ -1746,7 +1753,7 @@ func _test_random_elite() -> void:
 			for o: Dictionary in opts:
 				if str(o.get("tier", "")) == RunRoute.TIER_ELITE:
 					n += 1
-			if n > 1:
+			if n > (3 if c == 6 else 1):
 				multi_bad += 1
 			counts[c] = int(counts[c]) + n
 			total_elites += n
@@ -1760,9 +1767,9 @@ func _test_random_elite() -> void:
 	_check(rates_ok, "2000 seeds random elite rate 25%% ±3.5pt (%s)" % rate_text)
 	_check(int(counts[1]) == 0 and int(counts[2]) == 0 and int(counts[11]) == 0
 		and int(counts[12]) == 0, "cells 1/2/11/12 never have elite")
-	_check(int(counts[6]) == seeds and multi_bad == 0,
-		"cell 6 always exactly 1 elite; every cell max 1")
-	var avg := float(total_elites) / float(seeds)
+	_check(int(counts[6]) == seeds * 3 and multi_bad == 0,
+		"cell 6 always exactly 3 elites; other cells max 1")
+	var avg := float(total_elites - int(counts[6]) * 2 / 3) / float(seeds)
 	_check(avg >= 2.6 and avg <= 2.9,
 		"average elites per stage %.3f in 2.6~2.9" % avg)
 

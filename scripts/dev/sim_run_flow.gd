@@ -946,6 +946,10 @@ func _sell_spare_gear(run: RunState) -> void:
 
 func _resolve_rewards(run: RunState, owned: Array, smart: bool, reward_mode: String, school_override: String) -> void:
 	while not run.pending_rewards.is_empty() and not run.is_defeated():
+		# 遗物和条款还没算进试算战斗，先固定拿第 1 个（条款不能跳过）。
+		if RunState.reward_type(run.pending_rewards[0]) != RunState.REWARD_EQUIP:
+			run.claim_reward(0)
+			continue
 		if reward_mode == "skip":
 			run.skip_reward()
 			continue

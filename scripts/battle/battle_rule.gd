@@ -43,6 +43,10 @@ func on_attack(_sim: BattleSim, _attacker: BattleUnit, _target: BattleUnit) -> v
 func modify_damage(_sim: BattleSim, _src: Variant, _target: BattleUnit, amount: int) -> int:
 	return amount
 
+## 不走 modify_damage 的掉血（诅咒、反噬、献血、反伤）结算前调用；返回挡掉之后还剩多少。
+func block_loss(_sim: BattleSim, _u: BattleUnit, amount: int) -> int:
+	return amount
+
 ## 施法时调用；返回 true = 技能已处理，跳过默认的 2 倍攻击伤害。
 func on_cast(_sim: BattleSim, _u: BattleUnit) -> bool:
 	return false

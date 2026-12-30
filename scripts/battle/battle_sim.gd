@@ -636,10 +636,23 @@ func deal_damage(src: Variant, target: BattleUnit, amount: int) -> int:
 	return dealt
 
 
+## 诅咒、反噬、献血、反伤先过一遍 block_loss（条款「免赔额」），在护盾之前。
+func loss_after_block(u: BattleUnit, amount: int) -> int:
+	var left := amount
+	for r: BattleRule in rules:
+		if left <= 0:
+			return 0
+		left = r.block_loss(self, u, left)
+	return maxi(0, left)
+
+
 ## 诅咒/持续伤害专用入口：无视护甲、不走 modify_damage（不被守卫承担/不给誓言），
 ## 护盾可挡；统计归最后施加者，吸血按实际扣血，不触发 on_attack / after_attack。
 func deal_curse_damage(src: BattleUnit, target: BattleUnit, amount: int) -> int:
 	if target == null or not target.is_alive() or amount <= 0:
+		return 0
+	amount = loss_after_block(target, amount)
+	if amount <= 0:
 		return 0
 	var hp_before := target.hp
 	target.take_damage(amount)
@@ -667,6 +680,9 @@ func deal_curse_damage(src: BattleUnit, target: BattleUnit, amount: int) -> int:
 
 func deal_reflect_damage(src: BattleUnit, target: BattleUnit, amount: int) -> int:
 	if target == null or not target.is_alive() or amount <= 0:
+		return 0
+	amount = loss_after_block(target, amount)
+	if amount <= 0:
 		return 0
 	var dealt := target.take_damage(amount)
 	if dealt > 0:
@@ -811,9 +827,10 @@ func apply_backlash(u: BattleUnit, amount: int) -> int:
 	if u == null or not u.is_alive() or amount <= 0:
 		return 0
 	var was_low := u.hp * 2 < u.max_hp
-	var absorbed := mini(u.shield, amount)
+	var unblocked := loss_after_block(u, amount)
+	var absorbed := mini(u.shield, unblocked)
 	u.shield -= absorbed
-	var remaining := amount - absorbed
+	var remaining := unblocked - absorbed
 	var hp_loss := mini(remaining, maxi(0, u.hp - 1))
 	u.hp -= hp_loss
 	if not was_low and u.hp * 2 < u.max_hp:

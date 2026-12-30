@@ -342,6 +342,9 @@ func _draw_card(card: Dictionary, index: int) -> void:
 	var reward_n := int(opt.get("reward_gold", 0))
 	if elite:
 		_t(Vector2(r.position.x + 12.0, reward_y), RunFlowText.ROUTE_REWARD_ELITE, GOLD)
+		if _run.cell == RunRoute.ELITE_CELL:
+			reward_y += 16.0
+			_t(Vector2(r.position.x + 12.0, reward_y), RunFlowText.ROUTE_REWARD_ELITE_RELIC, GOLD)
 		if reward_n > 0:
 			_t(Vector2(r.position.x + 12.0, reward_y + 16.0),
 				RunFlowText.ROUTE_REWARD_GOLD % reward_n, GOLD)

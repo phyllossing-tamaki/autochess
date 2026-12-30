@@ -444,7 +444,8 @@ func _test_choice_flow() -> void:
 	var b := await _new_battle("", 12345)
 	_setup_choose(b, 6, 12345)
 	var run: RunState = b._run
-	_check(str(run.route_options[2]["tier"]) == "elite", "cell 6 third card is fixed elite")
+	_check(run.route_options.all(func(o: Dictionary) -> bool: return str(o["tier"]) == "elite"),
+		"cell 6 cards are all elite")
 	_click(b, b._route_panel._cards[2]["rect"].get_center())
 	_check(run.phase == RunState.Phase.PREPARE and str(run.current_option()["tier"]) == "elite",
 		"click elite route card enters prepare")
@@ -453,9 +454,10 @@ func _test_choice_flow() -> void:
 	if b._tick_timer != null:
 		b._tick_timer.stop()
 	b._finish_battle(true)
-	_check(run.phase == RunState.Phase.SETTLE and run.pending_rewards.size() == 1
-		and b._result_text.contains("还有 1 份装备 3 选 1"),
-		"elite win creates pending reward and settle text")
+	_check(run.phase == RunState.Phase.SETTLE and run.pending_rewards.size() == 3
+		and b._result_text.contains("还有 1 份装备 3 选 1") and b._result_text.contains("还有 1 份遗物 3 选 1")
+		and b._result_text.contains("还有 1 份条款要签"),
+		"cell 6 elite win queues gear, relic, clause and says so")
 	_check(not b._choice_panel.visible, "choice panel waits for settle continue click")
 	_click(b, Vector2(480, 300))
 	_check(b._choice_panel.visible and b._choice_panel.card_count() == 3,
@@ -475,13 +477,29 @@ func _test_choice_flow() -> void:
 	var inv_before := run.inventory.size()
 	_click(b, b._choice_panel.card_rect(0).get_center())
 	var chosen := expected_ids[0]
-	_check(not b._choice_panel.visible and run.pending_rewards.is_empty()
-		and run.phase == RunState.Phase.CHOOSE and run.cell == 7
-		and b._route_panel.is_expanded() and run.inventory.size() == inv_before + 1
+	_check(b._choice_panel.visible and run.pending_rewards.size() == 2
+		and run.phase == RunState.Phase.SETTLE and run.inventory.size() == inv_before + 1
 		and run.inventory.has(chosen),
-		"choosing reward grants item once and advances to next cell")
+		"choosing gear grants item once and opens relic choice")
+	# 遗物
+	var relic_id := str((run.pending_rewards[0]["options"] as Array)[1])
+	_check(b._choice_panel._title.contains("遗物") and b._choice_panel._skip_text != "", "relic panel can be skipped")
+	_click(b, b._choice_panel.card_rect(1).get_center())
+	_check(run.relics == [relic_id] and run.pending_rewards.size() == 1, "relic granted once")
+	# 条款：没有跳过按钮，点原来的位置也没反应
+	_check(b._choice_panel._title.contains("条款") and b._choice_panel._skip_text == "", "clause panel has no skip")
+	var gold_before_clause := run.gold
+	_click(b, ChoicePanel960.SKIP_RECT.get_center())
+	_check(run.pending_rewards.size() == 1 and run.gold == gold_before_clause and b._choice_panel.visible,
+		"clause cannot be skipped")
+	var clause_id := str((run.pending_rewards[0]["options"] as Array)[0])
+	_click(b, b._choice_panel.card_rect(0).get_center())
+	_check(not b._choice_panel.visible and run.pending_rewards.is_empty() and run.clauses == [clause_id]
+		and run.gold == gold_before_clause + int(RunClauses.row(clause_id).get("sign_gold", 0))
+		and run.phase == RunState.Phase.CHOOSE and run.cell == 7 and b._route_panel.is_expanded(),
+		"signing a clause pays the sign gold and advances to next cell")
 
-	# 跳过得 40 金
+	# 跳过装备和遗物各得 40 金
 	_setup_choose(b, 6, 54321)
 	_click(b, b._route_panel._cards[2]["rect"].get_center())
 	_click(b, b.SHOP_START_BTN.get_center())
@@ -495,10 +513,11 @@ func _test_choice_flow() -> void:
 	var skip_id := _choice_card_ids(b._choice_panel)[0]
 	_click(b, ChoicePanel960.SKIP_RECT.get_center())
 	_check(run.gold == gold_before_skip + Economy.GEAR_REWARD_SKIP_GOLD
-		and run.pending_rewards.is_empty() and run.phase == RunState.Phase.CHOOSE
-		and run.cell == 7 and run.inventory.size() == inv_before_skip
-		and not run.inventory.has(skip_id) and not b._choice_panel.visible,
-		"skip reward gives 40 gold and advances")
+		and run.pending_rewards.size() == 2 and run.inventory.size() == inv_before_skip
+		and not run.inventory.has(skip_id), "skip gear gives 40 gold")
+	_click(b, ChoicePanel960.SKIP_RECT.get_center())
+	_check(run.gold == gold_before_skip + Economy.GEAR_REWARD_SKIP_GOLD * 2
+		and run.relics.is_empty() and run.pending_rewards.size() == 1, "skip relic gives 40 gold")
 	await _free_node(b)
 
 
@@ -1198,7 +1217,7 @@ func _test_save_reload() -> void:
 	await _free_node(b)
 	var r := await _resume_scene(4321)
 	_check(_state_eq(state_a, r._run.to_dict())
-		and r._run.phase == RunState.Phase.SETTLE and r._run.pending_rewards.size() == 1
+		and r._run.phase == RunState.Phase.SETTLE and r._run.pending_rewards.size() == 3
 		and not r._choice_panel.visible,
 		"save A: resume state identical, choice waits for continue")
 	var inv_before_claim: Array = (state_a["inventory"] as Array).duplicate()
@@ -1208,8 +1227,22 @@ func _test_save_reload() -> void:
 	_click(r, r._choice_panel.card_rect(0).get_center())
 	var claimed := str(opts_a[0])
 	_check(int(r._run.inventory.count(claimed)) == int(inv_before_claim.count(claimed)) + 1
-		and r._run.pending_rewards.is_empty() and r._run.phase == RunState.Phase.CHOOSE,
+		and r._run.pending_rewards.size() == 2 and r._run.phase == RunState.Phase.SETTLE,
 		"save A: claim once, no duplicate grant")
+	# 遗物、条款每一步退出重进：选项不变，不重复领
+	for step: String in ["relic", "clause"]:
+		var before: Dictionary = r._run.to_dict().duplicate(true)
+		await _free_node(r)
+		r = await _resume_scene(4321)
+		_check(_state_eq(before, r._run.to_dict()), "save A: %s step resumes identical" % step)
+		_click(r, Vector2(480, 300))
+		_click(r, r._choice_panel.card_rect(0).get_center())
+	_check(r._run.relics.size() == 1 and r._run.clauses.size() == 1 and r._run.pending_rewards.is_empty()
+		and r._run.phase == RunState.Phase.CHOOSE and r._run.cell == 7, "save A: relic and clause granted once")
+	var done: Dictionary = r._run.to_dict().duplicate(true)
+	await _free_node(r)
+	r = await _resume_scene(4321)
+	_check(_state_eq(done, r._run.to_dict()) and r._run.is_choosing(), "save A: after clause resumes on cell 7")
 	await _free_node(r)
 
 	# B) 选完一份还剩一份（临时造两份）

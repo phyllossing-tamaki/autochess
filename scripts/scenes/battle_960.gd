@@ -114,6 +114,10 @@ const SHOP_POOL := [
 	{"id": "CH_052", "tex": "priest", "name": "符文大匠", "rarity": "传说", "cost": 100, "syn": "辅助 / 矮人",
 		"stats": {"hp": 140, "atk": 14, "def": 6, "atk_speed": 10, "range": 3, "mana": 80, "skill_id": "SKL_050"}},
 ]
+## 遗物、条款的底色（还没有图标）；条款按“收钱 / 帮打架”分两色。
+const RELIC_COLOR := Color("c79bea")
+const CLAUSE_GOLD_COLOR := Color("efb545")
+const CLAUSE_BATTLE_COLOR := Color("86d3d6")
 ## 皮肤资源；留空时用本文件里的代码绘制样式。
 const DEFAULT_UI_SKIN := "res://assets/ui/battle_ui_skin.tres"
 const INVENTORY_RECT := Rect2(6, 318, 130, 216)
@@ -126,6 +130,8 @@ const INVENTORY_COLUMNS := 3
 const INVENTORY_ROWS := 4
 const INVENTORY_PAGE_PREV_RECT := Rect2(12, 510, 26, 18)
 const INVENTORY_PAGE_NEXT_RECT := Rect2(104, 510, 26, 18)
+## 正式流程没有道具，只留一个横跨整行的“装备”页签。
+const INVENTORY_EQUIP_TAB_RECT_FLOW := Rect2(12, 324, 118, 20)
 const BAG_FORGE_BTN := Rect2(142, 484, 76, 22)
 const BAG_ATLAS_BTN := Rect2(142, 510, 76, 22)
 
@@ -1002,6 +1008,8 @@ func _start() -> void:
 	var relic_rules := RelicRules.new()
 	relic_rules.set_side_relics(0, _run.relics)
 	sim.rules.append(relic_rules)
+	if _run.run_flow:
+		sim.rules.append(ClauseRules.new())
 	# 音效规则只收事件，插在流派规则前，保持 Orc/Hunt/Arcane/Arrow 尾部顺序（旧测试按此断言）。
 	_battle_sfx = BattleSfx.new()
 	sim.rules.append(_battle_sfx)
@@ -1010,6 +1018,8 @@ func _start() -> void:
 	sim.rules.append(HuntRules.new())
 	sim.rules.append(ArcaneRules.new())
 	sim.rules.append(ArrowRules.new())
+	if _run.run_flow:
+		RunClauses.apply(sim.rules, _run.clauses)
 	if _has_board_snapshot:
 		for snap: Dictionary in _player_board:
 			_spawn_snapshot(snap)
@@ -1721,6 +1731,15 @@ func _equip_rule() -> EquipRules:
 	return null
 
 
+func _clause_rule() -> ClauseRules:
+	if sim == null:
+		return null
+	for r: BattleRule in sim.rules:
+		if r is ClauseRules:
+			return r as ClauseRules
+	return null
+
+
 func _rune_rule() -> RuneRules:
 	if sim == null:
 		return null
@@ -1921,6 +1940,8 @@ func _finish_battle(win: bool) -> void:
 	var property_gold := 0
 	if rune_r != null and not win and rune_r.property_insurance_enabled:
 		property_gold = rune_r.property_payout(0)
+	var clause_r := _clause_rule()
+	var life_gold := clause_r.life_gold() if clause_r != null else 0
 	# 战后写回永久生命快照（战吼 perm_hp / 巨人之血 perm_hp_relic），再清掉变身等临时效果
 	VitalityRules.write_back_snapshots(_player_board, _units, _run.relics.has("REL_005"))
 	# 战斗中推迟的三合一在发奖励之前补上，和结算结果一起存一次档；没存成就从开战重打，不会合两次。
@@ -1959,6 +1980,10 @@ func _finish_battle(win: bool) -> void:
 	if property_gold > 0:
 		_run.gain(property_gold)
 		settle["property_insurance"] = property_gold
+		settle["gold_after"] = _run.gold
+	if life_gold > 0:
+		_run.gain(life_gold)
+		settle["life_insurance"] = life_gold
 		settle["gold_after"] = _run.gold
 	if _run.hunt_ledger_signed:
 		var res := _run.add_hunt_points(hunt_pts)
@@ -2182,6 +2207,15 @@ func _settle_text(s: Dictionary) -> String:
 	var prop_n := int(s.get("property_insurance", 0))
 	if prop_n > 0:
 		lines.append("财产险 +%d 金" % prop_n)
+	var life_n := int(s.get("life_insurance", 0))
+	if life_n > 0:
+		lines.append(RunFlowText.SETTLE_LIFE % life_n)
+	var bounty_n := int(s.get("bounty", 0))
+	if bounty_n > 0:
+		lines.append(RunFlowText.SETTLE_BOUNTY % bounty_n)
+	var surcharge_n := int(s.get("surcharge", 0))
+	if surcharge_n > 0:
+		lines.append(RunFlowText.SETTLE_SURCHARGE % surcharge_n)
 	var xp := int(s.get("xp", 0))
 	if xp > 0:
 		lines.append("节点经验 +%d（Lv%d）" % [xp, int(s.get("level_after", 1))])
@@ -2214,6 +2248,10 @@ func _settle_text(s: Dictionary) -> String:
 		for raw_rw: Variant in (hunt_rewards as Array):
 			if raw_rw is Dictionary and str((raw_rw as Dictionary).get("kind", "")) == "equipment":
 				lines.append(RunFlowText.SETTLE_HUNT_CHOICE % str((raw_rw as Dictionary).get("rarity", "优质")))
+	if bool(s.get("relic_choice", false)):
+		lines.append(RunFlowText.SETTLE_RELIC_CHOICE)
+	if bool(s.get("clause_choice", false)):
+		lines.append(RunFlowText.SETTLE_CLAUSE_CHOICE)
 	if _run.is_game_over():
 		lines.append("保险耗尽，已出局。")
 	return "\n".join(lines)
@@ -2275,6 +2313,13 @@ func _open_pending_reward() -> void:
 	if _run.pending_rewards.is_empty() or _choice_panel == null:
 		return
 	var reward: Dictionary = _run.pending_rewards[0]
+	match RunState.reward_type(reward):
+		RunState.REWARD_RELIC:
+			_open_relic_reward(reward)
+			return
+		RunState.REWARD_CLAUSE:
+			_open_clause_reward(reward)
+			return
 	var rarity := str(reward.get("rarity", "优质"))
 	var cards: Array = []
 	var raw_options: Variant = reward.get("options", [])
@@ -2301,6 +2346,63 @@ func _open_pending_reward() -> void:
 		reward.get("skip_gold", Economy.GEAR_REWARD_SKIP_GOLD))
 	_choice_panel.open(title, cards, skip_text)
 	queue_redraw()
+
+
+func _open_relic_reward(reward: Dictionary) -> void:
+	var cards: Array = []
+	for id: String in reward["options"]:
+		var reason := _relic_unusable(id)
+		cards.append({
+			"badge": RunRelics.icon_char(id),
+			"name": str(RunRelics.row(id).get("name_zh", id)),
+			"color": RELIC_COLOR,
+			"tag": _fits_text(RunRelics.fits(id)),
+			"body": str(RunRelics.row(id).get("effect_zh", "")),
+			"note": "" if reason == "" else RunFlowText.RELIC_UNUSABLE % reason,
+		})
+	_choice_panel.open(RunFlowText.CHOICE_RELIC_TITLE % cards.size(), cards,
+		RunFlowText.CHOICE_SKIP % int(reward.get("skip_gold", 0)))
+	queue_redraw()
+
+
+## 条款必须选 1 条：不给跳过按钮。
+func _open_clause_reward(reward: Dictionary) -> void:
+	var cards: Array = []
+	for id: String in reward["options"]:
+		var clause := RunClauses.row(id)
+		var sign_gold := int(clause.get("sign_gold", 0))
+		cards.append({
+			"badge": str(clause.get("name_zh", "")).left(1),
+			"name": str(clause.get("name_zh", id)),
+			"color": _clause_color(id),
+			"tag": _fits_text(clause.get("fits", [])),
+			"body": str(clause.get("effect_zh", "")),
+			"bonus": "" if sign_gold <= 0 else RunFlowText.CLAUSE_SIGN_GOLD % sign_gold,
+		})
+	_choice_panel.open(RunFlowText.CHOICE_CLAUSE_TITLE % cards.size(), cards, "")
+	queue_redraw()
+
+
+func _fits_text(fits: Array) -> String:
+	return RunFlowText.FITS_ANY if fits.is_empty() else RunFlowText.FITS % " / ".join(PackedStringArray(fits))
+
+
+func _clause_color(id: String) -> Color:
+	return CLAUSE_GOLD_COLOR if str(RunClauses.row(id).get("kind", "")) == RunClauses.KIND_GOLD else CLAUSE_BATTLE_COLOR
+
+
+## 这个遗物现在用不用得上（空串 = 用得上）；按场上的我方角色和已有装备算。
+func _relic_unusable(id: String) -> String:
+	var units: Array = []
+	var equips: Array = _run.inventory.duplicate()
+	for u: BattleUnit in _units:
+		if u.side == 0 and not u.summoned and not u.is_token:
+			units.append(u)
+			equips.append_array(u.equips)
+	for entry: Variant in _run.bench:
+		if entry is Dictionary and entry.get("unit", null) is BattleUnit:
+			equips.append_array((entry["unit"] as BattleUnit).equips)
+	return RunRelics.unusable_reason(id, units, equips)
 
 
 func _on_reward_chosen(index: int) -> void:
@@ -4130,7 +4232,7 @@ func _handle_input(event: InputEvent) -> void:
 		# 商店卡 / 备战席单位 / 棋盘单位：按下先记 pending，抬起时再分点击或拖拽。
 		if _on_left_press(pos):
 			return
-		if INVENTORY_ITEM_TAB_RECT.has_point(pos):
+		if not _run.run_flow and INVENTORY_ITEM_TAB_RECT.has_point(pos):
 			if _inventory_tab != 1 or _inventory_page != 0:
 				_inventory_tab = 1
 				_inventory_page = 0

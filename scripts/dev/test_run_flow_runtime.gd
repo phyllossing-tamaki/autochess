@@ -203,12 +203,10 @@ func _run_flow_tests() -> void:
 	_check(not _scene._forge_open, "CHOOSE cannot open forge")
 	_scene._begin_equip_drag(str(_scene._run.inventory[0]) if not _scene._run.inventory.is_empty() else "EQP_001", Vector2(20, 330))
 	_check(_scene._equip_drag_id == "", "CHOOSE cannot drag equipment")
-	# 页签照常切换；收起后可右键看信息
+	# 正式流程没有“道具”页签；收起后可右键看信息
 	var item_tab_center: Vector2 = _scene.INVENTORY_ITEM_TAB_RECT.get_center()
 	_click(item_tab_center)
-	_check(_scene._inventory_tab == 1, "CHOOSE inventory tab still works")
-	_click(_scene.INVENTORY_EQUIP_TAB_RECT.get_center())
-	_check(_scene._inventory_tab == 0, "CHOOSE tab switches back")
+	_check(_scene._inventory_tab == 0, "run flow has no item tab")
 	_click(_scene._route_panel.TOGGLE_RECT.get_center())
 	_check(_scene._route_panel._collapsed, "看棋盘 collapses route panel")
 	var k_idx: int = _scene._units.find(knight)

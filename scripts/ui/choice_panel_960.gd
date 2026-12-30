@@ -136,11 +136,22 @@ func _draw_card(i: int) -> void:
 	var row: Dictionary = card.get("icon_row", {}) if card.get("icon_row", {}) is Dictionary else {}
 	if not row.is_empty():
 		_equip_icon(row, r.position + Vector2(12, 12), 32.0)
-	var name_x := r.position.x + (56.0 if not row.is_empty() else 12.0)
+	var badge := str(card.get("badge", ""))
+	if badge != "":
+		_badge(Rect2(r.position + Vector2(12, 12), Vector2(32, 32)), badge, col, 24)
+	var name_x := r.position.x + (56.0 if not row.is_empty() or badge != "" else 12.0)
 	_t(Vector2(name_x, r.position.y + 10.0), _fit_text(str(card.get("name", "")), r.end.x - name_x - 10.0),
 		col.lightened(0.2), -1, HORIZONTAL_ALIGNMENT_LEFT, false, 24)
 	var tag := str(card.get("tag", ""))
 	if tag != "":
 		_t(r.position + Vector2(12, 52), _fit_text(tag, r.size.x - 24.0), MUTED)
-	var body := str(card.get("body", ""))
+	var body := _wrap_text(str(card.get("body", "")), r.size.x - 24.0)
 	_tm(r.position + Vector2(12, 72), body, r.size.x - 24.0)
+	var extra_y := r.position.y + 72.0 + _wrap_h(body, r.size.x - 24.0) + 10.0
+	var bonus := str(card.get("bonus", ""))
+	if bonus != "":
+		_t(Vector2(r.position.x + 12.0, extra_y), bonus, GOLD)
+		extra_y += 18.0
+	var note := _wrap_text(str(card.get("note", "")), r.size.x - 24.0)
+	if note != "":
+		_tm(Vector2(r.position.x + 12.0, extra_y), note, r.size.x - 24.0, BACKLASH_FLOAT_COLOR)

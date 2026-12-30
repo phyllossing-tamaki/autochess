@@ -25,6 +25,7 @@ const TABLES := {
 	"probabilities": "probabilities",
 	"routes": "routes",          ## 本地表，不走飞书导出
 	"encounters": "encounters",  ## 本地表，不走飞书导出
+	"clauses": "clauses",        ## 本地表，不走飞书导出
 }
 
 var _tables: Dictionary = {}   ## 表名 -> Array[Dictionary]
