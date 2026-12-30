@@ -247,11 +247,11 @@ func _test_data() -> void:
 	var c15: Variant = JSON.parse_string(str(ev15.get("choices", "")))
 	var c16: Variant = JSON.parse_string(str(ev16.get("choices", "")))
 	var c17: Variant = JSON.parse_string(str(ev17.get("choices", "")))
-	_check(str(ev15.get("name_zh", "")) == "猎人公会的积分簿" and c15 is Array and (c15 as Array).size() == 3
+	_check(str(ev15.get("name_zh", "")) == "猎人公会的积分簿" and c15 is Array and (c15 as Array).size() == 2
 		and str(ev16.get("name_zh", "")) == "猎人小屋" and c16 is Array and (c16 as Array).size() == 3
 		and int((c16 as Array)[0].get("cost_gold", 0)) == 40
 		and str(ev17.get("name_zh", "")) == "受伤的巨兽" and c17 is Array and (c17 as Array).size() == 3
-		and int((c17 as Array)[0].get("cost_gold", 0)) == 60,
+		and int((c17 as Array)[0].get("cost_gold", 0)) == 40,
 		"EVT_015/016/017 names and choices")
 	var syns: Dictionary = RuleData.index("synergies")
 	var s7: Dictionary = syns.get("SYN_007", {})

@@ -208,9 +208,13 @@ static func _valid(data: Dictionary) -> bool:
 		var enc_id: Variant = opt.get("encounter")
 		if typeof(enc_id) != TYPE_STRING:
 			return false
-		if opt_type == RunRoute.TYPE_SHOP:
+		if RunRoute.TYPES_QUIET.has(opt_type):
 			if str(enc_id) != "" and not encounters.has(enc_id):
 				return false
+			if opt_type == RunRoute.TYPE_EVENT:
+				var event_id: Variant = opt.get("event")
+				if typeof(event_id) != TYPE_STRING or RunEvents.choices(event_id).is_empty():
+					return false
 		elif not encounters.has(enc_id):
 			return false
 		if not _is_num(opt.get("power")) or not _is_int_val(opt.get("reward_gold")):
@@ -222,7 +226,7 @@ static func _valid(data: Dictionary) -> bool:
 			return false
 		if phase == RunState.Phase.BATTLE or phase == RunState.Phase.SETTLE:
 			var picked: Dictionary = opts[pick]
-			if str(picked.get("type", "")) == RunRoute.TYPE_SHOP:
+			if RunRoute.TYPES_QUIET.has(str(picked.get("type", ""))):
 				return false
 	if RunRoute.cell_row(int(data["stage"]), int(data["cell"])).is_empty():
 		return false
@@ -292,6 +296,20 @@ static func _valid(data: Dictionary) -> bool:
 		var gv: Dictionary = raw_visit
 		for k: String in ["interest", "gold", "xp"]:
 			if gv.has(k) and not _is_int_val(gv[k]):
+				return false
+
+	if data.has("visit_done") and typeof(data["visit_done"]) != TYPE_BOOL:
+		return false
+	if data.has("events_seen") and not _string_array_ok(data["events_seen"]):
+		return false
+	if data.has("insurance_repairs"):
+		if not _is_int_val(data["insurance_repairs"]) or int(data["insurance_repairs"]) < 0:
+			return false
+	if data.has("paid_claims"):
+		if typeof(data["paid_claims"]) != TYPE_ARRAY:
+			return false
+		for tier: Variant in (data["paid_claims"] as Array):
+			if not _is_int_val(tier):
 				return false
 
 	var board: Array = data["board"]

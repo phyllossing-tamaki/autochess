@@ -300,8 +300,8 @@ func _test_data() -> void:
 	_check(str(ev18.get("name_zh", "")) == "坍塌的法师塔" and c18 is Array and (c18 as Array).size() == 3
 		and int((c18 as Array)[0].get("cost_gold", 0)) == 40
 		and str(ev19.get("name_zh", "")) == "流亡的宗师" and c19 is Array and (c19 as Array).size() == 3
-		and int((c19 as Array)[0].get("cost_gold", 0)) == 60,
-		"EVT_018 坍塌的法师塔 / EVT_019 流亡的宗师 names and 3 choices (40/60 gold)")
+		and int((c19 as Array)[0].get("cost_gold", 0)) == 40,
+		"EVT_018 坍塌的法师塔 / EVT_019 流亡的宗师 names and 3 choices (40/40 gold)")
 
 
 # ---------------------------------------------------------------------------

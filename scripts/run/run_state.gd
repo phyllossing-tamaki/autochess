@@ -85,8 +85,16 @@ var drop_dry: int = 0
 var core_owed: bool = false
 ## 装备商店货架：{id, cost, sold}。
 var gear_shop: Array[Dictionary] = []
-## 进店结算明细（只给界面显示）：{interest, gold, xp}。
+## 进店、事件、休息处的进门结算明细（只给界面显示）：{interest, gold, xp}。
 var gear_visit: Dictionary = {}
+## 这个事件或休息处已经选过（含离开），不能再选。
+var visit_done: bool = false
+## 本局抽到过的事件 id，不重复出现。
+var events_seen: Array[String] = []
+## 领过赔付的保险档位（0 / 1 / 2 对应 100 / 150 / 200），每局各 1 次。
+var paid_claims: Array[int] = []
+## 休息处修过几次保险。
+var insurance_repairs: int = 0
 ## 狩猎积分簿：签约标记、本局累计积分、已领到第几档（旧存档缺字段按没签处理）。
 var hunt_ledger_signed: bool = false
 var hunt_points: int = 0
@@ -139,6 +147,10 @@ func reset() -> void:
 	core_owed = false
 	gear_shop.clear()
 	gear_visit = {}
+	visit_done = false
+	events_seen.clear()
+	paid_claims.clear()
+	insurance_repairs = 0
 	hunt_ledger_signed = false
 	hunt_points = 0
 	hunt_reward_tier = 0
@@ -208,7 +220,7 @@ func gain(amount: int) -> void:
 	gold = maxi(0, gold + amount)
 
 
-## 记录一回合结果；失败扣 1 份保险并按失去第 N 份保险给补偿。
+## 记录一回合结果；失败扣 1 份保险并按失去第 N 份保险给补偿，每档每局只给 1 次（修好再输不重复给）。
 ## 3 份保险全部失去后仍可继续；再失败 1 次才 defeated。
 ## 返回本回合获得的保险赔付（胜利/已出局为 0）。
 func record_round(win: bool) -> int:
@@ -228,7 +240,9 @@ func record_round(win: bool) -> int:
 	var lost_index := START_INSURANCE - insurance
 	insurance -= 1
 	var comp := 0
-	if lost_index >= 0 and lost_index < Economy.INSURANCE_LOSS_COMPENSATION.size():
+	if lost_index >= 0 and lost_index < Economy.INSURANCE_LOSS_COMPENSATION.size() \
+			and not paid_claims.has(lost_index):
+		paid_claims.append(lost_index)
 		comp = Economy.INSURANCE_LOSS_COMPENSATION[lost_index]
 		gold += comp
 	return comp
@@ -282,11 +296,11 @@ func interest_income() -> int:
 	return mini(Economy.INTEREST_CAP, (gold / per) * Economy.INTEREST_STEP)
 
 
-## 准备 → 战斗；只有 PREPARE 且未出局才能开战；装备商店里不能开战。
+## 准备 → 战斗；只有 PREPARE 且未出局才能开战；装备商店、事件、休息处不能开战。
 func begin_battle() -> bool:
 	if phase != Phase.PREPARE or defeated:
 		return false
-	if is_gear_shop():
+	if is_quiet():
 		return false
 	phase = Phase.BATTLE
 	return true
@@ -295,6 +309,24 @@ func begin_battle() -> bool:
 ## 是否正在装备商店里（准备阶段且当前选项是商店）。
 func is_gear_shop() -> bool:
 	return phase == Phase.PREPARE and str(current_option().get("type", "")) == RunRoute.TYPE_SHOP
+
+
+## 是否在不打架的去处（装备商店、事件、休息处）。
+func is_quiet() -> bool:
+	return phase == Phase.PREPARE and RunRoute.TYPES_QUIET.has(str(current_option().get("type", "")))
+
+
+func is_event() -> bool:
+	return phase == Phase.PREPARE and str(current_option().get("type", "")) == RunRoute.TYPE_EVENT
+
+
+func is_rest() -> bool:
+	return phase == Phase.PREPARE and str(current_option().get("type", "")) == RunRoute.TYPE_REST
+
+
+## 事件或休息处还没选。
+func is_visit_open() -> bool:
+	return (is_event() or is_rest()) and not visit_done
 
 
 ## 战斗结束结算：利息 + 基础收入 + 事件金币 + 保险赔付 + 节点经验。
@@ -485,14 +517,19 @@ func start_flow(p_seed: int) -> void:
 	enter_node()
 
 
-## 进入当前段/格：抽出本格选项，等待玩家选择。
+## 进入当前段/格：抽出本格选项，等待玩家选择。事件也在这时定好，之后怎么买人、退出重进都不变。
 func enter_node() -> void:
-	route_options = RunRoute.options(run_seed, stage, cell, last_theme)
+	var event_id := ""
+	if RunRoute.has_event(run_seed, stage, cell):
+		event_id = RunEvents.draw(run_seed, stage, cell, board, relics, events_seen)
+		if event_id != "":
+			events_seen.append(event_id)
+	route_options = RunRoute.options(run_seed, stage, cell, last_theme, event_id)
 	route_pick = -1
 	phase = Phase.CHOOSE
 
 
-## 选定一个选项（只能选一次）；战斗/ Boss 进入准备阶段，商店当场结算并生成货架。
+## 选定一个选项（只能选一次）；战斗/ Boss 进入准备阶段，不打架的去处当场结算，商店另生成货架。
 func choose_option(i: int) -> bool:
 	if phase != Phase.CHOOSE or route_pick != -1:
 		return false
@@ -500,9 +537,9 @@ func choose_option(i: int) -> bool:
 		return false
 	var option: Dictionary = route_options[i]
 	var type := str(option.get("type", ""))
-	if type == RunRoute.TYPE_SHOP:
+	if RunRoute.TYPES_QUIET.has(type):
 		route_pick = i
-		_enter_gear_shop()
+		_enter_quiet(type)
 		return true
 	if type != RunRoute.TYPE_BATTLE and type != RunRoute.TYPE_BOSS:
 		push_error("[RunState] 还没做的选项类型：%s" % type)
@@ -534,7 +571,7 @@ func leave_node() -> bool:
 	return _walk_after_node(type == RunRoute.TYPE_BOSS and won)
 
 
-## 走到下一格或结束；Boss 打赢为通关，其余为 STAGE_END。leave_node / leave_gear_shop 共用。
+## 走到下一格或结束；Boss 打赢为通关，其余为 STAGE_END。leave_node / leave_gear_shop / leave_visit 共用。
 func _walk_after_node(boss_win: bool) -> bool:
 	var next := RunRoute.next_cell(stage, cell)
 	if next != Vector2i.ZERO:
@@ -1235,7 +1272,11 @@ func forge_pair(a: String, b: String, choice: String) -> String:
 	var check := pair_check(a, b)
 	if check != "":
 		return check
-	var kind := GearRules.pair_kind(a, b)
+	return _forge(a, b, choice, _pair_cost(GearRules.pair_kind(a, b)))
+
+
+## keep：留下不消耗的那件材料，空串 = 两件都消耗。
+func _forge(a: String, b: String, choice: String, cost: int, keep: String = "") -> String:
 	var key := _pair_key(a, b)
 	var had_cache := forge_cache.has(key)
 	var cached_before: Variant = forge_cache.get(key, null)
@@ -1248,9 +1289,11 @@ func forge_pair(a: String, b: String, choice: String) -> String:
 		else:
 			forge_cache.erase(key)
 		return "候选里没有这件装备"
-	_remove_one_from_inventory(a)
-	_remove_one_from_inventory(b)
-	spend(_pair_cost(kind))
+	if keep != a:
+		_remove_one_from_inventory(a)
+	if keep != b or keep == a:
+		_remove_one_from_inventory(b)
+	spend(cost)
 	inventory.append(choice)
 	forge_cache.erase(key)
 	return ""
@@ -1299,17 +1342,17 @@ func forge_crown(legend_id: String, crown_id: String) -> String:
 	return ""
 
 
-func _enter_gear_shop() -> void:
+## 进不打架的去处：进门就给金币、利息和经验；商店另上货架。
+func _enter_quiet(type: String) -> void:
 	var interest := interest_income()
-	var base_gold := Economy.GEAR_SHOP_GOLD
+	var base_gold := RunRoute.quiet_gold(type)
+	var xp := Economy.GEAR_SHOP_XP if type == RunRoute.TYPE_SHOP else Economy.XP_PER_NODE
 	gold += interest + base_gold
-	add_exp(Economy.GEAR_SHOP_XP)
-	gear_visit = {
-		"interest": interest,
-		"gold": base_gold,
-		"xp": Economy.GEAR_SHOP_XP,
-	}
-	_roll_gear_shop()
+	add_exp(xp)
+	gear_visit = {"interest": interest, "gold": base_gold, "xp": xp}
+	visit_done = false
+	if type == RunRoute.TYPE_SHOP:
+		_roll_gear_shop()
 	phase = Phase.PREPARE
 
 
@@ -1560,6 +1603,173 @@ func leave_gear_shop() -> bool:
 	return _walk_after_node(false)
 
 
+# ---------------------------------------------------------------------------
+# 事件 / 休息处：进门选 1 次，选完还能买人、锻造、布阵，再离开
+# ---------------------------------------------------------------------------
+
+## 当前事件的选项，不含“离开”。
+func event_choices() -> Array[Dictionary]:
+	return RunEvents.choices(str(current_option().get("event", "")))
+
+
+## 第 i 个选项现在能不能选；空串 = 能选，否则返回原因。
+func event_choice_reason(i: int) -> String:
+	if not is_event() or visit_done:
+		return "这里已经选过了"
+	var list := event_choices()
+	if i < 0 or i >= list.size():
+		return "没有这个选项"
+	var choice := list[i]
+	var cost := int(choice.get("cost_gold", 0))
+	if not can_afford(cost):
+		return "金币不够，还差 %d 金" % (cost - gold)
+	if insurance < int(choice.get("cost_insurance", 0)):
+		return "已经没有保险了"
+	if relics.has(str(choice.get("gain_relic", ""))):
+		return "已经有这个遗物了"
+	if choice.has("gain_units") and first_empty_bench() < 0:
+		return "备战席满了，先腾出 1 格"
+	return ""
+
+
+## 选第 i 个选项，付代价、拿奖励；unit_pick：招人时选第几名。失败返回原因且不改状态。
+func claim_event(i: int, unit_pick: int = 0) -> String:
+	var reason := event_choice_reason(i)
+	if reason != "":
+		return reason
+	var choice := event_choices()[i]
+	var unit_ids: Array = choice.get("gain_units", [])
+	if not unit_ids.is_empty() and (unit_pick < 0 or unit_pick >= unit_ids.size()):
+		return "没有这名角色"
+	spend(int(choice.get("cost_gold", 0)))
+	insurance -= int(choice.get("cost_insurance", 0))
+	gain(int(choice.get("gain_gold", 0)))
+	for id: Variant in choice.get("gain_equips", []):
+		inventory.append(str(id))
+	if choice.has("gain_relic"):
+		relics.append(str(choice["gain_relic"]))
+	if not unit_ids.is_empty():
+		_recruit(str(unit_ids[unit_pick]), int(choice.get("gain_star", 1)))
+	visit_done = true
+	return ""
+
+
+## 免费得到 1 名角色，放进备战席；和买的一样占牌池张数。
+func _recruit(id: String, star: int) -> void:
+	var row: Dictionary = RuleData.index("characters").get(id, {})
+	var entry := new_bench_entry({
+		"id": id, "tex": str(row.get("icon", "")), "name": str(row.get("name_zh", id)),
+		"cost": int(row.get("cost", 0)), "stats": row,
+	})
+	var u: BattleUnit = entry["unit"]
+	u.star = star
+	u.max_hp = roundi(u.max_hp * Economy.star_hp_mult(star))
+	u.hp = u.max_hp
+	u.atk = roundi(u.atk * Economy.star_atk_mult(star))
+	place_first_empty(entry)
+	if card_pool.has(id):
+		card_pool[id] = maxi(0, int(card_pool[id]) - Economy.star_copies(star))
+
+
+func repair_reason() -> String:
+	if not is_rest() or visit_done:
+		return "这里已经选过了"
+	if insurance >= START_INSURANCE:
+		return "保险完好"
+	if insurance_repairs >= Economy.INSURANCE_REPAIR_MAX:
+		return "这一局已经修过 %d 次" % Economy.INSURANCE_REPAIR_MAX
+	return ""
+
+
+func rest_repair() -> String:
+	var reason := repair_reason()
+	if reason != "":
+		return reason
+	insurance += 1
+	insurance_repairs += 1
+	visit_done = true
+	return ""
+
+
+func train_reason() -> String:
+	if not is_rest() or visit_done:
+		return "这里已经选过了"
+	if level >= Economy.LEVEL_MAX:
+		return "已经满级"
+	return ""
+
+
+func rest_train() -> String:
+	var reason := train_reason()
+	if reason != "":
+		return reason
+	add_exp(Economy.REST_XP)
+	visit_done = true
+	return ""
+
+
+## 能不能选安心锻造：背包里要有能配成一对的材料。
+func rest_forge_reason() -> String:
+	if not is_rest() or visit_done:
+		return "这里已经选过了"
+	for i in inventory.size():
+		for j in range(i + 1, inventory.size()):
+			if GearRules.pair_kind(inventory[i], inventory[j]) != "":
+				return ""
+	return "背包里没有能锻造的 2 件装备（穿着的先卸下）"
+
+
+## 这一对能不能安心锻造：和平时一样的配方，只是不看金币。
+func rest_pair_check(a: String, b: String) -> String:
+	if not is_rest() or visit_done:
+		return "这里已经选过了"
+	if GearRules.pair_kind(a, b) == "":
+		return GearRules.pair_reason(a, b)
+	return _pair_inventory_reason(a, b)
+
+
+## 哪几件材料可以留下：做转职时原型照样消耗，只能留基础。
+func rest_keep_options(a: String, b: String) -> Array[String]:
+	var out: Array[String] = []
+	if GearRules.pair_kind(a, b) == "":
+		return out
+	for id: String in [a, b]:
+		if GearRules.tier_of(id) != "proto" and not out.has(id):
+			out.append(id)
+	return out
+
+
+## 安心锻造：不花金币，留下 keep 那件材料；每次休息 1 次。
+func rest_forge(a: String, b: String, choice: String, keep: String) -> String:
+	var reason := rest_pair_check(a, b)
+	if reason != "":
+		return reason
+	if not rest_keep_options(a, b).has(keep):
+		return "先选留下哪件材料"
+	reason = _forge(a, b, choice, 0, keep)
+	if reason == "":
+		visit_done = true
+	return reason
+
+
+## 事件或休息处什么都不选。
+func skip_visit() -> bool:
+	if not is_visit_open():
+		return false
+	visit_done = true
+	return true
+
+
+## 离开事件或休息处：选过（或跳过）才能走，回合数 +1。
+func leave_visit() -> bool:
+	if not (is_event() or is_rest()) or not visit_done:
+		return false
+	round_num += 1
+	gear_visit = {}
+	visit_done = false
+	return _walk_after_node(false)
+
+
 ## 三合一：把 donor 单位的装备并到保留者；超出 3 件或违反限制的回背包。
 func merge_unit_equips(keep_unit: BattleUnit, donor_units: Array, board_units: Array = []) -> void:
 	if keep_unit == null:
@@ -1705,6 +1915,10 @@ func to_dict() -> Dictionary:
 		"core_owed": core_owed,
 		"gear_shop": gear_shop.duplicate(true),
 		"gear_visit": gear_visit.duplicate(true),
+		"visit_done": visit_done,
+		"events_seen": events_seen.duplicate(),
+		"paid_claims": paid_claims.duplicate(),
+		"insurance_repairs": insurance_repairs,
 		"hunt_ledger_signed": hunt_ledger_signed,
 		"hunt_points": hunt_points,
 		"hunt_reward_tier": hunt_reward_tier,
@@ -1842,6 +2056,17 @@ func from_dict(data: Dictionary) -> bool:
 		var gv: Dictionary = saved_visit
 		for k: Variant in gv:
 			gear_visit[str(k)] = int(gv[k])
+	visit_done = bool(data.get("visit_done", false))
+	events_seen = _to_string_array(data.get("events_seen", []))
+	insurance_repairs = maxi(0, int(data.get("insurance_repairs", 0)))
+	paid_claims.clear()
+	if data.get("paid_claims") is Array:
+		for v: Variant in data["paid_claims"]:
+			paid_claims.append(int(v))
+	else:
+		# 旧存档没有这一项：那时每丢 1 份保险都赔过。
+		for i in START_INSURANCE - insurance:
+			paid_claims.append(i)
 	# 积分簿：旧存档缺字段按没签处理。
 	hunt_ledger_signed = bool(data.get("hunt_ledger_signed", false))
 	hunt_points = maxi(0, int(data.get("hunt_points", 0)))

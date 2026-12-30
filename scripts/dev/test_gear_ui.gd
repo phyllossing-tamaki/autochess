@@ -527,15 +527,15 @@ func _test_choice_flow() -> void:
 
 func _test_shop_panel() -> void:
 	var b := await _new_battle("", 777)
-	_setup_choose(b, 5, 777)
+	_setup_choose(b, 11, 777)
 	var run: RunState = b._run
-	_check(str(run.route_options[2]["type"]) == "shop", "cell 5 third card is shop")
+	_check(str(run.route_options[1]["type"]) == "shop", "cell 11 second card is shop")
 	run.gold = 250
 	run.exp = 0
 	run.level = 1
 	run.battle_index = 3
 	run.round_num = 4
-	_click(b, b._route_panel._cards[2]["rect"].get_center())
+	_click(b, b._route_panel._cards[1]["rect"].get_center())
 	_check(run.is_gear_shop() and run.phase == RunState.Phase.PREPARE
 		and b._gear_shop_panel.visible and run.battle_index == 3 and run.round_num == 4
 		and run.gear_visit == {"interest": 20, "gold": 50, "xp": 20}
@@ -769,18 +769,18 @@ func _test_shop_panel() -> void:
 	var bidx_before := run.battle_index
 	_click(b, b.SHOP_START_BTN.get_center())
 	_check(not run.is_gear_shop() and run.phase == RunState.Phase.CHOOSE
-		and run.cell == 6 and run.round_num == round_before + 1
+		and run.cell == 12 and run.round_num == round_before + 1
 		and run.battle_index == bidx_before and run.gear_shop.is_empty()
 		and run.gear_visit.is_empty() and not b._gear_shop_panel.visible
 		and b._route_panel.is_expanded(),
 		"big button leaves shop: round+1, clears shelf/visit, next cell CHOOSE")
 
 	# 面板自己的“离开商店”按钮也走同一路径
-	_setup_choose(b, 5, 780)
-	_click(b, b._route_panel._cards[2]["rect"].get_center())
+	_setup_choose(b, 11, 780)
+	_click(b, b._route_panel._cards[1]["rect"].get_center())
 	_check(b._gear_shop_panel.visible, "shop reopened for leave-button test")
 	_click(b, GearShopPanel960.LEAVE_RECT.get_center())
-	_check(run.phase == RunState.Phase.CHOOSE and run.cell == 6
+	_check(run.phase == RunState.Phase.CHOOSE and run.cell == 12
 		and not b._gear_shop_panel.visible and b._route_panel.is_expanded(),
 		"shop panel leave button advances to next cell")
 	await _free_node(b)
@@ -1289,8 +1289,8 @@ func _test_save_reload() -> void:
 	# C) 商店买过 1 件 -> 存档 -> 读档 -> 卖掉 -> 再读档
 	RunSave.clear(SAVE)
 	b = await _new_battle(SAVE, 6666)
-	_setup_choose(b, 5, 6666)
-	_click(b, b._route_panel._cards[2]["rect"].get_center())
+	_setup_choose(b, 11, 6666)
+	_click(b, b._route_panel._cards[1]["rect"].get_center())
 	_check(b._gear_shop_panel.visible, "save C: shop open")
 	run = b._run
 	run.gold = 500
@@ -1336,7 +1336,7 @@ func _test_save_reload() -> void:
 		"save C: resume after sale identical, gold and empty inventory kept")
 	_test_sell_after_reequip(rc2)
 	_click(rc2, GearShopPanel960.LEAVE_RECT.get_center())
-	_check(rc2._run.phase == RunState.Phase.CHOOSE and rc2._run.cell == 6,
+	_check(rc2._run.phase == RunState.Phase.CHOOSE and rc2._run.cell == 12,
 		"save C: leave after resume reaches next cell")
 	await _free_node(rc2)
 

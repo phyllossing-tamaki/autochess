@@ -99,17 +99,18 @@ func _rebuild_cards() -> void:
 	for i in _run.route_options.size():
 		var option: Dictionary = _run.route_options[i]
 		var enc := RunRoute.encounter(str(option.get("encounter", "")))
-		var is_shop := str(option.get("type", "")) == RunRoute.TYPE_SHOP
+		var type := str(option.get("type", ""))
+		var is_quiet := RunRoute.TYPES_QUIET.has(type)
 		var foes: Array[BattleUnit] = []
 		var syn_text := RunFlowText.ROUTE_SYNERGY_NONE
-		if not is_shop:
+		if not is_quiet:
 			foes = RunRoute.build_foes(option)
 			var active := SynergyCalculator.active(foes, syn_rows, char_rows)
 			var parts: Array[String] = []
 			for s: Dictionary in active:
 				parts.append("%s %d" % [str(s.get("name_zh", "")), int(s.get("count", 0))])
 			syn_text = RunFlowText.ROUTE_SYNERGY_NONE if parts.is_empty() else " · ".join(parts)
-		var is_boss := str(option.get("type", "")) == RunRoute.TYPE_BOSS
+		var is_boss := type == RunRoute.TYPE_BOSS
 		var tier := str(option.get("tier", RunRoute.TIER_NORMAL))
 		var card := {
 			"option": option,
@@ -118,14 +119,14 @@ func _rebuild_cards() -> void:
 			"synergy": syn_text,
 			"rect": BOSS_CARD if is_boss else _card_rect(i),
 			"boss": is_boss,
-			"shop": is_shop,
+			"quiet": is_quiet,
 			"hard": tier == RunRoute.TIER_HARD,
 			"elite": tier == RunRoute.TIER_ELITE,
 			"units": [],
 		}
 		if is_boss:
 			_build_boss_layout(card)
-		elif not is_shop:
+		elif not is_quiet:
 			_build_card_layout(card)
 		_cards.append(card)
 
@@ -276,8 +277,8 @@ func _draw() -> void:
 		var card: Dictionary = _cards[i]
 		if bool(card["boss"]):
 			_draw_boss_card(card)
-		elif bool(card.get("shop", false)):
-			_draw_shop_card(card)
+		elif bool(card["quiet"]):
+			_draw_quiet_card(card)
 		else:
 			_draw_card(card, i)
 	var hover_u := _unit_at_mouse()
@@ -357,6 +358,47 @@ func _draw_card(card: Dictionary, index: int) -> void:
 		elif reward_n > 0:
 			_t(Vector2(r.position.x + 12.0, reward_y + 16.0),
 				RunFlowText.ROUTE_REWARD_GOLD % reward_n, GOLD)
+
+
+## 不打架的去处：装备商店 / 事件 / 休息处。
+func _draw_quiet_card(card: Dictionary) -> void:
+	match str((card["option"] as Dictionary).get("type", "")):
+		RunRoute.TYPE_SHOP:
+			_draw_shop_card(card)
+		RunRoute.TYPE_EVENT:
+			_draw_event_card(card)
+		RunRoute.TYPE_REST:
+			_draw_rest_card(card)
+
+
+## 只写事件名、一句话、和谁有关、给多少金；具体选项进去才看到。
+func _draw_event_card(card: Dictionary) -> void:
+	var r: Rect2 = card["rect"]
+	var id := str((card["option"] as Dictionary).get("event", ""))
+	var event := RunEvents.row(id)
+	var fits := RunEvents.fits(id)
+	_panel(r, INK_SOFT, GOLD if r.has_point(_last_mouse) else CURSE_COLOR)
+	_t(r.position + Vector2(12, 8), RunFlowText.ROUTE_EVENT_TAG, CURSE_COLOR)
+	_t(r.position + Vector2(12, 22), _fit_text(str(event.get("name_zh", id)), r.size.x - 24.0), TEXT, -1,
+		HORIZONTAL_ALIGNMENT_LEFT, false, 24)
+	_tm(r.position + Vector2(12, 62), _wrap_text(str(event.get("effect_zh", "")), r.size.x - 24.0), r.size.x - 24.0)
+	_t(r.position + Vector2(12, 140), RunFlowText.FITS_ANY if fits.is_empty()
+		else RunFlowText.ROUTE_EVENT_FITS % " / ".join(PackedStringArray(fits)), CYAN)
+	_draw_quiet_gold(r, Economy.EVENT_GOLD)
+
+
+func _draw_rest_card(card: Dictionary) -> void:
+	var r: Rect2 = card["rect"]
+	_panel(r, INK_SOFT, GOLD if r.has_point(_last_mouse) else GREEN)
+	_t(r.position + Vector2(12, 10), RunFlowText.ROUTE_REST_TITLE, GREEN, -1,
+		HORIZONTAL_ALIGNMENT_LEFT, false, 24)
+	_tm(r.position + Vector2(12, 62), _wrap_text(RunFlowText.ROUTE_REST_INTRO, r.size.x - 24.0), r.size.x - 24.0)
+	_draw_quiet_gold(r, Economy.REST_GOLD)
+
+
+func _draw_quiet_gold(r: Rect2, amount: int) -> void:
+	_t(r.position + Vector2(12, 168), RunFlowText.ROUTE_QUIET_GOLD % amount, GOLD)
+	_t(r.position + Vector2(12, 196), RunFlowText.ROUTE_SHOP_VISIT, MUTED)
 
 
 func _draw_shop_card(card: Dictionary) -> void:

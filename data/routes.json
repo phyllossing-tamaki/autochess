@@ -21,8 +21,8 @@
 		"win_gold": 80,
 		"slots": [
 			{"type": "battle", "tier": "normal"},
-			{"type": "battle", "tier": "normal"},
-			{"type": "battle", "tier": "normal"}
+			{"type": "random", "tier": "normal", "event_pct": 35, "group": "early"},
+			{"type": "random", "tier": "normal", "event_pct": 35, "group": "early"}
 		]
 	},
 	{
@@ -34,8 +34,8 @@
 		"win_gold": 80,
 		"slots": [
 			{"type": "battle", "tier": "normal"},
-			{"type": "battle", "tier": "normal"},
-			{"type": "battle", "tier": "normal", "elite_pct": 25}
+			{"type": "random", "tier": "normal", "event_pct": 35, "elite_pct": 15, "group": "early"},
+			{"type": "random", "tier": "normal", "event_pct": 35, "elite_pct": 15, "group": "early", "shop_group": "early"}
 		]
 	},
 	{
@@ -46,8 +46,8 @@
 		"power": 1.2,
 		"slots": [
 			{"type": "battle", "tier": "normal"},
-			{"type": "battle", "tier": "normal"},
-			{"type": "battle", "tier": "normal", "elite_pct": 25}
+			{"type": "random", "tier": "normal", "event_pct": 35, "elite_pct": 15, "group": "early"},
+			{"type": "random", "tier": "normal", "event_pct": 35, "elite_pct": 15, "group": "early", "shop_group": "early"}
 		]
 	},
 	{
@@ -58,8 +58,8 @@
 		"power": 0.9,
 		"slots": [
 			{"type": "battle", "tier": "normal"},
-			{"type": "battle", "tier": "normal", "elite_pct": 25},
-			{"type": "shop", "tier": "normal"}
+			{"type": "random", "tier": "normal", "event_pct": 35, "elite_pct": 15, "group": "early"},
+			{"type": "random", "tier": "normal", "event_pct": 35, "elite_pct": 15, "group": "early", "shop_group": "early"}
 		]
 	},
 	{
@@ -82,8 +82,8 @@
 		"power": 1.15,
 		"slots": [
 			{"type": "battle", "tier": "normal"},
-			{"type": "battle", "tier": "normal"},
-			{"type": "battle", "tier": "normal", "elite_pct": 25}
+			{"type": "rest", "tier": "normal"},
+			{"type": "random", "tier": "normal", "event_pct": 35, "elite_pct": 15}
 		]
 	},
 	{
@@ -94,8 +94,8 @@
 		"power": 0.85,
 		"slots": [
 			{"type": "battle", "tier": "normal"},
-			{"type": "battle", "tier": "normal"},
-			{"type": "battle", "tier": "normal", "elite_pct": 25}
+			{"type": "random", "tier": "normal", "event_pct": 35, "elite_pct": 15, "group": "late"},
+			{"type": "random", "tier": "normal", "event_pct": 35, "elite_pct": 15, "group": "late"}
 		]
 	},
 	{
@@ -106,8 +106,8 @@
 		"power": 1.05,
 		"slots": [
 			{"type": "battle", "tier": "normal"},
-			{"type": "battle", "tier": "normal"},
-			{"type": "battle", "tier": "normal", "elite_pct": 25}
+			{"type": "random", "tier": "normal", "event_pct": 35, "elite_pct": 15, "group": "late"},
+			{"type": "random", "tier": "normal", "event_pct": 35, "elite_pct": 15, "group": "late"}
 		]
 	},
 	{
@@ -118,8 +118,8 @@
 		"power": 1.2,
 		"slots": [
 			{"type": "battle", "tier": "normal"},
-			{"type": "battle", "tier": "normal"},
-			{"type": "battle", "tier": "normal", "elite_pct": 25}
+			{"type": "random", "tier": "normal", "event_pct": 35, "elite_pct": 15, "group": "late"},
+			{"type": "random", "tier": "normal", "event_pct": 35, "elite_pct": 15, "group": "late"}
 		]
 	},
 	{
@@ -130,8 +130,8 @@
 		"power": 1.1,
 		"slots": [
 			{"type": "battle", "tier": "normal"},
-			{"type": "battle", "tier": "normal"},
-			{"type": "shop", "tier": "normal"}
+			{"type": "shop", "tier": "normal"},
+			{"type": "rest", "tier": "normal"}
 		]
 	},
 	{

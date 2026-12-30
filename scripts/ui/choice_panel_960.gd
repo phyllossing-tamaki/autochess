@@ -15,11 +15,16 @@ const CARD_Y := 80.0
 const CARD_W := 204.0
 const CARD_H := 288.0
 const CARD_GAP := 8.0
+const OFF_COLOR := Color("857a7a")
 
 var _title := ""
 var _cards: Array[Dictionary] = []
 var _skip_text := ""
 var _collapsed := false
+var _collapsed_text := ""
+var _subtitle := ""
+## 模态：展开和收起时都不让点击漏给别处。事件和休息处不是模态，还能买人、换装备。
+var _modal := true
 
 
 func _process(_delta: float) -> void:
@@ -27,16 +32,26 @@ func _process(_delta: float) -> void:
 		_update_mouse()
 
 
-func open(title: String, cards: Array, skip_text: String) -> void:
+func open(title: String, cards: Array, skip_text: String, subtitle: String = "",
+		collapsed_text: String = RunFlowText.CHOICE_COLLAPSED, modal: bool = true) -> void:
 	_title = title
-	_cards.clear()
-	for raw: Variant in cards:
-		if raw is Dictionary:
-			_cards.append((raw as Dictionary).duplicate(true))
+	_subtitle = subtitle
+	_collapsed_text = collapsed_text
+	_modal = modal
+	set_cards(cards)
 	_skip_text = skip_text
 	_collapsed = false
 	visible = true
 	_last_mouse = Vector2.INF
+	queue_redraw()
+
+
+## 只换卡片内容（能不能选变了），收起状态和鼠标不动。
+func set_cards(cards: Array) -> void:
+	_cards.clear()
+	for raw: Variant in cards:
+		if raw is Dictionary:
+			_cards.append((raw as Dictionary).duplicate())
 	queue_redraw()
 
 
@@ -84,6 +99,8 @@ func handle_input(event: InputEvent) -> bool:
 			_sfx_ui("ui_click")
 			queue_redraw()
 			return true
+		return _modal
+	if not _modal and not PANEL_RECT.has_point(mb.position):
 		return false
 	if mb.button_index == MOUSE_BUTTON_LEFT and mb.pressed:
 		if TOGGLE_RECT.has_point(mb.position):
@@ -98,7 +115,7 @@ func handle_input(event: InputEvent) -> bool:
 			if card_rect(i).has_point(mb.position):
 				chosen.emit(i)
 				return true
-	# 展开时整个面板是模态：面板外的点击也不漏给棋盘。
+	# 模态时面板外的点击也不漏给棋盘；不是模态时只吃面板范围内的。
 	return true
 
 
@@ -108,12 +125,14 @@ func _draw() -> void:
 	if _collapsed:
 		var hot := COLLAPSED_RECT.has_point(_last_mouse)
 		_box(COLLAPSED_RECT, Color("302632"), GOLD if hot else BRONZE)
-		_t(COLLAPSED_RECT.position + Vector2(0, 8), RunFlowText.CHOICE_COLLAPSED,
+		_t(COLLAPSED_RECT.position + Vector2(0, 8), _collapsed_text,
 			GOLD if hot else TEXT, COLLAPSED_RECT.size.x, HORIZONTAL_ALIGNMENT_CENTER)
 		return
 	_panel(PANEL_RECT)
 	_t(PANEL_RECT.position + Vector2(14, 12), _title, TEXT, -1,
 		HORIZONTAL_ALIGNMENT_LEFT, false, 24)
+	if _subtitle != "":
+		_t(PANEL_RECT.position + Vector2(14.0 + _tw(_title, 24) + 14.0, 20), _subtitle, GOLD)
 	if _skip_text != "":
 		var shot := SKIP_RECT.has_point(_last_mouse)
 		_box(SKIP_RECT, Color("2b2431"), GOLD if shot else BRONZE)
@@ -130,8 +149,10 @@ func _draw() -> void:
 func _draw_card(i: int) -> void:
 	var card: Dictionary = _cards[i]
 	var r := card_rect(i)
-	var col: Color = card.get("color", TEXT)
-	var hot := r.has_point(_last_mouse)
+	var off := bool(card.get("disabled", false))
+	var col: Color = OFF_COLOR if off else card.get("color", TEXT)
+	var body_col: Color = OFF_COLOR if off else TEXT
+	var hot := not off and r.has_point(_last_mouse)
 	_panel(r, INK_SOFT, GOLD if hot else col.darkened(0.15))
 	var row: Dictionary = card.get("icon_row", {}) if card.get("icon_row", {}) is Dictionary else {}
 	if not row.is_empty():
@@ -146,12 +167,16 @@ func _draw_card(i: int) -> void:
 	if tag != "":
 		_t(r.position + Vector2(12, 52), _fit_text(tag, r.size.x - 24.0), MUTED)
 	var body := _wrap_text(str(card.get("body", "")), r.size.x - 24.0)
-	_tm(r.position + Vector2(12, 72), body, r.size.x - 24.0)
+	_tm(r.position + Vector2(12, 72), body, r.size.x - 24.0, body_col)
 	var extra_y := r.position.y + 72.0 + _wrap_h(body, r.size.x - 24.0) + 10.0
 	var bonus := str(card.get("bonus", ""))
 	if bonus != "":
-		_t(Vector2(r.position.x + 12.0, extra_y), bonus, GOLD)
+		_t(Vector2(r.position.x + 12.0, extra_y), bonus, col if off else GOLD)
 		extra_y += 18.0
 	var note := _wrap_text(str(card.get("note", "")), r.size.x - 24.0)
 	if note != "":
 		_tm(Vector2(r.position.x + 12.0, extra_y), note, r.size.x - 24.0, BACKLASH_FLOAT_COLOR)
+	var tex: Texture2D = card.get("tex", null)
+	if tex != null:
+		var at := Vector2(r.position.x + floorf((r.size.x - 64.0) * 0.5), r.end.y - 72.0)
+		draw_texture_rect(tex, Rect2(at, Vector2(64, 64)), false, Color(0.45, 0.42, 0.45) if off else Color.WHITE)

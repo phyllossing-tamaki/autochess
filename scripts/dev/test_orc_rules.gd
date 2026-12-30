@@ -262,10 +262,10 @@ func _test_data() -> void:
 	_check(str(ev12.get("name_zh", "")) == "哥布林营地" and ch12 is Array and (ch12 as Array).size() == 3
 		and int((ch12 as Array)[0].get("cost_gold", 0)) == 40
 		and str(ev13.get("name_zh", "")) == "兽人角斗场" and ch13 is Array and (ch13 as Array).size() == 3
-		and int((ch13 as Array)[1].get("cost_gold", 0)) == 60
+		and int((ch13 as Array)[1].get("cost_gold", 0)) == 40
 		and str(ev14.get("name_zh", "")) == "无名万人坑" and ch14 is Array and (ch14 as Array).size() == 3
-		and int((ch14 as Array)[1].get("cost_gold", 0)) == 25,
-		"EVT_012/013/014 names and 3 choices with 40/60/25 gold")
+		and int((ch14 as Array)[1].get("cost_gold", 0)) == 40,
+		"EVT_012/013/014 names and 3 choices with 40/40/40 gold")
 	var syns: Dictionary = RuleData.index("synergies")
 	var syn: Dictionary = syns.get("SYN_002", {})
 	_check(int(syn.get("tier1_count", 0)) == 2 and int(syn.get("tier2_count", 0)) == 4

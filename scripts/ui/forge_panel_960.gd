@@ -21,10 +21,18 @@ const CONFIRM_RECT := Rect2(160, 344, 100, 24)
 const REFRESH_RECT := Rect2(270, 344, 150, 24)
 const ATLAS_RECT := Rect2(430, 344, 90, 24)
 const CLOSE_RECT := Rect2(696, 344, 90, 24)
+const KEEP_X0 := 476.0
+const KEEP_Y := 78.0
+const KEEP_W := 150.0
+const KEEP_H := 40.0
+const KEEP_GAP := 8.0
 
 var _mat1 := ""
 var _mat2 := ""
 var _selected := ""
+## 休息处的安心锻造：不花金币，留下 _keep 那件材料，不能做王冠。
+var _rest := false
+var _keep := ""
 
 
 func _process(_delta: float) -> void:
@@ -34,7 +42,9 @@ func _process(_delta: float) -> void:
 		_update_mouse()
 
 
-func open(eqp_id: String = "") -> void:
+func open(eqp_id: String = "", rest: bool = false) -> void:
+	_rest = rest
+	_keep = ""
 	_mat1 = ""
 	_mat2 = ""
 	_selected = ""
@@ -47,10 +57,31 @@ func open(eqp_id: String = "") -> void:
 
 func close() -> void:
 	visible = false
+	_rest = false
+	_keep = ""
 	_mat1 = ""
 	_mat2 = ""
 	_selected = ""
 	queue_redraw()
+
+
+func is_rest_mode() -> bool:
+	return _rest
+
+
+## 安心锻造能留下的材料；材料没放齐时为空。
+func keep_ids() -> Array[String]:
+	if not _rest or _run == null or _mat1 == "" or _mat2 == "":
+		return []
+	return _run.rest_keep_options(_mat1, _mat2)
+
+
+func keep_rect(i: int) -> Rect2:
+	return Rect2(KEEP_X0 + float(i) * (KEEP_W + KEEP_GAP), KEEP_Y, KEEP_W, KEEP_H)
+
+
+func keep_id() -> String:
+	return _keep
 
 
 func material_ids() -> Array[String]:
@@ -62,7 +93,7 @@ func selected_id() -> String:
 
 
 func is_crown_mode() -> bool:
-	return _mat1 != "" and GearRules.tier_of(_mat1) == "legend"
+	return not _rest and _mat1 != "" and GearRules.tier_of(_mat1) == "legend"
 
 
 func _sync_inventory() -> bool:
@@ -79,7 +110,17 @@ func _sync_inventory() -> bool:
 			changed = true
 	if changed:
 		_selected = ""
+		_sync_keep()
 	return changed
+
+
+## 只有 1 件能留时直接替玩家选上。
+func _sync_keep() -> void:
+	var ids := keep_ids()
+	if ids.size() == 1:
+		_keep = ids[0]
+	elif not ids.has(_keep):
+		_keep = ""
 
 
 ## 点击背包装备/拖到面板：放入空材料格；数量不能超过背包真有的件数。
@@ -96,6 +137,9 @@ func add_material(eqp_id: String) -> bool:
 		used += 1
 	if used >= _run.inventory.count(eqp_id):
 		return false
+	if _rest and GearRules.tier_of(eqp_id) == "legend":
+		b.call("_error_hint", RunFlowText.FORGE_REST_NO_CROWN)
+		return false
 	if _mat1 == "":
 		_mat1 = eqp_id
 		if is_crown_mode():
@@ -110,6 +154,7 @@ func add_material(eqp_id: String) -> bool:
 
 
 func _after_material_change() -> void:
+	_sync_keep()
 	if _mat1 != "" and _mat2 != "" and not is_crown_mode():
 		# 提前算好并写进 forge_cache，关掉再开/读档后候选不变。
 		_run.pair_options(_mat1, _mat2)
@@ -182,6 +227,9 @@ func reason_text() -> String:
 		return RunFlowText.FORGE_EMPTY_HINT
 	if _mat1 == "" or _mat2 == "":
 		return RunFlowText.FORGE_ONE_MATERIAL_HINT
+	if _rest:
+		var reason := _run.rest_pair_check(_mat1, _mat2)
+		return RunFlowText.FORGE_KEEP_HINT if reason == "" and _keep == "" else reason
 	return _run.pair_check(_mat1, _mat2)
 
 
@@ -228,7 +276,9 @@ func _click_confirm() -> void:
 		b.call("_error_hint", RunFlowText.FORGE_PICK_CANDIDATE)
 		return
 	var reason := ""
-	if is_crown_mode():
+	if _rest:
+		reason = _run.rest_forge(_mat1, _mat2, _selected, _keep)
+	elif is_crown_mode():
 		reason = _run.forge_crown(_mat1, _selected)
 	else:
 		reason = _run.forge_pair(_mat1, _mat2, _selected)
@@ -248,6 +298,8 @@ func _click_confirm() -> void:
 		b.call("_clamp_inventory_page")
 	if b.get("_info_panel") != null and b.get("_info_panel").visible:
 		b.call("_refresh_info")
+	if _rest:
+		b.call("_on_rest_forged")
 	if b.has_method("_save_run"):
 		b.call("_save_run")
 	queue_redraw()
@@ -285,6 +337,13 @@ func handle_input(event: InputEvent) -> bool:
 	if CONFIRM_RECT.has_point(pos):
 		_click_confirm()
 		return true
+	var keeps := keep_ids()
+	for i in keeps.size():
+		if keep_rect(i).has_point(pos):
+			_keep = keeps[i]
+			_sfx_ui("ui_click")
+			queue_redraw()
+			return true
 	var ids := candidate_ids()
 	if is_crown_mode():
 		for i in ids.size():
@@ -314,6 +373,9 @@ func _hover_index(pos: Vector2) -> int:
 		return 6
 	if MAT2_RECT.has_point(pos):
 		return 7
+	for i in keep_ids().size():
+		if keep_rect(i).has_point(pos):
+			return 10 + i
 	var ids := candidate_ids()
 	if is_crown_mode():
 		for i in ids.size():
@@ -350,10 +412,12 @@ func _draw() -> void:
 		return
 	_sync_inventory()
 	_panel(PANEL_RECT)
-	_t(PANEL_RECT.position + Vector2(14, 6), RunFlowText.FORGE_TITLE, GOLD, -1,
+	_t(PANEL_RECT.position + Vector2(14, 6),
+		RunFlowText.FORGE_REST_TITLE if _rest else RunFlowText.FORGE_TITLE, GOLD, -1,
 		HORIZONTAL_ALIGNMENT_LEFT, false, 24)
 	_draw_slots()
 	_draw_target()
+	_draw_keep()
 	var reason := reason_text()
 	var reason_y := 141.0
 	if reason != "":
@@ -409,9 +473,25 @@ func _draw_target() -> void:
 	_t(Vector2(tx, ty), RunFlowText.FORGE_RESULT_FORMAT % label, GOLD, -1,
 		HORIZONTAL_ALIGNMENT_LEFT, false, 24)
 	var cost := int(info.get("cost", -1))
-	if cost >= 0:
+	if _rest:
+		_t(Vector2(tx, ty + 34.0), RunFlowText.FORGE_FREE, GREEN)
+	elif cost >= 0:
 		_t(Vector2(tx, ty + 34.0), RunFlowText.FORGE_PRICE % cost,
 			GOLD if _run.can_afford(cost) else Color("ff7a5c"))
+
+
+func _draw_keep() -> void:
+	var ids := keep_ids()
+	if ids.is_empty():
+		return
+	_t(Vector2(KEEP_X0 - 40.0, KEEP_Y + 14.0), RunFlowText.FORGE_KEEP, TEXT)
+	for i in ids.size():
+		var r := keep_rect(i)
+		var on := ids[i] == _keep
+		var row := _equip_row(ids[i])
+		_box(r, Color("5a4128") if on else Color("302632"), GOLD if on or r.has_point(_last_mouse) else BRONZE)
+		_equip_icon(row, r.position + Vector2(4, 4), 32.0)
+		_t(r.position + Vector2(42, 14), _fit_text(str(row.get("name_zh", ids[i])), KEEP_W - 48.0), GOLD if on else TEXT)
 
 
 func candidate_tag(id: String) -> String:

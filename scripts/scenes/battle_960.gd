@@ -543,6 +543,8 @@ var _hud: BattleHud960
 var _route_panel: RoutePanel960
 var _choice_panel: ChoicePanel960
 var _forge_panel: ForgePanel960
+## 事件里正在挑第几个选项的角色；-1 = 还在看选项。
+var _visit_unit_choice := -1
 var _gear_shop_panel: GearShopPanel960
 var _atlas: GearAtlas960
 var _run_end: RunEnd960
@@ -617,8 +619,7 @@ func _ready() -> void:
 				_open_route_panel()
 			RunState.Phase.PREPARE:
 				_enter_prepare()
-				if _run.is_gear_shop() and _gear_shop_panel != null:
-					_gear_shop_panel.open_panel()
+				_open_quiet_panel()
 			RunState.Phase.BATTLE:
 				_begin_battle_playback()
 			RunState.Phase.SETTLE, RunState.Phase.GAME_OVER:
@@ -967,6 +968,7 @@ func _start() -> void:
 	if _hud != null:
 		_hud.reset_feedback()
 	_close_forge()
+	_visit_unit_choice = -1
 	if _choice_panel != null:
 		_choice_panel.close()
 	if _gear_shop_panel != null:
@@ -1040,7 +1042,7 @@ func _start() -> void:
 			_add_char("CH_003", "mage", 2, 2, {"hp": 90, "atk": 12, "def": 2, "atk_speed": 12, "range": 3, "mana": 100, "skill_id": "SKL_demo"})
 	if _run.run_flow:
 		var option := _run.current_option()
-		if not option.is_empty() and str(option.get("type", "")) != RunRoute.TYPE_SHOP:
+		if not option.is_empty() and not RunRoute.TYPES_QUIET.has(str(option.get("type", ""))):
 			_spawn_foes(option)
 	else:
 		# 怪物原始 128/256 不降采样，按占位落子：龙 3×3、九头蛇 2×2、魔像 1×1（内容约 1.2 格）
@@ -2406,6 +2408,9 @@ func _relic_unusable(id: String) -> String:
 
 
 func _on_reward_chosen(index: int) -> void:
+	if _run.is_visit_open():
+		_on_visit_chosen(index)
+		return
 	if _run.pending_rewards.is_empty() or _choice_panel == null:
 		return
 	var id := _run.claim_reward(index)
@@ -2421,6 +2426,9 @@ func _on_reward_chosen(index: int) -> void:
 
 
 func _on_reward_skipped() -> void:
+	if _run.is_visit_open():
+		_on_visit_skipped()
+		return
 	if _run.pending_rewards.is_empty() or _choice_panel == null:
 		return
 	var amount := _run.skip_reward()
@@ -2462,7 +2470,7 @@ func _restart_run() -> void:
 	_enter_prepare()
 
 
-## 选定去处：重建战场（对手由状态生成；商店不放对手）→ 准备阶段 → 收起选路面板。
+## 选定去处：重建战场（对手由状态生成；不打架的去处不放对手）→ 准备阶段 → 收起选路面板。
 func _on_route_chosen(i: int) -> void:
 	if not _run.run_flow:
 		return
@@ -2475,18 +2483,41 @@ func _on_route_chosen(i: int) -> void:
 	_enter_prepare()
 	if _route_panel != null:
 		_route_panel.close()
-	if _run.is_gear_shop() and _gear_shop_panel != null:
-		_gear_shop_panel.open_panel()
+	_open_quiet_panel()
 	queue_redraw()
 	_save_run()
+
+
+## 不打架的去处：打开对应的面板；事件和休息处选过就不再打开。
+func _open_quiet_panel() -> void:
+	if _run.is_gear_shop() and _gear_shop_panel != null:
+		_gear_shop_panel.open_panel()
+	elif _run.is_visit_open():
+		_open_visit_panel()
 
 
 func _on_gear_shop_leave() -> void:
 	if not _run.is_gear_shop():
 		return
 	_sfx_ui("ui_click")
+	_snapshot_player_board()
 	if not _run.leave_gear_shop():
 		return
+	_after_quiet_leave()
+
+
+func _on_visit_leave() -> void:
+	if _run.is_visit_open():
+		_error_hint(RunFlowText.VISIT_PICK_FIRST)
+		return
+	_sfx_ui("ui_click")
+	_snapshot_player_board()
+	if not _run.leave_visit():
+		return
+	_after_quiet_leave()
+
+
+func _after_quiet_leave() -> void:
 	if _gear_shop_panel != null:
 		_gear_shop_panel.close()
 	if _run.is_run_over():
@@ -2497,6 +2528,211 @@ func _on_gear_shop_leave() -> void:
 	_enter_prepare()
 	_open_route_panel()
 	_save_run()
+
+
+# ---------------------------------------------------------------------------
+# 事件 / 休息处
+# ---------------------------------------------------------------------------
+
+func _open_visit_panel() -> void:
+	if _choice_panel == null or not _run.is_visit_open():
+		return
+	var title := RunFlowText.ROUTE_REST_TITLE
+	if _run.is_event():
+		title = str(RunEvents.row(_event_id()).get("name_zh", ""))
+	var skip := RunFlowText.VISIT_LEAVE
+	if _visit_unit_choice >= 0:
+		title = RunFlowText.VISIT_PICK_UNIT
+		skip = RunFlowText.VISIT_BACK
+	elif _run.is_event() and not RunEvents.can_leave(_event_id()):
+		skip = ""
+	_choice_panel.open(title, _visit_cards(), skip,
+		RunFlowText.VISIT_INCOME % [int(_run.gear_visit.get("gold", 0)), int(_run.gear_visit.get("interest", 0))],
+		RunFlowText.VISIT_COLLAPSED, false)
+	queue_redraw()
+
+
+func _event_id() -> String:
+	return str(_run.current_option().get("event", ""))
+
+
+## 买卖、换装备以后，能不能选会变，卡片跟着更新。
+func _refresh_visit_panel() -> void:
+	if _run.is_visit_open() and _choice_panel != null and _choice_panel.visible:
+		_choice_panel.set_cards(_visit_cards())
+
+
+func _visit_cards() -> Array:
+	if _run.is_rest():
+		return _rest_cards()
+	var cards: Array = []
+	if _visit_unit_choice >= 0:
+		var choice := _run.event_choices()[_visit_unit_choice]
+		for id: Variant in choice["gain_units"]:
+			cards.append(_with_reason(_unit_card(str(id), int(choice.get("gain_star", 1))),
+				_run.event_choice_reason(_visit_unit_choice)))
+		return cards
+	var list := _run.event_choices()
+	for i in list.size():
+		cards.append(_with_reason(_event_card(list[i]), _run.event_choice_reason(i)))
+	return cards
+
+
+## 选不了的卡片变灰，并写明原因。
+func _with_reason(card: Dictionary, reason: String) -> Dictionary:
+	if reason != "":
+		card["disabled"] = true
+		card["note"] = RunFlowText.VISIT_CHOICE_NOW % reason
+	return card
+
+
+## 事件选项：标题 + 花什么得什么 + 得到的东西有什么用。
+func _event_card(choice: Dictionary) -> Dictionary:
+	var card := {
+		"name": str(choice.get("title", "")),
+		"badge": str(choice.get("title", "")).left(1),
+		"color": Color("f4ead6"),
+		"body": str(choice.get("text", "")),
+	}
+	var details := PackedStringArray()
+	var equips: Array = choice.get("gain_equips", [])
+	if not equips.is_empty():
+		# 有转职原型时，图标和颜色用原型的，再写明两件能做成什么。
+		var row: Dictionary = DataLoader.get_equipment(str(equips[0]))
+		card.erase("badge")
+		card["icon_row"] = row
+		card["color"] = _hud._equip_color(row)
+		if equips.size() == 2 and GearRules.pair_kind(str(equips[0]), str(equips[1])) == "transform":
+			var names := PackedStringArray()
+			for id: String in GearRules.pair_pool(str(equips[0]), str(equips[1])):
+				names.append(_equip_name(id))
+			card["tag"] = RunFlowText.VISIT_TAG_PROTO
+			details.append(RunFlowText.VISIT_FORGES_INTO % "、".join(names))
+		else:
+			card["tag"] = _equip_tag(str(equips[0]))
+			for id: Variant in equips:
+				details.append(_equip_tooltip_text(DataLoader.get_equipment(str(id))))
+	if choice.has("gain_relic"):
+		var relic := str(choice["gain_relic"])
+		card["badge"] = RunRelics.icon_char(relic)
+		card["color"] = RELIC_COLOR
+		card["tag"] = RunFlowText.VISIT_TAG_RELIC % _fits_text(RunRelics.fits(relic))
+		details.append(str(RunRelics.row(relic).get("effect_zh", "")))
+		var useless := _relic_unusable(relic)
+		if useless != "":
+			card["note"] = RunFlowText.RELIC_UNUSABLE % useless
+	var units: Array = choice.get("gain_units", [])
+	if not units.is_empty():
+		card["tag"] = RunFlowText.VISIT_TAG_UNIT
+	if units.size() == 1:
+		var unit := _unit_card(str(units[0]), int(choice.get("gain_star", 1)))
+		card["color"] = unit["color"]
+		card["tex"] = unit["tex"]
+		details.append(str(unit["body"]))
+	if not details.is_empty():
+		card["body"] = "%s\n\n%s" % [card["body"], "\n".join(details)]
+	return card
+
+
+func _unit_card(id: String, star: int) -> Dictionary:
+	var row: Dictionary = DataLoader.get_character(id)
+	var stats := _trial_snapshot_stats(row, star)
+	var skill: Dictionary = DataLoader.get_skill(str(row.get("skill_id", "")))
+	var lines := PackedStringArray(["%s / %s · %d 星" % [row.get("race", ""), row.get("class", ""), star],
+		RunFlowText.ROUTE_TOOLTIP_STATS % [stats["hp"], stats["atk"], stats["def"]]])
+	if not skill.is_empty():
+		lines.append(RunFlowText.VISIT_UNIT_SKILL % [skill.get("name_zh", ""), skill.get("desc_zh", "")])
+	return {
+		"name": str(row.get("name_zh", id)),
+		"color": PixelCanvas960.RARITY_COLORS.get(str(row.get("rarity", "")), Color("f4ead6")),
+		"body": "\n".join(lines),
+		"tex": _shop_textures.get(str(row.get("icon", "")), null),
+	}
+
+
+func _rest_cards() -> Array:
+	var next := _run.xp_to_next_level()
+	var train := RunFlowText.REST_TRAIN_BODY % Economy.REST_XP
+	if next > 0:
+		train += "\n\n" + RunFlowText.REST_TRAIN_NEXT % [_run.level, next - _run.exp]
+	return [
+		_with_reason({"name": RunFlowText.REST_REPAIR, "badge": "保", "color": CLAUSE_GOLD_COLOR,
+			"body": RunFlowText.REST_REPAIR_BODY % [Economy.INSURANCE_REPAIR_MAX,
+				maxi(0, Economy.INSURANCE_REPAIR_MAX - _run.insurance_repairs)]}, _run.repair_reason()),
+		_with_reason({"name": RunFlowText.REST_FORGE, "badge": "锻", "color": CLAUSE_BATTLE_COLOR,
+			"body": RunFlowText.REST_FORGE_BODY}, _run.rest_forge_reason()),
+		_with_reason({"name": RunFlowText.REST_TRAIN, "badge": "练", "color": Color("83c95c"),
+			"body": train}, _run.train_reason()),
+	]
+
+
+func _on_visit_chosen(index: int) -> void:
+	if _run.is_rest():
+		_on_rest_chosen(index)
+		return
+	var choice_i := _visit_unit_choice if _visit_unit_choice >= 0 else index
+	var reason := _run.event_choice_reason(choice_i)
+	if reason != "":
+		_error_hint(reason)
+		return
+	# 能招的不止 1 名时，先挑人再付钱；可以返回。
+	if _visit_unit_choice < 0 and (_run.event_choices()[index].get("gain_units", []) as Array).size() > 1:
+		_visit_unit_choice = index
+		_sfx_ui("ui_click")
+		_open_visit_panel()
+		return
+	reason = _run.claim_event(choice_i, index if _visit_unit_choice >= 0 else 0)
+	if reason != "":
+		_error_hint(reason)
+		return
+	_try_merge_all()
+	_finish_visit()
+
+
+func _on_rest_chosen(index: int) -> void:
+	var reason := ""
+	match index:
+		0:
+			reason = _run.rest_repair()
+		1:
+			reason = _run.rest_forge_reason()
+			if reason == "":
+				_choice_panel.close()
+				_open_forge("", true)
+				return
+		2:
+			reason = _run.rest_train()
+	if reason != "":
+		_error_hint(reason)
+		return
+	_finish_visit()
+
+
+## 安心锻造做完（由锻造台调用）。
+func _on_rest_forged() -> void:
+	_close_forge()
+	_finish_visit("")
+
+
+func _on_visit_skipped() -> void:
+	if _visit_unit_choice >= 0:
+		_visit_unit_choice = -1
+		_sfx_ui("ui_click")
+		_open_visit_panel()
+		return
+	if _run.skip_visit():
+		_finish_visit("ui_click")
+
+
+## 选完收起面板并马上存档；之后还能买人、锻造、布阵，再点“下一格”。
+func _finish_visit(sound: String = "ui_buy") -> void:
+	_visit_unit_choice = -1
+	if sound != "":
+		_sfx_ui(sound)
+	_choice_panel.close()
+	_clamp_inventory_page()
+	_save_run()
+	queue_redraw()
 
 
 ## 商店里卖装备：RunState 改状态，棋盘单位同步卸下，马上存档，避免重进重复拿钱。
@@ -4036,13 +4272,13 @@ func _player_guard_count() -> int:
 
 
 ## 锻造台薄封装：面板本体是 ForgePanel960。
-func _open_forge(eqp_id: String = "") -> void:
+func _open_forge(eqp_id: String = "", rest: bool = false) -> void:
 	if not _run.is_prepare() or _forge_panel == null:
 		return
 	if eqp_id != "" and _run.inventory.find(eqp_id) < 0:
 		return
 	_close_info()
-	_forge_panel.open(eqp_id)
+	_forge_panel.open(eqp_id, rest)
 	_forge_open = true
 	_sfx_ui("ui_click")
 	queue_redraw()
@@ -4050,8 +4286,12 @@ func _open_forge(eqp_id: String = "") -> void:
 
 func _close_forge() -> void:
 	_forge_open = false
+	var back := _forge_panel != null and _forge_panel.is_rest_mode()
 	if _forge_panel != null:
 		_forge_panel.close()
+	# 安心锻造没做就关掉：回到休息处重新选。
+	if back and _run.is_visit_open():
+		_open_visit_panel()
 	if is_inside_tree():
 		queue_redraw()
 
@@ -4060,6 +4300,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	if _pause_menu != null and _pause_menu.is_open():
 		return
 	_handle_input(event)
+	if not (event is InputEventMouseMotion):
+		_refresh_visit_panel()
 	# 战斗中的买卖也立刻存，否则能靠退出重来刷商店；_save_run 在战斗中不会重拍棋盘。
 	if _run.run_flow and _run.can_shop() and not (event is InputEventMouseMotion) \
 			and not _drag.is_pressed() and _equip_drag_id == "":
@@ -4183,9 +4425,9 @@ func _handle_input(event: InputEvent) -> void:
 	if _atlas != null and _atlas.visible:
 		_atlas.handle_input(event)
 		return
-	if _choice_panel != null and _choice_panel.visible:
-		_choice_panel.handle_input(event)
-		return
+	if _choice_panel != null and _choice_panel.visible and not _forge_open:
+		if _choice_panel.handle_input(event):
+			return
 	if _forge_open and _forge_panel != null:
 		if _forge_panel.handle_input(event):
 			return
@@ -4269,6 +4511,8 @@ func _handle_input(event: InputEvent) -> void:
 		if SHOP_START_BTN.has_point(pos):
 			if _run.is_gear_shop():
 				_on_gear_shop_leave()
+			elif _run.is_event() or _run.is_rest():
+				_on_visit_leave()
 			elif _run.is_prepare():
 				_on_start_battle()
 			elif _run.is_battle():

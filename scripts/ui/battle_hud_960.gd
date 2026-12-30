@@ -880,7 +880,8 @@ func _draw_start() -> void:
 	if _run.run_flow:
 		labels = ["开战", "战斗中", "结算", "出局", "选去处", "通关", "结束"]
 	var in_gear_shop := _run.is_gear_shop()
-	var prep := _run.is_prepare()
+	var in_visit := _run.is_event() or _run.is_rest()
+	var prep := _run.is_prepare() and not _run.is_visit_open()
 	var hot := prep and r.has_point(_last_mouse)
 	_box(r, Color("a8402c") if hot else (Color("8a3226") if prep else Color("302632")),
 		GOLD if prep else Color("4b3f45"))
@@ -891,6 +892,8 @@ func _draw_start() -> void:
 		else String(labels[clampi(int(_run.phase), 0, 3)])
 	if in_gear_shop:
 		label = RunFlowText.START_BUTTON_LEAVE
+	elif in_visit:
+		label = RunFlowText.START_BUTTON_NEXT
 	_t(Vector2(r.position.x, r.position.y + floorf((r.size.y - fs) * 0.5)),
 		label, Color("fff0cf") if prep else MUTED,
 		r.size.x, HORIZONTAL_ALIGNMENT_CENTER, prep, fs)

@@ -156,6 +156,12 @@ func _initialize() -> void:
 		char_index[str(row_ch.get("id", ""))] = row_ch
 	errors.append_array(RunRoute.check_data(loader.table("routes"), loader.table("encounters"), char_index))
 	errors.append_array(RunClauses.check_data(loader.table("clauses"), loader.table("synergies")))
+	var event_refs: Dictionary = {}
+	for ref_name: String in ["synergies", "equipment", "relics", "characters"]:
+		event_refs[ref_name] = {}
+		for ref_row: Dictionary in loader.table(ref_name):
+			event_refs[ref_name][str(ref_row.get("id", ""))] = ref_row
+	errors.append_array(RunEvents.check_data(loader.table("events"), event_refs))
 
 	if not warnings.is_empty():
 		print("---- 警告 %d 处（不阻塞） ----" % warnings.size())
@@ -242,8 +248,6 @@ func _check_row(
 		_check_character_aura(row, id, loader, errors)
 	elif table_name == "equipment":
 		_check_equipment_row(row, id, loader, errors)
-	elif table_name == "events":
-		_check_event_row(row, id, loader, errors)
 
 	# 概率表：六档概率合计必须为 100。
 	if table_name == "probabilities":
@@ -401,55 +405,6 @@ func _check_equipment_row(row: Dictionary, id: String, loader: Node, errors: Arr
 		errors.append("[equipment] %s 传说装备 forge_from 必须填 2 个优质装备 id（| 分隔）" % id)
 	elif rarity != "优质" and rarity != "传说":
 		errors.append("[equipment] %s 只有优质/传说装备可填 forge_from（当前 rarity=%s）" % [id, rarity])
-
-
-## 事件 choices：JSON 数组（1~5 项），每项 {text, effect_id?, cost_gold?, cost_insurance?, cost_stones?, result_zh?, condition?}。
-func _check_event_row(row: Dictionary, id: String, loader: Node, errors: Array) -> void:
-	var raw := str(row.get("choices", "")).strip_edges()
-	if raw == "":
-		return
-	var parsed: Variant = JSON.parse_string(raw)
-	if typeof(parsed) != TYPE_ARRAY:
-		errors.append("[events] %s choices 不是 JSON 数组" % id)
-		return
-	var choices: Array = parsed
-	if choices.is_empty() or choices.size() > 5:
-		errors.append("[events] %s choices 需要 1~5 项（当前 %d）" % [id, choices.size()])
-		return
-	var allowed := ["text", "effect_id", "cost_gold", "cost_insurance", "cost_stones", "result_zh", "condition"]
-	for i: int in choices.size():
-		var item: Variant = choices[i]
-		if typeof(item) != TYPE_DICTIONARY:
-			errors.append("[events] %s choices[%d] 不是对象" % [id, i])
-			continue
-		var choice: Dictionary = item
-		for key: String in choice.keys():
-			if not (key in allowed):
-				errors.append("[events] %s choices[%d] 未知字段 %s" % [id, i, key])
-		var text := str(choice.get("text", "")).strip_edges()
-		if text == "":
-			errors.append("[events] %s choices[%d] 缺 text" % [id, i])
-		var effect_text := str(choice.get("effect_id", "")).strip_edges()
-		if effect_text != "":
-			for token: String in effect_text.split("|"):
-				var eid := token.strip_edges()
-				if eid != "" and not loader.has("effects", eid):
-					errors.append("[events] %s choices[%d] 引用的 effect_id=%s 不存在" % [id, i, eid])
-		var cost_gold: Variant = choice.get("cost_gold", 0)
-		if typeof(cost_gold) != TYPE_INT and typeof(cost_gold) != TYPE_FLOAT:
-			errors.append("[events] %s choices[%d].cost_gold 应为数值" % [id, i])
-		elif cost_gold < 0 or cost_gold > 99999:
-			errors.append("[events] %s choices[%d].cost_gold 超出范围: %s" % [id, i, str(cost_gold)])
-		var cost_ins: Variant = choice.get("cost_insurance", 0)
-		if typeof(cost_ins) != TYPE_INT and typeof(cost_ins) != TYPE_FLOAT:
-			errors.append("[events] %s choices[%d].cost_insurance 应为数值" % [id, i])
-		elif cost_ins < 0 or cost_ins > 3:
-			errors.append("[events] %s choices[%d].cost_insurance 应在 0~3: %s" % [id, i, str(cost_ins)])
-		var cost_stones: Variant = choice.get("cost_stones", 0)
-		if typeof(cost_stones) != TYPE_INT and typeof(cost_stones) != TYPE_FLOAT:
-			errors.append("[events] %s choices[%d].cost_stones 应为数值" % [id, i])
-		elif cost_stones < 0 or cost_stones > 999:
-			errors.append("[events] %s choices[%d].cost_stones 超出范围: %s" % [id, i, str(cost_stones)])
 
 
 func _check_equipment_acquisition(loader: Node, errors: Array) -> void:

@@ -53,14 +53,14 @@ func _initialize() -> void:
 	_check(st.exp == Economy.XP_PER_NODE * 2, "xp stacks")
 	st.advance_round()
 
-	# 事件节点：无基础收入，+200 事件金
+	# 事件节点：无基础收入，+100 事件金
 	st.gold = 250
 	st.begin_battle()
 	r = st.settle_round(true, "event")
 	_check(int(r.get("base", -1)) == 0, "event has no base income")
-	_check(int(r.get("event", -1)) == Economy.EVENT_GOLD, "event gold 200")
+	_check(int(r.get("event", -1)) == Economy.EVENT_GOLD, "event gold 100")
 	_check(int(r.get("interest", -1)) == 20, "event interest 20 at 250")
-	_check(st.gold == 470, "gold after event")
+	_check(st.gold == 370, "gold after event")
 	st.advance_round()
 
 	# Boss 按战斗节点给基础收入

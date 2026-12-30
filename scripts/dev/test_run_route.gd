@@ -45,16 +45,21 @@ func _test_options() -> void:
 			if cell == 12:
 				layout_ok = opts.size() == 1 and str(opts[0]["type"]) == "boss" \
 					and str(opts[0]["tier"]) == "boss"
-			elif cell == 5 or cell == 11:
-				layout_ok = opts.size() == 3 and str(opts[2]["type"]) == "shop" \
-					and str(opts[2]["tier"]) == "normal"
+			elif cell == 11:
+				layout_ok = opts.map(func(o: Dictionary) -> String: return str(o["type"])) == ["battle", "shop", "rest"]
 			elif cell == 6:
 				layout_ok = _tiers(opts) == ["elite", "elite", "elite"]
 			else:
-				layout_ok = opts.size() == 3
-				for o: Dictionary in opts:
-					if str(o["type"]) != "battle":
+				layout_ok = opts.size() == 3 and str(opts[0]["type"]) == "battle" and str(opts[0]["tier"]) == "normal"
+				for i in range(1, 3):
+					var type := str(opts[i]["type"])
+					if type == "rest":
+						layout_ok = layout_ok and cell == 7 and i == 1
+					elif type == "shop":
+						layout_ok = layout_ok and cell in [3, 4, 5]
+					elif type != "battle":
 						layout_ok = false
+				for o: Dictionary in opts:
 					if str(o["tier"]) != "normal" and str(o["tier"]) != "elite":
 						layout_ok = false
 			if cell in [1, 2, 11]:
@@ -72,14 +77,15 @@ func _test_options() -> void:
 			var themes: Dictionary = {}
 			var row_cell: Dictionary = RunRoute.cell_row(1, cell)
 			for o4: Dictionary in opts:
-				if str(o4["type"]) != "shop":
+				if str(o4["type"]) in ["battle", "boss"]:
 					themes[RunRoute.encounter(str(o4["encounter"])).get("theme", "")] = true
 				ready_only = ready_only and RunRoute.TYPES_READY.has(str(o4["type"]))
-				var want_gold := Economy.GEAR_SHOP_GOLD
-				if str(o4["type"]) != "shop":
+				var want_gold := RunRoute.quiet_gold(str(o4["type"]))
+				if str(o4["type"]) in ["battle", "boss"]:
 					want_gold = int(row_cell.get("win_gold", 0)) + RunRoute.reward_gold(str(o4["tier"]))
 				gold = gold and int(o4["reward_gold"]) == want_gold
-			distinct = distinct and themes.size() == (opts.size() - (1 if str(opts[opts.size() - 1]["type"]) == "shop" else 0))
+			distinct = distinct and themes.size() == opts.filter(func(o: Dictionary) -> bool:
+				return str(o["type"]) in ["battle", "boss"]).size()
 	var win_gold_layout := true
 	for wcell in range(1, 13):
 		var wrow: Dictionary = RunRoute.cell_row(1, wcell)
@@ -88,10 +94,10 @@ func _test_options() -> void:
 				win_gold_layout = false
 		elif wrow.has("win_gold"):
 			win_gold_layout = false
-	_check(layout, "new layout: normal/elite only, shop at 5/11 third, cell6 three elites, 12 boss")
-	_check(distinct, "options never share a theme (shop excluded)")
+	_check(layout, "layout: first card always a normal fight, shop in 3-5 and 11, rest in 7 and 11, cell 6 three elites, 12 boss")
+	_check(distinct, "options never share a theme (quiet places excluded)")
 	_check(ready_only, "only ready types drawn")
-	_check(gold, "battle options add row win_gold; shop unchanged; no hard reward")
+	_check(gold, "battle options add row win_gold; shop 50, rest 100; no hard reward")
 	_check(win_gold_layout, "only cells 1-3 carry non-negative win_gold")
 	_check(elite_limits, "at most one random elite per cell")
 	_check(str(RunRoute.options(7, 1, 12)[0]["encounter"]) == "ENC_S1_BOSS", "cell 12 is the boss")
@@ -171,7 +177,7 @@ func _test_check_data() -> void:
 	var routes := RuleData.table("routes")
 	var encounters := RuleData.table("encounters")
 	_check(_errors(routes, encounters).is_empty(), "shipped tables are valid")
-	for type: String in ["event", "rest", "forge", "typo"]:
+	for type: String in ["event", "forge", "typo"]:
 		var bad := routes.duplicate(true)
 		bad[0]["slots"][0]["type"] = type
 		_check(_errors(bad, encounters).size() == 1, "slot type '%s' is rejected" % type)

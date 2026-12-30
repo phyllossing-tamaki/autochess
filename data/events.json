@@ -12,8 +12,9 @@
 		"effect_en": "",
 		"effect_ja": "",
 		"tags": "强化",
-		"note": "示例行（effect 占位）",
-		"choices": ""
+		"note": "未开放：有选项缺机制，见 choices 的 todo 和设计稿 6.3",
+		"fits": "",
+		"choices": "[{\"title\":\"付钱锻造\",\"text\":\"付 40 金，1 件基础装备直接变成优质，3 选 1\",\"cost_gold\":40,\"todo\":\"B\"},{\"title\":\"重新熔铸\",\"text\":\"1 件优质装备换成另一件，3 选 1\",\"todo\":\"B\"},{\"title\":\"离开\",\"leave\":true}]"
 	},
 	{
 		"id": "EVT_002",
@@ -24,12 +25,13 @@
 		"stage": "",
 		"weight": "",
 		"effect_id": "EFF_PENDING",
-		"effect_zh": "",
+		"effect_zh": "石棺上的契文仍在发光，墓主愿意和活人做一笔交易。",
 		"effect_en": "",
 		"effect_ja": "",
 		"tags": "交易",
-		"note": "占位，运行时未实现",
-		"choices": "[{\"text\":\"付 60 金，得亡灵转\",\"cost_gold\":60,\"result_zh\":\"付 60 金，得亡灵转\"},{\"text\":\"付 40 金，得魂匣\",\"cost_gold\":40,\"result_zh\":\"付 40 金，得魂匣\"},{\"text\":\"离开\",\"result_zh\":\"离开\"}]"
+		"note": "已开放（阶段 3 第 2 步）",
+		"fits": "亡灵",
+		"choices": "[{\"title\":\"签下契文\",\"text\":\"付 40 金，得转职原型和水晶球\",\"cost_gold\":40,\"gain_equips\":[\"EQP_077\",\"EQP_004\"]},{\"title\":\"取走镰刀\",\"text\":\"付 40 金，得收魂镰\",\"cost_gold\":40,\"gain_equips\":[\"EQP_013\"]},{\"title\":\"离开\",\"leave\":true}]"
 	},
 	{
 		"id": "EVT_003",
@@ -44,8 +46,9 @@
 		"effect_en": "",
 		"effect_ja": "",
 		"tags": "风险",
-		"note": "占位，运行时未实现",
-		"choices": "[{\"text\":\"献祭 1 名角色，得白骨王座\",\"result_zh\":\"献祭 1 名角色，得白骨王座\"},{\"text\":\"失去 1 份保单，得冥灯\",\"cost_insurance\":1,\"result_zh\":\"失去 1 份保单，得冥灯\"},{\"text\":\"离开\",\"result_zh\":\"离开\"}]"
+		"note": "未开放：有选项缺机制，见 choices 的 todo 和设计稿 6.3",
+		"fits": "亡灵",
+		"choices": "[{\"title\":\"献上同伴\",\"text\":\"失去 1 名角色（20 金以上或 2 星以上），得白骨王座\",\"todo\":\"C\",\"gain_relic\":\"REL_001\"},{\"title\":\"点燃冥灯\",\"text\":\"失去 1 份保险，得冥灯\",\"cost_insurance\":1,\"gain_equips\":[\"EQP_037\"]},{\"title\":\"离开\",\"leave\":true}]"
 	},
 	{
 		"id": "EVT_004",
@@ -60,8 +63,9 @@
 		"effect_en": "",
 		"effect_ja": "",
 		"tags": "招募",
-		"note": "占位，运行时未实现",
-		"choices": "[{\"text\":\"免费招 1 名 30 金以下的亡灵，下一场敌人攻击 +10%\",\"result_zh\":\"免费招 1 名 30 金以下的亡灵，下一场敌人攻击 +10%\"},{\"text\":\"付 25 金，得 1 件随机基础装备\",\"cost_gold\":25,\"result_zh\":\"付 25 金，得 1 件随机基础装备\"},{\"text\":\"离开\",\"result_zh\":\"离开\"}]"
+		"note": "未开放：有选项缺机制，见 choices 的 todo 和设计稿 6.3",
+		"fits": "亡灵",
+		"choices": "[{\"title\":\"唤醒亡者\",\"text\":\"3 名 30 金以下的亡灵里选 1 名，免费；下一场敌人攻击 +10%\",\"todo\":\"A\"},{\"title\":\"取走提灯\",\"text\":\"付 60 金，得守墓人提灯\",\"cost_gold\":60,\"gain_relic\":\"REL_002\"},{\"title\":\"离开\",\"leave\":true}]"
 	},
 	{
 		"id": "EVT_005",
@@ -76,8 +80,9 @@
 		"effect_en": "",
 		"effect_ja": "",
 		"tags": "风险",
-		"note": "v0.3 事件；占位 choices",
-		"choices": "[{\"text\":\"选 1 名角色饮下巨人血：永久最大生命 +60，攻速 -10%\",\"effect_id\":\"EFF_PENDING\",\"result_zh\":\"永久最大生命 +60，攻速 -10%\"},{\"text\":\"付 80 金，得巨人之血\",\"cost_gold\":80,\"result_zh\":\"付 80 金，得巨人之血\"},{\"text\":\"离开\",\"result_zh\":\"离开\"}]"
+		"note": "未开放：有选项缺机制，见 choices 的 todo 和设计稿 6.3",
+		"fits": "",
+		"choices": "[{\"title\":\"饮巨人血\",\"text\":\"1 名角色永久生命 +60，下一场开战生命 -30%\",\"todo\":\"AB\"},{\"title\":\"装瓶带走\",\"text\":\"付 40 金，得巨人之血\",\"cost_gold\":40,\"gain_relic\":\"REL_005\"},{\"title\":\"离开\",\"leave\":true}]"
 	},
 	{
 		"id": "EVT_006",
@@ -88,12 +93,13 @@
 		"stage": "任意",
 		"weight": "",
 		"effect_id": "EFF_PENDING",
-		"effect_zh": "v0.3 事件：誓卫墓碑",
+		"effect_zh": "守卫们的名字刻满墓碑，最后一行还空着。",
 		"effect_en": "",
 		"effect_ja": "",
 		"tags": "交易",
-		"note": "v0.3 事件；占位 choices",
-		"choices": "[{\"text\":\"付 60 金，得守卫转\",\"cost_gold\":60,\"result_zh\":\"付 60 金，得守卫转\"},{\"text\":\"付 40 金，得承誓盾\",\"cost_gold\":40,\"result_zh\":\"付 40 金，得承誓盾\"},{\"text\":\"离开\",\"result_zh\":\"离开\"}]"
+		"note": "已开放（阶段 3 第 2 步）",
+		"fits": "守卫",
+		"choices": "[{\"title\":\"立誓接任\",\"text\":\"付 40 金，得转职原型和小圆盾\",\"cost_gold\":40,\"gain_equips\":[\"EQP_077\",\"EQP_003\"]},{\"title\":\"取下盾牌\",\"text\":\"付 40 金，得承誓盾\",\"cost_gold\":40,\"gain_equips\":[\"EQP_019\"]},{\"title\":\"离开\",\"leave\":true}]"
 	},
 	{
 		"id": "EVT_007",
@@ -104,12 +110,13 @@
 		"stage": "任意",
 		"weight": "",
 		"effect_id": "EFF_PENDING",
-		"effect_zh": "v0.3 事件：老兵酒馆",
+		"effect_zh": "炉火边坐着几名退役的老兵，还在等下一次出征。",
 		"effect_en": "",
 		"effect_ja": "",
 		"tags": "招募",
-		"note": "v0.3 事件；占位 choices",
-		"choices": "[{\"text\":\"付 60 金，得人族转\",\"cost_gold\":60,\"result_zh\":\"付 60 金，得人族转\"},{\"text\":\"付 20 金，招 1 名剑士或猎手\",\"cost_gold\":20,\"result_zh\":\"付 20 金，招 1 名剑士或猎手\"},{\"text\":\"离开\",\"result_zh\":\"离开\"}]"
+		"note": "已开放（阶段 3 第 2 步）",
+		"fits": "人族",
+		"choices": "[{\"title\":\"拜师学艺\",\"text\":\"付 40 金，得转职原型和长矛\",\"cost_gold\":40,\"gain_equips\":[\"EQP_077\",\"EQP_002\"]},{\"title\":\"招募老兵\",\"text\":\"付 20 金，剑士或猎手选 1 名\",\"cost_gold\":20,\"gain_units\":[\"CH_039\",\"CH_040\"]},{\"title\":\"买下名册\",\"text\":\"付 40 金，得联军名册\",\"cost_gold\":40,\"gain_relic\":\"REL_003\"},{\"title\":\"离开\",\"leave\":true}]"
 	},
 	{
 		"id": "EVT_008",
@@ -120,12 +127,13 @@
 		"stage": "任意",
 		"weight": "",
 		"effect_id": "EFF_PENDING",
-		"effect_zh": "v0.3 事件：荒村守夜",
+		"effect_zh": "村民早已逃散，只剩一名圣骑士守着熄灭的篝火。",
 		"effect_en": "",
 		"effect_ja": "",
 		"tags": "招募",
-		"note": "v0.3 事件；占位 choices",
-		"choices": "[{\"text\":\"守到天亮，圣骑士加入，但失去 1 份保单\",\"cost_insurance\":1,\"result_zh\":\"圣骑士加入，失去 1 份保单\"},{\"text\":\"付 25 金，得殉誓徽\",\"cost_gold\":25,\"result_zh\":\"付 25 金，得殉誓徽\"},{\"text\":\"离开\",\"result_zh\":\"离开\"}]"
+		"note": "已开放（阶段 3 第 2 步）",
+		"fits": "守卫|人族",
+		"choices": "[{\"title\":\"守到天亮\",\"text\":\"失去 1 份保险，1 名 2 星圣骑士加入\",\"cost_insurance\":1,\"gain_units\":[\"CH_006\"],\"gain_star\":2},{\"title\":\"收下徽章\",\"text\":\"付 40 金，得殉誓徽\",\"cost_gold\":40,\"gain_relic\":\"REL_004\"},{\"title\":\"离开\",\"leave\":true}]"
 	},
 	{
 		"id": "EVT_009",
@@ -140,8 +148,9 @@
 		"effect_en": "",
 		"effect_ja": "",
 		"tags": "风险",
-		"note": "v0.5 事件；占位 choices",
-		"choices": "[{\"text\":\"选 1 名角色献血：永久最大生命 -20，得恶魔转\",\"effect_id\":\"EFF_PENDING\",\"result_zh\":\"永久最大生命 -20，得恶魔转\"},{\"text\":\"付 40 金，得血祭杖\",\"cost_gold\":40,\"result_zh\":\"付 40 金，得血祭杖\"},{\"text\":\"离开\",\"result_zh\":\"离开\"}]"
+		"note": "未开放：有选项缺机制，见 choices 的 todo 和设计稿 6.3",
+		"fits": "恶魔",
+		"choices": "[{\"title\":\"献出鲜血\",\"text\":\"1 名角色下一场开战生命 -50%，得转职原型和法杖\",\"todo\":\"AB\",\"gain_equips\":[\"EQP_077\",\"EQP_005\"]},{\"title\":\"拔出血剑\",\"text\":\"付 40 金，得饮血剑\",\"cost_gold\":40,\"gain_equips\":[\"EQP_028\"]},{\"title\":\"离开\",\"leave\":true}]"
 	},
 	{
 		"id": "EVT_010",
@@ -156,8 +165,9 @@
 		"effect_en": "",
 		"effect_ja": "",
 		"tags": "交易",
-		"note": "v0.5 事件；占位 choices",
-		"choices": "[{\"text\":\"付 60 金，得术士转\",\"cost_gold\":60,\"result_zh\":\"付 60 金，得术士转\"},{\"text\":\"下一场全队开战生命 -20%，得干涸圣杯\",\"effect_id\":\"EFF_PENDING\",\"result_zh\":\"下一场全队开战生命 -20%，得干涸圣杯\"},{\"text\":\"离开\",\"result_zh\":\"离开\"}]"
+		"note": "未开放：有选项缺机制，见 choices 的 todo 和设计稿 6.3",
+		"fits": "术士",
+		"choices": "[{\"title\":\"买下药方\",\"text\":\"付 40 金，得转职原型和水晶球\",\"cost_gold\":40,\"gain_equips\":[\"EQP_077\",\"EQP_004\"]},{\"title\":\"喝下药汤\",\"text\":\"下一场全队开战生命 -20%，得干涸圣杯\",\"todo\":\"A\",\"gain_relic\":\"REL_006\"},{\"title\":\"离开\",\"leave\":true}]"
 	},
 	{
 		"id": "EVT_011",
@@ -172,8 +182,9 @@
 		"effect_en": "",
 		"effect_ja": "",
 		"tags": "招募",
-		"note": "v0.5 事件；占位 choices",
-		"choices": "[{\"text\":\"释放：免费得 1 名恶魔巫师，下一场敌人攻击 +10%\",\"effect_id\":\"EFF_PENDING\",\"result_zh\":\"免费得 1 名恶魔巫师，下一场敌人攻击 +10%\"},{\"text\":\"付 25 金，得血月石\",\"cost_gold\":25,\"result_zh\":\"付 25 金，得血月石\"},{\"text\":\"离开\",\"result_zh\":\"离开\"}]"
+		"note": "未开放：有选项缺机制，见 choices 的 todo 和设计稿 6.3",
+		"fits": "恶魔",
+		"choices": "[{\"title\":\"解开锁链\",\"text\":\"恶魔巫师加入；下一场敌人攻击 +10%\",\"todo\":\"A\",\"gain_units\":[\"CH_026\"]},{\"title\":\"取走血石\",\"text\":\"付 40 金，得血月石\",\"cost_gold\":40,\"gain_relic\":\"REL_007\"},{\"title\":\"离开\",\"leave\":true}]"
 	},
 	{
 		"id": "EVT_012",
@@ -188,8 +199,9 @@
 		"effect_en": "",
 		"effect_ja": "",
 		"tags": "招募",
-		"note": "v0.6 事件；占位 choices",
-		"choices": "[{\"text\":\"付 40 金，得兽骨哨\",\"cost_gold\":40,\"result_zh\":\"付 40 金，得兽骨哨\"},{\"text\":\"收留他们：得 2 名哥布林，下一场敌人攻击 +10%\",\"result_zh\":\"得 2 名哥布林，下一场敌人攻击 +10%\"},{\"text\":\"离开\",\"result_zh\":\"离开\"}]"
+		"note": "未开放：有选项缺机制，见 choices 的 todo 和设计稿 6.3",
+		"fits": "兽人",
+		"choices": "[{\"title\":\"买下骨哨\",\"text\":\"付 40 金，得兽骨哨\",\"cost_gold\":40,\"gain_equips\":[\"EQP_009\"]},{\"title\":\"收留他们\",\"text\":\"1 名 2 星哥布林加入；下一场敌人攻击 +10%\",\"todo\":\"A\",\"gain_units\":[\"CH_009\"],\"gain_star\":2},{\"title\":\"离开\",\"leave\":true}]"
 	},
 	{
 		"id": "EVT_013",
@@ -204,8 +216,9 @@
 		"effect_en": "",
 		"effect_ja": "",
 		"tags": "风险",
-		"note": "v0.6 事件；占位 choices",
-		"choices": "[{\"text\":\"选 1 名角色出战：下一场开战生命 -30%，得兽人转\",\"effect_id\":\"EFF_PENDING\",\"result_zh\":\"下一场开战生命 -30%，得兽人转\"},{\"text\":\"付 60 金，得战争图腾\",\"cost_gold\":60,\"result_zh\":\"付 60 金，得战争图腾\"},{\"text\":\"离开\",\"result_zh\":\"离开\"}]"
+		"note": "未开放：有选项缺机制，见 choices 的 todo 和设计稿 6.3",
+		"fits": "兽人",
+		"choices": "[{\"title\":\"派人出战\",\"text\":\"1 名角色下一场开战生命 -30%，得转职原型和铁剑\",\"todo\":\"AB\",\"gain_equips\":[\"EQP_077\",\"EQP_001\"]},{\"title\":\"买下图腾\",\"text\":\"付 40 金，得战争图腾\",\"cost_gold\":40,\"gain_relic\":\"REL_008\"},{\"title\":\"离开\",\"leave\":true}]"
 	},
 	{
 		"id": "EVT_014",
@@ -220,8 +233,9 @@
 		"effect_en": "",
 		"effect_ja": "",
 		"tags": "风险",
-		"note": "v0.6 事件；占位 choices",
-		"choices": "[{\"text\":\"永久失去 1 名角色，得群葬坑\",\"result_zh\":\"永久失去 1 名角色，得群葬坑\"},{\"text\":\"付 25 金，得兽皮盾\",\"cost_gold\":25,\"result_zh\":\"付 25 金，得兽皮盾\"},{\"text\":\"离开\",\"result_zh\":\"离开\"}]"
+		"note": "未开放：有选项缺机制，见 choices 的 todo 和设计稿 6.3",
+		"fits": "兽人|亡灵",
+		"choices": "[{\"title\":\"留下一人\",\"text\":\"失去 1 名角色（20 金以上或 2 星以上），得群葬坑\",\"todo\":\"C\",\"gain_relic\":\"REL_009\"},{\"title\":\"翻找尸骨\",\"text\":\"付 40 金，得兽皮盾\",\"cost_gold\":40,\"gain_equips\":[\"EQP_010\"]},{\"title\":\"离开\",\"leave\":true}]"
 	},
 	{
 		"id": "EVT_015",
@@ -236,8 +250,9 @@
 		"effect_en": "",
 		"effect_ja": "",
 		"tags": "交易",
-		"note": "v0.7 事件；占位 choices",
-		"choices": "[{\"text\":\"签下积分簿，下一场敌人生命 +15%\",\"result_zh\":\"签下积分簿，下一场敌人生命 +15%\"},{\"text\":\"直接拿 40 金\",\"result_zh\":\"得 40 金\"},{\"text\":\"离开\",\"result_zh\":\"离开\"}]"
+		"note": "未开放：有选项缺机制，见 choices 的 todo 和设计稿 6.3",
+		"fits": "",
+		"choices": "[{\"title\":\"签积分簿\",\"text\":\"签下积分簿，下一场敌人生命 +15%\",\"todo\":\"A\"},{\"title\":\"领取赏金\",\"text\":\"得 40 金\",\"gain_gold\":40}]"
 	},
 	{
 		"id": "EVT_016",
@@ -252,8 +267,9 @@
 		"effect_en": "",
 		"effect_ja": "",
 		"tags": "交易",
-		"note": "v0.7 事件；占位 choices",
-		"choices": "[{\"text\":\"付 40 金，得剥皮刀\",\"cost_gold\":40,\"result_zh\":\"付 40 金，得剥皮刀\"},{\"text\":\"用陷阱练手：1 名角色下一场开战生命 -30%，得刺客转\",\"effect_id\":\"EFF_PENDING\",\"result_zh\":\"下一场开战生命 -30%，得刺客转\"},{\"text\":\"离开\",\"result_zh\":\"离开\"}]"
+		"note": "未开放：有选项缺机制，见 choices 的 todo 和设计稿 6.3",
+		"fits": "刺客|野兽",
+		"choices": "[{\"title\":\"买下猎刀\",\"text\":\"付 40 金，得剥皮刀\",\"cost_gold\":40,\"gain_equips\":[\"EQP_048\"]},{\"title\":\"陷阱练手\",\"text\":\"1 名角色下一场开战生命 -30%，得转职原型和草鞋\",\"todo\":\"AB\",\"gain_equips\":[\"EQP_077\",\"EQP_006\"]},{\"title\":\"离开\",\"leave\":true}]"
 	},
 	{
 		"id": "EVT_017",
@@ -268,8 +284,9 @@
 		"effect_en": "",
 		"effect_ja": "",
 		"tags": "风险",
-		"note": "v0.7 事件；占位 choices",
-		"choices": "[{\"text\":\"治疗它：付 60 金，得野兽转\",\"cost_gold\":60,\"result_zh\":\"付 60 金，得野兽转\"},{\"text\":\"剥下皮毛：得夜行斗篷，下一场敌人攻击 +10%\",\"result_zh\":\"得夜行斗篷，下一场敌人攻击 +10%\"},{\"text\":\"离开\",\"result_zh\":\"离开\"}]"
+		"note": "未开放：有选项缺机制，见 choices 的 todo 和设计稿 6.3",
+		"fits": "野兽",
+		"choices": "[{\"title\":\"治疗巨兽\",\"text\":\"付 40 金，得转职原型和草鞋\",\"cost_gold\":40,\"gain_equips\":[\"EQP_077\",\"EQP_006\"]},{\"title\":\"剥下皮毛\",\"text\":\"得夜行斗篷；下一场敌人攻击 +10%\",\"todo\":\"A\",\"gain_equips\":[\"EQP_050\"]},{\"title\":\"离开\",\"leave\":true}]"
 	},
 	{
 		"id": "EVT_018",
@@ -284,8 +301,9 @@
 		"effect_en": "",
 		"effect_ja": "",
 		"tags": "风险",
-		"note": "v0.8 事件；占位 choices",
-		"choices": "[{\"text\":\"付 40 金，得秘银法袍\",\"cost_gold\":40,\"result_zh\":\"付 40 金，得秘银法袍\"},{\"text\":\"触碰失控的水晶：1 名角色下一场开战生命 -30%，得法师转\",\"effect_id\":\"EFF_PENDING\",\"result_zh\":\"下一场开战生命 -30%，得法师转\"},{\"text\":\"离开\",\"result_zh\":\"离开\"}]"
+		"note": "未开放：有选项缺机制，见 choices 的 todo 和设计稿 6.3",
+		"fits": "法师",
+		"choices": "[{\"title\":\"翻找废墟\",\"text\":\"付 40 金，得秘银法袍\",\"cost_gold\":40,\"gain_equips\":[\"EQP_057\"]},{\"title\":\"触碰水晶\",\"text\":\"1 名角色下一场开战生命 -30%，得转职原型和法杖\",\"todo\":\"AB\",\"gain_equips\":[\"EQP_077\",\"EQP_005\"]},{\"title\":\"离开\",\"leave\":true}]"
 	},
 	{
 		"id": "EVT_019",
@@ -300,8 +318,9 @@
 		"effect_en": "",
 		"effect_ja": "",
 		"tags": "交易",
-		"note": "v0.8 事件；占位 choices",
-		"choices": "[{\"text\":\"收留他：付 60 金，得星辰沙漏\",\"cost_gold\":60,\"result_zh\":\"付 60 金，得星辰沙漏\"},{\"text\":\"请他指点：1 名精灵法师或符文学徒升 1 星，下一场敌人攻击 +10%\",\"result_zh\":\"1 名精灵法师或符文学徒升 1 星，下一场敌人攻击 +10%\"},{\"text\":\"离开\",\"result_zh\":\"离开\"}]"
+		"note": "未开放：有选项缺机制，见 choices 的 todo 和设计稿 6.3",
+		"fits": "法师",
+		"choices": "[{\"title\":\"买下沙漏\",\"text\":\"付 40 金，得星辰沙漏\",\"cost_gold\":40,\"gain_relic\":\"REL_011\"},{\"title\":\"请他指点\",\"text\":\"任意 1 名 30 金以下的 1 星角色升 2 星；下一场敌人攻击 +10%\",\"todo\":\"ABD\"},{\"title\":\"离开\",\"leave\":true}]"
 	},
 	{
 		"id": "EVT_020",
@@ -316,8 +335,9 @@
 		"effect_en": "",
 		"effect_ja": "",
 		"tags": "风险",
-		"note": "v0.9 事件；占位 choices",
-		"choices": "[{\"text\":\"付 40 金修好它，得鹰羽箭筒\",\"cost_gold\":40,\"result_zh\":\"付 40 金，得鹰羽箭筒\"},{\"text\":\"捡起断弓：1 名角色下一场开战生命 -30%，得游侠转\",\"effect_id\":\"EFF_PENDING\",\"result_zh\":\"下一场开战生命 -30%，得游侠转\"},{\"text\":\"离开\",\"result_zh\":\"离开\"}]"
+		"note": "未开放：有选项缺机制，见 choices 的 todo 和设计稿 6.3",
+		"fits": "游侠|精灵",
+		"choices": "[{\"title\":\"修好哨塔\",\"text\":\"付 40 金，得鹰羽箭筒\",\"cost_gold\":40,\"gain_relic\":\"REL_012\"},{\"title\":\"捡起断弓\",\"text\":\"1 名角色下一场开战生命 -30%，得转职原型和长矛\",\"todo\":\"AB\",\"gain_equips\":[\"EQP_077\",\"EQP_002\"]},{\"title\":\"离开\",\"leave\":true}]"
 	},
 	{
 		"id": "EVT_021",
@@ -332,8 +352,9 @@
 		"effect_en": "",
 		"effect_ja": "",
 		"tags": "交易",
-		"note": "v0.9 事件；占位 choices",
-		"choices": "[{\"text\":\"付 20 金参加：下一场在 12 秒内获胜，得连弩，否则没有奖励\",\"cost_gold\":20,\"result_zh\":\"付 20 金参加；下一场 12 秒内获胜得连弩，否则没有奖励\"},{\"text\":\"向精灵立誓：1 名角色下一场不能放技能，得精灵转\",\"effect_id\":\"EFF_PENDING\",\"result_zh\":\"1 名角色下一场不能放技能，得精灵转\"},{\"text\":\"离开\",\"result_zh\":\"离开\"}]"
+		"note": "未开放：有选项缺机制，见 choices 的 todo 和设计稿 6.3",
+		"fits": "精灵|游侠",
+		"choices": "[{\"title\":\"付钱比箭\",\"text\":\"付 20 金，下一场 12 秒内赢，得连弩\",\"cost_gold\":20,\"todo\":\"E\",\"gain_equips\":[\"EQP_062\"]},{\"title\":\"月下立誓\",\"text\":\"1 名角色下一场不能放技能，得转职原型和草鞋\",\"todo\":\"AB\",\"gain_equips\":[\"EQP_077\",\"EQP_006\"]},{\"title\":\"离开\",\"leave\":true}]"
 	},
 	{
 		"id": "EVT_022",
@@ -348,8 +369,9 @@
 		"effect_en": "",
 		"effect_ja": "",
 		"tags": "v1.0 符文工坊",
-		"note": "v1.0 符文工坊事件；写法同 EVT_020 / EVT_021",
-		"choices": "[{\"text\":\"付 40 金重新点火，得祖传铁砧\",\"cost_gold\":40,\"result_zh\":\"付 40 金，得祖传铁砧\"},{\"text\":\"熔掉 1 件优质装备，得矮人转\",\"effect_id\":\"EFF_PENDING\",\"result_zh\":\"失去 1 件优质装备，得矮人转\"},{\"text\":\"离开\",\"result_zh\":\"离开\"}]"
+		"note": "未开放：有选项缺机制，见 choices 的 todo 和设计稿 6.3",
+		"fits": "矮人",
+		"choices": "[{\"title\":\"重新点火\",\"text\":\"付 40 金，得祖传铁砧\",\"cost_gold\":40,\"gain_relic\":\"REL_013\"},{\"title\":\"熔掉装备\",\"text\":\"熔掉 1 件基础装备，得转职原型和小圆盾\",\"todo\":\"B\",\"gain_equips\":[\"EQP_077\",\"EQP_003\"]},{\"title\":\"离开\",\"leave\":true}]"
 	},
 	{
 		"id": "EVT_023",
@@ -364,8 +386,9 @@
 		"effect_en": "",
 		"effect_ja": "",
 		"tags": "v1.0 符文工坊",
-		"note": "v1.0 符文工坊事件；写法同 EVT_020 / EVT_021",
-		"choices": "[{\"text\":\"下一场少上 1 人，赢了从战士转、重甲转里选 1 件\",\"effect_id\":\"EFF_PENDING\",\"result_zh\":\"下一场少上 1 人；获胜后从战士转、重甲转里选 1 件\"},{\"text\":\"付 20 金下注：下一场核心活到最后，得开山斧\",\"cost_gold\":20,\"effect_id\":\"EFF_PENDING\",\"result_zh\":\"付 20 金下注；下一场核心活到最后得开山斧，否则没有奖励\"},{\"text\":\"离开\",\"result_zh\":\"离开\"}]"
+		"note": "未开放：有选项缺机制，见 choices 的 todo 和设计稿 6.3",
+		"fits": "战士|重甲|矮人",
+		"choices": "[{\"title\":\"少带一人\",\"text\":\"下一场少上 1 人，赢了得转职原型，再从铁剑、小圆盾里选 1 件\",\"todo\":\"AE\"},{\"title\":\"押注首领\",\"text\":\"付 20 金，下一场装备最多的角色活到最后，得开山斧\",\"cost_gold\":20,\"todo\":\"E\",\"gain_equips\":[\"EQP_070\"]},{\"title\":\"离开\",\"leave\":true}]"
 	},
 	{
 		"id": "EVT_024",
@@ -381,6 +404,7 @@
 		"effect_ja": "",
 		"tags": "",
 		"note": "",
+		"fits": "",
 		"choices": ""
 	},
 	{
@@ -397,6 +421,7 @@
 		"effect_ja": "",
 		"tags": "",
 		"note": "",
+		"fits": "",
 		"choices": ""
 	},
 	{
@@ -413,6 +438,7 @@
 		"effect_ja": "",
 		"tags": "",
 		"note": "",
+		"fits": "",
 		"choices": ""
 	},
 	{
@@ -429,6 +455,7 @@
 		"effect_ja": "",
 		"tags": "",
 		"note": "",
+		"fits": "",
 		"choices": ""
 	},
 	{
@@ -445,6 +472,7 @@
 		"effect_ja": "",
 		"tags": "",
 		"note": "",
+		"fits": "",
 		"choices": ""
 	},
 	{
@@ -461,6 +489,7 @@
 		"effect_ja": "",
 		"tags": "",
 		"note": "",
+		"fits": "",
 		"choices": ""
 	},
 	{
@@ -477,6 +506,7 @@
 		"effect_ja": "",
 		"tags": "",
 		"note": "",
+		"fits": "",
 		"choices": ""
 	},
 	{
@@ -493,6 +523,7 @@
 		"effect_ja": "",
 		"tags": "",
 		"note": "",
+		"fits": "",
 		"choices": ""
 	},
 	{
@@ -509,6 +540,7 @@
 		"effect_ja": "",
 		"tags": "",
 		"note": "",
+		"fits": "",
 		"choices": ""
 	},
 	{
@@ -525,6 +557,7 @@
 		"effect_ja": "",
 		"tags": "",
 		"note": "",
+		"fits": "",
 		"choices": ""
 	},
 	{
@@ -541,6 +574,7 @@
 		"effect_ja": "",
 		"tags": "",
 		"note": "",
+		"fits": "",
 		"choices": ""
 	},
 	{
@@ -557,6 +591,7 @@
 		"effect_ja": "",
 		"tags": "",
 		"note": "",
+		"fits": "",
 		"choices": ""
 	},
 	{
@@ -573,6 +608,7 @@
 		"effect_ja": "",
 		"tags": "",
 		"note": "",
+		"fits": "",
 		"choices": ""
 	},
 	{
@@ -589,6 +625,7 @@
 		"effect_ja": "",
 		"tags": "",
 		"note": "",
+		"fits": "",
 		"choices": ""
 	},
 	{
@@ -605,6 +642,7 @@
 		"effect_ja": "",
 		"tags": "",
 		"note": "",
+		"fits": "",
 		"choices": ""
 	},
 	{
@@ -621,6 +659,7 @@
 		"effect_ja": "",
 		"tags": "",
 		"note": "",
+		"fits": "",
 		"choices": ""
 	},
 	{
@@ -637,6 +676,7 @@
 		"effect_ja": "",
 		"tags": "",
 		"note": "",
+		"fits": "",
 		"choices": ""
 	},
 	{
@@ -653,6 +693,7 @@
 		"effect_ja": "",
 		"tags": "",
 		"note": "",
+		"fits": "",
 		"choices": ""
 	},
 	{
@@ -669,6 +710,7 @@
 		"effect_ja": "",
 		"tags": "",
 		"note": "",
+		"fits": "",
 		"choices": ""
 	},
 	{
@@ -685,6 +727,7 @@
 		"effect_ja": "",
 		"tags": "",
 		"note": "",
+		"fits": "",
 		"choices": ""
 	},
 	{
@@ -701,6 +744,7 @@
 		"effect_ja": "",
 		"tags": "",
 		"note": "",
+		"fits": "",
 		"choices": ""
 	},
 	{
@@ -717,6 +761,7 @@
 		"effect_ja": "",
 		"tags": "",
 		"note": "",
+		"fits": "",
 		"choices": ""
 	},
 	{
@@ -733,6 +778,7 @@
 		"effect_ja": "",
 		"tags": "",
 		"note": "",
+		"fits": "",
 		"choices": ""
 	},
 	{
@@ -749,6 +795,7 @@
 		"effect_ja": "",
 		"tags": "",
 		"note": "",
+		"fits": "",
 		"choices": ""
 	},
 	{
@@ -765,6 +812,7 @@
 		"effect_ja": "",
 		"tags": "",
 		"note": "",
+		"fits": "",
 		"choices": ""
 	},
 	{
@@ -781,6 +829,7 @@
 		"effect_ja": "",
 		"tags": "",
 		"note": "",
+		"fits": "",
 		"choices": ""
 	},
 	{
@@ -797,6 +846,7 @@
 		"effect_ja": "",
 		"tags": "",
 		"note": "",
+		"fits": "",
 		"choices": ""
 	}
 ]

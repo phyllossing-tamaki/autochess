@@ -305,11 +305,23 @@ EFF_AURA_KNIGHT
 | effect_id | ref | ✅ | → `effects.id` |
 | stage | string | 可选 | 出现阶段 |
 | weight | int | 可选 | 权重 |
-| choices | string(JSON) | 可选 | 事件选项数组（1~5 项）：`[{text, effect_id?, cost_gold?, cost_insurance?, cost_stones?, result_zh?, condition?}]`；`effect_id` 可 `\|` 组合；空=走单 `effect_id` |
+| choices | string(JSON) | ✅ | 选项数组，写法见下 |
+| fits | string | ✅ | 和哪些羁绊有关，羁绊名用 `\|` 分隔；抽事件时优先抽已激活羁绊的 |
 | effect_zh / en / ja | string | 可选 | 展示 |
 | tags / note | string | 可选 | |
 
-> `choices` 的 `cost_gold` ≥ 0、`cost_insurance` 0~3、`cost_stones` ≥ 0；`condition` 预留给后续条件表达（当前不执行）；未知字段/非法 JSON 校验失败。
+**`choices` 的字段**（读取、抽取、校验在 `scripts/run/run_events.gd`，`validate_data.gd` 会检查）：
+
+| 字段 | 例子 | 说明 |
+|---|---|---|
+| `title` / `text` | 取走镰刀 / 付 40 金，得收魂镰 | 标题最多 5 个字；`text` 必须写出花费和得到的东西，和数据对不上会报错 |
+| `cost_gold` / `cost_insurance` | 40 / 1 | 付出什么，可空 |
+| `gain_equips` / `gain_relic` / `gain_gold` | `["EQP_013"]` / `REL_003` / 40 | 得到什么 |
+| `gain_units` / `gain_star` | `["CH_039","CH_040"]` / 2 | 得 1 名角色，多于 1 名时由玩家挑；星级不填是 1 |
+| `todo` | `AB` | 还缺设计稿 6.3 的哪种新机制。带它的事件**整个不出现** |
+| `leave` | true | “离开”，放在跳过按钮上 |
+
+> 每个选项都要有实际效果。事件的一句话介绍写在 `effect_zh`，会显示在选路卡上。`choices` 和 `fits` 只在本地改过，飞书还是旧的，导出会覆盖。
 
 ### 3.7.1 路线表与对手表（本地配置，不入飞书 12 表）
 
@@ -324,8 +336,10 @@ EFF_AURA_KNIGHT
 | `pool` | `s1_c` | 从 encounters 的哪一批抽 |
 | `power` | 0.9 | 本格强度，乘在对手生命和攻击上 |
 | `win_gold` | 80 | 可选，不小于 0 的整数。这一格打赢战斗多给的金币；现在只有第 1～3 格填 80 |
-| `slots` | `[{"type":"battle","tier":"normal"}]` | 每个选项一项。`type`：`battle` / `boss` / `shop`（装备商店，第 3 格起，每段最多 2 格）；`event` / `rest` / `forge` 是占位，**后续做**，现在填了会校验失败。`tier`：`normal` / `elite`（只能固定写在第 6 格，而且第 6 格必须正好 3 个）/ `boss`；`hard`（困难）已不用，只为读旧存档保留 |
-| `slots[].elite_pct` | 25 | 可选，0～100，只能写在普通战斗位，第 3 格起。这个普通对手有多大机会变成精英 |
+| `slots` | `[{"type":"battle","tier":"normal"}]` | 每个选项一项。`type`：`battle` / `boss` / `shop`（装备商店，第 3 格起，每段最多 2 格）/ `rest`（休息处）/ `random`（开局时抽成普通、事件或精英）；事件只能由 `random` 抽出来，不能固定写；`forge` 是占位，填了会校验失败。`tier`：`normal` / `elite`（只能固定写在第 6 格，而且第 6 格必须正好 3 个）/ `boss`；`hard`（困难）已不用，只为读旧存档保留 |
+| `slots[].event_pct` / `elite_pct` | 35 / 15 | 只能写在 `random` 上，0～100，加起来不超过 100，剩下的是普通战。精英第 3 格起才能有。同一格最多 1 个事件、1 个精英 |
+| `slots[].group` | `early` | 只能写在 `random` 上。同名的几格一起保底：至少 1 个事件，至少 1 格全是战斗 |
+| `slots[].shop_group` | `early` | 只能写在 `random` 上。同名的几个位置里随机挑 1 个变成装备商店 |
 | `slots[].power` | 1.1 | 可选。只给这个选项用的强度，不填就用本格的 `power`；现在只有第 6 格的精英填了 |
 
 **`data/encounters.json`**：每行一支队伍。

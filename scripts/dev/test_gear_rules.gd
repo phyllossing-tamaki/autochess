@@ -1674,13 +1674,12 @@ func _test_route_rules() -> void:
 	_check(_has_err(_route_errors(bad_power_str, encounters), "slot.power"),
 		"slot.power non-number rejected")
 	var ok_two_shop: Array = base_routes.duplicate(true)
-	# 先去掉路线表原有的第 5/11 格商店，再在第 3、4 格放两家
-	for ci_old: int in [4, 10]:
-		ok_two_shop[ci_old]["slots"][2]["type"] = "battle"
-		ok_two_shop[ci_old]["slots"][2]["tier"] = "normal"
-	for ci2: int in [2, 3]:
-		ok_two_shop[ci2]["slots"][0]["type"] = "shop"
-		ok_two_shop[ci2]["slots"][0]["tier"] = "normal"
+	# 先去掉路线表原有的随机商店和第 11 格商店，再在第 7、8 格放两家
+	for ci_old: int in [2, 3, 4]:
+		ok_two_shop[ci_old]["slots"][2].erase("shop_group")
+	ok_two_shop[10]["slots"][1]["type"] = "battle"
+	for ci2: int in [6, 7]:
+		ok_two_shop[ci2]["slots"][2] = {"type": "shop", "tier": "normal"}
 	_check(_route_errors(ok_two_shop, encounters).is_empty(),
 		"two shop cells from cell 3 accepted")
 	# 类别数量只和战斗选项数比：2 个战斗 + 1 个商店，只给 1 个类别才算少
@@ -1701,42 +1700,37 @@ func _test_route_rules() -> void:
 		"theme count compares only combat options (2 battles + 1 shop needs 2 themes)")
 	# elite_pct 规则
 	var pct_early: Array = base_routes.duplicate(true)
-	pct_early[0]["slots"][0]["elite_pct"] = 15
+	pct_early[1]["slots"][1]["elite_pct"] = 15
 	_check(_has_err(_route_errors(pct_early, encounters), "elite_pct 第 3 格起才有"),
 		"elite_pct before cell 3 rejected")
 	var pct_non_normal: Array = base_routes.duplicate(true)
 	pct_non_normal[5]["slots"][2]["elite_pct"] = 15
-	_check(_has_err(_route_errors(pct_non_normal, encounters), "只能写在普通战斗位"),
+	_check(_has_err(_route_errors(pct_non_normal, encounters), "elite_pct 只能写在 random 上"),
 		"elite_pct on fixed elite rejected")
 	var pct_shop: Array = base_routes.duplicate(true)
-	pct_shop[4]["slots"][2]["elite_pct"] = 15
-	_check(_has_err(_route_errors(pct_shop, encounters), "只能写在普通战斗位"),
+	pct_shop[10]["slots"][1]["elite_pct"] = 15
+	_check(_has_err(_route_errors(pct_shop, encounters), "elite_pct 只能写在 random 上"),
 		"elite_pct on shop rejected")
 	var pct_range_low: Array = base_routes.duplicate(true)
-	pct_range_low[2]["slots"][0]["elite_pct"] = -1
+	pct_range_low[2]["slots"][1]["elite_pct"] = -1
 	_check(_has_err(_route_errors(pct_range_low, encounters), "应在 0~100"),
 		"elite_pct negative rejected")
 	var pct_range_high: Array = base_routes.duplicate(true)
-	pct_range_high[2]["slots"][0]["elite_pct"] = 101
+	pct_range_high[2]["slots"][1]["elite_pct"] = 101
 	_check(_has_err(_route_errors(pct_range_high, encounters), "应在 0~100"),
 		"elite_pct >100 rejected")
 	var pct_str: Array = base_routes.duplicate(true)
-	pct_str[2]["slots"][0]["elite_pct"] = "15"
+	pct_str[2]["slots"][1]["elite_pct"] = "15"
 	_check(_has_err(_route_errors(pct_str, encounters), "elite_pct 应为数值"),
 		"elite_pct non-number rejected")
-	var pct_two: Array = base_routes.duplicate(true)
-	pct_two[2]["slots"][0]["elite_pct"] = 15
-	_check(_has_err(_route_errors(pct_two, encounters), "每格最多 1 个精英"),
-		"two potential elites in one cell rejected")
 	var pct_with_fixed: Array = base_routes.duplicate(true)
 	pct_with_fixed[5]["slots"][0] = {"type": "battle", "tier": "normal", "elite_pct": 15}
 	_check(_has_err(_route_errors(pct_with_fixed, encounters), "必须正好是 3 个精英"),
 		"elite_pct in fixed-elite cell rejected")
-	var pct_ok: Array = base_routes.duplicate(true)
-	pct_ok[2]["slots"][2].erase("elite_pct")
-	pct_ok[2]["slots"][0]["elite_pct"] = 15
-	_check(_route_errors(pct_ok, encounters).is_empty(),
-		"elite_pct on normal battle from cell 3 accepted")
+	var pct_battle: Array = base_routes.duplicate(true)
+	pct_battle[2]["slots"][0]["elite_pct"] = 15
+	_check(_has_err(_route_errors(pct_battle, encounters), "elite_pct 只能写在 random 上"),
+		"elite_pct on a normal battle slot rejected")
 
 
 func _test_random_elite() -> void:
@@ -1762,9 +1756,11 @@ func _test_random_elite() -> void:
 	for c2: int in [3, 4, 5, 7, 8, 9, 10]:
 		var rate := float(counts[c2]) / float(seeds)
 		rate_text += "%d:%.3f " % [c2, rate]
-		if absf(rate - 0.25) > 0.035:
+		# 第 7 格只有 1 个随机位（15%）；其余有 2 个，第 3～5 格三分之一的机会被商店占掉 1 个。
+		var want := 0.15 if c2 == 7 else (0.235 if c2 <= 5 else 0.265)
+		if absf(rate - want) > 0.035:
 			rates_ok = false
-	_check(rates_ok, "2000 seeds random elite rate 25%% ±3.5pt (%s)" % rate_text)
+	_check(rates_ok, "2000 seeds random elite rate matches the slots (%s)" % rate_text)
 	_check(int(counts[1]) == 0 and int(counts[2]) == 0 and int(counts[11]) == 0
 		and int(counts[12]) == 0, "cells 1/2/11/12 never have elite")
 	_check(int(counts[6]) == seeds * 3 and multi_bad == 0,
