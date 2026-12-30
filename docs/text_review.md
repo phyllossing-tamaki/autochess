@@ -359,7 +359,7 @@
 | ROUTE_EVENT_FITS | run_flow_text.gd | （已删） | 和谁有关：%s |
 | ROUTE_REST_TITLE | run_flow_text.gd | 休息处 |  |
 | ROUTE_REST_INTRO | run_flow_text.gd | 修保险、锻造、操练，选 1 样。 | 修保险、安心锻造、操练，三样里选 1 样。 |
-| ROUTE_EVENT_GOLD | run_flow_text.gd | 获得 %d 金币 | 不打架，也给 %d 金 |
+| ROUTE_QUIET_GOLD | run_flow_text.gd | （已删，改用 ROUTE_REWARD_GOLD：+%d 金） | 不打架，也给 %d 金 |
 | ROUTE_BOSS_CLEAR | run_flow_text.gd | 打赢即通关，只有一次机会 |  |
 | ROUTE_BOSS_ONCE | run_flow_text.gd | 只有一次机会 |  |
 | ROUTE_BOSS_INSURANCE | run_flow_text.gd | 剩余保险 %d 份 |  |

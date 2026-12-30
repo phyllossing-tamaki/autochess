@@ -285,7 +285,7 @@ func _draw_event_card(card: Dictionary) -> void:
 		HORIZONTAL_ALIGNMENT_LEFT, false, 24)
 	var w := r.size.x - 24.0
 	_tm(r.position + Vector2(12, 62), _wrap_text(str(event.get("effect_zh", "")), w), w)
-	_draw_card_gains(r, [RunFlowText.ROUTE_EVENT_GOLD % Economy.EVENT_GOLD], GOLD)
+	_draw_card_gains(r, [RunFlowText.ROUTE_REWARD_GOLD % Economy.EVENT_GOLD], GOLD)
 
 
 func _draw_rest_card(card: Dictionary) -> void:

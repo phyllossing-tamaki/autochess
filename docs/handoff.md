@@ -89,7 +89,7 @@
   - 备战席满时，买的牌正好凑成三张就直接升星（`battle_960._buy_card_into_merge`）；战斗中只看备战席。
   - 刺客开战第 1 拍起跳，空中 5 拍（`BattleUnit.airborne`）。**以后凡是挑敌人、算范围伤害，都用 `can_be_hit()`，不要用 `is_alive()`。**
   - 右键单位面板是 `scripts/ui/unit_panel_960.gd`。准备阶段的“+N”来自 `battle_960._battle_preview()`：用副本走一遍开战再丢掉，棋盘或装备变了才重算。加新规则写进 `_add_battle_rules()`，正式开战和预览会一起生效。
-  - 说明文字精简过，全表在 `docs/text_review.md`；**飞书还是旧文字，导出前先抄回去。** 选路卡变矮，事件卡只写名字、一句话和“获得 100 金币”。
+  - 说明文字精简过，全表在 `docs/text_review.md`；**飞书还是旧文字，导出前先抄回去。** 选路卡变矮，事件卡只写名字、一句话和“+100 金”。
   - 测试 `test_playtest_fixes.gd`。
 - 第 1 步做了：12 种普通怪、5 种精英怪和 14 个技能，红格子提示，第 1 段换成 12 队怪群 + 九头蛇（`ENC_CELLAR_*`），选路卡只写类型和痕迹。第 1 段只用菌沼、兽穴、墓穴；石像、深渊的技能和测试已做好，还没上场。
 - 怪物技能的写法：规则在 `scripts/battle/rules/monster_rules.gd`，数值和说明在 `data/monster_skills.json`（字段见 `docs/data_schema.md` §3.7.3）。圈地都走 `areas`，伤害和红格子读同一份格子；第 2 步的 Boss 圈地接着用它。
