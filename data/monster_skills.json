@@ -96,5 +96,62 @@
 		"kind": "群攻",
 		"params": {"delay_tick": 10, "count": 3, "radius": 1, "mult_pct": 100},
 		"desc_zh": "随机锁定 3 名敌人和他们周围 1 格，1 秒后，还站在里面的敌人受到 100% 攻击的伤害，几处重叠只算 1 次。施法者先倒下就不会落下。"
+	},
+	{
+		"id": "BSK_VENOM",
+		"name_zh": "毒息",
+		"kind": "群攻",
+		"more": "BSK_REGROW",
+		"params": {"first_tick": 40, "every_tick": 70, "charge_tick": 15, "count": 3, "radius": 1, "mult_pct": 80},
+		"desc_zh": "开战 4 秒后第一次，之后每 7 秒一次。蓄力 1.5 秒，喷 3 口：最近的、最远的、剩下的人里生命比例最低的。每口打中目标和周围 1 格，造成 80% 攻击的伤害，重叠只算 1 次。",
+		"tip_zh": "分散站位，后排别挤在一起。",
+		"preview_zh": "第 3 口打剩下的人里伤得最重的，开打后才知道是谁。开打后站位会变，这里只供参考。"
+	},
+	{
+		"id": "BSK_REGROW",
+		"name_zh": "断首再生",
+		"kind": "被动",
+		"params": {"line_pct": 50, "count": 5},
+		"desc_zh": "低于 50% 生命后，毒息每次喷 5 口，多出来的打生命比例第二、第三低的人。",
+		"tip_zh": "它过半血以后，尽快打完。",
+		"preview_zh": "除了最近和最远的人，另外 3 口按伤势挑，开打后才知道是谁。"
+	},
+	{
+		"id": "BSK_SHELL",
+		"name_zh": "苔壳",
+		"kind": "护盾",
+		"more": "BSK_CRUSH",
+		"params": {"first_tick": 40, "every_tick": 80, "charge_tick": 15, "shield_pct": 10},
+		"desc_zh": "开战 4 秒后第一次，之后每 8 秒一次。蓄力 1.5 秒，长出最大生命 10% 的护盾，不叠加。",
+		"tip_zh": "把输出集中到它身上，尽快打破护盾。",
+		"preview_zh": "只给自己长护盾，不打人。"
+	},
+	{
+		"id": "BSK_CRUSH",
+		"name_zh": "重压",
+		"kind": "群攻",
+		"params": {"radius": 2, "mult_pct": 100},
+		"desc_zh": "长新壳时，旧壳还没打破，就砸向自己周围 2 格，造成 100% 攻击的伤害。蓄力时打破旧壳，这一下就会取消。",
+		"tip_zh": "赶在下一次长壳前打破旧壳；远程站开一点。",
+		"preview_zh": "范围跟着它走，开打后它会往前压。"
+	},
+	{
+		"id": "BSK_BROOD",
+		"name_zh": "鼠潮",
+		"kind": "召唤",
+		"more": "BSK_NEST",
+		"params": {"first_tick": 40, "every_tick": 70, "charge_tick": 15, "count": 2, "hp_pct": 9, "atk_pct": 30, "max": 12},
+		"desc_zh": "开战 4 秒后第一次，之后每 7 秒一次。蓄力 1.5 秒，召来 2 只窖鼠，生命是自己的 9%，攻击是自己的 30%。每场最多 12 只。",
+		"tip_zh": "带上能打一片的角色；后排留人保护。",
+		"preview_zh": "窖鼠从她身边钻出来，再去找最近的人。"
+	},
+	{
+		"id": "BSK_NEST",
+		"name_zh": "护巢",
+		"kind": "被动",
+		"params": {"line_pct": 50, "count": 3},
+		"desc_zh": "低于 50% 生命后，鼠潮每次召来 3 只。",
+		"tip_zh": "她过半血以后，尽快打完。",
+		"preview_zh": "窖鼠从她身边钻出来，再去找最近的人。"
 	}
 ]

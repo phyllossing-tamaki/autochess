@@ -57,6 +57,8 @@ occupations  职业病
 | routes（本地） | `RTE_` | `RTE_1_05` |
 | encounters（本地） | `ENC_` | `ENC_S1_C2` |
 | clauses（本地） | `CLS_` | `CLS_002` |
+| maps（本地） | `MAP_` | `MAP_CELLAR` |
+| monster_skills（本地） | `MSK_` / `BSK_` | `MSK_SPORE` / `BSK_VENOM` |
 | blessings | `CB_` | `CB_001` |
 | occupations | `OCC_` | `OCC_01` |
 
@@ -225,11 +227,12 @@ EFF_AURA_KNIGHT
 | race / class | string | 可选 | |
 | stage | int | 可选 | 1~3 阶段 |
 | hp / mana / atk / def / atk_speed / range | number | 可选* | 战斗前必填 |
-| skill_id | ref | 可选 | → `monster_skills.id`（`MSK_`，本地表，见 3.7.3） |
-| icon | string | 可选 | `units64/<icon>.png` |
-| tags / note | string | 可选 | 精英怪的 `tags` 写 `精英` |
+| skill_id | ref | 可选 | → `monster_skills.id`（怪物 `MSK_`、Boss `BSK_`，本地表，见 3.7.3） |
+| icon | string | 可选 | `units64/<icon>.png`；`monster_` 开头的是 Boss 大图，在 `units/<icon>.png` |
+| footprint | int | 可选 | 占几格宽高，不填是 1；Boss 是 2 |
+| tags / note | string | 可选 | 精英怪的 `tags` 写 `精英`，Boss 写 `Boss`，召唤出来的写 `召唤` |
 
-> 怪物的 `race` 写怪类（墓穴 / 兽穴 / 菌沼 / 石像 / 深渊），不算羁绊。MON_004～020 已在本地填好，**飞书还是空的，导出会覆盖**。MON_001～003 是 Boss，属性暂时写在对手表的 `stats` 里。
+> 怪物的 `race` 写怪类（墓穴 / 兽穴 / 菌沼 / 石像 / 深渊），不算羁绊。MON_002、MON_004～023 已在本地填好，**飞书还是空的，导出会覆盖**。Boss 是 MON_002 九头蛇、MON_021 苔石巨像、MON_022 鼠群之母，MON_023 是她召来的窖鼠；MON_001、003 留给第 2、3 段，还没填。
 
 ### 3.3 skills（技能）
 
@@ -350,7 +353,7 @@ EFF_AURA_KNIGHT
 |---|---|---|
 | `id` | `RTE_1_05` | 前缀 `RTE_` |
 | `stage` / `cell` | 1 / 5 | 第几段、第几格；一段内必须连续 |
-| `pool` | `cellar_c` | 从 encounters 的哪一批抽；这一批里不能有玩家角色，会打精英的还要写 `elite` |
+| `pool` | `c` | 档次。前面拼上地图的 `pool` 才是 encounters 的批次（`cellar` + `c` = `cellar_c`）；每张图都要有这一批，里面不能有玩家角色，会打精英的还要写 `elite` |
 | `power` | 0.9 | 本格强度，乘在对手生命和攻击上 |
 | `win_gold` | 80 | 可选，不小于 0 的整数。这一格打赢战斗多给的金币；现在只有第 1～3 格填 80 |
 | `slots` | `[{"type":"battle","tier":"normal"}]` | 每个选项一项。`type`：`battle` / `boss` / `shop`（装备商店，第 3 格起，每段最多 2 格）/ `rest`（休息处）/ `random`（开局时抽成普通、事件或精英）；事件只能由 `random` 抽出来，不能固定写；`forge` 是占位，填了会校验失败。`tier`：`normal` / `elite`（只能固定写在第 6 格，而且第 6 格必须正好 3 个）/ `boss`；`hard`（困难）已不用，只为读旧存档保留 |
@@ -363,13 +366,13 @@ EFF_AURA_KNIGHT
 
 | 字段 | 例子 | 说明 |
 |---|---|---|
-| `id` / `name_zh` | `ENC_CELLAR_C2` / 裂齿兽穴 | 前缀 `ENC_`；`ENC_S1_*` 是换怪群以前的角色队伍，不再抽到，只为读旧存档保留，不能删 |
-| `theme` | 兽穴 | 同一格的选项类别不重复；怪群写怪类，选路卡按它挑痕迹（`RunFlowText.ROUTE_TRACES`） |
-| `pool` | `cellar_c` | 所属批次 |
+| `id` / `name_zh` | `ENC_CELLAR_C2` / 裂齿兽穴 | 前缀 `ENC_`；`ENC_S1_*` 是换怪群以前的角色队伍，不再抽到，只为读旧存档保留，不能删；`ENC_CELLAR_BOSS1` 也一样，是没有技能的旧九头蛇 |
+| `theme` | 兽穴 | 同一格的选项类别不重复；怪群写怪类，选路卡按它到地图表里挑痕迹 |
+| `pool` | `cellar_c` | 所属批次 = 地图的 `pool` + 下划线 + 档次；Boss 队伍是 `cellar_boss`，Boss 写在第 1 名 |
 | `adj` | 0.85 | 本队强度修正，和 `power` 相乘 |
 | `elite` | `MON_018` | 精英战时由这名精英怪顶替第 1 名，星级照旧 |
 | `leader` | 0 | 只有旧的角色队伍用：精英时第几个单位 +1 星（从 0 数）；-1 = 没有 |
-| `units` | `[{"id":"CH_031","star":1}]` | `MON_` 的属性取自 monsters，其他取自 characters；写了 `stats` 就用自带属性（Boss、以后的新敌人）；`x`、`y` 不填则自动站位（4～7 列） |
+| `units` | `[{"id":"CH_031","star":1}]` | `MON_` 的属性取自 monsters，其他取自 characters；写了 `stats` 就用自带属性（现在只有旧九头蛇）；`x`、`y` 不填则自动站位（4～7 列） |
 
 ### 3.7.2 条款表（本地配置，不入飞书）
 
@@ -387,14 +390,34 @@ EFF_AURA_KNIGHT
 
 ### 3.7.3 怪物技能表（本地配置，不入飞书）
 
-**`data/monster_skills.json`**：每行一个技能，规则在 `scripts/battle/rules/monster_rules.gd`，数值全部从这里读。
+**`data/monster_skills.json`**：每行一个技能，`MSK_` 是怪物技能（攒满法力放），`BSK_` 是 Boss 技能（按时间放）。规则在 `scripts/battle/rules/monster_rules.gd`，数值全部从这里读。
 
 | 字段 | 例子 | 说明 |
 |---|---|---|
-| `id` / `name_zh` | `MSK_SPORE` / 孢子云 | 前缀 `MSK_`；`DataLoader.get_skill()` 能直接取到 |
-| `kind` | 群攻 | 群攻 / 单体 / 召唤 / 突袭 / 被动，只用来归类 |
+| `id` / `name_zh` | `MSK_SPORE` / 孢子云 | 前缀 `MSK_` / `BSK_`；`DataLoader.get_skill()` 能直接取到 |
+| `kind` | 群攻 | 群攻 / 单体 / 召唤 / 突袭 / 护盾 / 被动，只用来归类 |
 | `params` | `{"delay_tick": 8, "radius": 1, "mult_pct": 100}` | 都是正整数；`_pct` 是百分比，`_tick` 是 0.1 秒。每个技能该有哪几项见 `MonsterRules.SKILL_PARAMS` |
 | `desc_zh` | 锁定最近的敌人…… | 必须写出 `params` 的每个数值（`_tick` 写成“0.8 秒”），校验会查 |
+| `more` | `BSK_REGROW` | 只有 Boss 的主技能写：第 2 个技能的编号。怪物表的 `skill_id` 只填主技能 |
+| `tip_zh` | 分散站位…… | Boss 技能必填：说明面板里的“应对” |
+| `preview_zh` | 第 3 口打…… | Boss 技能必填：准备阶段悬停时补一句，哪些目标要开打后才知道 |
+
+Boss 技能的时间：`first_tick` 开战后第一次开始蓄力，`every_tick` 每隔多久一次，`charge_tick` 蓄多久才生效。
+
+### 3.7.4 地图表（本地配置，不入飞书）
+
+**`data/maps.json`**：每行一张地图，选取和校验在 `scripts/run/run_maps.gd`。加新图只要填这张表和对应的队伍，每段有几张就从几张里按种子抽。
+
+| 字段 | 例子 | 说明 |
+|---|---|---|
+| `id` / `name_zh` / `intro_zh` | `MAP_CELLAR` / 积水地窖 | 前缀 `MAP_`；`intro_zh` 是进图过场的一句话 |
+| `stage` | 1 | 属于第几段 |
+| `pool` | `cellar` | 队伍批次的前缀，不能和别的图重复 |
+| `themes` | `["菌沼","兽穴","墓穴"]` | 正好 3 类怪，这张图的怪群只能用这几类 |
+| `elites` | `["MON_018",…]` | 正好 3 种精英怪 |
+| `bosses` | `["ENC_CELLAR_HYDRA",…]` | 正好 3 支 Boss 队伍，按种子抽 1 支；**第 1 个也是旧存档的默认 Boss，不要换顺序** |
+| `traces` | `{"菌沼":["…"]}` | 每类怪至少 2 句痕迹，不能写出怪名、队名、技能名 |
+| `tint` | `c4dce4` | 战场背景的色调，灯火不染 |
 
 ### 3.8 synergies（羁绊）
 

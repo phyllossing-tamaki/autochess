@@ -3,13 +3,14 @@
 ## 运行：
 ##   godot --headless --path . --quit-after 3000 -s res://scripts/dev/sim_run_flow.gd -- mode=eval runs=200
 ## 参数：mode=eval|check|calib|elite|school|items；runs；only=；from/to；seed0=；elite_pct=
-##   boss_try=1.0,1.1  到 Boss 时用同一支队伍把几档强度各打一遍，赢的局数记在 led 的 boss@强度 里
+##   boss_try=1.0,1.1  到 Boss 时用同一支队伍把这张图的每个 Boss 按几档强度各打一遍，赢的局数记在 led 的 boss@队伍@强度 里
 ##   evp=1.5  事件里要付的金币乘几倍
 ##   rest_forge_max=1  试算“安心锻造每局最多几次”，不写就不限
 ##   mode=eval   整局各打法；only= STYLES 的下标，只跑一种（可并行）
 ##   mode=check  每支队伍在每一格的胜率（普通/精英）；from=1 to=12
 ##   mode=calib  反推每支队伍该用多大强度；tn=95 th=75
 ##   mode=items  每件优质、传说的单件价值（同一批阵容，带和不带的胜率差；分阵容对得上和对不上）
+##   mode=boss   8 套羁绊各打这张图的每个 Boss（school=下标 只算一套，p=强度，不写就用第 12 格的）
 ##   mode=elite  精英四档对比；mode=school 8 流派各 300 局做本流派传说
 extends SceneTree
 
@@ -114,6 +115,7 @@ func _initialize() -> void:
 		"elite": _elite_modes()
 		"school": _school_modes()
 		"items": _item_modes()
+		"boss": _boss_modes()
 	print("fights=", fights, " ms=", Time.get_ticks_msec() - t0)
 	quit(0)
 
@@ -1381,10 +1383,13 @@ func _after_battle(run: RunState, f: Dictionary) -> void:
 
 func _try_boss(run: RunState, board: Array, opt: Dictionary) -> void:
 	for power: String in str(cli.get("boss_try", "")).split(",", false):
-		var alt := opt.duplicate()
-		alt["power"] = float(power)
-		var f := fight(board, RunRoute.build_foes(alt, run.next_fight), RunRoute.battle_seed(run.run_seed, run.battle_index), run)
-		_note_gold("boss@" + power, 1 if f["win"] else 0)
+		for boss: String in RunMaps.row(run.map_id).get("bosses", []):
+			var alt := opt.duplicate()
+			alt["encounter"] = boss
+			alt["power"] = float(power)
+			var f := fight(board, RunRoute.build_foes(alt, run.next_fight), RunRoute.battle_seed(run.run_seed, run.battle_index), run)
+			_note_gold("boss@%s@%s" % [boss, power], 1 if f["win"] else 0)
+			_note_gold("btick@%s@%s" % [boss, power], int(f["tick"]))
 
 
 func _find_type(opts: Array, type: String) -> int:
@@ -1568,6 +1573,8 @@ func _play_core(run_seed: int, style: Dictionary, until: int = 0, boards: Array 
 			f = fight(board_arrays, foes, RunRoute.battle_seed(run.run_seed, run.battle_index), run)
 			win = bool(f["win"])
 			if opt_type == RunRoute.TYPE_BOSS:
+				_note_gold("met@" + str(opt["encounter"]), 1)
+				_note_gold("beat@" + str(opt["encounter"]), 1 if win else 0)
 				_try_boss(run, board_arrays, opt)
 			tick = int(f["tick"])
 			timed_out = bool(f.get("timeout", false))
@@ -1685,7 +1692,7 @@ func _per_cell(calib: bool) -> void:
 		var tiers: Array = ["boss"] if r == RunRoute.cell_count(1) else ["normal", "elite"]
 		var line := "R%d" % r
 		for e: Dictionary in RuleData.table("encounters"):
-			if str(e["pool"]) != str(row["pool"]):
+			if str(e["pool"]) != RunMaps.pool(RunMaps.default_map(1), str(row["pool"])):
 				continue
 			var vals := PackedStringArray()
 			for tier: String in tiers:
@@ -1945,6 +1952,26 @@ func _item_modes() -> void:
 				out[key][1] += base
 				out[key][2] += w
 	print("RAW " + JSON.stringify({"name": "items", "runs": runs, "items": out}))
+
+
+## 每套羁绊按熟手打法打到 Boss 前，再拿同一批阵容去打每个 Boss。
+func _boss_modes() -> void:
+	var runs := int(cli.get("runs", "50"))
+	var last := RunRoute.cell_count(1)
+	var power := float(cli.get("p", RunRoute.cell_row(1, last)["power"]))
+	for i in GearRules.SCHOOLS.size():
+		if cli.has("school") and int(cli["school"]) != i:
+			continue
+		var style: Dictionary = (STYLES[4] as Dictionary).duplicate()
+		style["school_mode"] = true
+		style["target_school"] = GearRules.SCHOOLS[i]
+		var boards: Array = []
+		for s in runs:
+			_play_core(int(cli.get("seed0", "1001")) + s, style, last, boards)
+		for map: Dictionary in RunMaps.in_stage(1):
+			for boss: String in map["bosses"]:
+				var enc := RunRoute.encounter(boss)
+				print("BOSS %d|%s|%s|%.1f" % [i, boss, enc["name_zh"], _rate(boards, enc, "boss", power)])
 
 
 func _wear_score(o: Dictionary, id: String) -> float:

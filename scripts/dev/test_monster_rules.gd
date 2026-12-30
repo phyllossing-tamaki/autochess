@@ -85,7 +85,7 @@ func _lost(u: BattleUnit) -> int:
 
 func _test_data() -> void:
 	var rows := RuleData.table("monster_skills")
-	_check(rows.size() == 14 and MonsterRules.check_data(rows).is_empty(), "14 monster skills, table valid")
+	_check(rows.size() == 20 and MonsterRules.check_data(rows).is_empty(), "14 monster skills and 6 boss skills, table valid")
 	var bad := rows.duplicate(true)
 	bad[0]["params"]["hp_pct"] = 55
 	_check(MonsterRules.check_data(bad).size() == 1, "text that disagrees with params is rejected")
@@ -101,8 +101,8 @@ func _test_data() -> void:
 		filled += 1
 		var skill := str(m["skill_id"])
 		linked = linked and (skill == "" or MonsterRules.SKILL_PARAMS.has(skill)) \
-			and ResourceLoader.exists("res://assets/sprites/units/units64/%s.png" % m["icon"])
-	_check(filled == 17 and linked, "17 monsters filled, every skill has a rule, every icon exists")
+			and ResourceLoader.exists("res://assets/sprites/units/%s%s.png" % ["" if str(m["tags"]) == "Boss" else "units64/", m["icon"]])
+	_check(filled == 21 and linked, "21 monsters filled, every skill has a rule, every icon exists")
 
 
 func _test_summons() -> void:
@@ -368,18 +368,19 @@ func _test_traces() -> void:
 			if str(row["name_zh"]) != "":
 				secrets.append(str(row["name_zh"]))
 	var clean := true
-	for kind: String in RunFlowText.ROUTE_TRACES:
-		for line: String in RunFlowText.ROUTE_TRACES[kind]:
-			clean = clean and not line.contains(kind) and secrets.all(func(s: String) -> bool: return not line.contains(s))
-	_check(clean and RunFlowText.ROUTE_TRACES.size() == 5, "traces never name a kind, monster, team or skill")
+	for map: Dictionary in RuleData.table("maps"):
+		for kind: String in map["themes"]:
+			for line: String in map["traces"][kind]:
+				clean = clean and not line.contains(kind) and secrets.all(func(s: String) -> bool: return not line.contains(s))
+	_check(clean, "traces never name a kind, monster, team or skill")
 	var used: Dictionary = {}
 	var same := true
 	for s in 200:
-		var line := RunFlowText.route_trace("菌沼", RunRoute.trace_seed(s, 1, 3, 0))
+		var line := RunMaps.trace("MAP_CELLAR", "菌沼", RunRoute.trace_seed(s, 1, 3, 0))
 		used[line] = true
-		same = same and line == RunFlowText.route_trace("菌沼", RunRoute.trace_seed(s, 1, 3, 0))
+		same = same and line == RunMaps.trace("MAP_CELLAR", "菌沼", RunRoute.trace_seed(s, 1, 3, 0))
 	_check(same and used.size() == 3, "trace is fixed by the seed, all 3 lines show up")
-	_check(RunFlowText.route_trace("亡灵", 1) == RunFlowText.ROUTE_TRACE_OTHER, "teams from an old save get a plain trace")
+	_check(RunMaps.trace("MAP_CELLAR", "亡灵", 1) == "", "teams from an old save have no trace of their own")
 
 
 ## 换怪群之前存的局：这一格仍打存下来的对手，下一格换成怪群。

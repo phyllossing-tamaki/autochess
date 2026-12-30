@@ -244,6 +244,21 @@ func _button(r: Rect2, label: String, cost := -1, active := false, enabled := tr
 	_price(Vector2(r.end.x - 6, ty), cost)
 
 
+## 怪物图：按内容框裁掉空白，整数倍放大到放得下，居中、朝左。
+func _unit_portrait(tex: Texture2D, box: Rect2) -> void:
+	if tex == null:
+		return
+	var used: Rect2 = b._content_rect(tex)
+	var k := maxf(1.0, floorf(minf(box.size.x / used.size.x, box.size.y / used.size.y)))
+	if k <= 1.0 and (used.size.x > box.size.x or used.size.y > box.size.y):
+		k = minf(box.size.x / used.size.x, box.size.y / used.size.y)
+	var size := used.size * k
+	var at := (box.position + (box.size - size) * 0.5).floor()
+	draw_set_transform(Vector2(at.x + size.x, at.y), 0.0, Vector2(-1, 1))
+	draw_texture_rect_region(tex, Rect2(Vector2.ZERO, size), used)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
 ## 右对齐的「金币图标 + 数字」；买不起时变红。
 func _price(right_top: Vector2, cost: int) -> void:
 	var s := str(cost)

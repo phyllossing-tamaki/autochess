@@ -6,6 +6,7 @@ extends PixelCanvas960
 
 const PANEL_RECT := Rect2(148, 40, 652, 336)
 const TOGGLE_RECT := Rect2(722, 49, 64, 24)
+const MAP_RECT := Rect2(516, 49, 198, 24)
 const COLLAPSED_RECT := Rect2(148, 40, 104, 28)
 const CARD_X0 := 160.0
 const CARD_Y := 80.0
@@ -19,7 +20,6 @@ const TIP_W := 250.0
 
 var _cards: Array[Dictionary] = []
 var _collapsed := false
-var _bbox_cache: Dictionary = {}
 
 
 func _process(_delta: float) -> void:
@@ -50,6 +50,8 @@ func _hover_index(pos: Vector2) -> int:
 		return 0 if COLLAPSED_RECT.has_point(pos) else -1
 	if TOGGLE_RECT.has_point(pos):
 		return 1
+	if MAP_RECT.has_point(pos) and _run.map_id != "":
+		return 2
 	for i in _cards.size():
 		var rect: Rect2 = _cards[i].get("rect", Rect2())
 		if rect.has_point(pos):
@@ -79,6 +81,9 @@ func handle_input(event: InputEvent) -> bool:
 			_sfx_ui("ui_click")
 			queue_redraw()
 			return true
+		if MAP_RECT.has_point(mb.position) and _run.map_id != "":
+			b._open_boss_panel()
+			return true
 		for i in _cards.size():
 			var rect: Rect2 = _cards[i]["rect"]
 			if rect.has_point(mb.position):
@@ -103,11 +108,16 @@ func _rebuild_cards() -> void:
 		if is_boss:
 			foes = RunRoute.build_foes(option, _run.next_fight)
 		var tier := str(option.get("tier", RunRoute.TIER_NORMAL))
+		var trace := ""
+		if not is_quiet and not is_boss:
+			trace = RunMaps.trace(_run.map_id, str(enc.get("theme", "")),
+				RunRoute.trace_seed(_run.run_seed, _run.stage, _run.cell, i))
+			if trace == "":
+				trace = RunFlowText.ROUTE_TRACE_OTHER
 		var card := {
 			"option": option,
 			"foes": foes,
-			"trace": "" if is_quiet or is_boss else RunFlowText.route_trace(str(enc.get("theme", "")),
-				RunRoute.trace_seed(_run.run_seed, _run.stage, _run.cell, i)),
+			"trace": trace,
 			"rect": BOSS_CARD if is_boss else _card_rect(i),
 			"boss": is_boss,
 			"quiet": is_quiet,
@@ -122,22 +132,15 @@ func _rebuild_cards() -> void:
 
 func _build_boss_layout(card: Dictionary) -> void:
 	var foes: Array = card["foes"]
-	var cr := _hydra_region()
 	var box := Rect2(BOSS_CARD.position.x + 16.0, BOSS_CARD.position.y + 16.0, 256.0, 256.0)
-	var hydra_rect := Rect2(
-		box.position.x + floorf((box.size.x - cr.size.x) * 0.5),
-		box.position.y + floorf((box.size.y - cr.size.y) * 0.5),
-		cr.size.x, cr.size.y)
 	var units: Array = []
 	if not foes.is_empty():
 		units.append({
 			"unit": foes[0],
-			"icon": hydra_rect,
-			"cell": hydra_rect,
+			"icon": box,
+			"cell": box,
 			"name_pos": Vector2(BOSS_RX, BOSS_CARD.position.y + 12.0),
-			"star_pos": Vector2(BOSS_RX + 90.0, BOSS_CARD.position.y + 22.0),
 			"leader": false,
-			"boss_hydra": true,
 		})
 	var others: Array = []
 	for k in range(1, foes.size()):
@@ -155,38 +158,6 @@ func _build_boss_layout(card: Dictionary) -> void:
 		others.append(entry)
 	card["units"] = units
 	card["others"] = others
-	card["hydra_rect"] = hydra_rect
-
-
-func _hydra_region() -> Rect2:
-	var tex: Texture2D = null
-	if b != null and b._mon_tex.size() > 1:
-		tex = b._mon_tex[1]
-	if tex == null:
-		return Rect2(0, 0, 256, 256)
-	return _content_rect(tex)
-
-
-func _content_rect(tex: Texture2D) -> Rect2:
-	var key := tex.get_instance_id()
-	if _bbox_cache.has(key):
-		return _bbox_cache[key]
-	var r := Rect2(Vector2.ZERO, tex.get_size())
-	var img := tex.get_image()
-	if img != null:
-		var used := img.get_used_rect()
-		if used.size != Vector2i.ZERO:
-			r = Rect2(Vector2(used.position), Vector2(used.size))
-	_bbox_cache[key] = r
-	return r
-
-
-func _unit_tex(u: BattleUnit) -> Texture2D:
-	if b == null or u == null:
-		return null
-	if u.id == "MON_002" and b._mon_tex.size() > 1:
-		return b._mon_tex[1]
-	return b._icon_tex(b._icon_key(u.id))
 
 
 func _draw() -> void:
@@ -199,6 +170,11 @@ func _draw() -> void:
 	var total := RunRoute.cell_count(_run.stage)
 	var title := RunFlowText.ROUTE_TITLE % [_run.cell, total]
 	_t(PANEL_RECT.position + Vector2(14, 9), title, TEXT, -1, HORIZONTAL_ALIGNMENT_LEFT, false, 24)
+	if _run.map_id != "":
+		var hot_map := MAP_RECT.has_point(_last_mouse)
+		_box(MAP_RECT, Color("2b2431"), GOLD if hot_map else BRONZE)
+		_t(MAP_RECT.position + Vector2(0, 6), RunFlowText.MAP_BUTTON % [RunMaps.row(_run.map_id)["name_zh"], b._stage_boss_name()],
+			GOLD if hot_map else TEXT, MAP_RECT.size.x, HORIZONTAL_ALIGNMENT_CENTER)
 	var hot_toggle := TOGGLE_RECT.has_point(_last_mouse)
 	_box(TOGGLE_RECT, Color("2b2431"), GOLD if hot_toggle else BRONZE)
 	_t(TOGGLE_RECT.position + Vector2(0, 6), RunFlowText.ROUTE_VIEW_BOARD,
@@ -326,26 +302,16 @@ func _draw_boss_card(card: Dictionary) -> void:
 	var hover := r.has_point(_last_mouse)
 	_panel(r, INK_SOFT, GOLD if hover else BRONZE)
 	var units: Array = card["units"]
-	var hydra_entry: Dictionary = units[0] if not units.is_empty() else {}
-	if not hydra_entry.is_empty():
-		var hydra_u: BattleUnit = hydra_entry["unit"]
-		var hydra_rect: Rect2 = card["hydra_rect"]
-		var region := _hydra_region()
-		var tex := _unit_tex(hydra_u)
-		if tex != null:
-			# 原尺寸（256×256 画布按内容框裁，不缩放）；朝左与战场一致。
-			draw_set_transform(Vector2(hydra_rect.end.x, hydra_rect.position.y), 0.0, Vector2(-1, 1))
-			draw_texture_rect_region(tex, Rect2(Vector2.ZERO, region.size), region)
-			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-		_t(hydra_entry["name_pos"], b._display_name(hydra_u), GOLD, -1, HORIZONTAL_ALIGNMENT_LEFT, false, 24)
-		var star_n := maxi(1, hydra_u.star)
-		for k in star_n:
-			_star(Vector2(float(hydra_entry["star_pos"].x) + float(k) * 7.0, float(hydra_entry["star_pos"].y)))
+	var boss_entry: Dictionary = units[0] if not units.is_empty() else {}
+	if not boss_entry.is_empty():
+		var boss: BattleUnit = boss_entry["unit"]
+		_unit_portrait(b._foe_tex(boss.id), boss_entry["icon"])
+		_t(boss_entry["name_pos"], b._display_name(boss), GOLD, -1, HORIZONTAL_ALIGNMENT_LEFT, false, 24)
 	_t(Vector2(BOSS_RX, r.position.y + 46.0), RunFlowText.ROUTE_BOSS_OTHERS, MUTED)
 	for entry: Dictionary in card.get("others", []):
 		var u: BattleUnit = entry["unit"]
 		var icon: Rect2 = entry["icon"]
-		_draw_tex_flipped(_unit_tex(u), icon)
+		_draw_tex_flipped(b._foe_tex(u.id), icon)
 		_t(entry["name_pos"], b._display_name(u), TEXT)
 		var star_n := maxi(1, u.star)
 		for k in star_n:
@@ -388,16 +354,11 @@ func _draw_unit_tooltip(u: BattleUnit) -> void:
 	lines.append(meta)
 	lines.append(RunFlowText.ROUTE_TOOLTIP_STATS % [u.max_hp, u.atk, u.defense])
 	lines.append(RunFlowText.ROUTE_TOOLTIP_COMBAT % [per_sec, u.attack_range, u.max_mana])
-	if u.skill_id != "":
-		var srow: Dictionary = DataLoader.get_skill(u.skill_id)
-		if not srow.is_empty():
-			lines.append(RunFlowText.ROUTE_TOOLTIP_SKILL % str(srow.get("name_zh", "")))
-			var desc := str(srow.get("desc_zh", ""))
-			if desc != "":
-				lines.append(desc)
-		else:
-			lines.append(RunFlowText.ROUTE_TOOLTIP_SKILL_NONE)
-	else:
+	var skills := MonsterRules.skill_rows(u.skill_id)
+	for skill: Dictionary in skills:
+		lines.append(RunFlowText.ROUTE_TOOLTIP_SKILL % str(skill["name_zh"]))
+		lines.append(_wrap_text(str(skill["desc_zh"]), TIP_W - 20.0))
+	if skills.is_empty():
 		lines.append(RunFlowText.ROUTE_TOOLTIP_SKILL_NONE)
 	var body := "\n".join(lines)
 	var w := TIP_W

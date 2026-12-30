@@ -1204,6 +1204,9 @@ func test_pause_menu_and_esc() -> void:
 	if b == null:
 		return
 	var k_rect: Rect2 = b._route_panel._cards[0]["rect"]
+	_check(b._map_intro.visible, "new game from the menu shows the map first")
+	_click_battle(b, k_rect.get_center())
+	_check(not b._map_intro.visible and b._run.phase == RunState.Phase.CHOOSE, "first click enters the map")
 	_click_battle(b, k_rect.get_center())
 	_check(b._run.phase == RunState.Phase.PREPARE, "pause test in PREPARE")
 

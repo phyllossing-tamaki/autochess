@@ -230,6 +230,18 @@ static func _valid(data: Dictionary) -> bool:
 				return false
 	if RunRoute.cell_row(int(data["stage"]), int(data["cell"])).is_empty():
 		return false
+	# 地图和 Boss：旧存档可缺，还没有地图的段是空串；写了就必须是这一段的图、这张图的 Boss。
+	for k: String in ["map_id", "boss_id"]:
+		if data.has(k) and typeof(data[k]) != TYPE_STRING:
+			return false
+	var map_id := str(data.get("map_id", RunMaps.default_map(int(data["stage"]))))
+	if map_id != "" and int(RunMaps.row(map_id).get("stage", 0)) != int(data["stage"]):
+		return false
+	var boss_id := str(data.get("boss_id", ""))
+	if boss_id != "" and not (RunMaps.row(map_id).get("bosses", []) as Array).has(boss_id):
+		return false
+	if data.has("map_seen") and typeof(data["map_seen"]) != TYPE_BOOL:
+		return false
 
 	# 装备获取新字段：旧存档可缺；存在时才检查类型，奖励/货架 id 必须在装备表里。
 	var equipment_index: Dictionary = RuleData.index("equipment")

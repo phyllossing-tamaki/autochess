@@ -428,6 +428,8 @@ func _run_flow_tests() -> void:
 	# 8a CLEARED
 	_fresh(TEST_SEED, 1, 12)
 	_check(_scene._run.route_options.size() == 1 and str(_scene._run.route_options[0]["type"]) == "boss", "cell 12 only boss")
+	_scene._run.boss_id = "ENC_CELLAR_HYDRA"
+	_scene._run.enter_node()
 	_scene._on_route_chosen(0)
 	var hydra: BattleUnit = null
 	for u: BattleUnit in _scene._units:
@@ -436,9 +438,9 @@ func _run_flow_tests() -> void:
 	_check(hydra != null, "boss spawns MON_002")
 	if hydra != null:
 		var hv: Node2D = _scene._views[_scene._units.find(hydra)]
-		_check(hv is Sprite2D and (hv as Sprite2D).centered and (hv as Sprite2D).flip_h
-			and (hv as Sprite2D).texture == _scene._mon_tex[1], "hydra uses _mon_tex[1] centered/left")
-		_check(_scene._hud._right_sub_text(hydra) == "敌方", "monster right panel still 敌方")
+		_check(hv is Sprite2D and (hv as Sprite2D).flip_h
+			and (hv as Sprite2D).texture == _scene._foe_tex("MON_002"), "hydra uses its own art, facing left")
+		_check(_scene._hud._right_sub_text(hydra) == RunFlowText.ENEMY_KIND % "菌沼", "boss right panel names its kind")
 	var pre_seed: int = _scene._run.run_seed
 	_press_r()
 	_check(_scene._run.run_seed == pre_seed and _scene._run.phase == RunState.Phase.PREPARE, "R ignored outside end screen")
@@ -464,6 +466,8 @@ func _run_flow_tests() -> void:
 	# 8b STAGE_END（未击败 Boss）
 	_fresh(TEST_SEED, 1, 12)
 	_scene._run.insurance = 2
+	_scene._run.boss_id = "ENC_CELLAR_MATRON"
+	_scene._run.enter_node()
 	_scene._on_route_chosen(0)
 	_scene._on_start_battle()
 	_scene._tick_timer.stop()
@@ -472,7 +476,7 @@ func _run_flow_tests() -> void:
 	_scene._continue_after_settle()
 	_check(_scene._run.phase == RunState.Phase.STAGE_END and _scene._run.is_run_over(), "boss loss -> STAGE_END")
 	_check(_scene._run_end.is_open() and _scene._run_end.title_text() == "第 1 段结束", "STAGE_END title")
-	_check(_scene._run_end.subtitle_text() == "未击败九头蛇", "STAGE_END subtitle names boss")
+	_check(_scene._run_end.subtitle_text() == "未击败鼠群之母", "STAGE_END subtitle names boss")
 	var stage_seed: int = _scene._run.run_seed
 	_click(_scene._run_end.button_rect().get_center())
 	_check(_scene._run.run_seed != stage_seed and _scene._run.phase == RunState.Phase.CHOOSE

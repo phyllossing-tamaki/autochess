@@ -550,13 +550,52 @@
 		"id": "ENC_CELLAR_BOSS1",
 		"name_zh": "九头蛇",
 		"theme": "Boss",
-		"pool": "cellar_boss",
+		"pool": "old_boss",
 		"adj": 1,
 		"units": [
 			{"id": "MON_002", "star": 1, "x": 5, "y": 1, "stats": {"hp": 1200, "atk": 80, "def": 8, "atk_speed": 10, "range": 2, "mana": 0, "skill_id": "", "footprint": 2}},
 			{"id": "MON_010", "star": 2},
 			{"id": "MON_010", "star": 2},
 			{"id": "MON_011", "star": 2}
+		]
+	},
+	{
+		"id": "ENC_CELLAR_HYDRA",
+		"name_zh": "九头蛇",
+		"theme": "Boss",
+		"pool": "cellar_boss",
+		"adj": 1,
+		"units": [
+			{"id": "MON_002", "star": 1, "x": 5, "y": 1},
+			{"id": "MON_010", "star": 2},
+			{"id": "MON_010", "star": 2},
+			{"id": "MON_011", "star": 2}
+		]
+	},
+	{
+		"id": "ENC_CELLAR_COLOSSUS",
+		"name_zh": "苔石巨像",
+		"theme": "Boss",
+		"pool": "cellar_boss",
+		"adj": 0.95,
+		"units": [
+			{"id": "MON_021", "star": 1, "x": 5, "y": 1},
+			{"id": "MON_009", "star": 2},
+			{"id": "MON_009", "star": 2},
+			{"id": "MON_011", "star": 2}
+		]
+	},
+	{
+		"id": "ENC_CELLAR_MATRON",
+		"name_zh": "鼠群之母",
+		"theme": "Boss",
+		"pool": "cellar_boss",
+		"adj": 1.08,
+		"units": [
+			{"id": "MON_022", "star": 1, "x": 5, "y": 1},
+			{"id": "MON_007", "star": 2},
+			{"id": "MON_007", "star": 2},
+			{"id": "MON_008", "star": 2}
 		]
 	}
 ]

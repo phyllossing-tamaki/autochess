@@ -3,7 +3,7 @@
 		"id": "RTE_1_01",
 		"stage": 1,
 		"cell": 1,
-		"pool": "cellar_a",
+		"pool": "a",
 		"power": 1.04,
 		"win_gold": 80,
 		"slots": [
@@ -16,7 +16,7 @@
 		"id": "RTE_1_02",
 		"stage": 1,
 		"cell": 2,
-		"pool": "cellar_a",
+		"pool": "a",
 		"power": 1.51,
 		"win_gold": 80,
 		"slots": [
@@ -29,7 +29,7 @@
 		"id": "RTE_1_03",
 		"stage": 1,
 		"cell": 3,
-		"pool": "cellar_b",
+		"pool": "b",
 		"power": 1.2,
 		"win_gold": 80,
 		"slots": [
@@ -42,7 +42,7 @@
 		"id": "RTE_1_04",
 		"stage": 1,
 		"cell": 4,
-		"pool": "cellar_b",
+		"pool": "b",
 		"power": 1.62,
 		"slots": [
 			{"type": "battle", "tier": "normal"},
@@ -54,7 +54,7 @@
 		"id": "RTE_1_05",
 		"stage": 1,
 		"cell": 5,
-		"pool": "cellar_c",
+		"pool": "c",
 		"power": 1.34,
 		"slots": [
 			{"type": "battle", "tier": "normal"},
@@ -66,7 +66,7 @@
 		"id": "RTE_1_06",
 		"stage": 1,
 		"cell": 6,
-		"pool": "cellar_c",
+		"pool": "c",
 		"power": 1.34,
 		"slots": [
 			{"type": "battle", "tier": "elite", "power": 1.42},
@@ -78,7 +78,7 @@
 		"id": "RTE_1_07",
 		"stage": 1,
 		"cell": 7,
-		"pool": "cellar_c",
+		"pool": "c",
 		"power": 1.71,
 		"slots": [
 			{"type": "battle", "tier": "normal"},
@@ -90,7 +90,7 @@
 		"id": "RTE_1_08",
 		"stage": 1,
 		"cell": 8,
-		"pool": "cellar_d",
+		"pool": "d",
 		"power": 1.58,
 		"slots": [
 			{"type": "battle", "tier": "normal"},
@@ -102,7 +102,7 @@
 		"id": "RTE_1_09",
 		"stage": 1,
 		"cell": 9,
-		"pool": "cellar_d",
+		"pool": "d",
 		"power": 1.95,
 		"slots": [
 			{"type": "battle", "tier": "normal"},
@@ -114,7 +114,7 @@
 		"id": "RTE_1_10",
 		"stage": 1,
 		"cell": 10,
-		"pool": "cellar_d",
+		"pool": "d",
 		"power": 2.23,
 		"slots": [
 			{"type": "battle", "tier": "normal"},
@@ -126,7 +126,7 @@
 		"id": "RTE_1_11",
 		"stage": 1,
 		"cell": 11,
-		"pool": "cellar_d",
+		"pool": "d",
 		"power": 2.05,
 		"slots": [
 			{"type": "battle", "tier": "normal"},
@@ -138,8 +138,8 @@
 		"id": "RTE_1_12",
 		"stage": 1,
 		"cell": 12,
-		"pool": "cellar_boss",
-		"power": 1.3,
+		"pool": "boss",
+		"power": 1.22,
 		"slots": [
 			{"type": "boss", "tier": "boss"}
 		]

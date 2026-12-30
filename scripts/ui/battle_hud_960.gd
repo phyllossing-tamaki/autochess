@@ -19,6 +19,9 @@ const PERK_GAP := 2.0
 const PERK_PAD := 4.0
 ## 左边不越过收起后的面板按钮（右沿 x=252）。
 const PERK_MIN_X := 258.0
+## Boss 那一格准备阶段的技能小条：右对齐到右侧面板左边。
+const BOSS_SKILL_RIGHT := 800.0
+const BOSS_SKILL_Y := 36.0
 
 var _ui_time := 0.0
 ## 叠最大生命飘字：BattleUnit -> {amount, last_t, start_t}
@@ -48,6 +51,8 @@ var _arrow_flights: Array = []
 ## 符文工坊：重击伤害飘字（0.5 秒合并）与横扫弧光（约 0.2 秒）。
 var _heavy_floaters: Dictionary = {}
 var _sweep_fx: Array = []
+## 正悬停的 Boss 技能 id；战场照着它在棋盘上画范围。
+var hover_boss_skill := ""
 
 
 func reset_feedback() -> void:
@@ -75,6 +80,8 @@ func reset_feedback() -> void:
 func _hover_index(pos: Vector2) -> int:
 	if _run == null or b == null or not visible:
 		return -1
+	if boss_button_rect().has_point(pos):
+		return 30
 	if not _run.can_shop():
 		return -1
 	if _modal_open() or b._forge_open or b._drag.is_dragging() or b._equip_drag_active:
@@ -100,6 +107,9 @@ func _hover_index(pos: Vector2) -> int:
 		return 21
 	if b.BAG_ATLAS_BTN.has_point(pos):
 		return 22
+	for tag: Dictionary in boss_skill_tags():
+		if (tag["rect"] as Rect2).has_point(pos):
+			return 31
 	return -1
 
 
@@ -110,6 +120,7 @@ func _modal_open() -> bool:
 		or (b._forge_panel != null and b._forge_panel.visible) \
 		or (b._gear_shop_panel != null and b._gear_shop_panel.visible) \
 		or (b._atlas != null and b._atlas.visible) \
+		or (b._boss_panel != null and b._boss_panel.visible) \
 		or (b._route_panel != null and b._route_panel.is_expanded())
 
 
@@ -269,6 +280,7 @@ func add_arrow_fired(shooter: BattleUnit, target: BattleUnit, amount: int) -> vo
 func _process(delta: float) -> void:
 	_tick_feedback(delta)
 	_update_mouse()
+	_update_boss_hover()
 
 
 func _tick_feedback(delta: float) -> void:
@@ -381,7 +393,7 @@ func _draw() -> void:
 	var hide_board: bool = b._route_panel != null and b._route_panel.is_expanded()
 	if b._choice_panel != null and b._choice_panel.visible and not b._choice_panel.is_prompt():
 		hide_board = true
-	if b._forge_open:
+	if b._forge_open or (b._boss_panel != null and b._boss_panel.visible):
 		hide_board = true
 	if b._gear_shop_panel != null and b._gear_shop_panel.visible \
 			and not b._gear_shop_panel.is_collapsed():
@@ -392,6 +404,7 @@ func _draw() -> void:
 		_draw_arrow_flights()
 		_draw_floaters()
 	_draw_top()
+	_draw_boss_entry()
 	_draw_perks()
 	_draw_synergy()
 	_draw_inventory()
@@ -406,7 +419,7 @@ func _draw() -> void:
 		return
 	if _run.hunt_ledger_signed:
 		var score_text: String = _run.hunt_score_text()
-		_t(Vector2(_top_rect().end.x + 8.0, _top_rect().position.y + 7.0), score_text, GOLD, -1,
+		_t(Vector2(maxf(_top_rect().end.x, boss_button_rect().end.x) + 8.0, _top_rect().position.y + 7.0), score_text, GOLD, -1,
 			HORIZONTAL_ALIGNMENT_LEFT, true)
 	if b._drag.is_dragging() or b._equip_drag_active:
 		_draw_drag()
@@ -457,6 +470,60 @@ func _draw_top() -> void:
 		_t(nr.position + Vector2(8, 7), str(next["text"]), BACKLASH_FLOAT_COLOR)
 
 
+## 顶栏右边的“Boss：xx”，点开看说明；没有 Boss 时是空框。
+func boss_button_rect() -> Rect2:
+	if not _run.run_flow or _run.map_id == "" or _run.is_run_over():
+		return Rect2()
+	var top := _top_rect()
+	return Rect2(top.end.x + 6.0, top.position.y, _tw(RunFlowText.BOSS_BUTTON % b._stage_boss_name()) + 16.0, top.size.y)
+
+
+## Boss 那一格准备阶段：[{id, rect}]，每个技能一条，悬停看范围。
+func boss_skill_tags() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	if not _run.run_flow or not _run.is_prepare() or _modal_open() \
+			or str(_run.current_option().get("type", "")) != RunRoute.TYPE_BOSS:
+		return out
+	var boss: BattleUnit = b._stage_boss()
+	if boss == null:
+		return out
+	var x := BOSS_SKILL_RIGHT
+	var rows := MonsterRules.skill_rows(boss.skill_id)
+	for i in range(rows.size() - 1, -1, -1):
+		var w := _tw(str(rows[i]["name_zh"])) + 16.0
+		x -= w
+		out.push_front({"id": str(rows[i]["id"]), "rect": Rect2(x, BOSS_SKILL_Y, w, 20.0)})
+		x -= 4.0
+	return out
+
+
+func _draw_boss_entry() -> void:
+	var r := boss_button_rect()
+	if r.size == Vector2.ZERO:
+		return
+	var hot := r.has_point(_last_mouse)
+	_panel(r, INK, GOLD if hot else BRONZE)
+	_t(r.position + Vector2(8, 7), RunFlowText.BOSS_BUTTON % b._stage_boss_name(), GOLD if hot else Color("f0936c"))
+	for tag: Dictionary in boss_skill_tags():
+		var tr: Rect2 = tag["rect"]
+		var on := str(tag["id"]) == hover_boss_skill
+		_box(tr, Color("4a2626") if on else Color("2b2431"), GOLD if on else BRONZE)
+		_t(tr.position + Vector2(8, 4), str(MonsterRules.skill_row(str(tag["id"]))["name_zh"]), GOLD if on else TEXT)
+
+
+## 悬停的技能变了就让战场重画范围。
+func _update_boss_hover() -> void:
+	var now := ""
+	if not b._drag.is_dragging() and not b._equip_drag_active:
+		for tag: Dictionary in boss_skill_tags():
+			if (tag["rect"] as Rect2).has_point(_last_mouse):
+				now = str(tag["id"])
+	if now != hover_boss_skill:
+		hover_boss_skill = now
+		b.queue_redraw()
+		queue_redraw()
+
+
 ## 顶栏左边：下一场和平时不一样的地方；放不下就只写几项，悬停看明细。
 func _next_hint() -> Dictionary:
 	var lines: Array[String] = b._next_fight_lines()
@@ -480,6 +547,7 @@ func _perks_visible() -> bool:
 	if not _run.run_flow or (_run.relics.is_empty() and _run.clauses.is_empty()):
 		return false
 	return not (b._forge_open
+		or (b._boss_panel != null and b._boss_panel.visible)
 		or (b._route_panel != null and b._route_panel.is_expanded())
 		or (b._choice_panel != null and b._choice_panel.visible and not b._choice_panel.is_collapsed())
 		or (b._gear_shop_panel != null and b._gear_shop_panel.visible and not b._gear_shop_panel.is_collapsed()))
@@ -746,9 +814,10 @@ func _draw_right_info() -> void:
 	var aura: String = b._aura_text_for(u)
 	var aura_h := 0.0 if aura == "" else _wrap_h(aura, w) + 12
 	var mana_h := 16.0 if u.max_mana > 0 else 0.0
-	var skill := DataLoader.get_skill(u.skill_id) if u.skill_id.begins_with("MSK_") else {}
-	var skill_text := _wrap_text(str(skill.get("desc_zh", "")), w)
-	var skill_h := 0.0 if skill.is_empty() else _wrap_h(skill_text, w) + 24
+	var skills := MonsterRules.skill_rows(u.skill_id)
+	var skill_h := 0.0
+	for skill: Dictionary in skills:
+		skill_h += _wrap_h(_wrap_text(str(skill["desc_zh"]), w), w) + 24
 	_panel(Rect2(base.position, Vector2(base.size.x, 146 + mana_h + aura_h + skill_h)))
 	var y := base.position.y + 32
 	_t(Vector2(x, y), b._display_name(u), GOLD if u.side == 0 else Color("f0936c"))
@@ -774,11 +843,12 @@ func _draw_right_info() -> void:
 		_t(p, stats[i][0], MUTED)
 		_t(p, stats[i][1], TEXT, half, HORIZONTAL_ALIGNMENT_RIGHT)
 	y += 38
-	if not skill.is_empty():
+	for skill: Dictionary in skills:
+		var skill_text := _wrap_text(str(skill["desc_zh"]), w)
 		draw_rect(Rect2(x, y - 2, w, 1), Color("4b3f45"))
 		_t(Vector2(x, y + 3), RunFlowText.ENEMY_SKILL % str(skill["name_zh"]), CYAN)
 		_tm(Vector2(x, y + 18), skill_text, w)
-		y += skill_h
+		y += _wrap_h(skill_text, w) + 24
 	if aura != "":
 		draw_rect(Rect2(x, y - 2, w, 1), Color("4b3f45"))
 		_t(Vector2(x, y + 3), "格位光环", CYAN)
@@ -1007,6 +1077,9 @@ func _draw_card(i: int) -> void:
 func _draw_unit_bars() -> void:
 	var hover: Vector2i = b._board_view.hover_cell
 	var leader: BattleUnit = b._bet_leader()
+	var boss_marks: Dictionary = {}
+	for mark: Dictionary in b._boss_preview().get("marks", []):
+		boss_marks[mark["unit"]] = RunFlowText.BOSS_MARKS[mark["kind"]]
 	for i in b._units.size():
 		var u: BattleUnit = b._units[i]
 		if not u.is_alive() or (b._drag.is_dragging() and b._drag.unit == u):
@@ -1038,6 +1111,9 @@ func _draw_unit_bars() -> void:
 		var tags := _cost_tags(u) if _run.is_prepare() or _run.is_choosing() else []
 		if u == leader and not _run.is_settle():
 			tags.append([RunFlowText.TAG_LEADER, GOLD])
+		if boss_marks.has(u):
+			tags.append([boss_marks[u], Color("ff7a5c")])
+		_draw_boss_charge(u, foot.x, top.y)
 		var tag_y := top.y - (20.0 if u.star > 1 else (13.0 if show_bars else 4.0))
 		if is_rune_core:
 			tag_y -= 19.0 if u.star > 1 or show_bars else 6.0
@@ -1084,6 +1160,21 @@ func _draw_unit_bars() -> void:
 				var sp := top + Vector2(w * 0.5 - u.star * 3.5 + k * 7, -7 if u.footprint == 1 else -20)
 				draw_rect(Rect2(sp - Vector2.ONE, Vector2(7, 7)), LINE_DARK)
 				_star(sp)
+
+
+## Boss 蓄力：名字上面写技能名，下面一条越走越满。
+func _draw_boss_charge(u: BattleUnit, center_x: float, top_y: float) -> void:
+	var rule: MonsterRules = b._monster_rule()
+	if rule == null or not _run.is_battle():
+		return
+	var charge := rule.charge_of(u, b.sim.tick)
+	if charge.is_empty():
+		return
+	var title := str(MonsterRules.skill_row(str(charge["skill"]))["name_zh"])
+	var r := Rect2(roundf(center_x - 40.0), maxf(34.0, top_y - 44.0), 80.0, 27.0)
+	_box(r, Color("2a1418"), Color("ff7a5c"))
+	_t(r.position + Vector2(0, 4), title, Color("ffd2b8"), r.size.x, HORIZONTAL_ALIGNMENT_CENTER)
+	_bar(Rect2(r.position + Vector2(4, 18), Vector2(r.size.x - 8.0, 6)), float(charge["progress"]), Color("ff7a5c"))
 
 
 ## 这名角色下次上场要付的代价：[[文字, 颜色]]。
@@ -1397,6 +1488,11 @@ func _draw_tooltips() -> void:
 		_tooltip(Vector2(nr.position.x, nr.end.y + 4.0),
 			RunFlowText.NEXT_TITLE_BATTLE if _run.is_battle() else RunFlowText.NEXT_TITLE, BACKLASH_FLOAT_COLOR,
 			_wrap_text("\n".join(PackedStringArray(next["lines"])), 240.0), 260.0)
+		return
+	if hover_boss_skill != "":
+		var skill := MonsterRules.skill_row(hover_boss_skill)
+		_tooltip(Vector2(BOSS_SKILL_RIGHT - 340.0, BOSS_SKILL_Y + 24.0), str(skill["name_zh"]), CYAN,
+			_wrap_text("%s\n%s" % [skill["desc_zh"], skill["preview_zh"]], 320.0), 340.0)
 		return
 	var perk := _perk_tooltip()
 	if not perk.is_empty():

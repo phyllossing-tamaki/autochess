@@ -5,12 +5,12 @@
   "bit_depth": 16,
   "peak_target_dbfs": -1.0,
   "summary": {
-    "count": 23,
-    "total_duration_ms": 7538.0,
-    "total_duration_s": 7.538,
+    "count": 24,
+    "total_duration_ms": 8438.0,
+    "total_duration_s": 8.438,
     "by_category": {
       "ui": 9,
-      "combat": 11,
+      "combat": 12,
       "round": 3
     }
   },
@@ -339,6 +339,20 @@
         "down"
       ],
       "seed": 20435428
+    },
+    {
+      "id": "boss_charge",
+      "file": "boss_charge.wav",
+      "category": "combat",
+      "duration_ms": 900.0,
+      "peak_dbfs": -1.0,
+      "description": "Boss 蓄力：三声越来越响的低号角，带隆隆声。",
+      "tags": [
+        "combat",
+        "boss",
+        "warning"
+      ],
+      "seed": 20443347
     }
   ]
 }

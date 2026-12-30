@@ -100,7 +100,7 @@ func _test_options() -> void:
 	_check(gold, "battle options add row win_gold; shop 50, rest 100; no hard reward")
 	_check(win_gold_layout, "only cells 1-3 carry non-negative win_gold")
 	_check(elite_limits, "at most one random elite per cell")
-	_check(str(RunRoute.options(7, 1, 12)[0]["encounter"]) == "ENC_CELLAR_BOSS1", "cell 12 is the boss")
+	_check(str(RunRoute.options(7, 1, 12)[0]["encounter"]) == RunMaps.pick_boss(7, 1, "MAP_CELLAR"), "cell 12 is the boss")
 
 	var seen: Dictionary = {}
 	for s in SEEDS:
@@ -148,9 +148,10 @@ func _test_foes() -> void:
 	opt["power"] = 2.0
 	_check(RunRoute.build_foes(opt)[1].max_hp == roundi(95 * 2.0 * 0.85), "power applied")
 
-	var boss := RunRoute.build_foes(RunRoute.options(1, 1, 12)[0])
-	_check(boss[0].id == "MON_002" and boss[0].footprint == 2 and boss[0].max_hp == 1560 and boss[0].atk == 104,
-		"boss is a 2x2 hydra, 1200/80 with the +30% of cell 12")
+	var boss := RunRoute.build_foes(RunRoute.options(1, 1, 12, "", "", "MAP_CELLAR", "ENC_CELLAR_HYDRA")[0])
+	var scale := float(RunRoute.cell_row(1, 12)["power"]) * float(RunRoute.encounter("ENC_CELLAR_HYDRA")["adj"])
+	_check(boss[0].id == "MON_002" and boss[0].footprint == 2 and boss[0].max_hp == roundi(1200 * scale)
+		and boss[0].atk == roundi(80 * scale), "boss is a 2x2 hydra, 1200/80 times the strength of cell 12")
 	_check(boss.size() == 4 and boss[1].star == 2, "boss has 3 two-star guards")
 
 
@@ -164,8 +165,14 @@ func _test_walk() -> void:
 	extra["id"] = "RTE_2_01"
 	extra["stage"] = 2
 	routes.append(extra)
+	_check(RunRoute.options(5, 2, 1).is_empty(), "stage 2 has nothing to draw without a map")
+	var maps := RuleData.table("maps")
+	var extra_map: Dictionary = RunMaps.row("MAP_CELLAR").duplicate(true)
+	extra_map["stage"] = 2
+	maps.append(extra_map)
 	_check(RunRoute.next_cell(1, 12) == Vector2i(2, 1), "stage 2 follows once its rows exist")
 	_check(RunRoute.options(5, 2, 1).size() == 3, "stage 2 draws options")
+	maps.pop_back()
 	routes.pop_back()
 
 

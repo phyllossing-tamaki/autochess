@@ -7,6 +7,8 @@ uniform sampler2D fx_mask : filter_nearest;
 uniform vec3 lamp_color : source_color = vec3(1.0, 0.70, 0.32);
 uniform vec3 crystal_color : source_color = vec3(0.35, 0.86, 1.0);
 uniform float glow = 0.10;
+// 地图色调：只染景物，灯火和晶体的光不染。
+uniform vec3 map_tint : source_color = vec3(1.0);
 
 const vec3 LIGHTS[6] = {
 	vec3(356.0, 142.0, 46.0), vec3(579.0, 142.0, 46.0),
@@ -36,7 +38,7 @@ void fragment() {
 		float g = sin(p.x * 0.16 + p.y * 1.9 + TIME * 0.9) * sin(p.x * 0.045 - TIME * 0.5 + p.y * 0.7);
 		col += vec3(0.10, 0.15, 0.14) * step(0.86, g);
 	}
-	col = cloud_apply(col, cloud_shade(p, TIME));
+	col = cloud_apply(col, cloud_shade(p, TIME)) * map_tint;
 	for (int i = 0; i < 6; i++) {
 		float t = TIME * (i < 4 ? 5.0 : 1.4) + float(i) * 2.1;
 		float flick = 0.5 + 0.35 * sin(t) + 0.15 * sin(t * 2.7);

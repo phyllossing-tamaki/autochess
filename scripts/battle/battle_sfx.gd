@@ -36,6 +36,7 @@ var _cast: int = 0
 var _death: int = 0
 var _heal: int = 0
 var _shield: int = 0
+var _charge: int = 0
 
 
 func _sfx_node() -> Node:
@@ -70,6 +71,7 @@ func begin_tick(units: Array) -> void:
 	_death = 0
 	_heal = 0
 	_shield = 0
+	_charge = 0
 	for raw: Variant in units:
 		if not (raw is BattleUnit):
 			continue
@@ -103,6 +105,8 @@ func on_event(event: String, payload: Dictionary) -> void:
 			_cast += 1
 		"on_death":
 			_death += 1
+		"on_boss_charge":
+			_charge += 1
 
 
 ## 普攻/技能暴击钩子（BattleRule）：只记数，不影响返回值。
@@ -155,6 +159,8 @@ func end_tick(units: Array) -> void:
 	var heal_n := mini(_heal, MAX_HEAL)
 	var shield_n := mini(_shield, MAX_SHIELD)
 
+	if _charge > 0:
+		_play("boss_charge")
 	if melee_n > 0 and _gap_ok("melee", GAP_MELEE):
 		for _i: int in melee_n:
 			_play_variant(MELEE_IDS)

@@ -1691,7 +1691,7 @@ func _test_route_rules() -> void:
 	]
 	var one_pool_enc: Array = []
 	for ec: Dictionary in encounters:
-		if str(ec.get("pool", "")) == str(one_row[0].get("pool", "")):
+		if str(ec.get("pool", "")) == RunMaps.pool("MAP_CELLAR", str(one_row[0].get("pool", ""))):
 			one_pool_enc.append(ec.duplicate(true))
 			break
 	var errs_short := _route_errors(one_row, one_pool_enc)

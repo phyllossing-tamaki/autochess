@@ -115,6 +115,10 @@ var battle_index: int = 0
 var route_options: Array[Dictionary] = []
 var route_pick: int = -1
 var last_theme: String = ""
+## 这一段的地图和 Boss（encounters 的 id），进段时按种子定好；map_seen：公布画面看过没有。
+var map_id: String = ""
+var boss_id: String = ""
+var map_seen: bool = false
 var battles_lost: int = 0
 ## 角色 id -> 本局累计伤害（含分裂幼体算回本体）。
 var damage_by_id: Dictionary = {}
@@ -171,6 +175,9 @@ func reset() -> void:
 	route_options.clear()
 	route_pick = -1
 	last_theme = ""
+	map_id = ""
+	boss_id = ""
+	map_seen = false
 	battles_lost = 0
 	damage_by_id.clear()
 	# 开局 1 件随机基础装备
@@ -557,12 +564,16 @@ func start_flow(p_seed: int) -> void:
 
 ## 进入当前段/格：抽出本格选项，等待玩家选择。事件也在这时定好，之后怎么买人、退出重进都不变。
 func enter_node() -> void:
+	if map_id == "" or int(RunMaps.row(map_id).get("stage", 0)) != stage:
+		map_id = RunMaps.pick(run_seed, stage)
+		boss_id = RunMaps.pick_boss(run_seed, stage, map_id)
+		map_seen = false
 	var event_id := ""
 	if RunRoute.has_event(run_seed, stage, cell):
 		event_id = RunEvents.draw(run_seed, stage, cell, board, relics, events_seen)
 		if event_id != "":
 			events_seen.append(event_id)
-	route_options = RunRoute.options(run_seed, stage, cell, last_theme, event_id)
+	route_options = RunRoute.options(run_seed, stage, cell, last_theme, event_id, map_id, boss_id)
 	route_pick = -1
 	phase = Phase.CHOOSE
 
@@ -586,6 +597,22 @@ func choose_option(i: int) -> bool:
 	battle_index += 1
 	phase = Phase.PREPARE
 	return true
+
+
+## 这一段的 Boss 战；已经走到 Boss 那一格时用存下来的选项（旧存档的 Boss 没有技能）。
+func boss_option() -> Dictionary:
+	for option: Dictionary in route_options:
+		if str(option.get("type", "")) == RunRoute.TYPE_BOSS:
+			return option
+	return RunRoute.boss_option(stage, boss_id)
+
+
+## Boss 和随从，Boss 在最前。事件留给下一场的改动只在 Boss 那一格算进去。
+func boss_foes() -> Array[BattleUnit]:
+	var option := boss_option()
+	if option.is_empty():
+		return []
+	return RunRoute.build_foes(option, next_fight if route_options.has(option) else {})
 
 
 func current_option() -> Dictionary:
@@ -2110,6 +2137,9 @@ func to_dict() -> Dictionary:
 		"route_options": route_options.duplicate(true),
 		"route_pick": route_pick,
 		"last_theme": last_theme,
+		"map_id": map_id,
+		"boss_id": boss_id,
+		"map_seen": map_seen,
 		"battles_lost": battles_lost,
 		"damage_by_id": damage_by_id.duplicate(true),
 		"rng_state": str(rng.state),
@@ -2282,6 +2312,9 @@ func from_dict(data: Dictionary) -> bool:
 	if route_pick >= route_options.size():
 		route_pick = -1
 	last_theme = str(data.get("last_theme", ""))
+	map_id = str(data.get("map_id", RunMaps.default_map(stage)))
+	boss_id = str(data.get("boss_id", RunMaps.default_boss(map_id)))
+	map_seen = bool(data.get("map_seen", false))
 	battles_lost = maxi(0, int(data.get("battles_lost", 0)))
 	damage_by_id.clear()
 	var saved_damage: Variant = data.get("damage_by_id", {})

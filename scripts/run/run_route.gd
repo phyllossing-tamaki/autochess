@@ -88,6 +88,14 @@ static func trace_seed(run_seed: int, stage: int, cell: int, slot: int) -> int:
 	return _mix(_mix(run_seed) + 4000000 + stage * 1000 + cell * 10 + slot)
 
 
+static func map_seed(run_seed: int, stage: int) -> int:
+	return _mix(_mix(run_seed) + 5000000 + stage)
+
+
+static func boss_seed(run_seed: int, stage: int) -> int:
+	return _mix(_mix(run_seed) + 6000000 + stage)
+
+
 static func _mix(v: int) -> int:
 	var z := v + 0x1E3779B97F4A7C15
 	z = (z ^ (z >> 30)) * 0x3F58476D1CE4E5B9
@@ -207,16 +215,20 @@ static func has_event(run_seed: int, stage: int, cell: int) -> bool:
 
 ## 本格的选项：[{type, tier, encounter, power, reward_gold}]，事件另有 event（事件 id）；队伍类别互不相同。
 ## last_theme：上一场打过的类别，尽量不连着出现。event_id：这一格的事件；没有事件可用时留空，事件位换成普通战。
-static func options(run_seed: int, stage: int, cell: int, last_theme: String = "", event_id: String = "") -> Array[Dictionary]:
+## map_id / boss_id：这一段的地图和 Boss；不填就按种子抽。
+static func options(run_seed: int, stage: int, cell: int, last_theme: String = "", event_id: String = "",
+		map_id: String = "", boss_id: String = "") -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var row := cell_row(stage, cell)
 	if row.is_empty():
 		return out
 	var rng := RandomNumberGenerator.new()
 	rng.seed = options_seed(run_seed, stage, cell)
+	var map := map_id if map_id != "" else RunMaps.pick(run_seed, stage)
+	var boss := boss_id if boss_id != "" else RunMaps.pick_boss(run_seed, stage, map)
 	var fresh: Array[Dictionary] = []
 	var recent: Array[Dictionary] = []
-	for enc: Dictionary in _shuffled(_pool(str(row.get("pool", ""))), rng):
+	for enc: Dictionary in _shuffled(_pool(RunMaps.pool(map, str(row.get("pool", "")))), rng):
 		if last_theme != "" and str(enc.get("theme", "")) == last_theme:
 			recent.append(enc)
 		else:
@@ -247,6 +259,9 @@ static func options(run_seed: int, stage: int, cell: int, last_theme: String = "
 		if not TYPES_READY.has(type):
 			push_error("[RunRoute] %s 的选项类型还没做：%s" % [row.get("id", ""), type])
 			continue
+		if type == TYPE_BOSS and boss != "":
+			out.append(boss_option(stage, boss))
+			continue
 		var tier: String = kinds[i]["tier"]
 		var power := float(slot.get("power", row_power))
 		for enc: Dictionary in queue:
@@ -263,6 +278,26 @@ static func options(run_seed: int, stage: int, cell: int, last_theme: String = "
 			})
 			break
 	return out
+
+
+## 这一段 Boss 战的选项；提前看 Boss 用的也是它。这一段没有 Boss 格时返回空。
+static func boss_option(stage: int, boss_id: String) -> Dictionary:
+	if encounter(boss_id).is_empty():
+		return {}
+	for row: Dictionary in RuleData.table("routes"):
+		if int(row.get("stage", 0)) != stage:
+			continue
+		for slot: Dictionary in row.get("slots", []):
+			if str(slot.get("type", "")) == TYPE_BOSS:
+				var tier := str(slot.get("tier", TIER_BOSS))
+				return {
+					"type": TYPE_BOSS,
+					"tier": tier,
+					"encounter": boss_id,
+					"power": float(slot.get("power", row.get("power", 1.0))),
+					"reward_gold": reward_gold(tier) + int(row.get("win_gold", 0)),
+				}
+	return {}
 
 
 static func reward_gold(tier: String) -> int:
@@ -497,15 +532,20 @@ static func check_data(routes: Array, encounters: Array, characters: Dictionary)
 		if key.y == ELITE_CELL:
 			if fixed_elites != ELITE_CELL_SLOTS or slots.size() != ELITE_CELL_SLOTS:
 				errors.append("[routes] %s 必须正好是 %d 个精英" % [rid, ELITE_CELL_SLOTS])
-		var row_pool := str(row.get("pool", ""))
-		if human_pools.has(row_pool):
-			errors.append("[routes] %s 的对手里混进了玩家角色：%s" % [rid, human_pools[row_pool]])
-		if no_elite_pools.has(row_pool) and slots.any(func(slot: Dictionary) -> bool:
-				return str(slot.get("tier", "")) == TIER_ELITE or slot.has("elite_pct")):
-			errors.append("[routes] %s 会打精英，但 %s 没写精英怪" % [rid, no_elite_pools[row_pool]])
-		var themes: Dictionary = themes_by_pool.get(row_pool, {})
-		if themes.size() < combat_max:
-			errors.append("[routes] %s 的队伍类别不够 %d 种" % [rid, combat_max])
+		var row_pools: Array[String] = []
+		for map: Dictionary in RunMaps.in_stage(key.x):
+			row_pools.append(RunMaps.pool(str(map["id"]), str(row.get("pool", ""))))
+		if row_pools.is_empty():
+			row_pools.append(str(row.get("pool", "")))
+		for row_pool: String in row_pools:
+			if human_pools.has(row_pool):
+				errors.append("[routes] %s 的对手里混进了玩家角色：%s" % [rid, human_pools[row_pool]])
+			if no_elite_pools.has(row_pool) and slots.any(func(slot: Dictionary) -> bool:
+					return str(slot.get("tier", "")) == TIER_ELITE or slot.has("elite_pct")):
+				errors.append("[routes] %s 会打精英，但 %s 没写精英怪" % [rid, no_elite_pools[row_pool]])
+			var themes: Dictionary = themes_by_pool.get(row_pool, {})
+			if themes.size() < combat_max:
+				errors.append("[routes] %s 的队伍类别不够 %d 种" % [rid, combat_max])
 	for shop_group: String in shop_groups:
 		var shop_stage: int = shop_groups[shop_group]
 		shop_cells_by_stage[shop_stage] = int(shop_cells_by_stage.get(shop_stage, 0)) + 1

@@ -18,7 +18,7 @@ const SFX_IDS: Array[String] = [
 	"ui_lock", "ui_error", "ui_level_up",
 	"attack_melee_01", "attack_melee_02", "attack_ranged",
 	"hit_01", "hit_02", "hit_03", "crit", "cast", "death", "heal", "shield",
-	"battle_start", "victory", "defeat",
+	"battle_start", "victory", "defeat", "boss_charge",
 ]
 
 ## 占位音量（素材峰值约 -1 dBFS，统一压低）。
@@ -46,6 +46,7 @@ const VOLUME_DB := {
 	"battle_start": -6.0,
 	"victory": -6.0,
 	"defeat": -6.0,
+	"boss_charge": -6.0,
 }
 
 var enabled: bool = true

@@ -154,7 +154,7 @@ func _test_assets_and_bus() -> void:
 		return
 	var manifest: Dictionary = parsed
 	var items: Array = manifest.get("sfx", []) as Array
-	_check(items.size() == 23, "manifest has 23 sfx", "count=%d" % items.size())
+	_check(items.size() == 24, "manifest has 24 sfx", "count=%d" % items.size())
 	var manifest_ids: Array[String] = []
 	var files_ok := true
 	var load_ok := true
@@ -180,15 +180,15 @@ func _test_assets_and_bus() -> void:
 		else:
 			if int((stream as AudioStreamWAV).loop_mode) != 0:
 				loop_ok = false
-	_check(files_ok, "23 wav files exist")
-	_check(load_ok, "23 wav streams load")
-	_check(wav_ok, "23 streams are AudioStreamWAV")
-	_check(loop_ok, "23 streams do not loop")
+	_check(files_ok, "24 wav files exist")
+	_check(load_ok, "24 wav streams load")
+	_check(wav_ok, "24 streams are AudioStreamWAV")
+	_check(loop_ok, "24 streams do not loop")
 
 	var ids: Array = _sfx.get("SFX_IDS") as Array
 	var volume: Dictionary = _sfx.get("VOLUME_DB") as Dictionary
-	_check(ids.size() == 23 and _same_set(ids, manifest_ids), "Sfx.SFX_IDS matches manifest ids")
-	_check(volume.size() == 23 and _same_set(volume.keys(), manifest_ids), "VOLUME_DB has all 23 ids")
+	_check(ids.size() == 24 and _same_set(ids, manifest_ids), "Sfx.SFX_IDS matches manifest ids")
+	_check(volume.size() == 24 and _same_set(volume.keys(), manifest_ids), "VOLUME_DB has all 24 ids")
 	var vol_ok := is_equal_approx(float(volume.get("ui_hover", 0.0)), -16.0) \
 		and is_equal_approx(float(volume.get("ui_tab", 0.0)), -10.0) \
 		and is_equal_approx(float(volume.get("ui_click", 0.0)), -10.0) \

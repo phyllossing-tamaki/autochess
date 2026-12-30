@@ -40,6 +40,7 @@ const ANIM_RUN_KNIGHT := "res://assets/sprites/units/anim/knight_run/frames"
 const ANIM_FPS := 16.0
 const RUN_FPS := 30.0
 const CHAR_64 := "res://assets/sprites/units/units64/%s.png"
+const BOSS_ART := "res://assets/sprites/units/%s.png"
 const BOSS_NAMES := {
 	"MON_001": "石龙",
 	"MON_002": "九头蛇",
@@ -528,6 +529,8 @@ var _info_equip_labels: Array[Label] = []
 var _info_equip_rects: Array[Dictionary] = []
 ## 调试/截图用：启动后自动打开某个单位的信息（如 "MON_001"）。
 @export var debug_info_id: String = ""
+## 进新地图时先出整屏过场；默认关，只有主菜单开的局会打开。
+var map_intro: bool = false
 ## 调试/截图用：启动时选中的伤害页签（0 我方 / 1 怪物）。
 @export var debug_damage_tab: int = 0
 ## 调试/截图用：启动时选中右栏页签（0 信息 / 1 伤害）。
@@ -552,6 +555,8 @@ var _visit_pick: Dictionary = {}
 var _gear_shop_panel: GearShopPanel960
 var _atlas: GearAtlas960
 var _run_end: RunEnd960
+var _boss_panel: BossPanel960
+var _map_intro: MapIntro960
 var _pause_layer: CanvasLayer
 var _pause_menu: PauseMenu960
 ## 分裂幼体等召唤物 -> 本体 id（结算伤害时算回本体）。
@@ -718,6 +723,19 @@ func _build_stage() -> void:
 	_atlas.visible = false
 	add_child(_atlas)
 	_atlas.setup(self)
+	_boss_panel = BossPanel960.new()
+	_boss_panel.name = "BossPanel"
+	_boss_panel.z_index = 650
+	_boss_panel.visible = false
+	add_child(_boss_panel)
+	_boss_panel.setup(self)
+	_map_intro = MapIntro960.new()
+	_map_intro.name = "MapIntro"
+	_map_intro.z_index = 1500
+	_map_intro.visible = false
+	add_child(_map_intro)
+	_map_intro.setup(self)
+	_map_intro.closed.connect(_on_map_intro_closed)
 	_run_end = RunEnd960.new()
 	_run_end.name = "RunEnd"
 	_run_end.z_index = 2000
@@ -981,6 +999,10 @@ func _start() -> void:
 		_gear_shop_panel.close()
 	if _atlas != null:
 		_atlas.close()
+	if _boss_panel != null:
+		_boss_panel.close()
+	if _run.run_flow:
+		($Background.material as ShaderMaterial).set_shader_parameter("map_tint", RunMaps.tint(_run.map_id))
 	_equip_drag_id = ""
 	_equip_drag_active = false
 	# 读档后场景层还没有快照：从 RunState.board 恢复上一回合的棋盘。
@@ -1101,16 +1123,6 @@ func _spawn_foes(option: Dictionary) -> void:
 	for u: BattleUnit in RunRoute.build_foes(option, _run.next_fight):
 		sim.add_unit(u)
 		_units.append(u)
-		if u.id == "MON_002":
-			var mspr := Sprite2D.new()
-			mspr.texture = _mon_tex[1]
-			mspr.centered = true
-			mspr.flip_h = true
-			mspr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-			mspr.z_index = 1
-			_units_root.add_child(mspr)
-			_views.append(mspr)
-			continue
 		var key := _icon_key(u.id)
 		var tex := _icon_tex(key)
 		if tex != null:
@@ -1127,7 +1139,7 @@ func _spawn_foes(option: Dictionary) -> void:
 			_views.append(empty)
 
 
-## 角色或怪物的小图名（units64 下的文件名，不带后缀）；没有返回空。
+## 角色或怪物的图名（不带后缀）；monster_ 开头的是 Boss 大图，在 units 下，其他在 units64 下。没有返回空。
 func _icon_key(id: String) -> String:
 	var key := str((_card_by_id.get(id, {}) as Dictionary).get("tex", ""))
 	if key == "":
@@ -1140,8 +1152,12 @@ func _icon_tex(key: String) -> Texture2D:
 	if key == "":
 		return null
 	if _shop_textures.get(key, null) == null:
-		_shop_textures[key] = _load(CHAR_64 % key)
+		_shop_textures[key] = _load((BOSS_ART if key.begins_with("monster_") else CHAR_64) % key)
 	return _shop_textures[key]
+
+
+func _foe_tex(id: String) -> Texture2D:
+	return _icon_tex(_icon_key(id))
 
 
 ## 从跨回合快照重建一个上阵单位（满血，属性/星级/装备按快照还原）。
@@ -1209,7 +1225,7 @@ func _add_run_sprite(u: BattleUnit) -> void:
 
 ## 怪物：原始纹理 1:1 摆放；占格由调用方显式给（普通 1 / Boss 2–3），不做尺寸推断。
 func _add_monster(id: String, x: int, y: int, demo: Dictionary, tex: Texture2D, footprint: int = 1) -> void:
-	var u := _make_unit(id, 1, x, y, demo)
+	var u := _make_unit_raw(id, 1, x, y, demo)
 	u.footprint = maxi(1, footprint)
 	if _foe_scale != 1.0:
 		u.max_hp = maxi(1, int(round(float(u.max_hp) * _foe_scale)))
@@ -3015,8 +3031,51 @@ func _open_route_panel() -> void:
 		return
 	_close_info()
 	_route_panel.open()
+	if map_intro and _run.is_choosing() and _run.map_id != "" and not _run.map_seen:
+		_map_intro.open()
 	if _hud != null:
 		_hud.queue_redraw()
+
+
+func _on_map_intro_closed() -> void:
+	_sfx_ui("ui_click")
+	_run.map_seen = true
+	_save_run()
+
+
+func _open_boss_panel() -> void:
+	_close_info()
+	_boss_panel.open()
+	_sfx_ui("ui_click")
+	queue_redraw()
+
+
+func _close_boss_panel() -> void:
+	_boss_panel.close()
+	queue_redraw()
+
+
+## 这一段 Boss 的名字；没有地图返回空。
+func _stage_boss_name() -> String:
+	return str(RunRoute.encounter(str(_run.boss_option().get("encounter", ""))).get("name_zh", ""))
+
+
+## 已经在场上的 Boss；这一格不是 Boss 战返回 null。
+func _stage_boss() -> BattleUnit:
+	if str(_run.current_option().get("type", "")) != RunRoute.TYPE_BOSS:
+		return null
+	for u: BattleUnit in _units:
+		if u.side == 1 and not u.summoned and u.footprint > 1:
+			return u
+	return null
+
+
+## 准备阶段悬停 Boss 技能时的范围和目标；没悬停返回空字典。
+func _boss_preview() -> Dictionary:
+	var boss := _stage_boss() if _hud.hover_boss_skill != "" and _run.is_prepare() else null
+	if boss == null:
+		return {}
+	return MonsterRules.boss_preview(_hud.hover_boss_skill, boss, _units, BATTLE_BOUNDS)
 
 
 func _open_atlas() -> void:
@@ -3194,6 +3253,7 @@ func _draw() -> void:
 	_draw_grid()
 	_draw_aura_cells()
 	_draw_danger_cells()
+	_draw_boss_preview()
 	_draw_drop_cell()
 	_draw_jump_dust()
 	_shadow_layer.queue_redraw()
@@ -3339,6 +3399,13 @@ func _draw_danger_cells() -> void:
 		_outline(poly, Color(DANGER_COLOR, 0.9), 1.0)
 	for cell: Vector2i in rule.burst_cells():
 		draw_colored_polygon(_proj.cell_polygon(cell), DANGER_BURST_COLOR)
+
+
+func _draw_boss_preview() -> void:
+	for cell: Vector2i in _boss_preview().get("cells", {}):
+		var poly := _proj.cell_polygon(cell)
+		draw_colored_polygon(poly, Color(DANGER_COLOR, 0.28))
+		_outline(poly, Color(DANGER_COLOR, 0.9), 1.0)
 
 
 ## 拖动落点：绿色可放，金色可交换，红色不可放。
@@ -4588,6 +4655,20 @@ func _handle_input(event: InputEvent) -> void:
 	if _run.run_flow and _run_end != null and _run_end.is_open():
 		_run_end.handle_input(event)
 		return
+	if _map_intro.visible:
+		_map_intro.handle_input(event)
+		if event is InputEventKey:
+			get_viewport().set_input_as_handled()
+		return
+	if _boss_panel.visible:
+		if event is InputEventKey:
+			if event.pressed and event.keycode == KEY_ESCAPE:
+				_sfx_ui("ui_click")
+				_close_boss_panel()
+			get_viewport().set_input_as_handled()
+		else:
+			_boss_panel.handle_input(event)
+		return
 	if _atlas != null and _atlas.visible and not (event is InputEventKey):
 		_atlas.handle_input(event)
 		return
@@ -4688,6 +4769,9 @@ func _handle_input(event: InputEvent) -> void:
 	# 最上层界面依次吃点击；面板范围内的点击不漏到棋盘。
 	if _atlas != null and _atlas.visible:
 		_atlas.handle_input(event)
+		return
+	if mb.button_index == MOUSE_BUTTON_LEFT and _hud.boss_button_rect().has_point(pos):
+		_open_boss_panel()
 		return
 	if _choice_panel != null and _choice_panel.visible and not _forge_open:
 		if _choice_panel.handle_input(event):
@@ -5124,6 +5208,12 @@ func _refresh_info() -> void:
 	var owed := RunEvents.unit_cost_text(u)
 	if owed != "" and not _run.is_battle():
 		_info_damage.text = RunFlowText.NEXT_INFO % owed
+	var parts := PackedStringArray()
+	var foe_skills := MonsterRules.skill_rows(u.skill_id)
+	for foe_skill: Dictionary in foe_skills:
+		# Boss 有两个技能，名字和说明写在一起才放得下。
+		var line := "技能：%s\n%s" if foe_skills.size() == 1 else "%s：%s"
+		parts.append(_hud._wrap_text(line % [foe_skill["name_zh"], foe_skill["desc_zh"]], 290.0))
 	var skill := u.skill_id if u.skill_id != "" else "无主动技能"
 	var desc := ""
 	if u.skill_id != "":
@@ -5136,7 +5226,7 @@ func _refresh_info() -> void:
 			if d != "":
 				desc = d
 	# 怪物的说明比角色长，面板跟着变高。
-	_info_skill.text = "技能：%s\n%s" % [skill, _hud._wrap_text(desc, 290.0)]
+	_info_skill.text = "\n".join(parts) if not parts.is_empty() else "技能：%s\n%s" % [skill, _hud._wrap_text(desc, 290.0)]
 	_info_panel.size.y = maxf(INFO_SIZE.y,
 		_info_skill.position.y + _info_skill.get_line_count() * _info_skill.get_line_height() + 18.0)
 	_info_panel.position.y = minf(_info_panel.position.y, 532.0 - _info_panel.size.y)

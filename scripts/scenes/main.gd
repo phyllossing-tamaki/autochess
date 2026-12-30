@@ -71,6 +71,7 @@ func _open_battle(resume_data: Dictionary) -> void:
 	var b := BATTLE_SCENE.instantiate() as Node2D
 	b.run_flow = true
 	b.save_path = save_path
+	b.map_intro = true
 	if not resume_data.is_empty():
 		b.resume_data = resume_data
 	b.exit_to_menu.connect(back_to_menu)

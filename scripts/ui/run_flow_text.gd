@@ -14,14 +14,7 @@ const ROUTE_TIER_BOSS := "Boss"
 const ROUTE_SYNERGY_NONE := "无"
 const ROUTE_BATTLE_TITLE := "战斗"
 const ROUTE_BLIND := "进去后才看清对手，不能退回"
-## 每类怪的痕迹：不写名字、人数、技能。
-const ROUTE_TRACES := {
-	"墓穴": ["地上散着没有积灰的骨头。", "石棺的盖子是从里面推开的。", "墙根传来缓慢的刮擦声。"],
-	"兽穴": ["石缝里留着杂乱的爪印。", "空气里有湿毛皮的气味。", "啃剩的骨头还带着血。"],
-	"菌沼": ["空气里飘着细小的孢子。", "地砖上有被腐蚀的痕迹。", "脚下的积水又黏又暖。"],
-	"石像": ["墙上有巨大的拳印。", "基座空着，碎石一路通向暗处。", "石壁上的符文还在发亮。"],
-	"深渊": ["烛火朝着没有风的方向倒。", "影子比人慢了半步。", "石头摸上去是烫的。"],
-}
+## 旧存档里的角色队伍没有痕迹，用这句。
 const ROUTE_TRACE_OTHER := "前面有整齐的脚步声。"
 const ROUTE_REWARD_NORMAL := "赢：%d%% 掉 1 件装备"
 const ROUTE_REWARD_ELITE := "赢：优质装备 3 选 1"
@@ -54,13 +47,15 @@ const ROUTE_TOOLTIP_COMBAT := "攻速 %.2f 次/秒  射程 %d  法力 %d"
 const ROUTE_TOOLTIP_SKILL := "技能：%s"
 const ROUTE_TOOLTIP_SKILL_NONE := "技能：" + ROUTE_SKILL_NONE
 
-
-static func route_trace(theme: String, pick_seed: int) -> String:
-	if not ROUTE_TRACES.has(theme):
-		return ROUTE_TRACE_OTHER
-	var lines: Array = ROUTE_TRACES[theme]
-	return lines[posmod(pick_seed, lines.size())]
-
+# 地图和 Boss
+const MAP_KINDS := "常见：%s"
+const MAP_BOSS_WAITS := "第 %d 回合的 Boss"
+const MAP_ENTER := "点一下进入"
+const MAP_BUTTON := "%s · Boss：%s"
+const BOSS_BUTTON := "Boss：%s"
+const BOSS_WHERE := "%s · 第 %d 回合"
+const BOSS_TIP := "应对：%s"
+const BOSS_MARKS := {"near": "最近", "far": "最远", "hit": "会挨砸"}
 
 # 结算文字
 const SETTLE_HEADER := "第 %d/%d 回合 · %s · %s（%s）"

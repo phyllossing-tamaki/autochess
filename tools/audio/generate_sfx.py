@@ -593,6 +593,19 @@ def defeat(rng: np.random.Generator) -> np.ndarray:
     return onepole_lp(mix_layers([out, drone]), 6000.0)
 
 
+def boss_charge(rng: np.random.Generator) -> np.ndarray:
+    n = n_samples(0.900)
+    out = np.zeros(n)
+    for at, freq in ((0.000, 146.83), (0.300, 155.56), (0.600, 164.81)):
+        m = n_samples(0.280)
+        horn = (saw(freq, m) * 0.45 + square(freq * 0.5, m, 0.4) * 0.25
+                + sine(freq * 2.0, m) * 0.25)
+        horn = onepole_lp(horn, 1800.0) * env_ar(m, 0.012, 0.14, 1.2)
+        place(out, horn * (0.6 + at * 0.6), at)
+    rumble = onepole_lp(white(rng, n), 180.0) * np.linspace(0.2, 1.0, n) * env_ar(n, 0.05, 0.12, 1.2)
+    return onepole_lp(mix_layers([out, rumble * 0.9]), 5200.0)
+
+
 # ---------------------------------------------------------------------------
 # 音效清单
 # ---------------------------------------------------------------------------
@@ -672,6 +685,9 @@ SOUNDS: list[dict] = [
     dict(id="defeat", category="round", dur=1.000, fn=defeat,
          min_ms=800, max_ms=1200, tags=["round", "defeat", "down"],
          desc="失败：缓慢下行的失败动机。"),
+    dict(id="boss_charge", category="combat", dur=0.900, fn=boss_charge,
+         min_ms=700, max_ms=1100, tags=["combat", "boss", "warning"],
+         desc="Boss 蓄力：三声越来越响的低号角，带隆隆声。"),
 ]
 
 SOUNDS_BY_ID = {spec["id"]: spec for spec in SOUNDS}
