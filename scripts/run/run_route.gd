@@ -5,14 +5,16 @@ extends RefCounted
 
 const TYPE_BATTLE := "battle"
 const TYPE_BOSS := "boss"
-const TYPES_READY: Array[String] = [TYPE_BATTLE, TYPE_BOSS]
+const TYPE_SHOP := "shop"
+const TYPES_READY: Array[String] = [TYPE_BATTLE, TYPE_BOSS, TYPE_SHOP]
 ## 占位，后续做：填进 slots 会被校验拦下，也不会被抽出来。
-const TYPES_PLANNED: Array[String] = ["shop", "event", "rest", "forge"]
+const TYPES_PLANNED: Array[String] = ["event", "rest", "forge"]
 
 const TIER_NORMAL := "normal"
 const TIER_HARD := "hard"
+const TIER_ELITE := "elite"
 const TIER_BOSS := "boss"
-const TIERS: Array[String] = [TIER_NORMAL, TIER_HARD, TIER_BOSS]
+const TIERS: Array[String] = [TIER_NORMAL, TIER_HARD, TIER_ELITE, TIER_BOSS]
 
 const COLS := 8
 const ROWS := 4
@@ -91,12 +93,34 @@ static func options(run_seed: int, stage: int, cell: int, last_theme: String = "
 			fresh.append(enc)
 	var queue: Array[Dictionary] = fresh + recent
 	var used: Dictionary = {}
+	var row_power := float(row.get("power", 1.0))
+	var row_win_gold := int(row.get("win_gold", 0))
+	var elite_rng := RandomNumberGenerator.new()
+	var elite_rng_ready := false
 	for slot: Dictionary in row.get("slots", []):
 		var type := str(slot.get("type", ""))
+		if type == TYPE_SHOP:
+			out.append({
+				"type": TYPE_SHOP,
+				"tier": TIER_NORMAL,
+				"encounter": "",
+				"power": float(slot.get("power", 1.0)),
+				"reward_gold": Economy.GEAR_SHOP_GOLD,
+			})
+			continue
 		if not TYPES_READY.has(type):
 			push_error("[RunRoute] %s 的选项类型还没做：%s" % [row.get("id", ""), type])
 			continue
 		var tier := str(slot.get("tier", TIER_NORMAL))
+		if type == TYPE_BATTLE and tier == TIER_NORMAL and slot.has("elite_pct"):
+			if not elite_rng_ready:
+				elite_rng.seed = _mix(options_seed(run_seed, stage, cell))
+				elite_rng_ready = true
+			var roll := elite_rng.randi_range(1, 100)
+			var pct := float(slot.get("elite_pct", 0.0))
+			if pct > 0.0 and float(roll) <= pct:
+				tier = TIER_ELITE
+		var power := float(slot.get("power", row_power))
 		for enc: Dictionary in queue:
 			var theme := str(enc.get("theme", ""))
 			if used.has(theme):
@@ -106,8 +130,8 @@ static func options(run_seed: int, stage: int, cell: int, last_theme: String = "
 				"type": type,
 				"tier": tier,
 				"encounter": str(enc.get("id", "")),
-				"power": float(row.get("power", 1.0)),
-				"reward_gold": reward_gold(tier),
+				"power": power,
+				"reward_gold": reward_gold(tier) + row_win_gold,
 			})
 			break
 	return out
@@ -148,7 +172,8 @@ static func build_foes(option: Dictionary) -> Array[BattleUnit]:
 	var out: Array[BattleUnit] = []
 	var enc := encounter(str(option.get("encounter", "")))
 	var scale := float(option.get("power", 1.0)) * float(enc.get("adj", 1.0))
-	var leader := int(enc.get("leader", -1)) if str(option.get("tier", "")) == TIER_HARD else -1
+	var tier := str(option.get("tier", ""))
+	var leader := int(enc.get("leader", -1)) if tier == TIER_HARD or tier == TIER_ELITE else -1
 	var specs: Array = enc.get("units", [])
 	var melee := 0
 	var ranged := 0
@@ -181,6 +206,15 @@ static func build_foes(option: Dictionary) -> Array[BattleUnit]:
 # 数据校验（validate_data.gd 与单测共用）
 # ---------------------------------------------------------------------------
 
+static func _is_nonneg_int(v: Variant) -> bool:
+	if typeof(v) == TYPE_INT:
+		return int(v) >= 0
+	if typeof(v) == TYPE_FLOAT:
+		var f := float(v)
+		return is_finite(f) and f == floorf(f) and f >= 0.0
+	return false
+
+
 static func check_data(routes: Array, encounters: Array, characters: Dictionary) -> Array[String]:
 	var errors: Array[String] = []
 	var themes_by_pool: Dictionary = {}
@@ -208,6 +242,7 @@ static func check_data(routes: Array, encounters: Array, characters: Dictionary)
 						errors.append("[encounters] %s 的 %s 站位重叠或越界：%s" % [eid, u.id, c])
 					taken[c] = true
 	var seen: Dictionary = {}
+	var shop_cells_by_stage: Dictionary = {}
 	for row: Dictionary in routes:
 		var rid := str(row.get("id", ""))
 		var key := Vector2i(int(row.get("stage", 0)), int(row.get("cell", 0)))
@@ -218,18 +253,64 @@ static func check_data(routes: Array, encounters: Array, characters: Dictionary)
 			errors.append("[routes] %s 前面缺一格" % rid)
 		if float(row.get("power", 0.0)) <= 0.0:
 			errors.append("[routes] %s 的 power 必须大于 0" % rid)
+		if row.has("win_gold") and not _is_nonneg_int(row.get("win_gold")):
+			errors.append("[routes] %s 的 win_gold 必须是不小于 0 的整数" % rid)
 		var slots: Array = row.get("slots", [])
 		if slots.is_empty():
 			errors.append("[routes] %s 没有选项" % rid)
+		var shop_count := 0
+		var elite_count := 0
+		var combat_count := 0
 		for slot: Dictionary in slots:
 			var type := str(slot.get("type", ""))
+			var tier_name := str(slot.get("tier", ""))
 			if TYPES_PLANNED.has(type):
 				errors.append("[routes] %s 用了后续才做的类型：%s" % [rid, type])
 			elif not TYPES_READY.has(type):
 				errors.append("[routes] %s 的类型不认识：%s" % [rid, type])
-			if not TIERS.has(str(slot.get("tier", ""))):
+			if not TIERS.has(tier_name):
 				errors.append("[routes] %s 的档位不认识：%s" % [rid, slot.get("tier", "")])
+			if slot.has("power"):
+				var raw_power: Variant = slot.get("power")
+				if typeof(raw_power) != TYPE_INT and typeof(raw_power) != TYPE_FLOAT:
+					errors.append("[routes] %s 的 slot.power 应为数值: %s" % [rid, str(raw_power)])
+				elif float(raw_power) <= 0.0:
+					errors.append("[routes] %s 的 slot.power 必须大于 0" % rid)
+			if type == TYPE_SHOP:
+				shop_count += 1
+			elif type == TYPE_BATTLE or type == TYPE_BOSS:
+				combat_count += 1
+			if tier_name == TIER_ELITE:
+				elite_count += 1
+				if key.y != 6:
+					errors.append("[routes] %s 的精英只能在第 6 格" % rid)
+			if slot.has("elite_pct"):
+				var raw_pct: Variant = slot.get("elite_pct")
+				if type != TYPE_BATTLE or tier_name != TIER_NORMAL:
+					errors.append("[routes] %s 的 elite_pct 只能写在普通战斗位" % rid)
+				if typeof(raw_pct) != TYPE_INT and typeof(raw_pct) != TYPE_FLOAT:
+					errors.append("[routes] %s 的 elite_pct 应为数值: %s" % [rid, str(raw_pct)])
+				elif float(raw_pct) < 0.0 or float(raw_pct) > 100.0:
+					errors.append("[routes] %s 的 elite_pct 应在 0~100" % rid)
+				elif float(raw_pct) > 0.0:
+					elite_count += 1
+				if key.y < 3:
+					errors.append("[routes] %s 的 elite_pct 第 3 格起才有" % rid)
+		if shop_count > 1:
+			errors.append("[routes] %s 每格最多 1 个商店" % rid)
+		if shop_count > 0:
+			if combat_count < 1:
+				errors.append("[routes] %s 至少要 1 个战斗选项" % rid)
+			if key.y < 3:
+				errors.append("[routes] %s 的商店第 3 格起才有" % rid)
+			shop_cells_by_stage[key.x] = int(shop_cells_by_stage.get(key.x, 0)) + 1
+			if int(shop_cells_by_stage[key.x]) > 2:
+				errors.append("[routes] 第 %d 段商店最多 2 格" % key.x)
+		elif combat_count < 1:
+			errors.append("[routes] %s 至少要 1 个战斗选项" % rid)
+		if elite_count > 1:
+			errors.append("[routes] %s 每格最多 1 个精英" % rid)
 		var themes: Dictionary = themes_by_pool.get(str(row.get("pool", "")), {})
-		if themes.size() < slots.size():
-			errors.append("[routes] %s 的队伍类别不够 %d 种" % [rid, slots.size()])
+		if themes.size() < combat_count:
+			errors.append("[routes] %s 的队伍类别不够 %d 种" % [rid, combat_count])
 	return errors

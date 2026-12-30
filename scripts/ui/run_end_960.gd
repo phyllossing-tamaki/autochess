@@ -102,8 +102,9 @@ func _build_cache() -> void:
 			var enc2 := RunRoute.encounter(str(opt2.get("encounter", "")))
 			var team := str(enc2.get("name_zh", ""))
 			var tier := str(opt2.get("tier", ""))
-			var tier_name := RunFlowText.ROUTE_TIER_HARD if tier == RunRoute.TIER_HARD \
-				else (RunFlowText.ROUTE_TIER_BOSS if tier == RunRoute.TIER_BOSS else RunFlowText.ROUTE_TIER_NORMAL)
+			var tier_name := RunFlowText.ROUTE_TIER_ELITE if tier == RunRoute.TIER_ELITE \
+				else (RunFlowText.ROUTE_TIER_HARD if tier == RunRoute.TIER_HARD \
+				else (RunFlowText.ROUTE_TIER_BOSS if tier == RunRoute.TIER_BOSS else RunFlowText.ROUTE_TIER_NORMAL))
 			var total := RunRoute.cell_count(_run.stage)
 			_subtitle = RunFlowText.END_GAME_OVER_SUB % [_run.cell, total, team, tier_name]
 	# 概要：剩余保险 / 输了几场 / 已激活羁绊 / 伤害最高

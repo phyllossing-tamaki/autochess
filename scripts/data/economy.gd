@@ -33,6 +33,32 @@ const INSURANCE_LOSS_COMPENSATION: Array[int] = [100, 150, 200]
 ## 选路里打赢困难对手，在正常收入外多给的金币。
 const HARD_WIN_GOLD: int = 50
 
+## 装备获取占位数值（阶段 2；概率/价格/权重集中此处）
+const GEAR_QUALITY_COST: int = 40
+const GEAR_LEGEND_COST: int = 80
+const GEAR_TRANSFORM_COST: int = 80
+const GEAR_CROWN_COST: int = 120
+const GEAR_REFRESH_COST: int = 10
+const GEAR_NORMAL_DROP_PCT: int = 35
+const GEAR_NORMAL_DROP_PITY: int = 3
+const GEAR_DROP_BASIC_PCT: int = 90
+const GEAR_ELITE_PROTO_PCT: int = 30
+const GEAR_REWARD_SKIP_GOLD: int = 40
+const GEAR_SHOP_REFRESH_COST: int = 20
+const GEAR_SHOP_SLOTS: int = 12
+const GEAR_SHOP_BASIC_COST: int = 20
+const GEAR_SHOP_PROTO_COST: int = 40
+const GEAR_SHOP_QUALITY_COST: int = 80
+const GEAR_SHOP_PROTO_PCT: int = 30
+const GEAR_SHOP_GOLD: int = 50
+const GEAR_SHOP_XP: int = 20
+const GEAR_SELL_BASIC: int = 10
+const GEAR_SELL_PROTO: int = 20
+const GEAR_SELL_QUALITY: int = 40
+const GEAR_SELL_LEGEND: int = 120
+const GEAR_SELL_TRANSFORM: int = 70
+const GEAR_SELL_CROWN: int = 180
+
 ## 商店：刷新 25 / 购买经验 50 金、每次 50 经验、5 槽；每节点免费开 1 店。
 const REFRESH_COST: int = 25
 ## 卡池副本上限（按稀有度 普通/优秀/卓越/英雄/传说/神话）。

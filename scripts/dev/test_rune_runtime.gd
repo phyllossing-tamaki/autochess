@@ -189,8 +189,8 @@ func _run_tests() -> void:
 		if not _has_inventory(str(b), 2):
 			inv_ok = false
 	_check(inv_ok and trial_eqs.size() == 11 and _scene._run.abyss_cores == 1
-		and _scene._run.inventory.size() == 23,
-		"rune trial: backpack 7 new + 饮血/磨锋/疾风/断魂 + basics x2 + 1 core (23)")
+		and _scene._run.inventory.size() == 24 and _has_inventory(GearRules.PROTO_ID, 1),
+		"rune trial: backpack 7 new + 饮血/磨锋/疾风/断魂 + basics x2 + 1 proto + 1 core (24)")
 	var inv_names_ok := true
 	for id: String in ["EQP_070", "EQP_071", "EQP_072", "EQP_073", "EQP_074", "EQP_075", "EQP_076",
 			"EQP_028", "EQP_068", "EQP_069", "EQP_036"]:
@@ -273,12 +273,12 @@ func _run_tests() -> void:
 	var t31: String = _scene._equip_tooltip_text(dl.call("get_equipment", "EQP_031") as Dictionary)
 	var t73: String = _scene._equip_tooltip_text(dl.call("get_equipment", "EQP_073") as Dictionary)
 	var t76: String = _scene._equip_tooltip_text(dl.call("get_equipment", "EQP_076") as Dictionary)
-	_check(t70.contains("符文：只翻重击伤害 +30%") and t71.contains("符文：属性和效果都能翻倍")
-		and t72.contains("符文：翻护盾、生命、防御和重击伤害") and t36.contains("符文：只翻两项暴击率")
-		and t52.contains("符文：只翻斩杀线") and t1.contains("符文：只翻属性")
-		and t31.contains("这件不能刻符文") and t73.contains("这件不能刻符文")
-		and t76.contains("这件不能刻符文"),
-		"rune hints: full/part/attr/none lines correct for 070/071/072/036/052/001/031/073/076")
+	var no_rune_hint := true
+	for tip_txt: String in [t70, t71, t72, t36, t52, t1, t31, t73, t76]:
+		if tip_txt.contains("符文：") or tip_txt.contains("这件不能刻符文"):
+			no_rune_hint = false
+	_check(no_rune_hint and t76.contains("这顶王冠不能刻符文"),
+		"rune doubling hint lines removed; rune crown own effect text kept")
 	var skill_ok := true
 	for sk: String in ["SKL_047", "SKL_048", "SKL_049", "SKL_050"]:
 		var srow: Dictionary = dl.call("get_skill", sk) as Dictionary
@@ -326,7 +326,8 @@ func _run_tests() -> void:
 	var loaded := RunState.new()
 	loaded.from_dict(JSON.parse_string(JSON.stringify(saved)) as Dictionary)
 	_check(loaded.inventory.has("EQP_070") and loaded.inventory.has("EQP_076")
-		and loaded.inventory.has("EQP_036") and loaded.inventory.size() == 23,
+		and loaded.inventory.has("EQP_036") and loaded.inventory.size() == 24
+		and loaded.inventory.has(GearRules.PROTO_ID),
 		"save/load keeps rune trial backpack")
 	# 开战
 	var pre_json := JSON.stringify(_state_from_units())

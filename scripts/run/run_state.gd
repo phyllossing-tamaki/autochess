@@ -16,11 +16,6 @@ const START_LEVEL := 1
 const EQUIP_SLOTS := 3
 const TRANSFORM_UNDEAD_ID := "EQP_042"
 const UNDEAD_RACE := "亡灵"
-const FORGE_OPTION_COUNT := 3
-const FORGE_REFRESH_COST := 10
-const FORGE_QUALITY_COST := 40
-const FORGE_LEGEND_COST := 80
-const FORGE_MYTHIC_COST := 120
 
 ## 狩猎积分簿（待调）：计分与奖励分数线集中放这一处。
 const HUNT_POINTS_KILL := 1
@@ -72,7 +67,18 @@ var relics: Array[String] = []
 ## 深渊核心（神话锻造材料）。
 var abyss_cores: int = 0
 ## 优质锻造候选缓存：base_id -> Array[String]（打开界面保留，刷新才重掷）。
+## 新配对候选键为排序后用 + 连接的两个装备 id。
 var forge_cache: Dictionary = {}
+## 待选装备奖励队列：{source, rarity, options, skip_gold}。
+var pending_rewards: Array[Dictionary] = []
+## 普通掉落保底：连续打赢没掉的场数。
+var drop_dry: int = 0
+## 第 2 段 Boss 战败欠的深渊核心。
+var core_owed: bool = false
+## 装备商店货架：{id, cost, sold}。
+var gear_shop: Array[Dictionary] = []
+## 进店结算明细（只给界面显示）：{interest, gold, xp}。
+var gear_visit: Dictionary = {}
 ## 狩猎积分簿：签约标记、本局累计积分、已领到第几档（旧存档缺字段按没签处理）。
 var hunt_ledger_signed: bool = false
 var hunt_points: int = 0
@@ -119,6 +125,11 @@ func reset() -> void:
 	relics.clear()
 	abyss_cores = 0
 	forge_cache.clear()
+	pending_rewards.clear()
+	drop_dry = 0
+	core_owed = false
+	gear_shop.clear()
+	gear_visit = {}
 	hunt_ledger_signed = false
 	hunt_points = 0
 	hunt_reward_tier = 0
@@ -257,12 +268,19 @@ func interest_income() -> int:
 	return mini(Economy.INTEREST_CAP, (gold / per) * Economy.INTEREST_STEP)
 
 
-## 准备 → 战斗；只有 PREPARE 且未出局才能开战。
+## 准备 → 战斗；只有 PREPARE 且未出局才能开战；装备商店里不能开战。
 func begin_battle() -> bool:
 	if phase != Phase.PREPARE or defeated:
 		return false
+	if is_gear_shop():
+		return false
 	phase = Phase.BATTLE
 	return true
+
+
+## 是否正在装备商店里（准备阶段且当前选项是商店）。
+func is_gear_shop() -> bool:
+	return phase == Phase.PREPARE and str(current_option().get("type", "")) == RunRoute.TYPE_SHOP
 
 
 ## 战斗结束结算：利息 + 基础收入 + 事件金币 + 保险赔付 + 节点经验。
@@ -289,8 +307,64 @@ func settle_round(win: bool, node_type: String = "battle", reward_gold: int = 0)
 		add_node_xp()
 	phase = Phase.GAME_OVER if defeated else Phase.SETTLE
 	var equip_reward := ""
-	if win and (node_type == "battle" or node_type == "boss"):
-		equip_reward = grant_random_basic_equipment()
+	var extra_equips: Array = []
+	var cores := 0
+	var reward_choices := 0
+	if run_flow:
+		var option := current_option()
+		var opt_type := str(option.get("type", node_type))
+		var tier := str(option.get("tier", ""))
+		if opt_type == RunRoute.TYPE_BOSS:
+			if win:
+				if RunRoute.next_cell(stage, cell) != Vector2i.ZERO:
+					if stage == 1:
+						_add_reward("boss", "优质")
+						reward_choices += 1
+						inventory.append(GearRules.PROTO_ID)
+						extra_equips.append(GearRules.PROTO_ID)
+					elif stage == 2:
+						_add_reward("boss", "传说")
+						reward_choices += 1
+						abyss_cores += 1
+						cores += 1
+			elif stage == 2 and not defeated and RunRoute.next_cell(stage, cell) != Vector2i.ZERO:
+				core_owed = true
+		elif opt_type == RunRoute.TYPE_BATTLE and tier == RunRoute.TIER_ELITE:
+			if win:
+				_add_reward("elite", "优质")
+				reward_choices += 1
+				if stage == 2 or stage == 3:
+					if rng.randi_range(1, 100) <= Economy.GEAR_ELITE_PROTO_PCT:
+						inventory.append(GearRules.PROTO_ID)
+						extra_equips.append(GearRules.PROTO_ID)
+				if core_owed:
+					abyss_cores += 1
+					cores += 1
+					core_owed = false
+		elif win and opt_type == RunRoute.TYPE_BATTLE \
+				and (tier == RunRoute.TIER_NORMAL or tier == RunRoute.TIER_HARD):
+			var dropped := false
+			if drop_dry >= Economy.GEAR_NORMAL_DROP_PITY:
+				dropped = true
+			else:
+				dropped = rng.randi_range(1, 100) <= Economy.GEAR_NORMAL_DROP_PCT
+			if dropped:
+				drop_dry = 0
+				var reward_id := ""
+				if rng.randi_range(1, 100) <= Economy.GEAR_DROP_BASIC_PCT:
+					var basics := GearRules.basics()
+					if not basics.is_empty():
+						reward_id = basics[rng.randi_range(0, basics.size() - 1)]
+				else:
+					reward_id = GearRules.PROTO_ID
+				if reward_id != "":
+					inventory.append(reward_id)
+					equip_reward = reward_id
+			else:
+				drop_dry += 1
+	else:
+		if win and (node_type == "battle" or node_type == "boss"):
+			equip_reward = grant_random_basic_equipment()
 	last_settle = {
 		"round": round_before,
 		"win": win,
@@ -309,13 +383,30 @@ func settle_round(win: bool, node_type: String = "battle", reward_gold: int = 0)
 		"defeated": defeated,
 		"phase": phase,
 		"equip_reward": equip_reward,
+		"extra_equips": extra_equips,
+		"cores": cores,
+		"reward_choices": reward_choices,
 	}
 	return last_settle
 
 
-## 结算 → 下一回合准备；出局后不可推进。
+func _add_reward(source: String, rarity: String) -> void:
+	var pool: Array[String] = GearRules.all_of("quality" if rarity == "优质" else "legend")
+	var order := _school_order()
+	var options := GearRules.pick_three(pool, [], order, rng)
+	pending_rewards.append({
+		"source": source,
+		"rarity": rarity,
+		"options": options,
+		"skip_gold": Economy.GEAR_REWARD_SKIP_GOLD,
+	})
+
+
+## 结算 → 下一回合准备；出局后或还有待选奖励时不可推进。
 func advance_round() -> bool:
 	if phase != Phase.SETTLE:
+		return false
+	if not pending_rewards.is_empty():
 		return false
 	phase = Phase.PREPARE
 	return true
@@ -343,7 +434,7 @@ func enter_node() -> void:
 	phase = Phase.CHOOSE
 
 
-## 选定一个选项（只能选一次）；战斗/ Boss 进入准备阶段。
+## 选定一个选项（只能选一次）；战斗/ Boss 进入准备阶段，商店当场结算并生成货架。
 func choose_option(i: int) -> bool:
 	if phase != Phase.CHOOSE or route_pick != -1:
 		return false
@@ -351,6 +442,10 @@ func choose_option(i: int) -> bool:
 		return false
 	var option: Dictionary = route_options[i]
 	var type := str(option.get("type", ""))
+	if type == RunRoute.TYPE_SHOP:
+		route_pick = i
+		_enter_gear_shop()
+		return true
 	if type != RunRoute.TYPE_BATTLE and type != RunRoute.TYPE_BOSS:
 		push_error("[RunState] 还没做的选项类型：%s" % type)
 		return false
@@ -366,26 +461,30 @@ func current_option() -> Dictionary:
 	return route_options[route_pick]
 
 
-## 离开当前节点（只允许在结算后）：更新上一场类别，走到下一格或结束本局。
+## 离开当前节点（只允许在结算后，且没有待选奖励）：更新上一场类别，走到下一格或结束本局。
 func leave_node() -> bool:
 	if phase != Phase.SETTLE:
+		return false
+	if not pending_rewards.is_empty():
 		return false
 	var option := current_option()
 	var type := str(option.get("type", ""))
 	if type == RunRoute.TYPE_BATTLE or type == RunRoute.TYPE_BOSS:
 		var enc := RunRoute.encounter(str(option.get("encounter", "")))
 		last_theme = str(enc.get("theme", ""))
+	var won := bool(last_settle.get("win", false))
+	return _walk_after_node(type == RunRoute.TYPE_BOSS and won)
+
+
+## 走到下一格或结束；Boss 打赢为通关，其余为 STAGE_END。leave_node / leave_gear_shop 共用。
+func _walk_after_node(boss_win: bool) -> bool:
 	var next := RunRoute.next_cell(stage, cell)
 	if next != Vector2i.ZERO:
 		stage = next.x
 		cell = next.y
 		enter_node()
 		return true
-	var won := bool(last_settle.get("win", false))
-	if type == RunRoute.TYPE_BOSS and won:
-		phase = Phase.CLEARED
-	else:
-		phase = Phase.STAGE_END
+	phase = Phase.CLEARED if boss_win else Phase.STAGE_END
 	return true
 
 
@@ -791,46 +890,14 @@ func _remove_one_from_inventory(eqp_id: String) -> bool:
 	return true
 
 
-## 每场战斗胜利 / 开局奖励：随机 1 件基础装备进背包，返回装备 id。
+## 每场战斗胜利 / 开局奖励：随机 1 件基础装备进背包，返回装备 id（不含转职原型）。
 func grant_random_basic_equipment() -> String:
-	var basics: Array[String] = []
-	for row: Variant in RuleData.table("equipment"):
-		if not (row is Dictionary):
-			continue
-		var r: Dictionary = row
-		if str(r.get("rarity", "")).strip_edges() == "基础":
-			var rid := str(r.get("id", ""))
-			if rid != "":
-				basics.append(rid)
+	var basics := GearRules.basics()
 	if basics.is_empty():
 		return ""
 	var pick := basics[rng.randi_range(0, basics.size() - 1)]
 	inventory.append(pick)
 	return pick
-
-
-## 某基础装备对应的优质候选（最多 3 个；候选按 rng 决定并保留，刷新才重掷）。
-## refresh=true 时花 10 金重掷（金币不足失败不扣钱也不重掷）。
-func forge_options(base_id: String, refresh: bool = false) -> Array[String]:
-	if refresh:
-		if not spend(FORGE_REFRESH_COST):
-			return forge_options(base_id, false)
-		forge_cache.erase(base_id)
-	if forge_cache.has(base_id):
-		return _to_string_array(forge_cache[base_id])
-	var rolled := _roll_forge_options(base_id)
-	forge_cache[base_id] = rolled.duplicate()
-	return rolled
-
-
-## 候选多于一屏时刷新才有意义。
-func can_refresh_forge(base_id: String) -> bool:
-	return _forge_pool(base_id).size() > FORGE_OPTION_COUNT
-
-
-## 刷新候选：花 10 金重掷（金币不足失败不扣钱也不重掷）。
-func refresh_forge_options(base_id: String) -> Array[String]:
-	return forge_options(base_id, true)
 
 
 func _to_string_array(raw: Variant) -> Array[String]:
@@ -839,65 +906,6 @@ func _to_string_array(raw: Variant) -> Array[String]:
 		for v: Variant in raw:
 			out.append(str(v))
 	return out
-
-
-func _forge_pool(base_id: String) -> Array[String]:
-	var pool: Array[String] = []
-	for row: Variant in RuleData.table("equipment"):
-		if not (row is Dictionary):
-			continue
-		var r: Dictionary = row
-		if str(r.get("rarity", "")).strip_edges() != "优质":
-			continue
-		if str(r.get("forge_from", "")).strip_edges() != base_id:
-			continue
-		var rid := str(r.get("id", ""))
-		if rid != "":
-			pool.append(rid)
-	return pool
-
-
-func _roll_forge_options(base_id: String) -> Array[String]:
-	var pool := _forge_pool(base_id)
-	if pool.size() <= FORGE_OPTION_COUNT:
-		return pool
-	var active := _active_synergy_names()
-	var match_pool: Array[String] = []
-	var generic_pool: Array[String] = []
-	for id: String in pool:
-		var r := _equip_row(id)
-		var text := "%s|%s|%s|%s" % [
-			str(r.get("tags", "")), str(r.get("effect_zh", "")),
-			str(r.get("name_zh", "")), str(r.get("note", "")),
-		]
-		var matched := false
-		for syn_name: String in active:
-			if syn_name != "" and text.contains(syn_name):
-				matched = true
-				break
-		if matched:
-			match_pool.append(id)
-		var tags := str(r.get("tags", "")).strip_edges()
-		if tags == "" or text.contains("通用"):
-			generic_pool.append(id)
-	var picked: Array[String] = []
-	if not match_pool.is_empty():
-		picked.append(match_pool[rng.randi_range(0, match_pool.size() - 1)])
-	var generic_left: Array[String] = []
-	for id: String in generic_pool:
-		if not picked.has(id):
-			generic_left.append(id)
-	if not generic_left.is_empty():
-		picked.append(generic_left[rng.randi_range(0, generic_left.size() - 1)])
-	var remaining: Array[String] = []
-	for id: String in pool:
-		if not picked.has(id):
-			remaining.append(id)
-	while picked.size() < FORGE_OPTION_COUNT and not remaining.is_empty():
-		var idx := rng.randi_range(0, remaining.size() - 1)
-		picked.append(remaining[idx])
-		remaining.remove_at(idx)
-	return picked
 
 
 func _active_synergy_names() -> Array[String]:
@@ -917,156 +925,536 @@ func _active_synergy_names() -> Array[String]:
 	return out
 
 
-## 优质锻造：消耗 1 件基础 + 40 金，从当前三选一候选里选 1 件；失败不扣任何东西。
-## option 可为候选 id、候选下标（int）或空串（取第一个候选）。
-func forge_quality(base_id: String, option: Variant = "") -> bool:
-	var options := forge_options(base_id)
-	if options.is_empty():
-		return false
-	var chosen := ""
-	if option is int or option is float:
-		var idx := int(option)
-		if idx < 0 or idx >= options.size():
-			return false
-		chosen = options[idx]
-	elif option is String:
-		chosen = str(option)
-	else:
-		return false
-	if chosen == "":
-		chosen = options[0]
-	if not options.has(chosen):
-		return false
-	if _inventory_count(base_id) <= 0:
-		return false
-	if not can_afford(FORGE_QUALITY_COST):
-		return false
-	_remove_one_from_inventory(base_id)
-	spend(FORGE_QUALITY_COST)
-	inventory.append(chosen)
-	return true
+## 当前激活羁绊（带人数），供 school_order 汇总。
+func _active_synergy_entries() -> Array:
+	var out: Array = []
+	if board.is_empty():
+		return out
+	var units: Array = []
+	for snap: Variant in board:
+		if snap is Dictionary:
+			units.append(snap)
+	var active := SynergyCalculator.active(
+		units, RuleData.table("synergies"), RuleData.table("characters"))
+	for s: Dictionary in active:
+		if str(s.get("name_zh", "")).strip_edges() != "":
+			out.append(s)
+	return out
 
 
-## 传说锻造：指定 2 件优质 + 80 金，合出 forge_from 匹配的传说；失败不扣任何东西。
-## 支持 forge_legend(id_a, id_b) / forge_legend([id_a, id_b]) / forge_legend(legend_id) /
-## forge_legend(legend_id, id_a, id_b)。
-func forge_legend(a: Variant, b: Variant = "", c: Variant = "") -> bool:
-	var id_a := ""
-	var id_b := ""
-	var target_id := ""
-	if a is Array:
-		var arr: Array = a
-		if arr.size() != 2:
-			return false
-		id_a = str(arr[0])
-		id_b = str(arr[1])
-	elif c is String and str(c) != "":
-		target_id = str(a)
-		id_a = str(b)
-		id_b = str(c)
-	elif b is String and str(b) != "":
-		id_a = str(a)
-		id_b = str(b)
-	elif a is String and str(a) != "":
-		target_id = str(a)
-	else:
-		return false
-	if target_id != "":
-		var trow := _equip_row(target_id)
-		if trow.is_empty() or str(trow.get("rarity", "")).strip_edges() != "传说":
-			return false
-		var forge := str(trow.get("forge_from", "")).strip_edges()
-		var tokens: Array[String] = []
-		for token: String in forge.split("|"):
-			var t := token.strip_edges()
-			if t != "":
-				tokens.append(t)
-		if tokens.size() != 2:
-			return false
-		if id_a == "" and id_b == "":
-			id_a = tokens[0]
-			id_b = tokens[1]
-		else:
-			var matches := (tokens[0] == id_a and tokens[1] == id_b) or (tokens[0] == id_b and tokens[1] == id_a)
-			if not matches:
-				return false
-	if id_a == "" or id_b == "":
-		return false
-	if not can_afford(FORGE_LEGEND_COST):
-		return false
-	var need := {}
-	need[id_a] = 1
-	need[id_b] = int(need.get(id_b, 0)) + 1
-	for eqp_id: String in need:
-		if _inventory_count(eqp_id) < int(need[eqp_id]):
-			return false
-	var recipe := _find_legend_recipe(id_a, id_b)
-	if recipe == "" or (target_id != "" and recipe != target_id):
-		return false
-	_remove_one_from_inventory(id_a)
-	_remove_one_from_inventory(id_b)
-	spend(FORGE_LEGEND_COST)
-	inventory.append(recipe)
-	return true
+## 背包 + 棋盘快照 equips + 备战席单位 equips。
+func _owned_equipment_ids() -> Array[String]:
+	var out: Array[String] = []
+	for id: String in inventory:
+		out.append(id)
+	for snap: Variant in board:
+		if not (snap is Dictionary):
+			continue
+		var raw_eq: Variant = (snap as Dictionary).get("equips", [])
+		if raw_eq is Array:
+			for v: Variant in (raw_eq as Array):
+				var sid := str(v)
+				if sid != "":
+					out.append(sid)
+	for entry: Variant in bench:
+		if not (entry is Dictionary):
+			continue
+		var raw_unit: Variant = (entry as Dictionary).get("unit", null)
+		var raw_eq: Variant = null
+		if raw_unit is BattleUnit:
+			raw_eq = (raw_unit as BattleUnit).equips
+		elif raw_unit is Dictionary:
+			raw_eq = (raw_unit as Dictionary).get("equips", [])
+		if raw_eq is Array:
+			for v: Variant in (raw_eq as Array):
+				var sid := str(v)
+				if sid != "":
+					out.append(sid)
+	return out
 
 
-func _find_legend_recipe(id_a: String, id_b: String) -> String:
-	for row: Variant in RuleData.table("equipment"):
-		if not (row is Dictionary):
-			continue
-		var r: Dictionary = row
-		if str(r.get("rarity", "")).strip_edges() != "传说":
-			continue
-		var forge := str(r.get("forge_from", "")).strip_edges()
-		if forge == "":
-			continue
-		var tokens: Array[String] = []
-		for token: String in forge.split("|"):
-			var t := token.strip_edges()
-			if t != "":
-				tokens.append(t)
-		if tokens.size() != 2:
-			continue
-		if (tokens[0] == id_a and tokens[1] == id_b) or (tokens[0] == id_b and tokens[1] == id_a):
-			return str(r.get("id", ""))
+func _school_order() -> Array[String]:
+	return GearRules.school_order(_active_synergy_entries(), _owned_equipment_ids())
+
+
+# ---------------------------------------------------------------------------
+# 装备获取：奖励队列 / 新锻造 / 装备商店
+# ---------------------------------------------------------------------------
+
+## 领取队首奖励的第 i 件并出队；越界返回空串且不改状态。
+func claim_reward(i: int) -> String:
+	if pending_rewards.is_empty():
+		return ""
+	var reward: Dictionary = pending_rewards[0]
+	var raw_options: Variant = reward.get("options", [])
+	if not (raw_options is Array):
+		return ""
+	var options: Array = raw_options
+	if i < 0 or i >= options.size():
+		return ""
+	var id := str(options[i])
+	pending_rewards.remove_at(0)
+	inventory.append(id)
+	return id
+
+
+## 跳过队首奖励并出队，加 skip_gold 金；没有奖励返回 0。
+func skip_reward() -> int:
+	if pending_rewards.is_empty():
+		return 0
+	var reward: Dictionary = pending_rewards[0]
+	pending_rewards.remove_at(0)
+	var amount := maxi(0, int(reward.get("skip_gold", Economy.GEAR_REWARD_SKIP_GOLD)))
+	gold += amount
+	return amount
+
+
+func _pair_key(a: String, b: String) -> String:
+	return (a + "+" + b) if a <= b else (b + "+" + a)
+
+
+func _pair_cost(kind: String) -> int:
+	match kind:
+		"quality":
+			return Economy.GEAR_QUALITY_COST
+		"legend":
+			return Economy.GEAR_LEGEND_COST
+		"transform":
+			return Economy.GEAR_TRANSFORM_COST
+	return -1
+
+
+func _pair_inventory_reason(a: String, b: String) -> String:
+	if a == b:
+		if _inventory_count(a) < 2:
+			return "背包里需要 2 件这件装备"
+		return ""
+	if _inventory_count(a) < 1 or _inventory_count(b) < 1:
+		return "材料不在背包里"
 	return ""
 
 
-## 神话锻造：1 件传说 + 1 深渊核心 + 120 金；失败不扣任何东西。
-func forge_mythic(legend_id: String = "", mythic_id: String = "") -> bool:
-	if legend_id == "":
-		for eqp_id: String in inventory:
-			var row := _equip_row(eqp_id)
-			if str(row.get("rarity", "")).strip_edges() == "传说":
-				legend_id = eqp_id
-				break
-	if legend_id == "":
+## 新锻造配对检查：种类 → 背包里真有（相同要 2 件）→ 金币。成功返回 ""。
+func pair_check(a: String, b: String) -> String:
+	var kind := GearRules.pair_kind(a, b)
+	if kind == "":
+		return GearRules.pair_reason(a, b)
+	var inv_reason := _pair_inventory_reason(a, b)
+	if inv_reason != "":
+		return inv_reason
+	var cost := _pair_cost(kind)
+	if cost < 0 or not can_afford(cost):
+		return "金币不足"
+	return ""
+
+
+func _pair_material_pools(a: String, b: String) -> Array:
+	var kind := GearRules.pair_kind(a, b)
+	if kind == "quality":
+		return [GearRules.qualities_of_base(a), GearRules.qualities_of_base(b)]
+	if kind == "legend":
+		return [
+			GearRules.legends_of_school(GearRules.school_of(a)),
+			GearRules.legends_of_school(GearRules.school_of(b)),
+		]
+	return []
+
+
+func _roll_pair_options(a: String, b: String) -> Array[String]:
+	var pool := GearRules.pair_pool(a, b)
+	var material_pools := _pair_material_pools(a, b)
+	return GearRules.pick_three(pool, material_pools, _school_order(), rng)
+
+
+## 当前配对的候选；只在种类对、材料在背包时出候选。转职直接给该基础的全部转职。
+func pair_options(a: String, b: String) -> Array[String]:
+	var kind := GearRules.pair_kind(a, b)
+	if kind == "":
+		return []
+	if _pair_inventory_reason(a, b) != "":
+		return []
+	if kind == "transform":
+		var basic_id := b if GearRules.tier_of(a) == "proto" else a
+		return GearRules.transforms_of_base(basic_id)
+	var key := _pair_key(a, b)
+	if forge_cache.has(key):
+		return _to_string_array(forge_cache[key])
+	var rolled := _roll_pair_options(a, b)
+	forge_cache[key] = rolled.duplicate()
+	return rolled
+
+
+## 当前配对的锻造价格；无效配对返回 -1。
+func pair_cost(a: String, b: String) -> int:
+	return _pair_cost(GearRules.pair_kind(a, b))
+
+
+## 候选池多于 3 件才能刷新；转职永远不能刷新。
+func can_refresh_pair(a: String, b: String) -> bool:
+	if GearRules.pair_kind(a, b) == "transform":
 		return false
-	var target := mythic_id
-	if target == "":
-		for row: Variant in RuleData.table("equipment"):
-			if row is Dictionary and str((row as Dictionary).get("rarity", "")).strip_edges() == "神话":
-				target = str((row as Dictionary).get("id", ""))
-				break
-	if target == "":
-		return false
-	var mythic_row := _equip_row(target)
-	if mythic_row.is_empty() or str(mythic_row.get("rarity", "")).strip_edges() != "神话":
-		return false
-	var legend_row := _equip_row(legend_id)
-	if legend_row.is_empty() or str(legend_row.get("rarity", "")).strip_edges() != "传说":
-		return false
-	if _inventory_count(legend_id) <= 0:
-		return false
+	return GearRules.pair_pool(a, b).size() > 3
+
+
+## 花 10 金重抽；尽量不给出和刚才完全相同的 3 件（最多重抽 8 次）。
+func refresh_pair(a: String, b: String) -> String:
+	var kind := GearRules.pair_kind(a, b)
+	if kind == "":
+		return GearRules.pair_reason(a, b)
+	if kind == "transform" or not can_refresh_pair(a, b):
+		return "这个配方不能刷新"
+	var inv_reason := _pair_inventory_reason(a, b)
+	if inv_reason != "":
+		return inv_reason
+	if not can_afford(Economy.GEAR_REFRESH_COST):
+		return "金币不足"
+	var key := _pair_key(a, b)
+	var old_options := pair_options(a, b)
+	spend(Economy.GEAR_REFRESH_COST)
+	var pool := GearRules.pair_pool(a, b)
+	var material_pools := _pair_material_pools(a, b)
+	var order := _school_order()
+	var old_sorted := old_options.duplicate()
+	old_sorted.sort()
+	var rolled: Array[String] = []
+	for _attempt: int in 8:
+		rolled = GearRules.pick_three(pool, material_pools, order, rng)
+		var new_sorted := rolled.duplicate()
+		new_sorted.sort()
+		if new_sorted != old_sorted:
+			break
+	forge_cache[key] = rolled.duplicate()
+	return ""
+
+
+## 确认锻造一对材料；choice 必须在候选里。成功后扣材料/金币、进背包并删这对缓存。
+func forge_pair(a: String, b: String, choice: String) -> String:
+	var check := pair_check(a, b)
+	if check != "":
+		return check
+	var kind := GearRules.pair_kind(a, b)
+	var key := _pair_key(a, b)
+	var had_cache := forge_cache.has(key)
+	var cached_before: Variant = forge_cache.get(key, null)
+	var rng_before := rng.state
+	var options := pair_options(a, b)
+	if not options.has(choice):
+		rng.state = rng_before
+		if had_cache:
+			forge_cache[key] = cached_before
+		else:
+			forge_cache.erase(key)
+		return "候选里没有这件装备"
+	_remove_one_from_inventory(a)
+	_remove_one_from_inventory(b)
+	spend(_pair_cost(kind))
+	inventory.append(choice)
+	forge_cache.erase(key)
+	return ""
+
+
+## 8 顶王冠全给，对得上 school_order 的在前，其余按表里顺序。
+func crown_options() -> Array[String]:
+	var all_crowns := GearRules.crowns()
+	var out: Array[String] = []
+	for school: String in _school_order():
+		for id: String in all_crowns:
+			if GearRules.school_of(id) == school and not out.has(id):
+				out.append(id)
+	for id: String in all_crowns:
+		if not out.has(id):
+			out.append(id)
+	return out
+
+
+## 王冠锻造检查；成功返回 ""，失败返回中文原因且不改状态。
+func crown_check(legend_id: String, crown_id: String) -> String:
+	if GearRules.tier_of(legend_id) == "transform":
+		return "转职装备不能做王冠"
+	if GearRules.tier_of(legend_id) != "legend":
+		return "只能用传说装备做王冠"
+	if GearRules.tier_of(crown_id) != "mythic":
+		return "只能锻造王冠"
+	if _inventory_count(legend_id) < 1:
+		return "背包里没有这件传说装备"
 	if abyss_cores < 1:
-		return false
-	if not can_afford(FORGE_MYTHIC_COST):
-		return false
+		return "缺少深渊核心"
+	if not can_afford(Economy.GEAR_CROWN_COST):
+		return "金币不足"
+	return ""
+
+
+## 王冠锻造：传说 1 件 + 核心 1 个 + 120 金；失败不改任何状态。
+func forge_crown(legend_id: String, crown_id: String) -> String:
+	var reason := crown_check(legend_id, crown_id)
+	if reason != "":
+		return reason
 	_remove_one_from_inventory(legend_id)
 	abyss_cores -= 1
-	spend(FORGE_MYTHIC_COST)
-	inventory.append(target)
-	return true
+	spend(Economy.GEAR_CROWN_COST)
+	inventory.append(crown_id)
+	return ""
+
+
+func _enter_gear_shop() -> void:
+	var interest := interest_income()
+	var base_gold := Economy.GEAR_SHOP_GOLD
+	gold += interest + base_gold
+	add_exp(Economy.GEAR_SHOP_XP)
+	gear_visit = {
+		"interest": interest,
+		"gold": base_gold,
+		"xp": Economy.GEAR_SHOP_XP,
+	}
+	_roll_gear_shop()
+	phase = Phase.PREPARE
+
+
+func _gear_shop_cost(id: String) -> int:
+	match GearRules.tier_of(id):
+		"basic":
+			return Economy.GEAR_SHOP_BASIC_COST
+		"proto":
+			return Economy.GEAR_SHOP_PROTO_COST
+		"quality":
+			return Economy.GEAR_SHOP_QUALITY_COST
+	return 0
+
+
+## 重抽第 7~12 格：5 件互不相同的优质（至少 2 件对上阵容）+ 第 12 格。
+func _roll_gear_shop_tail() -> void:
+	while gear_shop.size() > 6:
+		gear_shop.pop_back()
+	var order := _school_order()
+	var top_school := str(order[0]) if not order.is_empty() else ""
+	var all_q := GearRules.all_of("quality")
+	var match_q: Array[String] = []
+	if top_school != "":
+		for qid: String in all_q:
+			if GearRules.school_of(qid) == top_school:
+				match_q.append(qid)
+	var used: Dictionary = {}
+	var picked: Array[String] = []
+	var want_match := mini(2, match_q.size())
+	for _i in want_match:
+		var cands: Array[String] = []
+		for qid: String in match_q:
+			if not used.has(qid):
+				cands.append(qid)
+		if cands.is_empty():
+			break
+		var chosen := cands[rng.randi_range(0, cands.size() - 1)]
+		used[chosen] = true
+		picked.append(chosen)
+	while picked.size() < 5:
+		var rest: Array[String] = []
+		for qid: String in all_q:
+			if not used.has(qid):
+				rest.append(qid)
+		if rest.is_empty():
+			break
+		var chosen2 := rest[rng.randi_range(0, rest.size() - 1)]
+		used[chosen2] = true
+		picked.append(chosen2)
+	for qid2: String in picked:
+		gear_shop.append({"id": qid2, "cost": _gear_shop_cost(qid2), "sold": false})
+	var slot_id := ""
+	if rng.randi_range(1, 100) <= Economy.GEAR_SHOP_PROTO_PCT:
+		slot_id = GearRules.PROTO_ID
+	else:
+		var left: Array[String] = []
+		for qid3: String in all_q:
+			if not used.has(qid3):
+				left.append(qid3)
+		if left.is_empty():
+			slot_id = GearRules.PROTO_ID
+		else:
+			slot_id = left[rng.randi_range(0, left.size() - 1)]
+	if slot_id != "":
+		gear_shop.append({"id": slot_id, "cost": _gear_shop_cost(slot_id), "sold": false})
+
+
+## 新货架 12 格：前 6 格固定 6 基础，后 6 格按流派/随机规则。
+func _roll_gear_shop() -> void:
+	gear_shop.clear()
+	for bid: String in GearRules.basics():
+		gear_shop.append({"id": bid, "cost": _gear_shop_cost(bid), "sold": false})
+	_roll_gear_shop_tail()
+
+
+## 买货架第 i 件；失败返回中文原因且不改状态。
+func buy_gear(i: int) -> String:
+	if not is_gear_shop():
+		return "不在装备商店"
+	if i < 0 or i >= gear_shop.size():
+		return "没有这件商品"
+	var item: Dictionary = gear_shop[i]
+	if bool(item.get("sold", false)):
+		return "这件已经买过了"
+	var cost := int(item.get("cost", 0))
+	if not can_afford(cost):
+		return "金币不足"
+	spend(cost)
+	item["sold"] = true
+	gear_shop[i] = item
+	inventory.append(str(item.get("id", "")))
+	return ""
+
+
+## 刷新：12 格货架保留第 1~6 格，只重抽第 7~12 格；旧 4 格存档刷新后变新 12 格。
+func refresh_gear_shop() -> String:
+	if not is_gear_shop():
+		return "不在装备商店"
+	if not can_afford(Economy.GEAR_SHOP_REFRESH_COST):
+		return "金币不足"
+	spend(Economy.GEAR_SHOP_REFRESH_COST)
+	if gear_shop.size() == Economy.GEAR_SHOP_SLOTS:
+		_roll_gear_shop_tail()
+	else:
+		_roll_gear_shop()
+	return ""
+
+
+func gear_sell_price(id: String) -> int:
+	match GearRules.tier_of(id):
+		"basic":
+			return Economy.GEAR_SELL_BASIC
+		"proto":
+			return Economy.GEAR_SELL_PROTO
+		"quality":
+			return Economy.GEAR_SELL_QUALITY
+		"legend":
+			return Economy.GEAR_SELL_LEGEND
+		"transform":
+			return Economy.GEAR_SELL_TRANSFORM
+		"mythic":
+			return Economy.GEAR_SELL_CROWN
+	return 0
+
+
+## 商店“我的装备”列表：背包在前，随后棋盘快照、备战席身上穿戴的装备。
+func gear_sale_entries() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for i in inventory.size():
+		var inv_id := str(inventory[i])
+		out.append({"id": inv_id, "price": gear_sell_price(inv_id), "where": "inventory", "inv_index": i})
+	var char_rows: Dictionary = RuleData.index("characters")
+	for bi in board.size():
+		var snap_raw: Variant = board[bi]
+		if not (snap_raw is Dictionary):
+			continue
+		var snap: Dictionary = snap_raw
+		var eqs_raw: Variant = snap.get("equips", [])
+		if not (eqs_raw is Array):
+			continue
+		var wearer := ""
+		var cid := str(snap.get("id", ""))
+		var crow: Variant = char_rows.get(cid, {})
+		if crow is Dictionary:
+			wearer = str((crow as Dictionary).get("name_zh", cid))
+		else:
+			wearer = cid
+		for ei in (eqs_raw as Array).size():
+			var bid := str((eqs_raw as Array)[ei])
+			if bid != "":
+				out.append({"id": bid, "price": gear_sell_price(bid), "where": "board",
+					"board_index": bi, "equip_index": ei, "wearer": wearer})
+	for si in bench.size():
+		var entry_raw: Variant = bench[si]
+		if not (entry_raw is Dictionary):
+			continue
+		var entry: Dictionary = entry_raw
+		var unit_raw: Variant = entry.get("unit", null)
+		var eq_list: Array = []
+		var wearer_b := str(entry.get("name", ""))
+		if unit_raw is BattleUnit:
+			var bu: BattleUnit = unit_raw
+			eq_list = bu.equips
+			if wearer_b == "":
+				wearer_b = bu.id
+		elif unit_raw is Dictionary:
+			var ud: Dictionary = unit_raw
+			var eq_raw: Variant = ud.get("equips", [])
+			if eq_raw is Array:
+				eq_list = eq_raw as Array
+			if wearer_b == "":
+				wearer_b = str(ud.get("id", ""))
+		for ei2 in eq_list.size():
+			var bid2 := str(eq_list[ei2])
+			if bid2 != "":
+				out.append({"id": bid2, "price": gear_sell_price(bid2), "where": "bench",
+					"bench_index": si, "equip_index": ei2, "wearer": wearer_b})
+	return out
+
+
+## 卖掉装备：只在装备商店；装备可从角色身上取下，所以棋盘/备战席的也直接卖。
+func sell_gear(index: int) -> String:
+	if not is_gear_shop():
+		return "不在装备商店"
+	var entries := gear_sale_entries()
+	if index < 0 or index >= entries.size():
+		return "没有这件装备"
+	var e: Dictionary = entries[index]
+	var id := str(e.get("id", ""))
+	var price := gear_sell_price(id)
+	if price <= 0:
+		return "这件不能卖"
+	match str(e.get("where", "")):
+		"inventory":
+			var inv_i := int(e.get("inv_index", -1))
+			if inv_i < 0 or inv_i >= inventory.size() or inventory[inv_i] != id:
+				return "没有这件装备"
+			inventory.remove_at(inv_i)
+		"board":
+			var bi := int(e.get("board_index", -1))
+			var ei := int(e.get("equip_index", -1))
+			if bi < 0 or bi >= board.size() or not (board[bi] is Dictionary):
+				return "没有这件装备"
+			var bsnap: Dictionary = board[bi]
+			var beqs_raw: Variant = bsnap.get("equips", [])
+			if not (beqs_raw is Array):
+				return "没有这件装备"
+			var beqs: Array = beqs_raw
+			if ei < 0 or ei >= beqs.size() or str(beqs[ei]) != id:
+				return "没有这件装备"
+			beqs.remove_at(ei)
+		"bench":
+			var si := int(e.get("bench_index", -1))
+			var ei2 := int(e.get("equip_index", -1))
+			if si < 0 or si >= bench.size() or not (bench[si] is Dictionary):
+				return "没有这件装备"
+			var bentry: Dictionary = bench[si]
+			var bu_raw: Variant = bentry.get("unit", null)
+			if bu_raw is BattleUnit:
+				var bu2: BattleUnit = bu_raw
+				if ei2 < 0 or ei2 >= bu2.equips.size() or bu2.equips[ei2] != id:
+					return "没有这件装备"
+				bu2.equips.remove_at(ei2)
+			elif bu_raw is Dictionary:
+				var ud2: Dictionary = bu_raw
+				var ueq_raw: Variant = ud2.get("equips", [])
+				if not (ueq_raw is Array):
+					return "没有这件装备"
+				var ueqs: Array = ueq_raw
+				if ei2 < 0 or ei2 >= ueqs.size() or str(ueqs[ei2]) != id:
+					return "没有这件装备"
+				ueqs.remove_at(ei2)
+			else:
+				return "没有这件装备"
+		_:
+			return "没有这件装备"
+	gold += price
+	return ""
+
+
+## 离开装备商店：回合数 +1，清空货架和进店明细，走到下一格或结束。
+func leave_gear_shop() -> bool:
+	if not is_gear_shop():
+		return false
+	round_num += 1
+	gear_shop.clear()
+	gear_visit = {}
+	return _walk_after_node(false)
 
 
 ## 三合一：把 donor 单位的装备并到保留者；超出 3 件或违反限制的回背包。
@@ -1136,38 +1524,14 @@ func _grant_hunt_reward(step: int) -> Dictionary:
 		gain(HUNT_GOLD_REWARD)
 		return {"kind": "gold", "amount": HUNT_GOLD_REWARD}
 	if step == 1:
-		var eq := _roll_hunt_equipment("优质")
-		if eq != "":
-			inventory.append(eq)
-		return {"kind": "equipment", "rarity": "优质", "id": eq}
+		_add_reward("hunt", "优质")
+		return {"kind": "equipment", "rarity": "优质"}
 	if step == 2:
 		if not relics.has(HUNT_RELIC_ID):
 			relics.append(HUNT_RELIC_ID)
 		return {"kind": "relic", "id": HUNT_RELIC_ID}
-	var legend := _roll_hunt_equipment("传说")
-	if legend != "":
-		inventory.append(legend)
-	return {"kind": "equipment", "rarity": "传说", "id": legend}
-
-
-## 按本局随机源抽 1 件装备（无三选一界面时按本局随机种子给 1 件，走 rng 状态存档）。
-func _roll_hunt_equipment(rarity: String) -> String:
-	var pool: Array[String] = []
-	for row: Variant in RuleData.table("equipment"):
-		if not (row is Dictionary):
-			continue
-		var r: Dictionary = row
-		if str(r.get("rarity", "")).strip_edges() != rarity:
-			continue
-		var id := str(r.get("id", "")).strip_edges()
-		if id == "" or str(r.get("name_zh", "")).strip_edges() == "":
-			continue
-		if rarity == "传说" and str(r.get("grant_trait", "")).strip_edges() != "":
-			continue
-		pool.append(id)
-	if pool.is_empty():
-		return ""
-	return pool[rng.randi_range(0, pool.size() - 1)]
+	_add_reward("hunt", "传说")
+	return {"kind": "equipment", "rarity": "传说"}
 
 
 ## 出售单位：装备全部回背包。
@@ -1224,6 +1588,11 @@ func to_dict() -> Dictionary:
 		"relics": relics.duplicate(),
 		"abyss_cores": abyss_cores,
 		"forge_cache": forge_cache.duplicate(true),
+		"pending_rewards": pending_rewards.duplicate(true),
+		"drop_dry": drop_dry,
+		"core_owed": core_owed,
+		"gear_shop": gear_shop.duplicate(true),
+		"gear_visit": gear_visit.duplicate(true),
 		"hunt_ledger_signed": hunt_ledger_signed,
 		"hunt_points": hunt_points,
 		"hunt_reward_tier": hunt_reward_tier,
@@ -1319,7 +1688,44 @@ func from_dict(data: Dictionary) -> bool:
 	if saved_forge is Dictionary:
 		var fc: Dictionary = saved_forge
 		for k: Variant in fc:
-			forge_cache[str(k)] = _to_string_array(fc[k])
+			var key_text := str(k)
+			if not key_text.contains("+"):
+				continue
+			forge_cache[key_text] = _to_string_array(fc[k])
+	# 装备获取新字段（旧存档缺字段用默认值）
+	pending_rewards.clear()
+	var saved_rewards: Variant = data.get("pending_rewards", [])
+	if saved_rewards is Array:
+		for raw_reward: Variant in (saved_rewards as Array):
+			if not (raw_reward is Dictionary):
+				continue
+			var rw: Dictionary = raw_reward
+			pending_rewards.append({
+				"source": str(rw.get("source", "")),
+				"rarity": str(rw.get("rarity", "")),
+				"options": _to_string_array(rw.get("options", [])),
+				"skip_gold": int(rw.get("skip_gold", Economy.GEAR_REWARD_SKIP_GOLD)),
+			})
+	drop_dry = maxi(0, int(data.get("drop_dry", 0)))
+	core_owed = bool(data.get("core_owed", false))
+	gear_shop.clear()
+	var saved_gear_shop: Variant = data.get("gear_shop", [])
+	if saved_gear_shop is Array:
+		for raw_item: Variant in (saved_gear_shop as Array):
+			if not (raw_item is Dictionary):
+				continue
+			var it: Dictionary = raw_item
+			gear_shop.append({
+				"id": str(it.get("id", "")),
+				"cost": int(it.get("cost", 0)),
+				"sold": bool(it.get("sold", false)),
+			})
+	gear_visit = {}
+	var saved_visit: Variant = data.get("gear_visit", {})
+	if saved_visit is Dictionary:
+		var gv: Dictionary = saved_visit
+		for k: Variant in gv:
+			gear_visit[str(k)] = int(gv[k])
 	# 积分簿：旧存档缺字段按没签处理。
 	hunt_ledger_signed = bool(data.get("hunt_ledger_signed", false))
 	hunt_points = maxi(0, int(data.get("hunt_points", 0)))

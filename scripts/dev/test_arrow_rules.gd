@@ -276,8 +276,8 @@ func _test_data() -> void:
 		and str(q67.get("forge_from", "")) == "EQP_006" and str(q68.get("forge_from", "")) == "EQP_001"
 		and str(q69.get("forge_from", "")) == "EQP_006",
 		"EQP_062~069 data: rarities/costs/forge/grant_trait")
-	_check(RuleData.table("equipment").size() == 76 and RuleData.table("characters").size() == 52,
-		"data totals: 76 equipment / 52 characters")
+	_check(RuleData.table("equipment").size() == 77 and RuleData.table("characters").size() == 52,
+		"data totals: 77 equipment / 52 characters")
 	var rel: Dictionary = RuleData.index("relics").get("REL_012", {})
 	_check(str(rel.get("name_zh", "")) == "鹰羽箭筒" and str(rel.get("rarity", "")) == "传说"
 		and str(rel.get("effect_zh", "")).contains("9 支"),

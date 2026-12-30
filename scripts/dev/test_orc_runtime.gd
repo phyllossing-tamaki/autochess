@@ -197,8 +197,9 @@ func _run_tests() -> void:
 	for b: Variant in basics:
 		if not _has_inventory(str(b), 2):
 			inv_ok = false
-	_check(inv_ok and _scene._run.abyss_cores == 1 and _scene._run.inventory.size() == 19,
-		"warband trial: backpack has all 7 warband equips x1, basics x2 each, 1 core")
+	_check(inv_ok and _scene._run.abyss_cores == 1 and _scene._run.inventory.size() == 20
+		and _has_inventory(GearRules.PROTO_ID, 1),
+		"warband trial: backpack has all 7 warband equips x1, basics x2 each, 1 proto, 1 core")
 	_check(_scene._run.population_cap() == 10 and _scene._board_population() == 6,
 		"warband trial: Lv7 pop cap 10, board population 6")
 	_check(not _scene._card_by_id.has("TOK_GOBLIN") and not _scene._shop_pool.any(
@@ -383,7 +384,7 @@ func _run_tests() -> void:
 		and kn != null and kn.star == 2,
 		"goblin trial stars: 哥布林3★, 盾卫3★, 骑士2★")
 	_check(sguard != null and sguard.equips.has("EQP_033"),
-		"goblin trial: 3★ shieldguard carries EQP_033 战帮大旗")
+		"goblin trial: 3★ shieldguard carries EQP_033 兽人战旗")
 	_check(_scene._shop_pool.size() == 52 and _scene._card_by_id.has("CH_042")
 		and _scene._card_by_id.has("CH_043") and _scene._card_by_id.has("CH_044")
 		and _scene._card_by_id.has("CH_045") and _scene._card_by_id.has("CH_046")

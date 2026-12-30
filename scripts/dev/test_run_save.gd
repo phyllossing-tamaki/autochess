@@ -577,20 +577,30 @@ func test_shop_operations_and_roundtrip() -> void:
 	_check(knight != null and knight.x == to_cell.x and knight.y == to_cell.y, "mouse drag move board unit")
 	_file_matches_run(b, "mouse move")
 
-	# 9) 锻造（右键背包打开 → 检查候选已抽并已存 → 左键点第一项）
+	# 9) 锻造（右键 EQP_001 → 点 EQP_002 放第 2 格 → 候选已抽并已存 → 选中 + 确认）
+	b._run.inventory.append("EQP_002")
+	b._save_run()
 	var inv_pos := _inventory_cell_center(b, "EQP_001")
 	_click_battle(b, inv_pos, MOUSE_BUTTON_RIGHT)
-	_check(b._forge_open and b._run.forge_cache.has("EQP_001")
-		and not (b._run.forge_cache.get("EQP_001", []) as Array).is_empty(),
-		"open forge pre-rolls candidates")
+	_check(b._forge_open and b._forge_panel.material_ids()[0] == "EQP_001",
+		"right-click inventory opens forge with first material")
+	_click_battle(b, _inventory_cell_center(b, "EQP_002"))
+	_check(b._forge_panel.material_ids() == ["EQP_001", "EQP_002"]
+		and b._run.forge_cache.has("EQP_001+EQP_002")
+		and not (b._run.forge_cache.get("EQP_001+EQP_002", []) as Array).is_empty(),
+		"second material pre-rolls pair candidates")
 	_file_matches_run(b, "mouse open forge")
 	var forge_before_gold: int = b._run.gold
 	var inv_count_before: int = b._run.inventory.size()
-	_click_battle(b, b._forge_row_rect(0).get_center())
-	_check(b._run.gold == forge_before_gold - RunState.FORGE_QUALITY_COST
-		and b._run.inventory.size() == inv_count_before
-		and not b._run.inventory.has("EQP_001") and b._run.inventory.size() >= 1,
-		"mouse forge quality item")
+	var opts: Array[String] = b._forge_panel.candidate_ids()
+	var chosen := opts[0] if not opts.is_empty() else ""
+	_click_battle(b, b._forge_panel.candidate_rect(0).get_center())
+	_click_battle(b, ForgePanel960.CONFIRM_RECT.get_center())
+	_check(b._run.gold == forge_before_gold - Economy.GEAR_QUALITY_COST
+		and b._run.inventory.size() == inv_count_before - 1
+		and not b._run.inventory.has("EQP_001") and not b._run.inventory.has("EQP_002")
+		and b._run.inventory.has(chosen),
+		"mouse forge pair -> quality item")
 	_file_matches_run(b, "mouse forge")
 	if b._forge_open:
 		b._close_forge()

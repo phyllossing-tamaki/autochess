@@ -37,25 +37,63 @@ func _test_options() -> void:
 	var layout := true
 	var ready_only := true
 	var gold := true
+	var elite_limits := true
 	for s in SEEDS:
 		for cell in range(1, 13):
 			var opts := RunRoute.options(s, 1, cell)
-			var want: Array = ["normal", "normal", "hard"]
-			if cell == 6 or cell == 11:
-				want = ["normal", "normal", "normal"]
-			elif cell == 12:
-				want = ["boss"]
-			layout = layout and _tiers(opts) == want
+			var layout_ok := true
+			if cell == 12:
+				layout_ok = opts.size() == 1 and str(opts[0]["type"]) == "boss" \
+					and str(opts[0]["tier"]) == "boss"
+			elif cell == 5 or cell == 11:
+				layout_ok = opts.size() == 3 and str(opts[2]["type"]) == "shop" \
+					and str(opts[2]["tier"]) == "normal"
+			elif cell == 6:
+				layout_ok = _tiers(opts) == ["normal", "normal", "elite"]
+			else:
+				layout_ok = opts.size() == 3
+				for o: Dictionary in opts:
+					if str(o["type"]) != "battle":
+						layout_ok = false
+					if str(o["tier"]) != "normal" and str(o["tier"]) != "elite":
+						layout_ok = false
+			if cell in [1, 2, 11]:
+				for o2: Dictionary in opts:
+					if str(o2["tier"]) == "elite":
+						layout_ok = false
+			layout = layout and layout_ok
+			if cell in [3, 4, 5, 7, 8, 9, 10]:
+				var has_elite := 0
+				for o3: Dictionary in opts:
+					if str(o3["tier"]) == "elite":
+						has_elite += 1
+				if has_elite > 1:
+					elite_limits = false
 			var themes: Dictionary = {}
-			for o: Dictionary in opts:
-				themes[RunRoute.encounter(str(o["encounter"])).get("theme", "")] = true
-				ready_only = ready_only and RunRoute.TYPES_READY.has(str(o["type"]))
-				gold = gold and int(o["reward_gold"]) == (50 if o["tier"] == "hard" else 0)
-			distinct = distinct and themes.size() == opts.size()
-	_check(layout, "tiers: 2 normal + 1 hard; 6/11 all normal; 12 boss only")
-	_check(distinct, "options never share a theme")
-	_check(ready_only, "planned types never drawn")
-	_check(gold, "only hard pays 50 gold")
+			var row_cell: Dictionary = RunRoute.cell_row(1, cell)
+			for o4: Dictionary in opts:
+				if str(o4["type"]) != "shop":
+					themes[RunRoute.encounter(str(o4["encounter"])).get("theme", "")] = true
+				ready_only = ready_only and RunRoute.TYPES_READY.has(str(o4["type"]))
+				var want_gold := Economy.GEAR_SHOP_GOLD
+				if str(o4["type"]) != "shop":
+					want_gold = int(row_cell.get("win_gold", 0)) + RunRoute.reward_gold(str(o4["tier"]))
+				gold = gold and int(o4["reward_gold"]) == want_gold
+			distinct = distinct and themes.size() == (opts.size() - (1 if str(opts[opts.size() - 1]["type"]) == "shop" else 0))
+	var win_gold_layout := true
+	for wcell in range(1, 13):
+		var wrow: Dictionary = RunRoute.cell_row(1, wcell)
+		if wcell <= 3:
+			if not wrow.has("win_gold") or int(wrow.get("win_gold", -1)) < 0:
+				win_gold_layout = false
+		elif wrow.has("win_gold"):
+			win_gold_layout = false
+	_check(layout, "new layout: normal/elite only, shop at 5/11 third, cell6 fixed elite, 12 boss")
+	_check(distinct, "options never share a theme (shop excluded)")
+	_check(ready_only, "only ready types drawn")
+	_check(gold, "battle options add row win_gold; shop unchanged; no hard reward")
+	_check(win_gold_layout, "only cells 1-3 carry non-negative win_gold")
+	_check(elite_limits, "at most one random elite per cell")
 	_check(str(RunRoute.options(7, 1, 12)[0]["encounter"]) == "ENC_S1_BOSS", "cell 12 is the boss")
 
 	var seen: Dictionary = {}
@@ -133,7 +171,7 @@ func _test_check_data() -> void:
 	var routes := RuleData.table("routes")
 	var encounters := RuleData.table("encounters")
 	_check(_errors(routes, encounters).is_empty(), "shipped tables are valid")
-	for type: String in ["shop", "event", "rest", "forge", "typo"]:
+	for type: String in ["event", "rest", "forge", "typo"]:
 		var bad := routes.duplicate(true)
 		bad[0]["slots"][0]["type"] = type
 		_check(_errors(bad, encounters).size() == 1, "slot type '%s' is rejected" % type)
@@ -142,3 +180,17 @@ func _test_check_data() -> void:
 	_check(_errors(routes, bad_unit).size() == 1, "unknown unit is rejected")
 	var few := encounters.filter(func(e: Dictionary) -> bool: return not str(e["id"]) in ["ENC_S1_A1", "ENC_S1_A2", "ENC_S1_A3"])
 	_check(_errors(routes, few).size() == 2, "too few themes for the slots is rejected")
+	var bad_wg_neg := routes.duplicate(true)
+	bad_wg_neg[0]["win_gold"] = -1
+	var bad_wg_float := routes.duplicate(true)
+	bad_wg_float[0]["win_gold"] = 1.5
+	var bad_wg_str := routes.duplicate(true)
+	bad_wg_str[0]["win_gold"] = "80"
+	var ok_wg_zero := routes.duplicate(true)
+	ok_wg_zero[0]["win_gold"] = 0
+	_check(_errors(bad_wg_neg, encounters).size() == 1
+		and _errors(bad_wg_neg, encounters)[0].contains("win_gold")
+		and _errors(bad_wg_float, encounters).size() == 1
+		and _errors(bad_wg_str, encounters).size() == 1
+		and _errors(ok_wg_zero, encounters).is_empty(),
+		"win_gold must be a non-negative integer")

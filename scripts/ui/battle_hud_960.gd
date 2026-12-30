@@ -5,7 +5,7 @@ class_name BattleHud960
 extends PixelCanvas960
 
 const PHASE_NAMES := ["准备", "战斗", "结算", "出局"]
-const FLOW_PHASE_NAMES := ["准备", "战斗", "结算", "出局", "选对手", "通关", "结束"]
+const FLOW_PHASE_NAMES := ["准备", "战斗", "结算", "出局", "选去处", "通关", "结束"]
 const SYNERGY_POS := Vector2(6, 8)
 const SYNERGY_W := 130.0
 const SYNERGY_ROW := 21.0
@@ -67,7 +67,7 @@ func _hover_index(pos: Vector2) -> int:
 		return -1
 	if not _run.is_prepare():
 		return -1
-	if b._forge_open or b._drag.is_dragging() or b._equip_drag_active:
+	if _modal_open() or b._forge_open or b._drag.is_dragging() or b._equip_drag_active:
 		return -1
 	if b._info_panel != null and b._info_panel.visible \
 			and b._info_panel.get_global_rect().has_point(pos):
@@ -86,7 +86,21 @@ func _hover_index(pos: Vector2) -> int:
 		return 12
 	if b.SHOP_START_BTN.has_point(pos):
 		return 13
+	if b.BAG_FORGE_BTN.has_point(pos) and _run.is_prepare():
+		return 21
+	if b.BAG_ATLAS_BTN.has_point(pos):
+		return 22
 	return -1
+
+
+func _modal_open() -> bool:
+	if b == null:
+		return false
+	return (b._choice_panel != null and b._choice_panel.visible) \
+		or (b._forge_panel != null and b._forge_panel.visible) \
+		or (b._gear_shop_panel != null and b._gear_shop_panel.visible) \
+		or (b._atlas != null and b._atlas.visible) \
+		or (b._route_panel != null and b._route_panel.is_expanded())
 
 
 func _add_merged_float(store: Dictionary, u: BattleUnit, amount: int) -> void:
@@ -344,11 +358,21 @@ func _tick_feedback(delta: float) -> void:
 func _draw() -> void:
 	if b == null:
 		return
-	if b._route_panel == null or not b._route_panel.is_expanded():
+	if b._atlas != null and b._atlas.visible:
+		return
+	var hide_board: bool = b._route_panel != null and b._route_panel.is_expanded()
+	if b._choice_panel != null and b._choice_panel.visible:
+		hide_board = true
+	if b._forge_open:
+		hide_board = true
+	if b._gear_shop_panel != null and b._gear_shop_panel.visible \
+			and not b._gear_shop_panel.is_collapsed():
+		hide_board = true
+	if not hide_board:
 		_draw_unit_bars()
-	_draw_sweep_fx()
-	_draw_arrow_flights()
-	_draw_floaters()
+		_draw_sweep_fx()
+		_draw_arrow_flights()
+		_draw_floaters()
 	_draw_top()
 	_draw_synergy()
 	_draw_inventory()
@@ -356,7 +380,8 @@ func _draw() -> void:
 	_draw_shop()
 	_draw_messages()
 	if _run.is_settle() or _run.is_game_over():
-		_draw_settle()
+		if b._choice_panel == null or not b._choice_panel.visible:
+			_draw_settle()
 		return
 	if _run.hunt_ledger_signed:
 		var score_text: String = _run.hunt_score_text()
@@ -364,10 +389,8 @@ func _draw() -> void:
 			HORIZONTAL_ALIGNMENT_LEFT, true)
 	if b._drag.is_dragging() or b._equip_drag_active:
 		_draw_drag()
-	elif not b._forge_open:
+	elif not _modal_open() and not b._forge_open:
 		_draw_tooltips()
-	if b._forge_open:
-		_draw_forge()
 
 
 # ---------------------------------------------------------------------------
@@ -549,6 +572,8 @@ func _draw_inventory() -> void:
 	_arrow(b.INVENTORY_PAGE_NEXT_RECT, false, b._inventory_page < pages - 1)
 	_t(Vector2(b.INVENTORY_RECT.position.x, b.INVENTORY_PAGE_PREV_RECT.position.y + 3),
 		"%d/%d" % [b._inventory_page + 1, pages], MUTED, b.INVENTORY_RECT.size.x, HORIZONTAL_ALIGNMENT_CENTER)
+	_button(b.BAG_FORGE_BTN, RunFlowText.BAG_BTN_FORGE, -1, false, _run.is_prepare())
+	_button(b.BAG_ATLAS_BTN, RunFlowText.BAG_BTN_ATLAS, -1, false, true)
 
 
 func _equip_color(row: Dictionary) -> Color:
@@ -703,7 +728,8 @@ func _draw_start() -> void:
 	var r: Rect2 = b.SHOP_START_BTN
 	var labels := ["开战", "战斗中", "结算", "出局"]
 	if _run.run_flow:
-		labels = ["开战", "战斗中", "结算", "出局", "选对手", "通关", "结束"]
+		labels = ["开战", "战斗中", "结算", "出局", "选去处", "通关", "结束"]
+	var in_gear_shop := _run.is_gear_shop()
 	var prep := _run.is_prepare()
 	var hot := prep and r.has_point(_last_mouse)
 	_box(r, Color("a8402c") if hot else (Color("8a3226") if prep else Color("302632")),
@@ -713,6 +739,8 @@ func _draw_start() -> void:
 	var fs := 24 if prep else 12
 	var label := String(labels[clampi(int(_run.phase), 0, 6)]) if _run.run_flow \
 		else String(labels[clampi(int(_run.phase), 0, 3)])
+	if in_gear_shop:
+		label = RunFlowText.START_BUTTON_LEAVE
 	_t(Vector2(r.position.x, r.position.y + floorf((r.size.y - fs) * 0.5)),
 		label, Color("fff0cf") if prep else MUTED,
 		r.size.x, HORIZONTAL_ALIGNMENT_CENTER, prep, fs)
@@ -1166,75 +1194,6 @@ func _draw_shop_card_tooltip(card: Dictionary, card_i: int) -> void:
 	var px := clampf(card_rect.position.x - 20.0, 6.0, 960.0 - tw - 6.0)
 	var py := clampf(card_rect.position.y - th - 6.0, 6.0, 534.0 - th)
 	_tooltip(Vector2(px, py), title, title_col, body, tw)
-
-
-# ---------------------------------------------------------------------------
-# 锻造小面板（沿用 _panel 风格；不盖住商店）
-# ---------------------------------------------------------------------------
-
-func _draw_forge() -> void:
-	if not b._forge_open:
-		return
-	var r: Rect2 = b.FORGE_RECT
-	_panel(r, INK, GOLD)
-	var base_row: Dictionary = DataLoader.get_equipment(b._forge_eqp_id)
-	var title := "%s · 锻造" % str(base_row.get("name_zh", "装备"))
-	_t(r.position + Vector2(12, 7), title, GOLD)
-	var cr: Rect2 = b.FORGE_CLOSE_RECT
-	_box(cr, Color("2b2431"), GOLD if cr.has_point(_last_mouse) else Color("4b3f45"))
-	_t(cr.position + Vector2(0, 3), "×", TEXT, cr.size.x, HORIZONTAL_ALIGNMENT_CENTER)
-	var entries: Array = b._forge_entries()
-	var rarity := str(base_row.get("rarity", "")).strip_edges()
-	if entries.is_empty():
-		var msg := "暂无可锻造选项"
-		if rarity == "神话":
-			msg = "已是最高稀有度，无法继续锻造"
-		elif rarity == "优质":
-			msg = "暂无可合成的传说装备"
-		elif rarity == "基础":
-			msg = "当前没有对应的优质装备"
-		_tm(r.position + Vector2(14, 46), msg, r.size.x - 28, MUTED)
-	for i in entries.size():
-		if i >= 3:
-			break
-		_draw_forge_row(i, entries[i])
-	if rarity == "基础":
-		_button(b.FORGE_REFRESH_RECT, "刷新", RunState.FORGE_REFRESH_COST, false,
-			_run.is_prepare() and _run.can_refresh_forge(b._forge_eqp_id)
-				and _run.can_afford(RunState.FORGE_REFRESH_COST))
-	_t(Vector2(r.position.x + 12, r.position.y + 262), "点击空白处或 Esc 关闭", MUTED)
-
-
-func _draw_forge_row(i: int, er: Dictionary) -> void:
-	var rr: Rect2 = b._forge_row_rect(i)
-	var hot := rr.has_point(_last_mouse)
-	var can: bool = bool(er.get("can", false))
-	var erow: Dictionary = er.get("row", {})
-	var edge: Color = _equip_color(erow)
-	if hot:
-		edge = GOLD if can else Color("a3523f")
-	elif not can:
-		edge = Color("4b3f45")
-	_box(rr, Color("2e2630") if hot else Color("221c28"), edge)
-	_draw_item_icon(erow, rr.position + Vector2(6, 12))
-	var tx := rr.position.x + 44.0
-	var title_col: Color = _equip_color(erow).lightened(0.25)
-	_t(Vector2(tx, rr.position.y + 5), str(erow.get("name_zh", "")), title_col, rr.size.x - 50.0 - 54.0)
-	var cost := RunState.FORGE_QUALITY_COST
-	var kind := str(er.get("kind", ""))
-	if kind == "legend":
-		cost = RunState.FORGE_LEGEND_COST
-	elif kind == "mythic":
-		cost = RunState.FORGE_MYTHIC_COST
-	_price(Vector2(rr.end.x - 8.0, rr.position.y + 5), cost)
-	var line2 := ""
-	var status: String = b._forge_entry_status(er)
-	if kind == "quality":
-		line2 = str(erow.get("effect_zh", ""))
-	else:
-		var recipe: String = b._forge_entry_recipe_text(er)
-		line2 = "%s · %s" % [recipe, status] if recipe != "" else status
-	_tm(Vector2(tx, rr.position.y + 20), line2, rr.size.x - 48.0, GOLD if can else MUTED)
 
 
 func _draw_settle() -> void:

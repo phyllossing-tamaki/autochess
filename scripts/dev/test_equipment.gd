@@ -366,62 +366,67 @@ func _test_forge_options() -> void:
 	var st := RunState.new()
 	st.inventory.clear()
 	st.gold = 100
-	# 2026-12-29 狩猎：铁剑新增 剥皮刀(EQP_048) / 处决斧(EQP_049)；箭雨新增 磨锋剑(EQP_068)；
-	# v1.0 符文工坊：铁剑新增 开山斧(EQP_070)，池子变为 7 件，三选一可刷新。
-	var op := st.forge_options("EQP_001")
-	var iron_pool := ["EQP_013", "EQP_020", "EQP_028", "EQP_048", "EQP_049", "EQP_068", "EQP_070"]
-	var iron_ok := op.size() == 3 and st.can_refresh_forge("EQP_001")
+	st.inventory.append("EQP_001")
+	st.inventory.append("EQP_006")
+	var op := st.pair_options("EQP_001", "EQP_006")
+	var pool := GearRules.pair_pool("EQP_001", "EQP_006")
+	var iron_ok := op.size() == 3 and st.can_refresh_pair("EQP_001", "EQP_006")
 	for oid: String in op:
-		if not iron_pool.has(oid):
+		if not pool.has(oid):
 			iron_ok = false
-	_check(iron_ok, "forge_options(EQP_001) returns 3 of 7 iron-sword quality options and can refresh")
-	var op_again := st.forge_options("EQP_001")
-	_check(op_again == op, "forge_options keeps cached candidates")
+	_check(iron_ok, "pair_options(EQP_001,EQP_006) returns 3 pool options and can refresh")
+	var op_again := st.pair_options("EQP_006", "EQP_001")
+	_check(op_again == op and st.forge_cache.has("EQP_001+EQP_006"),
+		"pair_options keeps cached candidates and shares sorted key")
 	var g := st.gold
-	var refreshed := st.refresh_forge_options("EQP_001")
-	var refresh_ok := st.gold == g - 10 and refreshed.size() == 3
+	var refresh_msg := st.refresh_pair("EQP_001", "EQP_006")
+	var refreshed := st.pair_options("EQP_001", "EQP_006")
+	var refresh_ok := refresh_msg == "" and st.gold == g - Economy.GEAR_REFRESH_COST and refreshed.size() == 3
 	for rid: String in refreshed:
-		if not iron_pool.has(rid):
+		if not pool.has(rid):
 			refresh_ok = false
-	_check(refresh_ok, "refresh forge options costs 10 gold")
-	# 2026-12-29 狩猎：长矛再新增 穿心锥(EQP_012)；箭雨新增 连弩(EQP_062)，池子变为 6 件，三选一可刷新。
-	var op_spear := st.forge_options("EQP_002")
-	var spear_pool := ["EQP_007", "EQP_008", "EQP_012", "EQP_017", "EQP_022", "EQP_062"]
-	var spear_pool_ok := op_spear.size() == 3 and st.can_refresh_forge("EQP_002")
+	_check(refresh_ok, "refresh_pair costs 10 gold")
+	var op_spear_pool := GearRules.pair_pool("EQP_001", "EQP_002")
+	st.inventory.append("EQP_002")
+	var op_spear := st.pair_options("EQP_002", "EQP_001")
+	var spear_pool_ok := op_spear.size() == 3 and st.can_refresh_pair("EQP_001", "EQP_002")
 	for sid: String in op_spear:
-		if not spear_pool.has(sid):
+		if not op_spear_pool.has(sid):
 			spear_pool_ok = false
-	_check(spear_pool_ok, "forge_options(EQP_002) returns 3 of 6 spear quality options and can refresh")
+	_check(spear_pool_ok, "pair_options(EQP_002,EQP_001) returns 3 pool options")
 	st.gold = 5
 	var g_low := st.gold
-	st.refresh_forge_options("EQP_001")
-	_check(st.gold == g_low, "refresh fails without deducting when gold < 10")
+	var fail_msg := st.refresh_pair("EQP_001", "EQP_006")
+	_check(fail_msg != "" and st.gold == g_low, "refresh fails without deducting when gold < 10")
 
 
 func _test_forge_quality() -> void:
 	var st := RunState.new()
 	st.inventory.clear()
 	st.gold = 100
-	# 铁剑优质池扩到 5 件后固定三选一候选，保持原有显式选择 EQP_013 的断言。
-	st.forge_cache["EQP_001"] = ["EQP_013", "EQP_020", "EQP_028"]
 	st.inventory.append("EQP_001")
-	var ok := st.forge_quality("EQP_001", "EQP_013")
-	_check(ok and st.gold == 60 and st.inventory.has("EQP_013") and not st.inventory.has("EQP_001"),
-		"forge_quality: consumes base + 40 gold, adds chosen quality")
+	st.inventory.append("EQP_006")
+	var opts := st.pair_options("EQP_001", "EQP_006")
+	var target := opts[0]
+	var msg := st.forge_pair("EQP_001", "EQP_006", target)
+	_check(msg == "" and st.gold == 60 and st.inventory == [target],
+		"forge_pair: consumes 2 basics + 40 gold, adds chosen quality")
 	# 失败不扣任何东西
 	st.inventory.clear()
 	st.inventory.append("EQP_001")
+	st.inventory.append("EQP_006")
 	st.gold = 100
 	var before_inv := st.inventory.duplicate()
-	_check(not st.forge_quality("EQP_001", "EQP_017") and st.gold == 100
-		and st.inventory == before_inv, "forge_quality invalid option fails without deduction")
+	_check(st.forge_pair("EQP_001", "EQP_006", "EQP_038") != "" and st.gold == 100
+		and st.inventory == before_inv, "forge_pair invalid option fails without deduction")
 	st.gold = 39
-	_check(not st.forge_quality("EQP_001", "EQP_013") and st.gold == 39
-		and st.inventory == before_inv, "forge_quality insufficient gold fails without deduction")
+	_check(st.forge_pair("EQP_001", "EQP_006", target) != "" and st.gold == 39
+		and st.inventory == before_inv, "forge_pair insufficient gold fails without deduction")
 	st.gold = 100
 	st.inventory.clear()
-	_check(not st.forge_quality("EQP_001", "EQP_013") and st.gold == 100 and st.inventory.is_empty(),
-		"forge_quality missing base fails without deduction")
+	st.inventory.append("EQP_001")
+	_check(st.forge_pair("EQP_001", "EQP_006", target) != "" and st.gold == 100
+		and st.inventory == ["EQP_001"], "forge_pair missing material fails without deduction")
 
 
 func _test_forge_legend() -> void:
@@ -430,32 +435,34 @@ func _test_forge_legend() -> void:
 	st.gold = 200
 	st.inventory.append("EQP_014")
 	st.inventory.append("EQP_015")
-	var ok := st.forge_legend("EQP_014", "EQP_015")
-	_check(ok and st.gold == 120 and st.inventory.size() == 1 and st.inventory[0] == "EQP_037",
-		"forge_legend: 2 qualities + 80 gold -> EQP_037 (order 1)")
+	var opts := st.pair_options("EQP_014", "EQP_015")
+	var ok := st.forge_pair("EQP_014", "EQP_015", "EQP_037")
+	_check(ok == "" and opts.has("EQP_037") and st.gold == 120 and st.inventory.size() == 1
+		and st.inventory[0] == "EQP_037",
+		"forge_pair: 2 qualities + 80 gold -> EQP_037 (order 1)")
 	# 顺序无关
 	var st_rev := RunState.new()
 	st_rev.inventory.clear()
 	st_rev.gold = 200
 	st_rev.inventory.append("EQP_014")
 	st_rev.inventory.append("EQP_015")
-	_check(st_rev.forge_legend("EQP_015", "EQP_014") and st_rev.inventory.has("EQP_037"),
-		"forge_legend recipe order independent")
+	_check(st_rev.forge_pair("EQP_015", "EQP_014", "EQP_037") == "" and st_rev.inventory.has("EQP_037"),
+		"forge_pair recipe order independent")
 	# 失败不扣
 	st.inventory.clear()
 	st.inventory.append("EQP_013")
 	st.inventory.append("EQP_014")
 	st.gold = 200
 	var before := st.inventory.duplicate()
-	_check(not st.forge_legend("EQP_013", "EQP_014") and st.gold == 200 and st.inventory == before,
-		"forge_legend wrong recipe fails without deduction")
+	_check(st.forge_pair("EQP_013", "EQP_014", "EQP_038") != "" and st.gold == 200
+		and st.inventory == before, "forge_pair wrong school target fails without deduction")
 	st.gold = 79
 	st.inventory.clear()
 	st.inventory.append("EQP_014")
 	st.inventory.append("EQP_015")
 	before = st.inventory.duplicate()
-	_check(not st.forge_legend("EQP_014", "EQP_015") and st.gold == 79 and st.inventory == before,
-		"forge_legend insufficient gold fails without deduction")
+	_check(st.forge_pair("EQP_014", "EQP_015", "EQP_037") != "" and st.gold == 79
+		and st.inventory == before, "forge_pair insufficient gold fails without deduction")
 
 
 func _test_forge_mythic() -> void:
@@ -464,33 +471,36 @@ func _test_forge_mythic() -> void:
 	st.gold = 200
 	st.abyss_cores = 1
 	st.inventory.append("EQP_037")
-	var ok := st.forge_mythic("EQP_037")
-	# 2026-12-28 战帮：新增 EQP_035 万军王冠（神话），未指定目标时默认取第一件神话。
-	_check(ok and st.gold == 80 and st.abyss_cores == 0 and st.inventory.size() == 1
+	var ok := st.forge_crown("EQP_037", "EQP_035")
+	_check(ok == "" and st.gold == 80 and st.abyss_cores == 0 and st.inventory.size() == 1
 		and st.inventory[0] == "EQP_035",
-		"forge_mythic: 1 legend + 1 abyss core + 120 gold -> first mythic EQP_035")
+		"forge_crown: 1 legend + 1 abyss core + 120 gold -> EQP_035")
 	st.inventory.clear()
 	st.inventory.append("EQP_037")
 	st.gold = 200
 	st.abyss_cores = 1
-	_check(st.forge_mythic("EQP_037", "EQP_041") and st.inventory == ["EQP_041"],
-		"forge_mythic can request a specific mythic EQP_041")
+	_check(st.forge_crown("EQP_037", "EQP_041") == "" and st.inventory == ["EQP_041"],
+		"forge_crown can craft EQP_041")
 	# 失败不扣
 	st.inventory.clear()
 	st.inventory.append("EQP_037")
 	st.gold = 200
 	st.abyss_cores = 0
-	_check(not st.forge_mythic("EQP_037") and st.gold == 200 and st.inventory.size() == 1
-		and st.inventory[0] == "EQP_037", "forge_mythic without abyss core fails without deduction")
+	_check(st.forge_crown("EQP_037", "EQP_035") != "" and st.gold == 200 and st.inventory.size() == 1
+		and st.inventory[0] == "EQP_037", "forge_crown without abyss core fails without deduction")
 	st.abyss_cores = 1
 	st.gold = 119
-	_check(not st.forge_mythic("EQP_037") and st.gold == 119 and st.abyss_cores == 1
-		and st.inventory.size() == 1, "forge_mythic insufficient gold fails without deduction")
+	_check(st.forge_crown("EQP_037", "EQP_035") != "" and st.gold == 119 and st.abyss_cores == 1
+		and st.inventory.size() == 1, "forge_crown insufficient gold fails without deduction")
 	st.gold = 200
 	st.inventory.clear()
 	st.inventory.append("EQP_014")
-	_check(not st.forge_mythic("EQP_014") and st.gold == 200 and st.abyss_cores == 1
-		and st.inventory == ["EQP_014"], "forge_mythic non-legend material fails without deduction")
+	_check(st.forge_crown("EQP_014", "EQP_035") != "" and st.gold == 200 and st.abyss_cores == 1
+		and st.inventory == ["EQP_014"], "forge_crown non-legend material fails without deduction")
+	st.inventory.clear()
+	st.inventory.append("EQP_035")
+	_check(st.forge_crown("EQP_035", "EQP_035") != "" and st.abyss_cores == 1
+		and st.inventory == ["EQP_035"], "forge_crown mythic material fails without deduction")
 
 
 func _test_rewards() -> void:
@@ -589,7 +599,7 @@ func _test_save_load() -> void:
 	st.inventory.append("EQP_001")
 	st.relics.append("REL_001")
 	st.abyss_cores = 2
-	st.forge_cache["EQP_001"] = ["EQP_013"]
+	st.forge_cache["EQP_001+EQP_006"] = ["EQP_013"]
 	var unit := _u("CH_010")
 	unit.equips.append("EQP_001")
 	unit.equips.append("EQP_013")
@@ -602,7 +612,8 @@ func _test_save_load() -> void:
 		and st2.inventory[2] == "EQP_001", "inventory round-trip incl duplicates")
 	_check(st2.relics.size() == 1 and st2.relics[0] == "REL_001" and st2.abyss_cores == 2,
 		"relics/abyss_cores round-trip")
-	_check(st2.forge_cache.has("EQP_001") and (st2.forge_cache["EQP_001"] as Array).size() == 1,
+	_check(st2.forge_cache.has("EQP_001+EQP_006")
+		and (st2.forge_cache["EQP_001+EQP_006"] as Array).size() == 1,
 		"forge_cache round-trip")
 	var u2: BattleUnit = st2.bench[0]["unit"]
 	_check(u2 != null and u2.equips.size() == 2 and u2.equips[0] == "EQP_001" and u2.equips[1] == "EQP_013",

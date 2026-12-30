@@ -189,11 +189,11 @@ func _initialize() -> void:
 
 # ---------------------------------------------------------------------------
 func _test_data() -> void:
-	_check(RuleData.table("equipment").size() == 76 and RuleData.table("characters").size() == 52,
-		"data totals: 76 equipment / 52 characters")
+	_check(RuleData.table("equipment").size() == 77 and RuleData.table("characters").size() == 52,
+		"data totals: 77 equipment / 52 characters")
 	_check(RuneRules.FULL_IDS.size() == 32 and RuneRules.PART_IDS.size() == 4
-		and RuneRules.ATTR_IDS.size() == 18 and RuneRules.NONE_IDS.size() == 22,
-		"A3 table sizes: 32 full / 4 part / 18 attr / 22 none = 76")
+		and RuneRules.ATTR_IDS.size() == 19 and RuneRules.NONE_IDS.size() == 22,
+		"A3 table sizes: 32 full / 4 part / 19 attr / 22 none = 77")
 	var all_reg := true
 	var special_none := true
 	for raw: Variant in RuleData.table("equipment"):
@@ -205,7 +205,7 @@ func _test_data() -> void:
 		var is_crown := str(d.get("rarity", "")).strip_edges() == "神话"
 		if (is_trans or is_crown) and RuneRules.rune_category(eid) != "none":
 			special_none = false
-	_check(all_reg, "validate: all 76 equipment registered in A3 table")
+	_check(all_reg, "validate: all 77 equipment registered in A3 table")
 	_check(special_none, "validate: all transforms and crowns are none")
 	_check(RuneRules.rune_category("EQP_999") == "attr" and not RuneRules.is_registered("EQP_999"),
 		"unregistered id defaults to attr")

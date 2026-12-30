@@ -121,6 +121,8 @@ const INVENTORY_COLUMNS := 3
 const INVENTORY_ROWS := 4
 const INVENTORY_PAGE_PREV_RECT := Rect2(12, 510, 26, 18)
 const INVENTORY_PAGE_NEXT_RECT := Rect2(104, 510, 26, 18)
+const BAG_FORGE_BTN := Rect2(142, 484, 76, 22)
+const BAG_ATLAS_BTN := Rect2(142, 510, 76, 22)
 
 ## 亡者行军试玩入口：-- --bd=undead [--foe-scale=2.5]
 const UNDEAD_TRIAL_EQUIPS: Array[String] = [
@@ -370,15 +372,6 @@ const DEFAULT_BEAR_FOE_SCALE := 4.4
 const DEFAULT_AXE_FOE_SCALE := 3.7
 const DEFAULT_SWEEP_FOE_SCALE := 2.8
 
-## 节点流程未做前，传说/神话在准备阶段也允许锻造（方便试玩验收）。
-const FORGE_ANYWHERE := true
-const FORGE_RECT := Rect2(230, 80, 336, 280)
-const FORGE_CLOSE_RECT := Rect2(540, 86, 20, 20)
-const FORGE_ROWS_ORIGIN := Vector2(242, 114)
-const FORGE_ROW_SIZE := Vector2(312, 56)
-const FORGE_ROW_STEP := 60.0
-const FORGE_REFRESH_RECT := Rect2(242, 304, 120, 24)
-const FORGE_HINT_POS := Vector2(242, 342)
 ## 等待复生的残影：半透明冷色。
 const GHOST_TINT := Color(0.62, 0.82, 1.0, 0.5)
 
@@ -498,9 +491,8 @@ var _inventory_tab: int = 0
 var _equip_drag_id: String = ""
 var _equip_drag_active: bool = false
 var _equip_drag_press := Vector2.ZERO
-## 锻造小面板。
+## 锻造台薄封装状态（面板本身是 ForgePanel960）。
 var _forge_open: bool = false
-var _forge_eqp_id: String = ""
 ## 亡者行军试玩入口状态。
 var _trial_bd: String = ""
 var _foe_scale: float = 1.0
@@ -535,6 +527,10 @@ var _bench_layer: Node2D
 var _rune_aura_layer: Node2D
 var _hud: BattleHud960
 var _route_panel: RoutePanel960
+var _choice_panel: ChoicePanel960
+var _forge_panel: ForgePanel960
+var _gear_shop_panel: GearShopPanel960
+var _atlas: GearAtlas960
 var _run_end: RunEnd960
 var _pause_layer: CanvasLayer
 var _pause_menu: PauseMenu960
@@ -607,6 +603,8 @@ func _ready() -> void:
 				_open_route_panel()
 			RunState.Phase.PREPARE:
 				_enter_prepare()
+				if _run.is_gear_shop() and _gear_shop_panel != null:
+					_gear_shop_panel.open_panel()
 			RunState.Phase.BATTLE:
 				_begin_battle_playback()
 			RunState.Phase.SETTLE, RunState.Phase.GAME_OVER:
@@ -674,6 +672,32 @@ func _build_stage() -> void:
 	_route_panel.visible = false
 	add_child(_route_panel)
 	_route_panel.setup(self)
+	_gear_shop_panel = GearShopPanel960.new()
+	_gear_shop_panel.name = "GearShopPanel"
+	_gear_shop_panel.z_index = 550
+	_gear_shop_panel.visible = false
+	add_child(_gear_shop_panel)
+	_gear_shop_panel.setup(self)
+	_choice_panel = ChoicePanel960.new()
+	_choice_panel.name = "ChoicePanel"
+	_choice_panel.z_index = 600
+	_choice_panel.visible = false
+	add_child(_choice_panel)
+	_choice_panel.setup(self)
+	_choice_panel.chosen.connect(_on_reward_chosen)
+	_choice_panel.skipped.connect(_on_reward_skipped)
+	_forge_panel = ForgePanel960.new()
+	_forge_panel.name = "ForgePanel"
+	_forge_panel.z_index = 620
+	_forge_panel.visible = false
+	add_child(_forge_panel)
+	_forge_panel.setup(self)
+	_atlas = GearAtlas960.new()
+	_atlas.name = "GearAtlas"
+	_atlas.z_index = 700
+	_atlas.visible = false
+	add_child(_atlas)
+	_atlas.setup(self)
 	_run_end = RunEnd960.new()
 	_run_end.name = "RunEnd"
 	_run_end.z_index = 2000
@@ -794,6 +818,7 @@ func _trial_reset_common(p_level: int, p_gold: int, equips: Array) -> void:
 	for eqp_id: String in BASIC_EQUIPS:
 		_run.inventory.append(eqp_id)
 		_run.inventory.append(eqp_id)
+	_run.inventory.append(GearRules.PROTO_ID)
 	_run.relics.clear()
 	_run.abyss_cores = 1
 	_run.forge_cache.clear()
@@ -928,6 +953,12 @@ func _start() -> void:
 	if _hud != null:
 		_hud.reset_feedback()
 	_close_forge()
+	if _choice_panel != null:
+		_choice_panel.close()
+	if _gear_shop_panel != null:
+		_gear_shop_panel.close()
+	if _atlas != null:
+		_atlas.close()
 	_equip_drag_id = ""
 	_equip_drag_active = false
 	# 读档后场景层还没有快照：从 RunState.board 恢复上一回合的棋盘。
@@ -991,7 +1022,7 @@ func _start() -> void:
 			_add_char("CH_003", "mage", 2, 2, {"hp": 90, "atk": 12, "def": 2, "atk_speed": 12, "range": 3, "mana": 100, "skill_id": "SKL_demo"})
 	if _run.run_flow:
 		var option := _run.current_option()
-		if not option.is_empty():
+		if not option.is_empty() and str(option.get("type", "")) != RunRoute.TYPE_SHOP:
 			_spawn_foes(option)
 	else:
 		# 怪物原始 128/256 不降采样，按占位落子：龙 3×3、九头蛇 2×2、魔像 1×1（内容约 1.2 格）
@@ -2100,8 +2131,13 @@ func _settle_text(s: Dictionary) -> String:
 		var opt := _run.current_option()
 		var enc := RunRoute.encounter(str(opt.get("encounter", "")))
 		var tier := str(opt.get("tier", RunRoute.TIER_NORMAL))
-		var tier_name := RunFlowText.ROUTE_TIER_HARD if tier == RunRoute.TIER_HARD \
-			else (RunFlowText.ROUTE_TIER_BOSS if tier == RunRoute.TIER_BOSS else RunFlowText.ROUTE_TIER_NORMAL)
+		var tier_name := RunFlowText.ROUTE_TIER_NORMAL
+		if tier == RunRoute.TIER_ELITE:
+			tier_name = RunFlowText.ROUTE_TIER_ELITE
+		elif tier == RunRoute.TIER_HARD:
+			tier_name = RunFlowText.ROUTE_TIER_HARD
+		elif tier == RunRoute.TIER_BOSS:
+			tier_name = RunFlowText.ROUTE_TIER_BOSS
 		var total := RunRoute.cell_count(_run.stage)
 		lines.append(RunFlowText.SETTLE_HEADER % [_run.cell, total,
 			RunFlowText.SETTLE_WIN if win else RunFlowText.SETTLE_LOSE,
@@ -2110,7 +2146,10 @@ func _settle_text(s: Dictionary) -> String:
 			lines.append(RunFlowText.SETTLE_TIMEOUT)
 		var reward_n := int(s.get("reward_gold", 0))
 		if win and reward_n > 0:
-			lines.append(RunFlowText.SETTLE_HARD_BONUS % reward_n)
+			if tier == RunRoute.TIER_HARD:
+				lines.append(RunFlowText.SETTLE_HARD_BONUS % reward_n)
+			else:
+				lines.append(RunFlowText.SETTLE_SIGN_ON_BONUS % reward_n)
 	else:
 		lines.append("第 %d 回合 · %s" % [int(s.get("round", 0)), "胜利" if win else "失败"])
 	lines.append("基础收入 +%d    利息 +%d    事件 +%d" % [
@@ -2134,11 +2173,24 @@ func _settle_text(s: Dictionary) -> String:
 	lines.append("剩余保险 %d" % _run.insurance)
 	var reward := str(s.get("equip_reward", ""))
 	if reward != "":
-		var erow: Dictionary = DataLoader.get_equipment(reward)
-		var ename := str(erow.get("name_zh", reward))
-		if ename == "":
-			ename = reward
-		lines.append("获得装备：%s" % ename)
+		lines.append("获得装备：%s" % _equip_name(reward))
+	var extras: Variant = s.get("extra_equips", [])
+	if extras is Array:
+		for raw_id: Variant in (extras as Array):
+			var extra_id := str(raw_id)
+			if extra_id != "":
+				lines.append(RunFlowText.SETTLE_EXTRA_EQUIP % _equip_name(extra_id))
+	var cores := int(s.get("cores", 0))
+	if cores > 0:
+		lines.append(RunFlowText.SETTLE_CORES % cores)
+	var reward_choices := int(s.get("reward_choices", 0))
+	if reward_choices > 0:
+		lines.append(RunFlowText.SETTLE_REWARD_CHOICES % reward_choices)
+	var hunt_rewards: Variant = s.get("hunt_rewards", [])
+	if hunt_rewards is Array:
+		for raw_rw: Variant in (hunt_rewards as Array):
+			if raw_rw is Dictionary and str((raw_rw as Dictionary).get("kind", "")) == "equipment":
+				lines.append(RunFlowText.SETTLE_HUNT_CHOICE % str((raw_rw as Dictionary).get("rarity", "优质")))
 	if _run.is_game_over():
 		lines.append("保险耗尽，已出局。")
 	return "\n".join(lines)
@@ -2146,6 +2198,20 @@ func _settle_text(s: Dictionary) -> String:
 
 func _continue_after_settle() -> void:
 	_sfx_ui("ui_click")
+	if _run.is_game_over():
+		_run.pending_rewards.clear()
+		if _run.run_flow:
+			_open_run_end()
+		else:
+			_restart_run()
+		return
+	if not _run.pending_rewards.is_empty():
+		_open_pending_reward()
+		return
+	_proceed_after_settle()
+
+
+func _proceed_after_settle() -> void:
 	if _run.run_flow:
 		if _run.is_game_over():
 			_open_run_end()
@@ -2169,6 +2235,79 @@ func _continue_after_settle() -> void:
 	_start()
 	_roll_shop()
 	_enter_prepare()
+
+
+func _equip_tag(id: String) -> String:
+	var row: Dictionary = DataLoader.get_equipment(id)
+	var tag := str(row.get("rarity", ""))
+	var school := GearRules.school_of(id)
+	if school != "":
+		tag += " · 适合 " + GearRules.school_label(school)
+	elif GearRules.tier_of(id) == "proto":
+		tag = str(row.get("name_zh", tag))
+	return tag
+
+
+func _open_pending_reward() -> void:
+	if _run.pending_rewards.is_empty() or _choice_panel == null:
+		return
+	var reward: Dictionary = _run.pending_rewards[0]
+	var rarity := str(reward.get("rarity", "优质"))
+	var cards: Array = []
+	var raw_options: Variant = reward.get("options", [])
+	if raw_options is Array:
+		for raw_id: Variant in (raw_options as Array):
+			var id := str(raw_id)
+			var row: Dictionary = DataLoader.get_equipment(id)
+			if row.is_empty():
+				continue
+			var col: Color = _hud._equip_color(row) if _hud != null else Color("f4ead6")
+			cards.append({
+				"icon_row": row,
+				"name": str(row.get("name_zh", id)),
+				"color": col,
+				"tag": _equip_tag(id),
+				"body": _equip_tooltip_text(row),
+			})
+	if cards.is_empty():
+		return
+	var title_fmt := RunFlowText.CHOICE_HUNT_TITLE \
+		if str(reward.get("source", "")) == "hunt" else RunFlowText.CHOICE_REWARD_TITLE
+	var title := title_fmt % [rarity, cards.size()]
+	var skip_text := RunFlowText.CHOICE_SKIP % int(
+		reward.get("skip_gold", Economy.GEAR_REWARD_SKIP_GOLD))
+	_choice_panel.open(title, cards, skip_text)
+	queue_redraw()
+
+
+func _on_reward_chosen(index: int) -> void:
+	if _run.pending_rewards.is_empty() or _choice_panel == null:
+		return
+	var id := _run.claim_reward(index)
+	if id == "":
+		return
+	_sfx_ui("ui_buy")
+	_choice_panel.close()
+	_save_run()
+	if not _run.pending_rewards.is_empty():
+		_open_pending_reward()
+		return
+	_proceed_after_settle()
+
+
+func _on_reward_skipped() -> void:
+	if _run.pending_rewards.is_empty() or _choice_panel == null:
+		return
+	var amount := _run.skip_reward()
+	if amount <= 0:
+		return
+	_sfx_ui("ui_buy")
+	_choice_panel.close()
+	_save_run()
+	if not _run.pending_rewards.is_empty():
+		_open_pending_reward()
+		return
+	_proceed_after_settle()
 
 
 func _restart_run() -> void:
@@ -2198,7 +2337,7 @@ func _restart_run() -> void:
 	_enter_prepare()
 
 
-## 选定对手：重建战场（对手由状态生成）→ 准备阶段 → 收起选路面板。
+## 选定去处：重建战场（对手由状态生成；商店不放对手）→ 准备阶段 → 收起选路面板。
 func _on_route_chosen(i: int) -> void:
 	if not _run.run_flow:
 		return
@@ -2211,8 +2350,62 @@ func _on_route_chosen(i: int) -> void:
 	_enter_prepare()
 	if _route_panel != null:
 		_route_panel.close()
+	if _run.is_gear_shop() and _gear_shop_panel != null:
+		_gear_shop_panel.open_panel()
 	queue_redraw()
 	_save_run()
+
+
+func _on_gear_shop_leave() -> void:
+	if not _run.is_gear_shop():
+		return
+	_sfx_ui("ui_click")
+	if not _run.leave_gear_shop():
+		return
+	if _gear_shop_panel != null:
+		_gear_shop_panel.close()
+	if _run.is_run_over():
+		_open_run_end()
+		return
+	_start()
+	_roll_shop()
+	_enter_prepare()
+	_open_route_panel()
+	_save_run()
+
+
+## 商店里卖装备：RunState 改状态，棋盘单位同步卸下，马上存档，避免重进重复拿钱。
+func _gear_sell(sale_index: int) -> String:
+	if not _run.is_gear_shop():
+		return "不在装备商店"
+	_snapshot_player_board()
+	var entries := _run.gear_sale_entries()
+	if sale_index < 0 or sale_index >= entries.size():
+		return "没有这件装备"
+	var e: Dictionary = entries[sale_index]
+	var where := str(e.get("where", ""))
+	var id := str(e.get("id", ""))
+	var reason := _run.sell_gear(sale_index)
+	if reason != "":
+		return reason
+	if where == "board":
+		var board_units: Array = []
+		for u: BattleUnit in _units:
+			if u != null and u.side == 0 and not u.summoned and not u.is_token:
+				board_units.append(u)
+		var bi := int(e.get("board_index", -1))
+		if bi >= 0 and bi < board_units.size():
+			var bu: BattleUnit = board_units[bi]
+			var idx := bu.equips.find(id)
+			if idx >= 0:
+				bu.equips.remove_at(idx)
+	if has_method("_clamp_inventory_page"):
+		_clamp_inventory_page()
+	if _info_panel != null and _info_panel.visible:
+		_refresh_info()
+	_save_run()
+	queue_redraw()
+	return ""
 
 
 func _open_route_panel() -> void:
@@ -2220,6 +2413,25 @@ func _open_route_panel() -> void:
 		return
 	_close_info()
 	_route_panel.open()
+	if _hud != null:
+		_hud.queue_redraw()
+
+
+func _open_atlas() -> void:
+	if _atlas == null:
+		return
+	_close_info()
+	_atlas.open()
+	_sfx_ui("ui_click")
+	if _hud != null:
+		_hud.queue_redraw()
+
+
+func _close_atlas() -> void:
+	if _atlas == null:
+		return
+	_atlas.close()
+	_sfx_ui("ui_click")
 	if _hud != null:
 		_hud.queue_redraw()
 
@@ -3502,27 +3714,6 @@ func _equip_tooltip_text(row: Dictionary) -> String:
 		fx = str(fx_row.get("desc_zh", "")).strip_edges()
 	if fx != "" and not lines.has(fx):
 		lines.append(fx)
-	# 符文工坊：装备悬停提示加一行符文说明（分类唯一出处 RuneRules）。
-	var eq_id := str(row.get("id", ""))
-	match RuneRules.rune_category(eq_id):
-		"full":
-			lines.append("符文：属性和效果都能翻倍")
-		"part":
-			match eq_id:
-				"EQP_036":
-					lines.append("符文：只翻两项暴击率（暴击伤害不翻）")
-				"EQP_052":
-					lines.append("符文：只翻斩杀线")
-				"EQP_070":
-					lines.append("符文：只翻重击伤害 +30%（不翻次数）")
-				"EQP_072":
-					lines.append("符文：翻护盾、生命、防御和重击伤害；不翻横扫和次数")
-				_:
-					lines.append("符文：只翻一部分效果")
-		"none":
-			lines.append("这件不能刻符文")
-		_:
-			lines.append("符文：只翻属性")
 	if lines.size() == 0:
 		lines.append("无属性")
 	return "\n".join(lines)
@@ -3577,6 +3768,11 @@ func _on_equip_drag_release(pos: Vector2) -> void:
 	var was_active := _equip_drag_active
 	_equip_drag_id = ""
 	_equip_drag_active = false
+	if _forge_open and _forge_panel != null and eqp_id != "" \
+			and (not was_active or ForgePanel960.PANEL_RECT.has_point(pos)):
+		_forge_panel.add_material(eqp_id)
+		queue_redraw()
+		return
 	if was_active and _run.is_prepare():
 		var target: BattleUnit = _unit_at_screen(pos)
 		if target == null or target.side != 0:
@@ -3629,82 +3825,6 @@ func _equip_name(eqp_id: String) -> String:
 	return nm if nm != "" else eqp_id
 
 
-func _forge_row_rect(i: int) -> Rect2:
-	return Rect2(FORGE_ROWS_ORIGIN + Vector2(0.0, float(i) * FORGE_ROW_STEP), FORGE_ROW_SIZE)
-
-
-func _forge_entries() -> Array[Dictionary]:
-	var out: Array[Dictionary] = []
-	if _forge_eqp_id == "":
-		return out
-	var base_row: Dictionary = DataLoader.get_equipment(_forge_eqp_id)
-	if base_row.is_empty():
-		return out
-	var rarity := str(base_row.get("rarity", "")).strip_edges()
-	if rarity == "基础":
-		var options: Array[String] = _run.forge_options(_forge_eqp_id)
-		for opt_id: String in options:
-			if out.size() >= 3:
-				break
-			var orow: Dictionary = DataLoader.get_equipment(opt_id)
-			var reason := ""
-			if _run.inventory.find(_forge_eqp_id) < 0:
-				reason = "缺少基础装备"
-			elif not _run.can_afford(RunState.FORGE_QUALITY_COST):
-				reason = "金币不足"
-			out.append({"kind": "quality", "id": opt_id, "row": orow, "can": reason == "", "reason": reason})
-	elif rarity == "优质":
-		for row_v: Variant in DataLoader.table("equipment"):
-			if out.size() >= 3:
-				break
-			if not (row_v is Dictionary):
-				continue
-			var erow: Dictionary = row_v
-			if str(erow.get("rarity", "")).strip_edges() != "传说":
-				continue
-			var forge := str(erow.get("forge_from", "")).strip_edges()
-			if forge == "":
-				continue
-			var tokens: Array[String] = []
-			for tok: String in forge.split("|"):
-				var t := tok.strip_edges()
-				if t != "":
-					tokens.append(t)
-			if tokens.size() != 2 or not tokens.has(_forge_eqp_id):
-				continue
-			var other := tokens[0] if tokens[1] == _forge_eqp_id else tokens[1]
-			if other == _forge_eqp_id:
-				continue
-			var missing := ""
-			if _run.inventory.count(_forge_eqp_id) <= 0:
-				missing = _forge_eqp_id
-			elif _run.inventory.count(other) <= 0:
-				missing = other
-			var reason := ""
-			if missing != "":
-				reason = "还差 %s" % _equip_name(missing)
-			elif not _run.can_afford(RunState.FORGE_LEGEND_COST):
-				reason = "金币不足"
-			out.append({
-				"kind": "legend", "id": str(erow.get("id", "")), "row": erow,
-				"other_id": other, "missing_id": missing, "can": reason == "", "reason": reason,
-			})
-	elif rarity == "传说":
-		var guard_count := _player_guard_count()
-		for mrow: Dictionary in _mythic_forge_candidates(DataLoader.table("equipment"), guard_count):
-			if out.size() >= 3:
-				break
-			var reason := ""
-			if _run.inventory.find(_forge_eqp_id) < 0:
-				reason = "缺少传说装备"
-			elif _run.abyss_cores <= 0:
-				reason = "缺少深渊核心"
-			elif not _run.can_afford(RunState.FORGE_MYTHIC_COST):
-				reason = "金币不足"
-			out.append({"kind": "mythic", "id": str(mrow.get("id", "")), "row": mrow, "can": reason == "", "reason": reason})
-	return out
-
-
 ## 己方上阵守卫羁绊人数（同 SynergyCalculator，含守卫转，同名只算 1 个）。
 func _player_guard_count() -> int:
 	var units: Array = []
@@ -3716,135 +3836,25 @@ func _player_guard_count() -> int:
 	return int(bucket.get("count", 0))
 
 
-## 神话锻造候选：守誓王冠（EQP_044）在己方守卫不足 2 名时不出现；最多取 3 个，空列表正常返回。
-func _mythic_forge_candidates(rows: Array, guard_count: int) -> Array[Dictionary]:
-	var out: Array[Dictionary] = []
-	for row_v: Variant in rows:
-		if out.size() >= 3:
-			break
-		if not (row_v is Dictionary):
-			continue
-		var mrow: Dictionary = row_v
-		if str(mrow.get("rarity", "")).strip_edges() != "神话":
-			continue
-		if str(mrow.get("id", "")) == "EQP_044" and guard_count < 2:
-			continue
-		out.append(mrow)
-	return out
-
-
-func _forge_entry_status(er: Dictionary) -> String:
-	if bool(er.get("can", false)):
-		return "可锻造" if str(er.get("kind", "")) == "quality" else "材料齐备"
-	var reason := str(er.get("reason", ""))
-	return reason if reason != "" else "无法锻造"
-
-
-func _forge_entry_recipe_text(er: Dictionary) -> String:
-	var kind := str(er.get("kind", ""))
-	if kind == "legend":
-		var row: Dictionary = er.get("row", {})
-		var names := PackedStringArray()
-		for tok: String in str(row.get("forge_from", "")).split("|"):
-			var t := tok.strip_edges()
-			if t != "":
-				names.append(_equip_name(t))
-		return " + ".join(names)
-	if kind == "mythic":
-		return "任意传说 + 深渊核心"
-	return ""
-
-
-func _open_forge(eqp_id: String) -> void:
-	if not _run.is_prepare():
+## 锻造台薄封装：面板本体是 ForgePanel960。
+func _open_forge(eqp_id: String = "") -> void:
+	if not _run.is_prepare() or _forge_panel == null:
 		return
-	var row: Dictionary = DataLoader.get_equipment(eqp_id)
-	if row.is_empty() or _run.inventory.find(eqp_id) < 0:
+	if eqp_id != "" and _run.inventory.find(eqp_id) < 0:
 		return
 	_close_info()
+	_forge_panel.open(eqp_id)
 	_forge_open = true
-	_forge_eqp_id = eqp_id
-	if str(row.get("rarity", "")).strip_edges() == "基础":
-		_run.forge_options(eqp_id)
 	_sfx_ui("ui_click")
 	queue_redraw()
 
 
 func _close_forge() -> void:
 	_forge_open = false
-	_forge_eqp_id = ""
+	if _forge_panel != null:
+		_forge_panel.close()
 	if is_inside_tree():
 		queue_redraw()
-
-
-func _handle_forge_click(pos: Vector2) -> bool:
-	if not _forge_open:
-		return false
-	if FORGE_CLOSE_RECT.has_point(pos):
-		_close_forge()
-		_sfx_ui("ui_click")
-		return true
-	if not FORGE_RECT.has_point(pos):
-		_close_forge()
-		_sfx_ui("ui_click")
-		return true
-	var entries := _forge_entries()
-	for i in entries.size():
-		if i >= 3:
-			break
-		if _forge_row_rect(i).has_point(pos):
-			_try_forge_entry(entries[i])
-			return true
-	var row: Dictionary = DataLoader.get_equipment(_forge_eqp_id)
-	if str(row.get("rarity", "")).strip_edges() == "基础" and FORGE_REFRESH_RECT.has_point(pos):
-		_refresh_forge_panel()
-		return true
-	return true
-
-
-func _try_forge_entry(er: Dictionary) -> void:
-	if not bool(er.get("can", false)):
-		_error_hint("无法锻造：%s" % _forge_entry_status(er))
-		return
-	var kind := str(er.get("kind", ""))
-	if (kind == "legend" or kind == "mythic") and not FORGE_ANYWHERE:
-		_error_hint("需要在休息处或锻造事件中锻造")
-		return
-	var target_id := str(er.get("id", ""))
-	var ok := false
-	if kind == "quality":
-		ok = _run.forge_quality(_forge_eqp_id, target_id)
-	elif kind == "legend":
-		ok = _run.forge_legend(_forge_eqp_id, str(er.get("other_id", "")))
-	elif kind == "mythic":
-		ok = _run.forge_mythic(_forge_eqp_id, target_id)
-	if not ok:
-		_error_hint("锻造失败（材料或金币不足）")
-		return
-	_sfx_ui("ui_buy")
-	_show_hint("锻造成功：%s" % _equip_name(target_id))
-	_clamp_inventory_page()
-	var base_row := DataLoader.get_equipment(_forge_eqp_id)
-	if str(base_row.get("rarity", "")).strip_edges() == "基础":
-		_run.forge_options(_forge_eqp_id)
-	if _run.inventory.find(_forge_eqp_id) < 0:
-		_close_forge()
-	if _info_panel != null and _info_panel.visible:
-		_refresh_info()
-	queue_redraw()
-
-
-func _refresh_forge_panel() -> void:
-	if not _run.can_refresh_forge(_forge_eqp_id):
-		_error_hint("已显示全部可锻造装备")
-		return
-	if not _run.can_afford(RunState.FORGE_REFRESH_COST):
-		_error_hint("金币不足：刷新需要 %d，当前 %d" % [RunState.FORGE_REFRESH_COST, _run.gold])
-		return
-	_run.refresh_forge_options(_forge_eqp_id)
-	_run.forge_options(_forge_eqp_id)
-	_sfx_ui("ui_reroll")
-	queue_redraw()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -3876,11 +3886,30 @@ func _handle_input(event: InputEvent) -> void:
 	if _run.run_flow and _run_end != null and _run_end.is_open():
 		_run_end.handle_input(event)
 		return
-	# 快捷键：Esc 关锻造面板；R 重开（老路出局后；正式流程在结局画面）；E 出售（仅准备阶段）。
+	if _atlas != null and _atlas.visible and not (event is InputEventKey):
+		_atlas.handle_input(event)
+		return
+	# 快捷键：Esc 关图鉴/锻造/信息弹窗；R 重开（老路出局后；正式流程在结局画面）；E 出售（仅准备阶段）。
 	if event is InputEventKey:
 		var key := event as InputEventKey
+		if _atlas != null and _atlas.visible:
+			if key.pressed and not key.echo and key.keycode == KEY_ESCAPE:
+				_close_atlas()
+			if _run.run_flow and key.pressed:
+				get_viewport().set_input_as_handled()
+			return
+		if _gear_shop_panel != null and _gear_shop_panel.visible and _gear_shop_panel.confirm_open():
+			_gear_shop_panel.handle_input(event)
+			if _run.run_flow and key.pressed:
+				get_viewport().set_input_as_handled()
+			return
 		if key.pressed and not key.echo:
 			if key.keycode == KEY_ESCAPE:
+				if _atlas != null and _atlas.visible:
+					_close_atlas()
+					if _run.run_flow:
+						get_viewport().set_input_as_handled()
+					return
 				if _forge_open:
 					_close_forge()
 					_sfx_ui("ui_click")
@@ -3929,50 +3958,77 @@ func _handle_input(event: InputEvent) -> void:
 	if not (event is InputEventMouseButton):
 		return
 	var mb := event as InputEventMouseButton
-	# 选路面板打开时，面板范围内的点击吃掉；信息弹窗盖在上面时先归弹窗，免得误选对手。
-	var on_info := _info_panel != null and _info_panel.visible \
-		and _info_panel.get_global_rect().has_point(mb.position)
-	if _run.run_flow and not on_info and _route_panel != null and _route_panel.handle_input(event):
-		return
-	# 结算遮罩：左键继续/重开。
-	if mb.button_index == MOUSE_BUTTON_LEFT and mb.pressed \
-			and (_run.is_settle() or _run.is_game_over()):
-		_continue_after_settle()
-		return
+	var pos := mb.position
 	# 拖动中右键 = 取消，角色回原位。
 	if _drag.is_pressed() and mb.button_index == MOUSE_BUTTON_RIGHT and mb.pressed:
 		_cancel_drag()
 		return
 	if mb.button_index == MOUSE_BUTTON_LEFT and not mb.pressed:
 		if _equip_drag_id != "":
-			_on_equip_drag_release(mb.position)
+			_on_equip_drag_release(pos)
 			return
-		_on_left_release(mb.position)
+		if _drag.is_pressed():
+			_on_left_release(pos)
+			return
 		return
 	if not mb.pressed:
 		return
+	# 最上层界面依次吃点击；面板范围内的点击不漏到棋盘。
+	if _atlas != null and _atlas.visible:
+		_atlas.handle_input(event)
+		return
+	if _choice_panel != null and _choice_panel.visible:
+		_choice_panel.handle_input(event)
+		return
+	if _forge_open and _forge_panel != null:
+		if _forge_panel.handle_input(event):
+			return
+		if not (INVENTORY_RECT.has_point(pos) or SHOP_RECT.has_point(pos)
+				or BENCH_RECT.has_point(pos) or BAG_FORGE_BTN.has_point(pos)
+				or BAG_ATLAS_BTN.has_point(pos)):
+			_close_forge()
+			_sfx_ui("ui_click")
+			return
+	if _gear_shop_panel != null and _gear_shop_panel.visible:
+		if _gear_shop_panel.handle_input(event):
+			return
+	# 信息弹窗盖在上面时先归弹窗，免得误选对手。
+	var on_info := _info_panel != null and _info_panel.visible \
+		and _info_panel.get_global_rect().has_point(pos)
+	if _run.run_flow and not on_info and _route_panel != null and _route_panel.handle_input(event):
+		return
+	# 结算遮罩：左键继续/重开。
+	if mb.button_index == MOUSE_BUTTON_LEFT and (_run.is_settle() or _run.is_game_over()):
+		if _choice_panel != null and _choice_panel.visible:
+			return
+		_continue_after_settle()
+		return
 	if mb.button_index == MOUSE_BUTTON_LEFT:
-		if _forge_open:
-			if _handle_forge_click(mb.position):
-				return
 		var closed_info_by_click := false
 		if _info_panel != null and _info_panel.visible:
-			if _try_info_equip_click(mb.position):
+			if _try_info_equip_click(pos):
 				return
-			if not _info_panel.get_global_rect().has_point(mb.position):
+			if not _info_panel.get_global_rect().has_point(pos):
 				_close_info()
 				closed_info_by_click = true
-		# 商店卡 / 备战席单位 / 棋盘单位：按下先记 pending，抬起时再分点击或拖拽。
-		if _on_left_press(mb.position):
+		if BAG_FORGE_BTN.has_point(pos):
+			if not _forge_open and _run.is_prepare():
+				_open_forge("")
 			return
-		if INVENTORY_ITEM_TAB_RECT.has_point(mb.position):
+		if BAG_ATLAS_BTN.has_point(pos):
+			_open_atlas()
+			return
+		# 商店卡 / 备战席单位 / 棋盘单位：按下先记 pending，抬起时再分点击或拖拽。
+		if _on_left_press(pos):
+			return
+		if INVENTORY_ITEM_TAB_RECT.has_point(pos):
 			if _inventory_tab != 1 or _inventory_page != 0:
 				_inventory_tab = 1
 				_inventory_page = 0
 				_sfx_ui("ui_tab")
 				queue_redraw()
 			return
-		if INVENTORY_EQUIP_TAB_RECT.has_point(mb.position):
+		if INVENTORY_EQUIP_TAB_RECT.has_point(pos):
 			if _inventory_tab != 0 or _inventory_page != 0:
 				_inventory_tab = 0
 				_inventory_page = 0
@@ -3980,18 +4036,18 @@ func _handle_input(event: InputEvent) -> void:
 				queue_redraw()
 			return
 		if _run.is_prepare() and _inventory_tab == 0:
-			var hit_eq: Dictionary = _inventory_row_at(mb.position)
+			var hit_eq: Dictionary = _inventory_row_at(pos)
 			if not hit_eq.is_empty():
-				_begin_equip_drag(str(hit_eq.get("id", "")), mb.position)
+				_begin_equip_drag(str(hit_eq.get("id", "")), pos)
 				return
-		if INVENTORY_PAGE_PREV_RECT.has_point(mb.position):
+		if INVENTORY_PAGE_PREV_RECT.has_point(pos):
 			var prev_page := maxi(0, _inventory_page - 1)
 			if prev_page != _inventory_page:
 				_inventory_page = prev_page
 				_sfx_ui("ui_tab")
 				queue_redraw()
 			return
-		if INVENTORY_PAGE_NEXT_RECT.has_point(mb.position):
+		if INVENTORY_PAGE_NEXT_RECT.has_point(pos):
 			var old_page := _inventory_page
 			var next_page := mini(_inventory_pages() - 1, old_page + 1)
 			if next_page != old_page:
@@ -3999,40 +4055,42 @@ func _handle_input(event: InputEvent) -> void:
 				_sfx_ui("ui_tab")
 				queue_redraw()
 			return
-		if SHOP_START_BTN.has_point(mb.position):
-			if _run.is_prepare():
+		if SHOP_START_BTN.has_point(pos):
+			if _run.is_gear_shop():
+				_on_gear_shop_leave()
+			elif _run.is_prepare():
 				_on_start_battle()
 			return
-		if _run.is_prepare() and SHOP_XP_BTN.has_point(mb.position):
+		if _run.is_prepare() and SHOP_XP_BTN.has_point(pos):
 			_buy_xp()
 			return
-		if _run.is_prepare() and SHOP_REFRESH_BTN.has_point(mb.position):
+		if _run.is_prepare() and SHOP_REFRESH_BTN.has_point(pos):
 			_reroll_shop()
 			return
-		if _run.is_prepare() and SHOP_LOCK_BTN.has_point(mb.position):
+		if _run.is_prepare() and SHOP_LOCK_BTN.has_point(pos):
 			_run.shop_locked = not _run.shop_locked
 			_sfx_ui("ui_lock")
 			queue_redraw()
 			return
-		if RP_TAB_INFO.has_point(mb.position):
+		if RP_TAB_INFO.has_point(pos):
 			if _right_tab != 0:
 				_right_tab = 0
 				_sfx_ui("ui_tab")
 				queue_redraw()
 			return
-		if RP_TAB_DMG.has_point(mb.position):
+		if RP_TAB_DMG.has_point(pos):
 			if _right_tab != 1:
 				_right_tab = 1
 				_sfx_ui("ui_tab")
 				queue_redraw()
 			return
-		if _right_tab == 1 and DMG_TAB_TEAM.has_point(mb.position):
+		if _right_tab == 1 and DMG_TAB_TEAM.has_point(pos):
 			if _damage_tab != 0:
 				_damage_tab = 0
 				_sfx_ui("ui_tab")
 				queue_redraw()
 			return
-		if _right_tab == 1 and DMG_TAB_ENEMY.has_point(mb.position):
+		if _right_tab == 1 and DMG_TAB_ENEMY.has_point(pos):
 			if _damage_tab != 1:
 				_damage_tab = 1
 				_sfx_ui("ui_tab")
@@ -4041,30 +4099,31 @@ func _handle_input(event: InputEvent) -> void:
 		if _right_tab == 1:
 			for row in _damage_row_layout():
 				var rr: Rect2 = row["rect"]
-				if rr.has_point(mb.position):
+				if rr.has_point(pos):
 					_open_info(row["unit"] as BattleUnit)
 					_sfx_ui("ui_click")
 					return
 		if closed_info_by_click:
 			_sfx_ui("ui_click")
 	elif mb.button_index == MOUSE_BUTTON_RIGHT:
-		# 右键装备栏里的装备打开锻造小面板（仅准备阶段）。
 		if _run.is_prepare() and _inventory_tab == 0:
-			var hit_forge: Dictionary = _inventory_row_at(mb.position)
+			var hit_forge: Dictionary = _inventory_row_at(pos)
 			if not hit_forge.is_empty():
-				_open_forge(str(hit_forge.get("id", "")))
+				if not _forge_open:
+					_open_forge(str(hit_forge.get("id", "")))
 				return
 		if _forge_open:
-			_close_forge()
-			_sfx_ui("ui_click")
-			return
+			if not (SHOP_RECT.has_point(pos) or BENCH_RECT.has_point(pos)):
+				_close_forge()
+				_sfx_ui("ui_click")
+				return
 		if _info_panel != null and _info_panel.visible:
 			_close_info()
 			_sfx_ui("ui_click")
 			return
-		var u := _unit_at_screen(mb.position)
+		var u := _unit_at_screen(pos)
 		if u == null:
-			u = _bench_unit_at_screen(mb.position)
+			u = _bench_unit_at_screen(pos)
 		if u != null:
 			_open_info(u)
 			_sfx_ui("ui_click")

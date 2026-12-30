@@ -208,8 +208,9 @@ func _run_tests() -> void:
 	for b: Variant in basics:
 		if not _has_inventory(str(b), 2):
 			inv_ok = false
-	_check(inv_ok and _scene._run.abyss_cores == 1 and _scene._run.inventory.size() == 25,
-		"hunt trial: backpack has all 13 hunt equips x1, basics x2 each, 1 core (25)")
+	_check(inv_ok and _scene._run.abyss_cores == 1 and _scene._run.inventory.size() == 26
+		and _has_inventory(GearRules.PROTO_ID, 1),
+		"hunt trial: backpack has 13 hunt equips x1, basics x2 each, 1 proto, 1 core (26)")
 	_check(_scene._run.population_cap() == 10 and _scene._board_population() == 6,
 		"hunt trial: Lv7 pop cap 10, board population 6")
 	var dl: Node = root.get_node("DataLoader")
@@ -362,8 +363,9 @@ func _run_tests() -> void:
 	for b2: Variant in basics:
 		if not _has_inventory(str(b2), 2):
 			inv_n_ok = false
-	_check(inv_n_ok and _scene._run.inventory.size() == 25 and _scene._run.abyss_cores == 1,
-		"nightmare trial: backpack has 13 hunt equips + basics x2 + 1 core (25)")
+	_check(inv_n_ok and _scene._run.inventory.size() == 26 and _scene._run.abyss_cores == 1
+		and _has_inventory(GearRules.PROTO_ID, 1),
+		"nightmare trial: backpack has 13 hunt equips + basics x2 + 1 proto + 1 core (26)")
 	var npre := JSON.stringify(_state_from_units())
 	var npre_stats := JSON.stringify(_stats_state_from_units())
 	_scene._on_start_battle()
@@ -410,8 +412,9 @@ func _run_tests() -> void:
 	for b3: Variant in basics:
 		if not _has_inventory(str(b3), 2):
 			inv_w_ok = false
-	_check(inv_w_ok and _scene._run.inventory.size() == 25 and _scene._run.abyss_cores == 1,
-		"wolf trial: backpack has 13 hunt equips + basics x2 + 1 core (25)")
+	_check(inv_w_ok and _scene._run.inventory.size() == 26 and _scene._run.abyss_cores == 1
+		and _has_inventory(GearRules.PROTO_ID, 1),
+		"wolf trial: backpack has 13 hunt equips + basics x2 + 1 proto + 1 core (26)")
 	var wpre := JSON.stringify(_state_from_units())
 	var wpre_stats := JSON.stringify(_stats_state_from_units())
 	_scene._on_start_battle()

@@ -1233,12 +1233,17 @@ func _test_ui_sounds() -> void:
 	# 锻造：打开/关闭 ui_click、刷新 ui_reroll、成功 ui_buy、失败 ui_error
 	b._run.inventory.clear()
 	b._run.inventory.append("EQP_001")
+	b._run.inventory.append("EQP_006")
 	b._run.gold = 1000
 	await _ui_clear(vp)
 	_vp_click(vp, _inv_cell(b, "EQP_001"), MOUSE_BUTTON_RIGHT)
 	_check(_log_is(["ui_click"]) and b._forge_open, "open forge -> ui_click", str(_log_copy()))
 	await _ui_clear(vp)
-	_vp_click(vp, b.FORGE_REFRESH_RECT.get_center())
+	_vp_click(vp, _inv_cell(b, "EQP_006"))
+	_check(_log_is([]) and b._forge_panel.material_ids() == ["EQP_001", "EQP_006"],
+		"click second material adds silently", str(_log_copy()))
+	await _ui_clear(vp)
+	_vp_click(vp, ForgePanel960.REFRESH_RECT.get_center())
 	_check(_log_is(["ui_reroll"]) and b._forge_open, "refresh forge -> ui_reroll", str(_log_copy()))
 	# 锻造面板开着时 HUD 商店卡不响悬停音
 	await _ui_clear(vp)
@@ -1247,16 +1252,28 @@ func _test_ui_sounds() -> void:
 	await _wait(2)
 	_check(_log_is([]), "forge open suppresses HUD hover", str(_log_copy()))
 	await _ui_clear(vp)
-	_vp_click(vp, b._forge_row_rect(0).get_center())
-	_check(_log_is(["ui_buy"]) and not b._forge_open, "forge success -> ui_buy", str(_log_copy()))
-	# 失败：金币不足
+	_vp_click(vp, b._forge_panel.candidate_rect(0).get_center())
+	_check(_log_is(["ui_click"]) and b._forge_panel.selected_id() != "",
+		"select forge candidate -> ui_click", str(_log_copy()))
+	await _ui_clear(vp)
+	_vp_click(vp, ForgePanel960.CONFIRM_RECT.get_center())
+	_check(_log_is(["ui_buy"]) and b._forge_open, "forge success -> ui_buy", str(_log_copy()))
+	if b._forge_open:
+		b._close_forge()
+	# 失败：金币不足（候选照样能看，确认时拒绝）
 	b._run.inventory.clear()
 	b._run.inventory.append("EQP_001")
+	b._run.inventory.append("EQP_006")
+	b._run.gold = 1000
 	await _ui_clear(vp)
 	_vp_click(vp, _inv_cell(b, "EQP_001"), MOUSE_BUTTON_RIGHT)
 	await _ui_clear(vp)
+	_vp_click(vp, _inv_cell(b, "EQP_006"))
+	await _ui_clear(vp)
+	_vp_click(vp, b._forge_panel.candidate_rect(0).get_center())
+	await _ui_clear(vp)
 	b._run.gold = 0
-	_vp_click(vp, b._forge_row_rect(0).get_center())
+	_vp_click(vp, ForgePanel960.CONFIRM_RECT.get_center())
 	_check(_log_is(["ui_error"]) and b._forge_open, "forge failure -> ui_error", str(_log_copy()))
 	b._run.gold = 1000
 	await _ui_clear(vp)

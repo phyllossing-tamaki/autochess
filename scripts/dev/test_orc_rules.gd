@@ -242,7 +242,7 @@ func _test_data() -> void:
 		and str(e10.get("name_zh", "")) == "兽皮盾" and str(e10.get("rarity", "")) == "优质"
 		and str(e10.get("forge_from", "")) == "EQP_003",
 		"EQP_007-010 quality names and forge_from bases")
-	_check(str(e33.get("name_zh", "")) == "战帮大旗" and str(e33.get("rarity", "")) == "传说"
+	_check(str(e33.get("name_zh", "")) == "兽人战旗" and str(e33.get("rarity", "")) == "传说"
 		and str(e33.get("forge_from", "")) == "EQP_007|EQP_009"
 		and str(e34.get("name_zh", "")) == "兽人转" and str(e34.get("rarity", "")) == "传说"
 		and str(e34.get("grant_trait", "")) == "race:兽人"
@@ -1269,16 +1269,18 @@ func _test_totem_and_equip_rules() -> void:
 	st2.gold = 500
 	st2.inventory.append("EQP_007")
 	st2.inventory.append("EQP_009")
-	_check(st2.forge_legend("EQP_007", "EQP_009") and st2.inventory.has("EQP_033")
-		and st2.gold == 420, "forge_legend EQP_007+EQP_009 -> EQP_033 战帮大旗 (-80 gold)")
+	var opts2 := st2.pair_options("EQP_007", "EQP_009")
+	_check(opts2.has("EQP_033") and st2.forge_pair("EQP_007", "EQP_009", "EQP_033") == ""
+		and st2.inventory.has("EQP_033") and st2.gold == 420,
+		"pair_options/forge_pair EQP_007+EQP_009 -> EQP_033 兽人战旗 (-80 gold)")
 	var st3 := RunState.new()
 	st3.inventory.clear()
 	st3.gold = 500
 	st3.abyss_cores = 1
 	st3.inventory.append("EQP_033")
-	_check(st3.forge_mythic("EQP_033", "EQP_035") and st3.inventory == ["EQP_035"]
+	_check(st3.forge_crown("EQP_033", "EQP_035") == "" and st3.inventory == ["EQP_035"]
 		and st3.abyss_cores == 0 and st3.gold == 380,
-		"forge_mythic EQP_033+深渊核心 -> EQP_035 万军王冠 (-120 gold)")
+		"forge_crown EQP_033+深渊核心 -> EQP_035 万军王冠 (-120 gold)")
 
 
 func _test_protection_and_team_buffs() -> void:

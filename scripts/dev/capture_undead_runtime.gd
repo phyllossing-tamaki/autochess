@@ -72,7 +72,9 @@ func _run() -> void:
 	_scene._close_info()
 	# 3) 锻造面板
 	_scene._open_forge("EQP_001")
-	_hover((_scene._forge_row_rect(0) as Rect2).get_center())
+	_scene._forge_panel.add_material("EQP_001")
+	_scene._forge_panel._last_mouse = _scene._forge_panel.candidate_rect(0).get_center()
+	_scene._forge_panel.queue_redraw()
 	await _shot("3_forge_panel.png")
 	_scene._close_forge()
 	_hover(Vector2.INF)

@@ -37,7 +37,7 @@ const PART_IDS: Array[String] = ["EQP_036", "EQP_052", "EQP_070", "EQP_072"]
 const ATTR_IDS: Array[String] = [
 	"EQP_001", "EQP_002", "EQP_003", "EQP_004", "EQP_005", "EQP_006",
 	"EQP_009", "EQP_014", "EQP_016", "EQP_020", "EQP_023", "EQP_030",
-	"EQP_033", "EQP_037", "EQP_058", "EQP_062", "EQP_063", "EQP_067",
+	"EQP_033", "EQP_037", "EQP_058", "EQP_062", "EQP_063", "EQP_067", "EQP_077",
 ]
 const NONE_IDS: Array[String] = [
 	"EQP_031", "EQP_032", "EQP_034", "EQP_040", "EQP_042", "EQP_043",

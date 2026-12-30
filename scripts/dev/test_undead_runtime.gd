@@ -198,7 +198,9 @@ func _run_tests() -> void:
 	for eq: String in _scene.BASIC_EQUIPS:
 		if int(inv_counts.get(eq, 0)) != 2:
 			inv_ok = false
-	_check(inv_ok and run.inventory.size() == 21, "trial inventory: each undead equip x1 + each basic x2")
+	_check(inv_ok and int(inv_counts.get(GearRules.PROTO_ID, 0)) == 1
+		and run.inventory.size() == 22,
+		"trial inventory: each undead equip x1 + each basic x2 + 1 proto")
 	var player_units: Array[BattleUnit] = []
 	for u: BattleUnit in _scene._units:
 		if u.side == 0:
@@ -209,7 +211,7 @@ func _run_tests() -> void:
 	# ---------------- 回合 1 准备阶段操作：穿 / 卸 / 锻造 / 三合一 ----------------
 	var total0 := _equip_total()
 	var multiset0 := JSON.stringify(_all_equips_sorted())
-	_check(total0 == 21, "initial equipment total = 21")
+	_check(total0 == 22, "initial equipment total = 22 (incl. proto)")
 	var target: BattleUnit = _scene._player_unit_at_cell(Vector2i(1, 1))
 	if target == null:
 		for u: BattleUnit in _scene._units:
@@ -236,28 +238,40 @@ func _run_tests() -> void:
 		"clicking equipment in info panel unequips it back to inventory")
 	_check(_equip_total() == total0, "equipment total conserved after unequip")
 	_scene._close_info()
-	# 3) 右键装备栏基础装备打开锻造面板，点击三选一优质；刷新 10 金；Esc/点空白关闭
-	# 铁剑优质池新增 剥皮刀/处决斧（5 件），固定候选保持本测试原有 EQP_013 选择断言。
-	run.forge_cache["EQP_001"] = ["EQP_013", "EQP_020", "EQP_028"]
+	# 3) 右键装备栏基础装备打开锻造台；左键再放第 2 件；刷新 10 金；选中+确认锻出优质
+	run.forge_cache["EQP_001+EQP_001"] = ["EQP_013", "EQP_020", "EQP_028"]
 	_click(cell0.get_center(), MOUSE_BUTTON_RIGHT)
-	_check(_scene._forge_open and _scene._forge_eqp_id == "EQP_001", "right-click inventory opens forge panel")
-	_check(not (_scene.FORGE_RECT as Rect2).intersects(_scene.SHOP_RECT), "forge panel does not cover shop")
-	var entries: Array = _scene._forge_entries()
+	_check(_scene._forge_open and _scene._forge_panel.material_ids()[0] == "EQP_001",
+		"right-click inventory opens forge panel with EQP_001")
+	_check(not ForgePanel960.PANEL_RECT.intersects(_scene.SHOP_RECT),
+		"forge panel does not cover shop")
+	_click(cell0.get_center())
+	_check(_scene._forge_panel.material_ids() == ["EQP_001", "EQP_001"],
+		"left-click inventory adds second EQP_001 material")
+	var entries: Array[String] = _scene._forge_panel.candidate_ids()
 	var entry_ids := {}
-	for e: Variant in entries:
-		if e is Dictionary:
-			entry_ids[str((e as Dictionary).get("id", ""))] = true
-	_check(entries.size() == 3 and entry_ids.has("EQP_013") and entry_ids.has("EQP_020") and entry_ids.has("EQP_028"),
-		"basic forge panel lists quality options EQP_013/EQP_020/EQP_028")
-	if entries.size() > 0:
-		_click(_scene._forge_row_rect(0).get_center())
-	_check(run.inventory.count("EQP_001") == 1 and run.inventory.count("EQP_013") == 2
-		and run.gold == 999 - 40, "clicking forge option crafts quality (-40 gold)")
-	_check(_equip_total() == total0, "equipment total conserved after quality forge")
+	for id: String in entries:
+		entry_ids[id] = true
+	_check(entries.size() == 3 and entry_ids.has("EQP_013") and entry_ids.has("EQP_020")
+		and entry_ids.has("EQP_028"),
+		"basic forge panel lists EQP_013/EQP_020/EQP_028 candidates")
 	var g_before: int = run.gold
-	_click((_scene.FORGE_REFRESH_RECT as Rect2).get_center())
-	# 2026-12-29 狩猎：铁剑优质池扩到 5 件（>3），刷新按钮可用并扣 10 金。
-	_check(run.gold == g_before - 10, "forge refresh costs 10 gold when EQP_001 pool has >3 options")
+	_click(ForgePanel960.REFRESH_RECT.get_center())
+	_check(run.gold == g_before - 10, "forge refresh costs 10 gold when pool >3")
+	var opts_after: Array[String] = _scene._forge_panel.candidate_ids()
+	_check(opts_after.size() == 3, "refresh keeps 3 candidates")
+	var chosen: String = opts_after[0]
+	var chosen_before: int = run.inventory.count(chosen)
+	_click(_scene._forge_panel.candidate_rect(0).get_center())
+	_check(run.gold == g_before - 10 and _scene._forge_panel.selected_id() == chosen,
+		"clicking candidate only selects it")
+	_click(ForgePanel960.CONFIRM_RECT.get_center())
+	_check(run.inventory.count("EQP_001") == 0 and run.inventory.count(chosen) == chosen_before + 1
+		and run.gold == g_before - 10 - Economy.GEAR_QUALITY_COST and _scene._forge_open
+		and _scene._forge_panel.material_ids() == ["", ""],
+		"confirm crafts quality (-40 gold), clears materials, panel stays open")
+	_check(_equip_total() == total0 - 1, "quality forge consumes 2 -> 1 (net -1 item)")
+	var total_after_forge := _equip_total()
 	_key(KEY_ESCAPE)
 	_check(not _scene._forge_open, "Esc closes forge panel")
 	_click(cell0.get_center(), MOUSE_BUTTON_RIGHT)
@@ -287,7 +301,7 @@ func _run_tests() -> void:
 	_check(run.bench[0] == null and run.bench[1] == null and board_ch010 != null and board_ch010.star == 2,
 		"three-in-one merges board CH_010 with two bench copies")
 	_check(board_ch010 != null and board_ch010.equips.size() == 3, "merged unit receives donor equips up to 3 slots")
-	_check(JSON.stringify(_all_equips_sorted()) == before_merge and _equip_total() == total0,
+	_check(JSON.stringify(_all_equips_sorted()) == before_merge and _equip_total() == total_after_forge,
 		"equipment total/multiset conserved after three-in-one merge")
 	_check(_views_aligned(), "_units and _views aligned after merge")
 

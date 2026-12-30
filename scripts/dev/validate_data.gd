@@ -130,11 +130,12 @@ func _initialize() -> void:
 			_check_row(table_name, row, spec, loader, seen, errors, warnings)
 		print("  %-12s %d 行（已填 %d）" % [table_name, rows.size(), filled_count])
 
-	# 符文工坊版本：角色 52 名（+1 新角色）、装备 76 件（+7 新装备）。
+	# 符文工坊版本：角色 52 名（+1 新角色）；装备获取阶段 2：装备 77 件（+1 转职原型）。
 	if loader.table("characters").size() != 52:
 		errors.append("[characters] 角色总数应为 52（当前 %d）" % loader.table("characters").size())
-	if loader.table("equipment").size() != 76:
-		errors.append("[equipment] 装备总数应为 76（当前 %d）" % loader.table("equipment").size())
+	if loader.table("equipment").size() != 77:
+		errors.append("[equipment] 装备总数应为 77（当前 %d）" % loader.table("equipment").size())
+	_check_equipment_acquisition(loader, errors)
 	# 符文工坊 A3：76 件全部登记翻倍分类；转职和王冠必须是 none。
 	for row_eq: Dictionary in loader.table("equipment"):
 		var eq_id := str(row_eq.get("id", ""))
@@ -443,6 +444,57 @@ func _check_event_row(row: Dictionary, id: String, loader: Node, errors: Array) 
 			errors.append("[events] %s choices[%d].cost_stones 应为数值" % [id, i])
 		elif cost_stones < 0 or cost_stones > 999:
 			errors.append("[events] %s choices[%d].cost_stones 超出范围: %s" % [id, i, str(cost_stones)])
+
+
+func _check_equipment_acquisition(loader: Node, errors: Array) -> void:
+	var rows: Array = loader.table("equipment")
+	var by_id: Dictionary = {}
+	for raw: Variant in rows:
+		if raw is Dictionary:
+			by_id[str((raw as Dictionary).get("id", ""))] = raw
+	var schools := GearRules.SCHOOLS
+	var basics: Array = GearRules.basics()
+	var q_counts := {}
+	var l_counts := {}
+	var m_counts := {}
+	for row: Dictionary in rows:
+		var id := str(row.get("id", ""))
+		var tier := GearRules.tier_of(id)
+		var school := str(row.get("school", "")).strip_edges()
+		var category := str(row.get("category", "")).strip_edges()
+		if not ["武器", "防具", "辅助"].has(category):
+			errors.append("[equipment] %s 的 category 必须是 武器/防具/辅助（当前 %s）" % [id, category])
+		if tier == "quality" or tier == "legend" or tier == "mythic":
+			if not schools.has(school):
+				errors.append("[equipment] %s 的 school 必须是 8 个流派之一（当前 %s）" % [id, school])
+			elif tier == "quality":
+				q_counts[school] = int(q_counts.get(school, 0)) + 1
+			elif tier == "legend":
+				l_counts[school] = int(l_counts.get(school, 0)) + 1
+			else:
+				m_counts[school] = int(m_counts.get(school, 0)) + 1
+		elif school != "":
+			errors.append("[equipment] %s 不是优质/传说/神话，不应填 school" % id)
+		var has_grant := str(row.get("grant_trait", "")).strip_edges() != ""
+		var fuse := str(row.get("fuse_base", "")).strip_edges()
+		if has_grant:
+			if not basics.has(fuse):
+				errors.append("[equipment] %s 转职的 fuse_base 必须指向 6 种基础之一（当前 %s）" % [id, fuse])
+			if str(row.get("forge_from", "")).strip_edges() != "":
+				errors.append("[equipment] %s 转职的 forge_from 必须为空" % id)
+		elif fuse != "":
+			errors.append("[equipment] %s 没有 grant_trait 不能填 fuse_base" % id)
+	for school: String in schools:
+		if int(q_counts.get(school, 0)) < 1:
+			errors.append("[equipment] 流派 %s 缺少优质装备" % school)
+		if int(l_counts.get(school, 0)) < 1:
+			errors.append("[equipment] 流派 %s 缺少传说装备" % school)
+		if int(m_counts.get(school, 0)) != 1:
+			errors.append("[equipment] 流派 %s 的神话装备应恰好 1 件（当前 %d）" % [school, int(m_counts.get(school, 0))])
+	if not by_id.has("EQP_077"):
+		errors.append("[equipment] 缺少 EQP_077 转职原型")
+	elif str((by_id["EQP_077"] as Dictionary).get("rarity", "")).strip_edges() != "基础":
+		errors.append("[equipment] EQP_077 的 rarity 必须是基础")
 
 
 func _is_blank(v: Variant) -> bool:

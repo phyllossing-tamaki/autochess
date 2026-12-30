@@ -1705,20 +1705,30 @@ func _test_ledger_state() -> void:
 		"20 points -> 50 gold, next threshold 50")
 	var inv0 := st.inventory.size()
 	var r2 := st.add_hunt_points(30)
-	var added_eq := st.inventory.size() == inv0 + 1
-	var eq_row: Dictionary = RuleData.index("equipment").get(st.inventory[st.inventory.size() - 1], {}) if added_eq else {}
-	_check(st.hunt_points == 50 and st.hunt_reward_tier == 2 and added_eq
-		and str(eq_row.get("rarity", "")) == "优质",
-		"50 points -> 1 random 优质 equipment added to inventory")
+	var q_rw: Dictionary = st.pending_rewards[0] if st.pending_rewards.size() == 1 else {}
+	var q_opts: Array = q_rw.get("options", [])
+	var q_ok := q_opts.size() == 3
+	for raw: Variant in q_opts:
+		if str(RuleData.index("equipment").get(str(raw), {}).get("rarity", "")) != "优质":
+			q_ok = false
+	_check(st.hunt_points == 50 and st.hunt_reward_tier == 2 and st.inventory.size() == inv0
+		and str(q_rw.get("source", "")) == "hunt" and str(q_rw.get("rarity", "")) == "优质" and q_ok,
+		"50 points -> pending hunt quality 3-choice (not immediate inventory)")
 	var r3 := st.add_hunt_points(40)
 	_check(st.hunt_points == 90 and st.hunt_reward_tier == 3 and st.relics.has("REL_010"),
 		"90 points -> relic REL_010 猎人罗盘")
 	var inv1 := st.inventory.size()
 	st.add_hunt_points(50)
-	var leg_row: Dictionary = RuleData.index("equipment").get(st.inventory[st.inventory.size() - 1], {}) if st.inventory.size() == inv1 + 1 else {}
-	_check(st.hunt_points == 140 and st.hunt_reward_tier == 4 and st.inventory.size() == inv1 + 1
-		and str(leg_row.get("rarity", "")) == "传说" and str(leg_row.get("grant_trait", "")) == "",
-		"140 points -> 1 random 传说 equipment (non-transform)")
+	var l_rw: Dictionary = st.pending_rewards[1] if st.pending_rewards.size() == 2 else {}
+	var l_opts: Array = l_rw.get("options", [])
+	var l_ok := l_opts.size() == 3
+	for raw_l: Variant in l_opts:
+		var lrow: Dictionary = RuleData.index("equipment").get(str(raw_l), {})
+		if str(lrow.get("rarity", "")) != "传说" or str(lrow.get("grant_trait", "")) != "":
+			l_ok = false
+	_check(st.hunt_points == 140 and st.hunt_reward_tier == 4 and st.inventory.size() == inv1
+		and str(l_rw.get("source", "")) == "hunt" and str(l_rw.get("rarity", "")) == "传说" and l_ok,
+		"140 points -> pending hunt legend 3-choice (non-transform, not immediate inventory)")
 	var gold_before := st.gold
 	st.add_hunt_points(40)
 	_check(st.hunt_points == 180 and st.hunt_reward_tier == 5 and st.gold == gold_before + 50
@@ -1732,9 +1742,9 @@ func _test_ledger_state() -> void:
 	var rmulti := st2.add_hunt_points(150)
 	var rewards: Array = rmulti.get("rewards", [])
 	_check(st2.hunt_points == 150 and st2.hunt_reward_tier == 4 and rewards.size() == 4
-		and st2.gold == 50 and st2.relics.has("REL_010") and st2.inventory.size() == 2
-		and st2.hunt_next_threshold() == 180,
-		"single add crossing 4 tiers grants all rewards (gold50 + 2 items + relic)")
+		and st2.gold == 50 and st2.relics.has("REL_010") and st2.inventory.is_empty()
+		and st2.pending_rewards.size() == 2 and st2.hunt_next_threshold() == 180,
+		"single add crossing 4 tiers grants gold50 + relic + 2 pending equipment choices")
 	# 存读档（含旧存档缺省）
 	var saved: Dictionary = st.to_dict()
 	var loaded := RunState.new()

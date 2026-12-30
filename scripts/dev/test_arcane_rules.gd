@@ -286,8 +286,8 @@ func _test_data() -> void:
 		and str(q61.get("tags", "")) == "通用"
 		and str(q61.get("effect_zh", "")).contains("每造成 6 点") and str(q61.get("effect_zh", "")).contains("30"),
 		"EQP_061 汲魔宝珠 data: 优质20, forge 水晶球 EQP_004, tags 通用, text 6/30")
-	_check(RuleData.table("equipment").size() == 76 and RuleData.table("characters").size() == 52,
-		"data totals: 76 equipment / 52 characters")
+	_check(RuleData.table("equipment").size() == 77 and RuleData.table("characters").size() == 52,
+		"data totals: 77 equipment / 52 characters")
 	var rel: Dictionary = RuleData.index("relics").get("REL_011", {})
 	_check(str(rel.get("name_zh", "")) == "星辰沙漏" and str(rel.get("rarity", "")) == "传说"
 		and str(rel.get("effect_zh", "")).contains("30 点法力"),

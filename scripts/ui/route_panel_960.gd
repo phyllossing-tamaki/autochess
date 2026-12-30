@@ -99,13 +99,18 @@ func _rebuild_cards() -> void:
 	for i in _run.route_options.size():
 		var option: Dictionary = _run.route_options[i]
 		var enc := RunRoute.encounter(str(option.get("encounter", "")))
-		var foes: Array[BattleUnit] = RunRoute.build_foes(option)
-		var active := SynergyCalculator.active(foes, syn_rows, char_rows)
-		var parts: Array[String] = []
-		for s: Dictionary in active:
-			parts.append("%s %d" % [str(s.get("name_zh", "")), int(s.get("count", 0))])
-		var syn_text := RunFlowText.ROUTE_SYNERGY_NONE if parts.is_empty() else " · ".join(parts)
+		var is_shop := str(option.get("type", "")) == RunRoute.TYPE_SHOP
+		var foes: Array[BattleUnit] = []
+		var syn_text := RunFlowText.ROUTE_SYNERGY_NONE
+		if not is_shop:
+			foes = RunRoute.build_foes(option)
+			var active := SynergyCalculator.active(foes, syn_rows, char_rows)
+			var parts: Array[String] = []
+			for s: Dictionary in active:
+				parts.append("%s %d" % [str(s.get("name_zh", "")), int(s.get("count", 0))])
+			syn_text = RunFlowText.ROUTE_SYNERGY_NONE if parts.is_empty() else " · ".join(parts)
 		var is_boss := str(option.get("type", "")) == RunRoute.TYPE_BOSS
+		var tier := str(option.get("tier", RunRoute.TIER_NORMAL))
 		var card := {
 			"option": option,
 			"enc": enc,
@@ -113,11 +118,14 @@ func _rebuild_cards() -> void:
 			"synergy": syn_text,
 			"rect": BOSS_CARD if is_boss else _card_rect(i),
 			"boss": is_boss,
+			"shop": is_shop,
+			"hard": tier == RunRoute.TIER_HARD,
+			"elite": tier == RunRoute.TIER_ELITE,
 			"units": [],
 		}
 		if is_boss:
 			_build_boss_layout(card)
-		else:
+		elif not is_shop:
 			_build_card_layout(card)
 		_cards.append(card)
 
@@ -126,7 +134,7 @@ func _build_card_layout(card: Dictionary) -> void:
 	var r: Rect2 = card["rect"]
 	var foes: Array = card["foes"]
 	var leader := int((card["enc"] as Dictionary).get("leader", -1))
-	var hard := str((card["option"] as Dictionary).get("tier", "")) == RunRoute.TIER_HARD
+	var leader_gold := bool(card.get("hard", false)) or bool(card.get("elite", false))
 	var units: Array = []
 	for k in foes.size():
 		var u: BattleUnit = foes[k]
@@ -140,7 +148,7 @@ func _build_card_layout(card: Dictionary) -> void:
 			"cell": Rect2(x, y, 64, ROW_H),
 			"name_pos": Vector2(x, y + 62.0),
 			"star_pos": Vector2(x, y + 74.0),
-			"leader": hard and k == leader,
+			"leader": leader_gold and k == leader,
 		})
 	card["units"] = units
 	var max_w := r.size.x - 24.0
@@ -268,6 +276,8 @@ func _draw() -> void:
 		var card: Dictionary = _cards[i]
 		if bool(card["boss"]):
 			_draw_boss_card(card)
+		elif bool(card.get("shop", false)):
+			_draw_shop_card(card)
 		else:
 			_draw_card(card, i)
 	var hover_u := _unit_at_mouse()
@@ -295,13 +305,21 @@ func _draw_card(card: Dictionary, index: int) -> void:
 	var opt: Dictionary = card["option"]
 	var tier := str(opt.get("tier", RunRoute.TIER_NORMAL))
 	var hard := tier == RunRoute.TIER_HARD
+	var elite := tier == RunRoute.TIER_ELITE
 	var hover := r.has_point(_last_mouse)
-	var edge := RED if hard else BRONZE
+	var edge := GOLD if elite else (RED if hard else BRONZE)
 	if hover:
-		edge = RED.lightened(0.25) if hard else GOLD
+		edge = GOLD.lightened(0.25) if elite else (RED.lightened(0.25) if hard else GOLD)
 	_panel(r, INK_SOFT, edge)
-	var tier_text := RunFlowText.ROUTE_TIER_HARD if hard else RunFlowText.ROUTE_TIER_NORMAL
-	_t(r.position + Vector2(12, 8), tier_text, RED if hard else MUTED)
+	var tier_text := RunFlowText.ROUTE_TIER_NORMAL
+	var tier_col: Color = MUTED
+	if elite:
+		tier_text = RunFlowText.ROUTE_TIER_ELITE
+		tier_col = GOLD
+	elif hard:
+		tier_text = RunFlowText.ROUTE_TIER_HARD
+		tier_col = RED
+	_t(r.position + Vector2(12, 8), tier_text, tier_col)
 	var team_name := str((card["enc"] as Dictionary).get("name_zh", ""))
 	_t(r.position + Vector2(12, 22), team_name, TEXT, r.size.x - 24.0, HORIZONTAL_ALIGNMENT_LEFT, false, 24)
 	for entry: Dictionary in card["units"]:
@@ -321,9 +339,35 @@ func _draw_card(card: Dictionary, index: int) -> void:
 	_tm(Vector2(r.position.x + 12.0, syn_y), syn_text, r.size.x - 24.0)
 	var syn_h := float(card.get("syn_h", 14.0))
 	var reward_y := maxf(r.position.y + 244.0, syn_y + syn_h + 4.0)
-	_t(Vector2(r.position.x + 12.0, reward_y), RunFlowText.ROUTE_REWARD_BASE, TEXT)
-	if hard:
-		_t(Vector2(r.position.x + 12.0, reward_y + 16.0), RunFlowText.ROUTE_REWARD_HARD, GOLD)
+	var reward_n := int(opt.get("reward_gold", 0))
+	if elite:
+		_t(Vector2(r.position.x + 12.0, reward_y), RunFlowText.ROUTE_REWARD_ELITE, GOLD)
+		if reward_n > 0:
+			_t(Vector2(r.position.x + 12.0, reward_y + 16.0),
+				RunFlowText.ROUTE_REWARD_GOLD % reward_n, GOLD)
+	else:
+		_t(Vector2(r.position.x + 12.0, reward_y),
+			RunFlowText.ROUTE_REWARD_NORMAL % Economy.GEAR_NORMAL_DROP_PCT, TEXT)
+		if hard:
+			_t(Vector2(r.position.x + 12.0, reward_y + 16.0),
+				RunFlowText.ROUTE_REWARD_HARD % Economy.HARD_WIN_GOLD, GOLD)
+		elif reward_n > 0:
+			_t(Vector2(r.position.x + 12.0, reward_y + 16.0),
+				RunFlowText.ROUTE_REWARD_GOLD % reward_n, GOLD)
+
+
+func _draw_shop_card(card: Dictionary) -> void:
+	var r: Rect2 = card["rect"]
+	var hover := r.has_point(_last_mouse)
+	_panel(r, INK_SOFT, GOLD if hover else CYAN)
+	_t(r.position + Vector2(12, 10), RunFlowText.ROUTE_SHOP_TITLE, CYAN, -1,
+		HORIZONTAL_ALIGNMENT_LEFT, false, 24)
+	var cx := r.position.x + 12.0
+	_t(Vector2(cx, r.position.y + 140.0),
+		RunFlowText.ROUTE_SHOP_NO_FIGHT % Economy.GEAR_SHOP_GOLD, GOLD)
+	_t(Vector2(cx, r.position.y + 168.0),
+		RunFlowText.ROUTE_SHOP_ITEMS % Economy.GEAR_SHOP_SLOTS, TEXT)
+	_t(Vector2(cx, r.position.y + 196.0), RunFlowText.ROUTE_SHOP_VISIT, MUTED)
 
 
 func _draw_boss_card(card: Dictionary) -> void:
@@ -357,6 +401,14 @@ func _draw_boss_card(card: Dictionary) -> void:
 			_star(Vector2(float(entry["star_pos"].x) + float(k) * 7.0, float(entry["star_pos"].y)))
 	var next := RunRoute.next_cell(_run.stage, _run.cell)
 	var notice := RunFlowText.ROUTE_BOSS_CLEAR if next == Vector2i.ZERO else RunFlowText.ROUTE_BOSS_ONCE
+	if next != Vector2i.ZERO:
+		var reward_text := ""
+		if _run.stage == 1:
+			reward_text = RunFlowText.ROUTE_REWARD_BOSS_STAGE1
+		elif _run.stage == 2:
+			reward_text = RunFlowText.ROUTE_REWARD_BOSS_STAGE2
+		if reward_text != "":
+			_t(Vector2(BOSS_RX, r.position.y + 214.0), reward_text, GOLD)
 	_t(Vector2(BOSS_RX, r.position.y + 236.0), notice, GOLD)
 	_t(Vector2(BOSS_RX, r.position.y + 254.0), RunFlowText.ROUTE_BOSS_INSURANCE % _run.insurance, TEXT)
 

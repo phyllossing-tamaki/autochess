@@ -22,7 +22,8 @@
 		"keyword": "",
 		"forge_from": "",
 		"stat_atk_speed_pct": "",
-		"stat_skill_amp_pct": ""
+		"stat_skill_amp_pct": "",
+		"category": "武器"
 	},
 	{
 		"id": "EQP_002",
@@ -47,7 +48,8 @@
 		"keyword": "",
 		"forge_from": "",
 		"stat_atk_speed_pct": 5,
-		"stat_skill_amp_pct": ""
+		"stat_skill_amp_pct": "",
+		"category": "武器"
 	},
 	{
 		"id": "EQP_003",
@@ -72,7 +74,8 @@
 		"keyword": "",
 		"forge_from": "",
 		"stat_atk_speed_pct": "",
-		"stat_skill_amp_pct": ""
+		"stat_skill_amp_pct": "",
+		"category": "防具"
 	},
 	{
 		"id": "EQP_004",
@@ -97,7 +100,8 @@
 		"keyword": "",
 		"forge_from": "",
 		"stat_atk_speed_pct": "",
-		"stat_skill_amp_pct": ""
+		"stat_skill_amp_pct": "",
+		"category": "辅助"
 	},
 	{
 		"id": "EQP_005",
@@ -122,7 +126,8 @@
 		"keyword": "",
 		"forge_from": "",
 		"stat_skill_amp_pct": 15,
-		"stat_atk_speed_pct": ""
+		"stat_atk_speed_pct": "",
+		"category": "武器"
 	},
 	{
 		"id": "EQP_006",
@@ -147,7 +152,8 @@
 		"keyword": "",
 		"forge_from": "",
 		"stat_atk_speed_pct": 10,
-		"stat_skill_amp_pct": ""
+		"stat_skill_amp_pct": "",
+		"category": "防具"
 	},
 	{
 		"id": "EQP_007",
@@ -174,7 +180,9 @@
 		"stat_atk_speed_pct": "",
 		"stat_skill_amp_pct": "",
 		"effect_en": "",
-		"effect_ja": ""
+		"effect_ja": "",
+		"school": "战帮",
+		"category": "武器"
 	},
 	{
 		"id": "EQP_008",
@@ -201,7 +209,9 @@
 		"stat_atk_speed_pct": "",
 		"stat_skill_amp_pct": "",
 		"effect_en": "",
-		"effect_ja": ""
+		"effect_ja": "",
+		"school": "战帮",
+		"category": "武器"
 	},
 	{
 		"id": "EQP_009",
@@ -228,7 +238,9 @@
 		"stat_atk_speed_pct": "",
 		"stat_skill_amp_pct": "",
 		"effect_en": "",
-		"effect_ja": ""
+		"effect_ja": "",
+		"school": "战帮",
+		"category": "辅助"
 	},
 	{
 		"id": "EQP_010",
@@ -255,7 +267,9 @@
 		"stat_atk_speed_pct": "",
 		"stat_skill_amp_pct": "",
 		"effect_en": "",
-		"effect_ja": ""
+		"effect_ja": "",
+		"school": "战帮",
+		"category": "防具"
 	},
 	{
 		"id": "EQP_011",
@@ -282,7 +296,9 @@
 		"stat_atk_speed_pct": "",
 		"stat_skill_amp_pct": "",
 		"effect_en": "",
-		"effect_ja": ""
+		"effect_ja": "",
+		"school": "狩猎",
+		"category": "辅助"
 	},
 	{
 		"id": "EQP_012",
@@ -309,7 +325,9 @@
 		"stat_atk_speed_pct": "",
 		"stat_skill_amp_pct": "",
 		"effect_en": "",
-		"effect_ja": ""
+		"effect_ja": "",
+		"school": "狩猎",
+		"category": "武器"
 	},
 	{
 		"id": "EQP_013",
@@ -334,7 +352,9 @@
 		"keyword": "亡语",
 		"forge_from": "EQP_001",
 		"stat_atk_speed_pct": "",
-		"stat_skill_amp_pct": ""
+		"stat_skill_amp_pct": "",
+		"school": "亡灵",
+		"category": "武器"
 	},
 	{
 		"id": "EQP_014",
@@ -359,7 +379,9 @@
 		"keyword": "亡语",
 		"forge_from": "EQP_004",
 		"stat_atk_speed_pct": "",
-		"stat_skill_amp_pct": ""
+		"stat_skill_amp_pct": "",
+		"school": "亡灵",
+		"category": "辅助"
 	},
 	{
 		"id": "EQP_015",
@@ -384,7 +406,9 @@
 		"keyword": "亡语",
 		"forge_from": "EQP_003",
 		"stat_atk_speed_pct": "",
-		"stat_skill_amp_pct": ""
+		"stat_skill_amp_pct": "",
+		"school": "亡灵",
+		"category": "防具"
 	},
 	{
 		"id": "EQP_016",
@@ -409,7 +433,9 @@
 		"keyword": "亡语",
 		"forge_from": "EQP_006",
 		"stat_atk_speed_pct": "",
-		"stat_skill_amp_pct": ""
+		"stat_skill_amp_pct": "",
+		"school": "亡灵",
+		"category": "辅助"
 	},
 	{
 		"id": "EQP_017",
@@ -434,7 +460,9 @@
 		"keyword": "亡语",
 		"forge_from": "EQP_002",
 		"stat_atk_speed_pct": "",
-		"stat_skill_amp_pct": ""
+		"stat_skill_amp_pct": "",
+		"school": "亡灵",
+		"category": "武器"
 	},
 	{
 		"id": "EQP_018",
@@ -459,7 +487,9 @@
 		"keyword": "亡语",
 		"forge_from": "EQP_005",
 		"stat_atk_speed_pct": "",
-		"stat_skill_amp_pct": ""
+		"stat_skill_amp_pct": "",
+		"school": "亡灵",
+		"category": "武器"
 	},
 	{
 		"id": "EQP_019",
@@ -486,7 +516,9 @@
 		"stat_atk_speed_pct": "",
 		"stat_skill_amp_pct": "",
 		"effect_en": "",
-		"effect_ja": ""
+		"effect_ja": "",
+		"school": "守誓",
+		"category": "防具"
 	},
 	{
 		"id": "EQP_020",
@@ -513,7 +545,9 @@
 		"stat_atk_speed_pct": "",
 		"stat_skill_amp_pct": "",
 		"effect_en": "",
-		"effect_ja": ""
+		"effect_ja": "",
+		"school": "守誓",
+		"category": "武器"
 	},
 	{
 		"id": "EQP_021",
@@ -540,7 +574,9 @@
 		"stat_atk_speed_pct": "",
 		"stat_skill_amp_pct": "",
 		"effect_en": "",
-		"effect_ja": ""
+		"effect_ja": "",
+		"school": "守誓",
+		"category": "防具"
 	},
 	{
 		"id": "EQP_022",
@@ -567,7 +603,9 @@
 		"stat_atk_speed_pct": "",
 		"stat_skill_amp_pct": "",
 		"effect_en": "",
-		"effect_ja": ""
+		"effect_ja": "",
+		"school": "守誓",
+		"category": "武器"
 	},
 	{
 		"id": "EQP_023",
@@ -594,7 +632,9 @@
 		"stat_atk_speed_pct": "",
 		"stat_skill_amp_pct": "",
 		"effect_en": "",
-		"effect_ja": ""
+		"effect_ja": "",
+		"school": "守誓",
+		"category": "辅助"
 	},
 	{
 		"id": "EQP_024",
@@ -621,7 +661,9 @@
 		"stat_atk_speed_pct": "",
 		"stat_skill_amp_pct": "",
 		"effect_en": "",
-		"effect_ja": ""
+		"effect_ja": "",
+		"school": "守誓",
+		"category": "辅助"
 	},
 	{
 		"id": "EQP_025",
@@ -648,7 +690,9 @@
 		"stat_atk_speed_pct": "",
 		"stat_skill_amp_pct": "",
 		"effect_en": "",
-		"effect_ja": ""
+		"effect_ja": "",
+		"school": "守誓",
+		"category": "防具"
 	},
 	{
 		"id": "EQP_026",
@@ -675,7 +719,9 @@
 		"stat_atk_speed_pct": "",
 		"stat_skill_amp_pct": "",
 		"effect_en": "",
-		"effect_ja": ""
+		"effect_ja": "",
+		"school": "血契",
+		"category": "武器"
 	},
 	{
 		"id": "EQP_027",
@@ -702,7 +748,9 @@
 		"stat_atk_speed_pct": "",
 		"stat_skill_amp_pct": "",
 		"effect_en": "",
-		"effect_ja": ""
+		"effect_ja": "",
+		"school": "血契",
+		"category": "武器"
 	},
 	{
 		"id": "EQP_028",
@@ -729,7 +777,9 @@
 		"stat_atk_speed_pct": "",
 		"stat_skill_amp_pct": "",
 		"effect_en": "",
-		"effect_ja": ""
+		"effect_ja": "",
+		"school": "血契",
+		"category": "武器"
 	},
 	{
 		"id": "EQP_029",
@@ -756,7 +806,9 @@
 		"stat_atk_speed_pct": "",
 		"stat_skill_amp_pct": "",
 		"effect_en": "",
-		"effect_ja": ""
+		"effect_ja": "",
+		"school": "血契",
+		"category": "防具"
 	},
 	{
 		"id": "EQP_030",
@@ -783,7 +835,9 @@
 		"stat_atk_speed_pct": "",
 		"stat_skill_amp_pct": "",
 		"effect_en": "",
-		"effect_ja": ""
+		"effect_ja": "",
+		"school": "血契",
+		"category": "辅助"
 	},
 	{
 		"id": "EQP_031",
@@ -811,7 +865,9 @@
 		"stat_skill_amp_pct": "",
 		"effect_en": "",
 		"effect_ja": "",
-		"grant_trait": "race:恶魔"
+		"grant_trait": "race:恶魔",
+		"fuse_base": "EQP_005",
+		"category": "辅助"
 	},
 	{
 		"id": "EQP_032",
@@ -839,11 +895,13 @@
 		"stat_skill_amp_pct": "",
 		"effect_en": "",
 		"effect_ja": "",
-		"grant_trait": "class:术士"
+		"grant_trait": "class:术士",
+		"fuse_base": "EQP_004",
+		"category": "辅助"
 	},
 	{
 		"id": "EQP_033",
-		"name_zh": "战帮大旗",
+		"name_zh": "兽人战旗",
 		"name_en": "",
 		"name_ja": "",
 		"rarity": "传说",
@@ -866,7 +924,9 @@
 		"stat_atk_speed_pct": "",
 		"stat_skill_amp_pct": "",
 		"effect_en": "",
-		"effect_ja": ""
+		"effect_ja": "",
+		"school": "战帮",
+		"category": "辅助"
 	},
 	{
 		"id": "EQP_034",
@@ -894,7 +954,9 @@
 		"stat_skill_amp_pct": "",
 		"effect_en": "",
 		"effect_ja": "",
-		"grant_trait": "race:兽人"
+		"grant_trait": "race:兽人",
+		"fuse_base": "EQP_001",
+		"category": "辅助"
 	},
 	{
 		"id": "EQP_035",
@@ -921,7 +983,9 @@
 		"keyword": "",
 		"forge_from": "",
 		"stat_atk_speed_pct": "",
-		"stat_skill_amp_pct": ""
+		"stat_skill_amp_pct": "",
+		"school": "战帮",
+		"category": "辅助"
 	},
 	{
 		"id": "EQP_036",
@@ -948,7 +1012,9 @@
 		"stat_atk_speed_pct": "",
 		"stat_skill_amp_pct": "",
 		"effect_en": "",
-		"effect_ja": ""
+		"effect_ja": "",
+		"school": "狩猎",
+		"category": "武器"
 	},
 	{
 		"id": "EQP_037",
@@ -973,7 +1039,9 @@
 		"keyword": "亡语",
 		"forge_from": "EQP_014|EQP_015",
 		"stat_atk_speed_pct": "",
-		"stat_skill_amp_pct": ""
+		"stat_skill_amp_pct": "",
+		"school": "亡灵",
+		"category": "辅助"
 	},
 	{
 		"id": "EQP_038",
@@ -1000,7 +1068,9 @@
 		"stat_atk_speed_pct": "",
 		"stat_skill_amp_pct": "",
 		"effect_en": "",
-		"effect_ja": ""
+		"effect_ja": "",
+		"school": "守誓",
+		"category": "防具"
 	},
 	{
 		"id": "EQP_039",
@@ -1027,7 +1097,9 @@
 		"stat_atk_speed_pct": "",
 		"stat_skill_amp_pct": "",
 		"effect_en": "",
-		"effect_ja": ""
+		"effect_ja": "",
+		"school": "守誓",
+		"category": "防具"
 	},
 	{
 		"id": "EQP_040",
@@ -1055,7 +1127,9 @@
 		"stat_skill_amp_pct": "",
 		"effect_en": "",
 		"effect_ja": "",
-		"grant_trait": "class:守卫"
+		"grant_trait": "class:守卫",
+		"fuse_base": "EQP_003",
+		"category": "辅助"
 	},
 	{
 		"id": "EQP_041",
@@ -1080,7 +1154,9 @@
 		"keyword": "亡语",
 		"forge_from": "",
 		"stat_atk_speed_pct": "",
-		"stat_skill_amp_pct": ""
+		"stat_skill_amp_pct": "",
+		"school": "亡灵",
+		"category": "辅助"
 	},
 	{
 		"id": "EQP_042",
@@ -1106,7 +1182,9 @@
 		"forge_from": "",
 		"stat_atk_speed_pct": "",
 		"stat_skill_amp_pct": "",
-		"grant_trait": "race:亡灵"
+		"grant_trait": "race:亡灵",
+		"fuse_base": "EQP_004",
+		"category": "辅助"
 	},
 	{
 		"id": "EQP_043",
@@ -1134,7 +1212,9 @@
 		"forge_from": "",
 		"stat_atk_speed_pct": "",
 		"stat_skill_amp_pct": "",
-		"grant_trait": "race:人族"
+		"grant_trait": "race:人族",
+		"fuse_base": "EQP_002",
+		"category": "辅助"
 	},
 	{
 		"id": "EQP_044",
@@ -1161,7 +1241,9 @@
 		"keyword": "",
 		"forge_from": "",
 		"stat_atk_speed_pct": "",
-		"stat_skill_amp_pct": ""
+		"stat_skill_amp_pct": "",
+		"school": "守誓",
+		"category": "辅助"
 	},
 	{
 		"id": "EQP_045",
@@ -1188,7 +1270,9 @@
 		"keyword": "",
 		"forge_from": "",
 		"stat_atk_speed_pct": "",
-		"stat_skill_amp_pct": ""
+		"stat_skill_amp_pct": "",
+		"school": "血契",
+		"category": "辅助"
 	},
 	{
 		"id": "EQP_046",
@@ -1215,7 +1299,9 @@
 		"keyword": "",
 		"forge_from": "EQP_006",
 		"stat_atk_speed_pct": "",
-		"stat_skill_amp_pct": ""
+		"stat_skill_amp_pct": "",
+		"school": "箭雨",
+		"category": "防具"
 	},
 	{
 		"id": "EQP_047",
@@ -1242,7 +1328,9 @@
 		"keyword": "",
 		"forge_from": "EQP_005",
 		"stat_atk_speed_pct": "",
-		"stat_skill_amp_pct": ""
+		"stat_skill_amp_pct": "",
+		"school": "狩猎",
+		"category": "辅助"
 	},
 	{
 		"id": "EQP_048",
@@ -1269,7 +1357,9 @@
 		"keyword": "",
 		"forge_from": "EQP_001",
 		"stat_atk_speed_pct": "",
-		"stat_skill_amp_pct": ""
+		"stat_skill_amp_pct": "",
+		"school": "狩猎",
+		"category": "武器"
 	},
 	{
 		"id": "EQP_049",
@@ -1296,7 +1386,9 @@
 		"keyword": "",
 		"forge_from": "EQP_001",
 		"stat_atk_speed_pct": "",
-		"stat_skill_amp_pct": ""
+		"stat_skill_amp_pct": "",
+		"school": "狩猎",
+		"category": "武器"
 	},
 	{
 		"id": "EQP_050",
@@ -1323,7 +1415,9 @@
 		"keyword": "",
 		"forge_from": "EQP_003",
 		"stat_atk_speed_pct": "",
-		"stat_skill_amp_pct": ""
+		"stat_skill_amp_pct": "",
+		"school": "狩猎",
+		"category": "防具"
 	},
 	{
 		"id": "EQP_051",
@@ -1350,7 +1444,9 @@
 		"keyword": "",
 		"forge_from": "EQP_006",
 		"stat_atk_speed_pct": "",
-		"stat_skill_amp_pct": ""
+		"stat_skill_amp_pct": "",
+		"school": "狩猎",
+		"category": "防具"
 	},
 	{
 		"id": "EQP_052",
@@ -1377,7 +1473,9 @@
 		"keyword": "",
 		"forge_from": "EQP_048|EQP_049",
 		"stat_atk_speed_pct": "",
-		"stat_skill_amp_pct": ""
+		"stat_skill_amp_pct": "",
+		"school": "狩猎",
+		"category": "武器"
 	},
 	{
 		"id": "EQP_053",
@@ -1405,7 +1503,9 @@
 		"forge_from": "",
 		"stat_atk_speed_pct": "",
 		"stat_skill_amp_pct": "",
-		"grant_trait": "class:刺客"
+		"grant_trait": "class:刺客",
+		"fuse_base": "EQP_006",
+		"category": "辅助"
 	},
 	{
 		"id": "EQP_054",
@@ -1433,7 +1533,9 @@
 		"forge_from": "",
 		"stat_atk_speed_pct": "",
 		"stat_skill_amp_pct": "",
-		"grant_trait": "race:野兽"
+		"grant_trait": "race:野兽",
+		"fuse_base": "EQP_006",
+		"category": "辅助"
 	},
 	{
 		"id": "EQP_055",
@@ -1460,7 +1562,9 @@
 		"keyword": "",
 		"forge_from": "",
 		"stat_atk_speed_pct": "",
-		"stat_skill_amp_pct": ""
+		"stat_skill_amp_pct": "",
+		"school": "狩猎",
+		"category": "辅助"
 	},
 	{
 		"id": "EQP_056",
@@ -1487,7 +1591,9 @@
 		"keyword": "",
 		"forge_from": "EQP_005",
 		"stat_atk_speed_pct": "",
-		"stat_skill_amp_pct": ""
+		"stat_skill_amp_pct": "",
+		"school": "奥术",
+		"category": "武器"
 	},
 	{
 		"id": "EQP_057",
@@ -1514,7 +1620,9 @@
 		"keyword": "",
 		"forge_from": "EQP_003",
 		"stat_atk_speed_pct": "",
-		"stat_skill_amp_pct": ""
+		"stat_skill_amp_pct": "",
+		"school": "奥术",
+		"category": "防具"
 	},
 	{
 		"id": "EQP_058",
@@ -1541,7 +1649,9 @@
 		"keyword": "",
 		"forge_from": "EQP_056|EQP_057",
 		"stat_atk_speed_pct": "",
-		"stat_skill_amp_pct": ""
+		"stat_skill_amp_pct": "",
+		"school": "奥术",
+		"category": "辅助"
 	},
 	{
 		"id": "EQP_059",
@@ -1569,7 +1679,9 @@
 		"forge_from": "",
 		"stat_atk_speed_pct": "",
 		"stat_skill_amp_pct": "",
-		"grant_trait": "class:法师"
+		"grant_trait": "class:法师",
+		"fuse_base": "EQP_005",
+		"category": "辅助"
 	},
 	{
 		"id": "EQP_060",
@@ -1596,7 +1708,9 @@
 		"keyword": "",
 		"forge_from": "",
 		"stat_atk_speed_pct": "",
-		"stat_skill_amp_pct": ""
+		"stat_skill_amp_pct": "",
+		"school": "奥术",
+		"category": "辅助"
 	},
 	{
 		"id": "EQP_061",
@@ -1623,7 +1737,9 @@
 		"keyword": "",
 		"forge_from": "EQP_004",
 		"stat_atk_speed_pct": "",
-		"stat_skill_amp_pct": ""
+		"stat_skill_amp_pct": "",
+		"school": "奥术",
+		"category": "辅助"
 	},
 	{
 		"id": "EQP_062",
@@ -1650,7 +1766,9 @@
 		"stat_atk_speed_pct": "",
 		"stat_skill_amp_pct": "",
 		"effect_en": "",
-		"effect_ja": ""
+		"effect_ja": "",
+		"school": "箭雨",
+		"category": "武器"
 	},
 	{
 		"id": "EQP_063",
@@ -1677,7 +1795,9 @@
 		"stat_atk_speed_pct": "",
 		"stat_skill_amp_pct": "",
 		"effect_en": "",
-		"effect_ja": ""
+		"effect_ja": "",
+		"school": "箭雨",
+		"category": "武器"
 	},
 	{
 		"id": "EQP_064",
@@ -1705,7 +1825,9 @@
 		"stat_skill_amp_pct": "",
 		"effect_en": "",
 		"effect_ja": "",
-		"grant_trait": "class:游侠"
+		"grant_trait": "class:游侠",
+		"fuse_base": "EQP_002",
+		"category": "辅助"
 	},
 	{
 		"id": "EQP_065",
@@ -1733,7 +1855,9 @@
 		"stat_skill_amp_pct": "",
 		"effect_en": "",
 		"effect_ja": "",
-		"grant_trait": "race:精灵"
+		"grant_trait": "race:精灵",
+		"fuse_base": "EQP_006",
+		"category": "辅助"
 	},
 	{
 		"id": "EQP_066",
@@ -1760,7 +1884,9 @@
 		"stat_atk_speed_pct": "",
 		"stat_skill_amp_pct": "",
 		"effect_en": "",
-		"effect_ja": ""
+		"effect_ja": "",
+		"school": "箭雨",
+		"category": "辅助"
 	},
 	{
 		"id": "EQP_067",
@@ -1787,7 +1913,9 @@
 		"stat_atk_speed_pct": "",
 		"stat_skill_amp_pct": "",
 		"effect_en": "",
-		"effect_ja": ""
+		"effect_ja": "",
+		"school": "箭雨",
+		"category": "防具"
 	},
 	{
 		"id": "EQP_068",
@@ -1814,7 +1942,9 @@
 		"stat_atk_speed_pct": "",
 		"stat_skill_amp_pct": "",
 		"effect_en": "",
-		"effect_ja": ""
+		"effect_ja": "",
+		"school": "符文",
+		"category": "武器"
 	},
 	{
 		"id": "EQP_069",
@@ -1841,7 +1971,9 @@
 		"stat_atk_speed_pct": "",
 		"stat_skill_amp_pct": "",
 		"effect_en": "",
-		"effect_ja": ""
+		"effect_ja": "",
+		"school": "箭雨",
+		"category": "防具"
 	},
 	{
 		"id": "EQP_070",
@@ -1868,7 +2000,9 @@
 		"stat_atk_speed_pct": "",
 		"stat_skill_amp_pct": "",
 		"effect_en": "",
-		"effect_ja": ""
+		"effect_ja": "",
+		"school": "符文",
+		"category": "武器"
 	},
 	{
 		"id": "EQP_071",
@@ -1895,7 +2029,9 @@
 		"stat_atk_speed_pct": "",
 		"stat_skill_amp_pct": "",
 		"effect_en": "",
-		"effect_ja": ""
+		"effect_ja": "",
+		"school": "符文",
+		"category": "辅助"
 	},
 	{
 		"id": "EQP_072",
@@ -1922,7 +2058,9 @@
 		"stat_atk_speed_pct": "",
 		"stat_skill_amp_pct": "",
 		"effect_en": "",
-		"effect_ja": ""
+		"effect_ja": "",
+		"school": "符文",
+		"category": "武器"
 	},
 	{
 		"id": "EQP_073",
@@ -1950,7 +2088,9 @@
 		"stat_skill_amp_pct": "",
 		"effect_en": "",
 		"effect_ja": "",
-		"grant_trait": "race:矮人"
+		"grant_trait": "race:矮人",
+		"fuse_base": "EQP_003",
+		"category": "辅助"
 	},
 	{
 		"id": "EQP_074",
@@ -1978,7 +2118,9 @@
 		"stat_skill_amp_pct": "",
 		"effect_en": "",
 		"effect_ja": "",
-		"grant_trait": "class:战士"
+		"grant_trait": "class:战士",
+		"fuse_base": "EQP_001",
+		"category": "辅助"
 	},
 	{
 		"id": "EQP_075",
@@ -2006,7 +2148,9 @@
 		"stat_skill_amp_pct": "",
 		"effect_en": "",
 		"effect_ja": "",
-		"grant_trait": "class:重甲"
+		"grant_trait": "class:重甲",
+		"fuse_base": "EQP_003",
+		"category": "辅助"
 	},
 	{
 		"id": "EQP_076",
@@ -2033,6 +2177,34 @@
 		"stat_atk_speed_pct": "",
 		"stat_skill_amp_pct": "",
 		"effect_en": "",
-		"effect_ja": ""
+		"effect_ja": "",
+		"school": "符文",
+		"category": "辅助"
+	},
+	{
+		"id": "EQP_077",
+		"name_zh": "转职原型",
+		"name_en": "",
+		"name_ja": "",
+		"rarity": "基础",
+		"cost": 40,
+		"icon": "",
+		"stat_atk": 3,
+		"stat_ap": "",
+		"stat_def": "",
+		"stat_hp": 20,
+		"stat_mana": "",
+		"stat_mana_regen": "",
+		"mod_amp_pct": "",
+		"effect_id": "",
+		"effect_zh": "攻击 +3，生命 +20。和 1 件基础装备融合成转职装备",
+		"tags": "",
+		"note": "转职原型；和 1 件基础装备融合成转职装备",
+		"charges": -1,
+		"keyword": "",
+		"forge_from": "",
+		"stat_atk_speed_pct": "",
+		"stat_skill_amp_pct": "",
+		"category": "辅助"
 	}
 ]

@@ -253,7 +253,11 @@ EFF_AURA_KNIGHT
 | cost | int | ✅ | |
 | charges | int | 可选 | 每场战斗触发次数；`-1` 无限；战斗开始重置 |
 | keyword | enum | 可选 | 关键词（`DataEnums.keyword`：灼烧/护盾/连击/亡语/狂怒/号令/过载/猎杀/易伤/续航；`\|` 可组合，空=通用） |
-| forge_from | string | 可选 | 锻造来源：优质装备填 1 个基础装备 id；传说装备填 2 个不同优质装备 id（`\|` 分隔）；空=不可锻造/掉落 |
+| forge_from | string | 可选 | **只用来继承属性，不是配方**（2026-12-30 起；配方看 `GearRules`）。优质填 1 个基础装备 id，同时决定它属于哪种基础；传说填 2 个优质装备 id（`\|` 分隔） |
+| category | enum | ✅ | 图鉴分类：`武器` / `防具` / `辅助`，77 件都要填 |
+| school | enum | 优质、传说（不含转职）、神话必填 | 8 个流派之一，只在内部用，界面上写羁绊名；其他装备留空 |
+| grant_trait | string | 转职必填 | `race:兽人` / `class:战士`，羁绊必须存在 |
+| fuse_base | ref | 转职必填 | 和转职原型（`EQP_077`）融合的那种基础装备 id |
 | effect_id | ref | ✅ | → `effects.id`，可 `|` 组合 |
 | icon | string | 可选 | |
 | effect_zh | string | 可选 | 展示文本 |
@@ -318,7 +322,10 @@ EFF_AURA_KNIGHT
 | `stage` / `cell` | 1 / 5 | 第几段、第几格；一段内必须连续 |
 | `pool` | `s1_c` | 从 encounters 的哪一批抽 |
 | `power` | 0.9 | 本格强度，乘在对手生命和攻击上 |
-| `slots` | `[{"type":"battle","tier":"normal"}]` | 每个选项一项。`type`：`battle` / `boss`；`shop` / `event` / `rest` / `forge` 是占位，**后续做**，现在填了会校验失败。`tier`：`normal` / `hard` / `boss` |
+| `win_gold` | 80 | 可选，不小于 0 的整数。这一格打赢战斗多给的金币；现在只有第 1～3 格填 80 |
+| `slots` | `[{"type":"battle","tier":"normal"}]` | 每个选项一项。`type`：`battle` / `boss` / `shop`（装备商店，第 3 格起，每段最多 2 格）；`event` / `rest` / `forge` 是占位，**后续做**，现在填了会校验失败。`tier`：`normal` / `elite`（只能固定写在第 6 格）/ `boss`；`hard`（困难）已不用，只为读旧存档保留 |
+| `slots[].elite_pct` | 25 | 可选，0～100，只能写在普通战斗位，第 3 格起。这个普通对手有多大机会变成精英 |
+| `slots[].power` | 1.25 | 可选。只给这个选项用的强度，不填就用本格的 `power`；现在只有第 6 格的精英填了 |
 
 **`data/encounters.json`**：每行一支队伍。
 
@@ -328,7 +335,7 @@ EFF_AURA_KNIGHT
 | `theme` | 野兽 | 同一格的选项类别不重复 |
 | `pool` | `s1_c` | 所属批次 |
 | `adj` | 0.85 | 本队强度修正，和 `power` 相乘 |
-| `leader` | 0 | 困难时第几个单位 +1 星（从 0 数）；-1 = 没有 |
+| `leader` | 0 | 精英时第几个单位 +1 星（从 0 数）；-1 = 没有 |
 | `units` | `[{"id":"CH_031","star":1}]` | 属性取自 characters；写了 `stats` 就用自带属性（Boss、以后的新敌人）；`x`、`y` 不填则自动站位（4～7 列） |
 
 ### 3.8 synergies（羁绊）
@@ -389,7 +396,8 @@ EFF_AURA_KNIGHT
 
 ```text
 equipment.effect_id   → effects.id
-equipment.forge_from  → equipment.id（优质=1 个基础；传说=2 个优质，| 分隔）
+equipment.forge_from  → equipment.id（只继承属性；优质=1 个基础；传说=2 个优质，| 分隔）
+equipment.fuse_base   → equipment.id（转职=1 个基础）
 items.effect_id       → effects.id
 relics.effect_id      → effects.id
 events.effect_id      → effects.id

@@ -93,10 +93,9 @@ func _run_tests() -> void:
 	# 神话锻造候选：4 守卫时守誓王冠出现
 	_check(_scene._player_guard_count() == 4, "oath trial: own guard trait count 4")
 	_scene._open_forge("EQP_038")
-	var oath_ids: Array = []
-	for er: Dictionary in _scene._forge_entries():
-		oath_ids.append(str(er.get("id", "")))
-	_check(oath_ids.has("EQP_044"), "oath trial forge (4 guards): EQP_044 守誓王冠 appears")
+	var oath_ids: Array = _scene._forge_panel.crown_ids()
+	_check(oath_ids.size() == 8 and oath_ids.has("EQP_044"),
+		"oath trial forge (4 guards): all 8 crowns incl EQP_044 守誓王冠")
 	_scene._close_forge()
 	_scene._on_start_battle()
 	_scene._tick_timer.stop()
@@ -166,10 +165,9 @@ func _run_tests() -> void:
 	# 恰好 2 名守卫（边界 >=2）：守誓王冠仍出现在候选里；战斗内仍无 4 守卫王冠效果
 	_check(_scene._player_guard_count() == 2, "human trial: own guard trait count 2")
 	_scene._open_forge("EQP_038")
-	var human_ids: Array = []
-	for er: Dictionary in _scene._forge_entries():
-		human_ids.append(str(er.get("id", "")))
-	_check(human_ids.has("EQP_044"), "human trial forge (exactly 2 guards): EQP_044 appears")
+	var human_ids: Array = _scene._forge_panel.crown_ids()
+	_check(human_ids.size() == 8 and human_ids.has("EQP_044"),
+		"human trial forge (exactly 2 guards): all 8 crowns incl EQP_044")
 	_scene._close_forge()
 	_scene._on_start_battle()
 	_scene._tick_timer.stop()
@@ -207,14 +205,12 @@ func _run_tests() -> void:
 	# 同名 2 张 2 星盾卫只算 1 名不同守卫（<2）：神话候选隐藏守誓王冠，仍显示其他神话
 	_check(_scene._player_guard_count() == 1, "reroll trial: two same-id guards count as 1 guard trait")
 	_scene._open_forge("EQP_038")
-	var reroll_ids: Array = []
-	for er: Dictionary in _scene._forge_entries():
-		reroll_ids.append(str(er.get("id", "")))
-	_check(not reroll_ids.has("EQP_044") and reroll_ids.has("EQP_041") and reroll_ids.has("EQP_045"),
-		"reroll forge (1 guard): EQP_044 hidden, other mythics stay")
+	var reroll_ids: Array = _scene._forge_panel.crown_ids()
+	_check(reroll_ids.size() == 8 and reroll_ids.has("EQP_044")
+		and reroll_ids.has("EQP_041") and reroll_ids.has("EQP_045"),
+		"reroll forge (1 guard): all 8 crowns incl EQP_044 and other mythics")
 	_scene._close_forge()
-	# 没有别的候选时（只剩 EQP_044 且守卫不足 2）正常返回空数组，不卡死
-	var only_crown: Array = [{"id": "EQP_044", "rarity": "神话"}]
-	_check(_scene._mythic_forge_candidates(only_crown, 1).is_empty()
-		and _scene._mythic_forge_candidates(only_crown, 2).size() == 1,
-		"mythic forge candidate filter: empty list when only hidden crown; shows at 2 guards")
+	# 旧隐藏规则删除后：crown_options 永远给 8 顶，包含守誓王冠
+	var crowns_all: Array = _scene._run.crown_options()
+	_check(crowns_all.size() == 8 and crowns_all.has("EQP_044"),
+		"crown_options always lists all 8 crowns incl EQP_044 (no guard hiding)")

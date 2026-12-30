@@ -202,10 +202,16 @@ static func _valid(data: Dictionary) -> bool:
 		if typeof(raw_opt) != TYPE_DICTIONARY:
 			return false
 		var opt: Dictionary = raw_opt
-		var enc_id: Variant = opt.get("encounter")
-		if typeof(enc_id) != TYPE_STRING or not encounters.has(enc_id):
-			return false
 		if typeof(opt.get("type")) != TYPE_STRING or typeof(opt.get("tier")) != TYPE_STRING:
+			return false
+		var opt_type := str(opt["type"])
+		var enc_id: Variant = opt.get("encounter")
+		if typeof(enc_id) != TYPE_STRING:
+			return false
+		if opt_type == RunRoute.TYPE_SHOP:
+			if str(enc_id) != "" and not encounters.has(enc_id):
+				return false
+		elif not encounters.has(enc_id):
 			return false
 		if not _is_num(opt.get("power")) or not _is_int_val(opt.get("reward_gold")):
 			return false
@@ -214,8 +220,62 @@ static func _valid(data: Dictionary) -> bool:
 		var pick := int(data["route_pick"])
 		if pick < 0 or pick >= opts.size():
 			return false
+		if phase == RunState.Phase.BATTLE or phase == RunState.Phase.SETTLE:
+			var picked: Dictionary = opts[pick]
+			if str(picked.get("type", "")) == RunRoute.TYPE_SHOP:
+				return false
 	if RunRoute.cell_row(int(data["stage"]), int(data["cell"])).is_empty():
 		return false
+
+	# 装备获取新字段：旧存档可缺；存在时才检查类型，奖励/货架 id 必须在装备表里。
+	var equipment_index: Dictionary = RuleData.index("equipment")
+	if data.has("pending_rewards"):
+		var raw_rewards: Variant = data["pending_rewards"]
+		if typeof(raw_rewards) != TYPE_ARRAY:
+			return false
+		for raw_reward: Variant in (raw_rewards as Array):
+			if typeof(raw_reward) != TYPE_DICTIONARY:
+				return false
+			var rw: Dictionary = raw_reward
+			if typeof(rw.get("source")) != TYPE_STRING or typeof(rw.get("rarity")) != TYPE_STRING:
+				return false
+			if not _is_int_val(rw.get("skip_gold")):
+				return false
+			var raw_options: Variant = rw.get("options")
+			if typeof(raw_options) != TYPE_ARRAY:
+				return false
+			for raw_id: Variant in (raw_options as Array):
+				if typeof(raw_id) != TYPE_STRING or not equipment_index.has(raw_id):
+					return false
+	if data.has("drop_dry"):
+		if not _is_int_val(data["drop_dry"]) or int(data["drop_dry"]) < 0:
+			return false
+	if data.has("core_owed"):
+		if typeof(data["core_owed"]) != TYPE_BOOL:
+			return false
+	if data.has("gear_shop"):
+		var raw_shop: Variant = data["gear_shop"]
+		if typeof(raw_shop) != TYPE_ARRAY:
+			return false
+		for raw_item: Variant in (raw_shop as Array):
+			if typeof(raw_item) != TYPE_DICTIONARY:
+				return false
+			var it: Dictionary = raw_item
+			var gid: Variant = it.get("id")
+			if typeof(gid) != TYPE_STRING or not equipment_index.has(gid):
+				return false
+			if not _is_int_val(it.get("cost")):
+				return false
+			if typeof(it.get("sold")) != TYPE_BOOL:
+				return false
+	if data.has("gear_visit"):
+		var raw_visit: Variant = data["gear_visit"]
+		if typeof(raw_visit) != TYPE_DICTIONARY:
+			return false
+		var gv: Dictionary = raw_visit
+		for k: String in ["interest", "gold", "xp"]:
+			if gv.has(k) and not _is_int_val(gv[k]):
+				return false
 
 	var board: Array = data["board"]
 	for raw_snap: Variant in board:

@@ -387,25 +387,30 @@ func _run_flow_tests() -> void:
 	_check(_enemy_count() == 0 and _scene._route_panel.is_expanded(), "next CHOOSE has no foes, panel open")
 	_check(_scene._hud._top_round_label() == "第 2/12 回合", "top bar shows 第 N/12 回合")
 
-	# 7) 困难赢比普通赢正好多 50 金；困难输没有奖励
-	var normal_win := _play_simple(TEST_SEED, RunRoute.TIER_NORMAL, true)
-	var hard_win := _play_simple(TEST_SEED, RunRoute.TIER_HARD, true)
+	# 7) 困难赢比普通赢正好多 50 金；困难输没有奖励（新局不再出困难，直接构造旧 hard 选项）
+	var normal_opt := {
+		"type": "battle", "tier": "normal", "encounter": "ENC_S1_A1",
+		"power": 1.0, "reward_gold": 0,
+	}
+	var hard_opt := {
+		"type": "battle", "tier": "hard", "encounter": "ENC_S1_A1",
+		"power": 1.0, "reward_gold": 50,
+	}
+	var normal_win := _play_option(TEST_SEED, normal_opt, true)
+	var hard_win := _play_option(TEST_SEED, hard_opt, true)
 	_check(int(hard_win.get("reward_gold", 0)) == 50 and int(normal_win.get("reward_gold", 0)) == 0,
 		"hard win carries 50 reward flag")
 	_check(int(hard_win.get("gold_after", 0)) - int(normal_win.get("gold_after", 0)) == 50,
 		"hard win gives exactly +50 gold")
-	var normal_loss := _play_simple(TEST_SEED, RunRoute.TIER_NORMAL, false)
-	var hard_loss := _play_simple(TEST_SEED, RunRoute.TIER_HARD, false)
-	_check(int(hard_loss.get("reward_gold", 0)) == 0 and int(hard_loss.get("gold_after", 0)) == int(normal_loss.get("gold_after", 0)),
+	var normal_loss := _play_option(TEST_SEED, normal_opt, false)
+	var hard_loss := _play_option(TEST_SEED, hard_opt, false)
+	_check(int(hard_loss.get("reward_gold", 0)) == 0
+		and int(hard_loss.get("gold_after", 0)) == int(normal_loss.get("gold_after", 0)),
 		"hard loss has no reward gold")
 	_check(_scene._result_text.contains("第 1/12 回合 · 失败"), "loss text header")
 
 	# 困难赢结算文案含困难奖励
-	_fresh(TEST_SEED)
-	_scene._on_route_chosen(_option_index(RunRoute.TIER_HARD))
-	_scene._on_start_battle()
-	_scene._tick_timer.stop()
-	_scene._finish_battle(true)
+	_play_option(TEST_SEED, hard_opt, true)
 	_check(_scene._result_text.contains("困难奖励 +50 金"), "hard settle text shows +50")
 	_check(_scene._result_text.contains("第 1/12 回合 · 胜利"), "win settle text header")
 	var timeout_text: String = _scene._settle_text({
@@ -553,6 +558,20 @@ func _play_simple(seed_val: int, tier: String, win: bool) -> Dictionary:
 	_fresh(seed_val)
 	_scene._run.gold = 100
 	_scene._on_route_chosen(_option_index(tier))
+	_scene._on_start_battle()
+	_scene._tick_timer.stop()
+	_scene._finish_battle(win)
+	return _scene._run.last_settle.duplicate(true)
+
+
+func _play_option(seed_val: int, option: Dictionary, win: bool) -> Dictionary:
+	_fresh(seed_val)
+	_scene._run.route_options.clear()
+	_scene._run.route_options.append(option.duplicate(true))
+	_scene._run.route_pick = -1
+	_scene._run.phase = RunState.Phase.CHOOSE
+	_scene._run.gold = 100
+	_scene._on_route_chosen(0)
 	_scene._on_start_battle()
 	_scene._tick_timer.stop()
 	_scene._finish_battle(win)

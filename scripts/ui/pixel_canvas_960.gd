@@ -231,3 +231,56 @@ func _tooltip(at: Vector2, title: String, title_col: Color, body: String, p_widt
 	_panel(Rect2(p, Vector2(w, h)), INK, GOLD)
 	_t(p + Vector2(10, 7), title, title_col)
 	_tm(p + Vector2(10, 23), body, w - 20)
+
+
+## 单行文字超宽时截断并加省略号。
+func _fit_text(text: String, max_w: float) -> String:
+	if _tw(text) <= max_w:
+		return text
+	var s := text
+	while s.length() > 0 and _tw(s + "…") > max_w:
+		s = s.substr(0, s.length() - 1)
+	return s + "…"
+
+
+## 多行文字超高时截断并加省略号。
+func _fit_multiline(text: String, width: float, max_h: float) -> String:
+	if _wrap_h(text, width) <= max_h:
+		return text
+	var s := text
+	while s.length() > 0 and _wrap_h(s + "…", width) > max_h:
+		s = s.substr(0, s.length() - 1)
+	return s + "…"
+
+
+func _equip_row(id: String) -> Dictionary:
+	var raw: Variant = RuleData.index("equipment").get(id, {})
+	return raw if raw is Dictionary else {}
+
+
+func _equip_color_for(row: Dictionary) -> Color:
+	var id := str(row.get("id", ""))
+	if id == GearRules.PROTO_ID:
+		return Color("c9a24a")
+	match str(row.get("rarity", "")).strip_edges():
+		"优质":
+			return Color("5b9ddb")
+		"传说":
+			return Color("efb545")
+		"神话":
+			return Color("ee6f4c")
+	return Color("8d7f70")
+
+
+## 装备图标：图集顺序 = EQP 编号；没有专属图标的用最后一格。
+func _equip_icon(row: Dictionary, pos: Vector2, size: float = 32.0) -> void:
+	var skin: BattleUiSkin = b._skin if b != null else null
+	if skin == null or skin.item_icon_atlas == null:
+		return
+	var last := skin.item_icon_atlas.get_width() / 32 - 1
+	var idx := last
+	var id := str(row.get("id", ""))
+	if id.begins_with("EQP_"):
+		idx = clampi(id.trim_prefix("EQP_").to_int() - 1, 0, last)
+	draw_texture_rect_region(skin.item_icon_atlas, Rect2(pos.floor(), Vector2(size, size)),
+		Rect2(idx * 32, 0, 32, 32))

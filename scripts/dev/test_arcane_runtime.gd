@@ -190,8 +190,8 @@ func _run_tests() -> void:
 		if not _has_inventory(str(b), 2):
 			inv_ok = false
 	_check(inv_ok and _has_inventory("EQP_061", 1) and _scene._run.abyss_cores == 1
-		and _scene._run.inventory.size() == 20,
-		"arcane trial: backpack has 5 new equips + 汲魔宝珠 + 鹰眼护符 + 会心法典, basics x2, 1 core (20)")
+		and _scene._run.inventory.size() == 21 and _has_inventory(GearRules.PROTO_ID, 1),
+		"arcane trial: backpack has 5 new equips + 汲魔宝珠 + 鹰眼护符 + 会心法典, basics x2, 1 proto, 1 core (21)")
 	var ap := _player_unit("CH_047")
 	var elf := _player_unit("CH_020")
 	var arch := _player_unit("CH_049")
@@ -362,7 +362,7 @@ func _run_tests() -> void:
 	for b2: Variant in basics:
 		if not _has_inventory(str(b2), 2):
 			inv_ok2 = false
-	_check(inv_ok2 and _scene._run.inventory.size() == 20 and _scene._run.abyss_cores == 1,
+	_check(inv_ok2 and _scene._run.inventory.size() == 21 and _scene._run.abyss_cores == 1,
 		"overload trial: backpack same 20 items + 1 core")
 	var ap2 := _player_unit("CH_047")
 	_check(ap2 != null and ap2.distance_to(_player_unit("CH_020")) <= 1
@@ -413,7 +413,7 @@ func _run_tests() -> void:
 	for b3: Variant in basics:
 		if not _has_inventory(str(b3), 2):
 			inv_ok3 = false
-	_check(inv_ok3 and _scene._run.inventory.size() == 20 and _scene._run.abyss_cores == 1,
+	_check(inv_ok3 and _scene._run.inventory.size() == 21 and _scene._run.abyss_cores == 1,
 		"elfmage trial: backpack same 20 items + 1 core")
 	var elf3_ap := _player_unit("CH_047")
 	_check(elf3_ap != null and elf3_ap.distance_to(elf3) <= 1 and elf3_ap.distance_to(_player_unit("CH_003")) <= 1,

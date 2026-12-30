@@ -202,9 +202,10 @@ func _run_tests() -> void:
 		if not _has_inventory(str(b), 2):
 			inv_ok = false
 	_check(inv_ok and trial_eqs.size() == 11 and _scene._run.abyss_cores == 1
-		and _scene._run.inventory.size() == 23 and _has_inventory("EQP_049", 1)
+		and _scene._run.inventory.size() == 24 and _has_inventory(GearRules.PROTO_ID, 1)
+		and _has_inventory("EQP_049", 1)
 		and _has_inventory("EQP_008", 1) and _has_inventory("EQP_024", 1),
-		"arrow trial: backpack 8 new + 处决斧/围猎矛/祈愿圣杯 + basics x2 + 1 core (23)")
+		"arrow trial: backpack 8 new + 处决斧/围猎矛/祈愿圣杯 + basics x2 + 1 proto + 1 core (24)")
 	_check(_scene._run.population_cap() == 10 and _scene._board_population() == 6,
 		"arrow trial: Lv7 pop cap 10, board population 6")
 	_check(_scene._shop_pool.size() == 52 and _scene._card_by_id.has("CH_050")
@@ -363,7 +364,7 @@ func _run_tests() -> void:
 	for eq2: Variant in trial_eqs:
 		if not _has_inventory(str(eq2), 1):
 			inv_ok2 = false
-	_check(inv_ok2 and _scene._run.inventory.size() == 23 and _scene._run.abyss_cores == 1,
+	_check(inv_ok2 and _scene._run.inventory.size() == 24 and _scene._run.abyss_cores == 1,
 		"musket trial: backpack same 23 items + 1 core")
 	var rows2: Array = _scene._hud._synergy_rows()
 	var ranger_row2: Dictionary = {}
@@ -429,7 +430,7 @@ func _run_tests() -> void:
 	for eq3: Variant in trial_eqs:
 		if not _has_inventory(str(eq3), 1):
 			inv_ok3 = false
-	_check(inv_ok3 and _scene._run.inventory.size() == 23 and _scene._run.abyss_cores == 1,
+	_check(inv_ok3 and _scene._run.inventory.size() == 24 and _scene._run.abyss_cores == 1,
 		"ranger trial: backpack same 23 items + 1 core")
 	var rows3: Array = _scene._hud._synergy_rows()
 	var ranger_row3: Dictionary = {}
