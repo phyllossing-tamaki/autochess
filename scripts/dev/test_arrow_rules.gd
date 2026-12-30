@@ -835,7 +835,7 @@ func _test_arrow_damage() -> void:
 	var hunt9: HuntRules = _rule(sim9, "hunt")
 	hunt9.assassin_atk_pct = 0.0
 	hunt9.assassin_crit_add = 0.0
-	hunt9.jump_tick = 1
+	hunt9.air_ticks = 0
 	var a1 := _char("CH_004", 0, 0, 0, "", 1)
 	var a2 := _char("CH_046", 0, 1, 0, "", 1)
 	var t9 := _dummy("T9", 1, 5, 0, 200, 0, 0)
@@ -1304,7 +1304,6 @@ func _test_root_jump() -> void:
 	var sim := _sim(151, ["hunt", "arrow"])
 	var arr: ArrowRules = _rule(sim, "arrow")
 	var hunt_r: HuntRules = _rule(sim, "hunt")
-	hunt_r.jump_tick = 1
 	hunt_r.assassin_atk_pct = 0.0
 	hunt_r.assassin_crit_add = 0.0
 	var guard := _char("CH_050", 0, 3, 1, "SKL_043", 1)
@@ -1313,24 +1312,25 @@ func _test_root_jump() -> void:
 	var dummy0 := _dummy("D", 0, 0, 1, 1000, 0, 0)
 	_add(sim, [guard, dummy0, aa, ab])
 	sim.start_battle()
-	sim.step()  # tick1 -> jump
+	for _i: int in 6:
+		sim.step()  # tick1 起跳，tick6 落地
 	var jumped := aa.jump_seq > 0
-	# 记录落地时 tick=1，1★ 1s=10 ticks -> until=11；blocks_action 在 tick<=11 有效
-	_check(jumped and arr.root_until(aa) == 11 and arr.blocks_action(sim, aa),
-		"缠根 jump dive: assassin jumps tick1 -> root until 11 (1s=10 ticks), blocked")
+	# 记录落地时 tick=6，1★ 1s=10 ticks -> until=16；blocks_action 在 tick<=16 有效
+	_check(jumped and arr.root_until(aa) == 16 and arr.blocks_action(sim, aa),
+		"缠根 jump dive: assassin lands tick6 -> root until 16 (1s=10 ticks), blocked")
 	# 2) 猎靴 EQP_051：不是刺客也跳
 	var sim2 := _sim(152, ["equip", "hunt", "arrow"])
 	var arr2: ArrowRules = _rule(sim2, "arrow")
 	var hunt2: HuntRules = _rule(sim2, "hunt")
-	hunt2.jump_tick = 1
 	var guard2 := _char("CH_050", 0, 3, 1, "SKL_043", 2)  # 2★ = 1.5s = 15 ticks
 	var bootman := _char("CH_001", 1, 6, 0, "", 1, ["EQP_051"])
 	var dummy2 := _dummy("D", 0, 0, 1, 1000, 0, 0)
 	_add(sim2, [guard2, dummy2, bootman])
 	sim2.start_battle()
-	sim2.step()
-	_check(bootman.jump_seq > 0 and arr2.root_until(bootman) == 16 and arr2.blocks_action(sim2, bootman),
-		"缠根 jump boots EQP_051: 2★ guard roots 1.5s=15 ticks -> until 16")
+	for _i: int in 6:
+		sim2.step()
+	_check(bootman.jump_seq > 0 and arr2.root_until(bootman) == 21 and arr2.blocks_action(sim2, bootman),
+		"缠根 jump boots EQP_051: 2★ guard roots 1.5s=15 ticks -> until 21")
 	# 3) 扑杀 SKL_035 跳跃：击杀后扑向血量最低敌人
 	var sim3 := _sim(153, ["hunt", "arrow"])
 	var arr3: ArrowRules = _rule(sim3, "arrow")

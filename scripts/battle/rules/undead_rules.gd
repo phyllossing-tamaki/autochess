@@ -233,7 +233,7 @@ func _living_allies(sim: BattleSim, side: int) -> Array[BattleUnit]:
 func _living_foes(sim: BattleSim, side: int) -> Array[BattleUnit]:
 	var out: Array[BattleUnit] = []
 	for u: BattleUnit in sim.units.duplicate():
-		if u != null and u.side != side and u.is_alive():
+		if u != null and u.side != side and u.can_be_hit():
 			out.append(u)
 	return out
 

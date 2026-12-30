@@ -669,11 +669,11 @@ func _densest_enemy(sim: BattleSim, side: int) -> BattleUnit:
 	var best_count := -1
 	var best_id := ""
 	for e: BattleUnit in sim.units:
-		if e == null or e.side == side or not e.is_alive():
+		if e == null or e.side == side or not e.can_be_hit():
 			continue
 		var c := 0
 		for f: BattleUnit in sim.units:
-			if f != null and f.side == e.side and f.is_alive() and e.distance_to(f) <= throw_radius:
+			if f != null and f.side == e.side and f.can_be_hit() and e.distance_to(f) <= throw_radius:
 				c += 1
 		if best == null or c > best_count or (c == best_count and str(e.id) < best_id):
 			best = e
@@ -697,7 +697,7 @@ func _cast_throw(sim: BattleSim, u: BattleUnit) -> void:
 	var dmg := maxi(1, int(round(float(u.atk) * throw_atk_mult * mult)))
 	var targets: Array[BattleUnit] = []
 	for f: BattleUnit in sim.units:
-		if f != null and f.side != side and f.is_alive() and target.distance_to(f) <= throw_radius:
+		if f != null and f.side != side and f.can_be_hit() and target.distance_to(f) <= throw_radius:
 			targets.append(f)
 	for f: BattleUnit in targets:
 		if f.is_alive():

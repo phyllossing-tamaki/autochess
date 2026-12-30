@@ -87,7 +87,7 @@ func _run_tests() -> void:
 	var tooltip: Array = _scene._human_talent_tooltip_lines()
 	_check(_has_line(tooltip, "当前生效（4 人族）"), "oath trial: human tooltip header 4 humans")
 	_check(_has_line(tooltip, "骑士：最大生命 +22"), "oath tooltip: knight hp 15x1.5 floor 22")
-	_check(_has_line(tooltip, "圣骑士：护甲 +2"), "oath tooltip: paladin def 1.5x1.5 floor 2")
+	_check(_has_line(tooltip, "圣骑士：防御 +2"), "oath tooltip: paladin def 1.5x1.5 floor 2")
 	_check(_has_line(tooltip, "牧师：每秒法力 +3"), "oath tooltip: priest mana regen 2x1.5=3")
 	_check(_has_line(tooltip, "圣光主教：每秒回复最大生命 1.5%"), "oath tooltip: bishop hp regen 1.5%")
 	# 神话锻造候选：4 守卫时守誓王冠出现
@@ -156,7 +156,7 @@ func _run_tests() -> void:
 	_check(_has_line(h_tip, "当前生效（6 人族）"), "human trial: tooltip header 6 humans")
 	_check(_has_line(h_tip, "骑士：最大生命 +30（非人族 +22）"),
 		"human tooltip: knight +30 human / +22 non-human")
-	_check(_has_line(h_tip, "圣骑士：护甲 +3（非人族 +2）"),
+	_check(_has_line(h_tip, "圣骑士：防御 +3（非人族 +2）"),
 		"human tooltip: paladin def +3 / +2")
 	_check(_has_line(h_tip, "法师：技能伤害 +30%（非人族 +22.5%）"),
 		"human tooltip: mage skill amp +30% / +22.5%")

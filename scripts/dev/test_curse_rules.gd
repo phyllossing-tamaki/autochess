@@ -217,8 +217,8 @@ func _test_data() -> void:
 		and st.can_equip(nat_d, "EQP_031", [nat_d]) != "",
 		"generic transform can_equip: non-warlock allowed, natural/repeat blocked")
 	plain_k.equips.append("EQP_031")
-	_check(st.can_equip(plain_k, "EQP_032", [plain_k]) != "",
-		"one legendary per character blocks second transform")
+	_check(st.can_equip(plain_k, "EQP_032", [plain_k]) == "",
+		"one character can carry two different transforms")
 	# 转职不限制每队件数：第二名角色可带同种术士转；同名角色各带只 +1 术士人数
 	var k1 := _mk("CH_001", 0, 0, 0, 1, ["EQP_032"])
 	var k2 := _mk("CH_001", 0, 1, 0)

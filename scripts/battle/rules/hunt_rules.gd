@@ -1,6 +1,6 @@
 class_name HuntRules
 extends BattleRule
-## 狩猎（野兽 + 刺客）规则 v0.7：2/4/6 刺客、2/4 野兽、蹲伏跳跃与锁定、斩杀、战利品、
+## 狩猎（野兽 + 刺客）规则 v0.7：2/4/6 刺客、2/4 野兽、开战跳后排与锁定、斩杀、战利品、
 ## 角色技能（凿甲/贪食/厚皮/鹰眼/月印/扑杀/噩梦）、13 件装备、遗物猎人罗盘与条款悬赏。
 ## 双方通用；羁绊人数只在开战时用 SynergyCalculator.count_traits 算一次（含转职装备）。
 ## 角色判断一律走 skill_id；数值全部为 var，模拟/测试可覆盖。
@@ -43,7 +43,9 @@ var force_beast_tier: int = -1
 var enabled: Array = [true, true]
 
 ## 跳跃与锁定。
-var jump_tick: int = 10
+var jump_tick: int = 1
+## 在空中的拍数；0 = 当拍落地。
+var air_ticks: int = 5
 var jump_enabled: bool = true
 
 ## 刺客羁绊。
@@ -120,6 +122,8 @@ var _equip_crit_added: Dictionary = {}
 var _stat_delta: Dictionary = {}
 ## 攻速倍率效果：unit -> {key: factor}
 var _speed_fx: Dictionary = {}
+## 在空中的刺客 -> 落地的 tick
+var _air_until: Dictionary = {}
 var _first_crit: Dictionary = {}
 var _pounce_ready: Dictionary = {}
 var _armor_break: Dictionary = {}
@@ -152,6 +156,7 @@ func on_battle_start(sim: BattleSim) -> void:
 		if u == null:
 			continue
 		u.lock_target = null
+		u.airborne = false
 		u.extra_attack_ready = false
 	_compute_tiers(sim)
 	for u: BattleUnit in sim.units:
@@ -240,12 +245,13 @@ func on_core_changed(_sim: BattleSim, old_core: BattleUnit, new_core: BattleUnit
 
 func on_tick(sim: BattleSim) -> void:
 	_process_haste(sim)
+	_process_landings(sim)
 	if jump_tick > 0 and sim.tick == jump_tick:
 		_perform_jump_tick(sim)
 
 
 func blocks_action(sim: BattleSim, u: BattleUnit) -> bool:
-	return sim.tick < jump_tick and is_jumper(u)
+	return u.airborne or (sim.tick < jump_tick and is_jumper(u))
 
 
 func override_crit(sim: BattleSim, attacker: BattleUnit, _target: BattleUnit) -> int:
@@ -454,11 +460,13 @@ func clear_battle_effects(sim: BattleSim) -> void:
 		for u3: BattleUnit in sim.units:
 			if u3 != null:
 				u3.lock_target = null
+				u3.airborne = false
 				u3.extra_attack_ready = false
 	_stat_delta.clear()
 	_speed_fx.clear()
 	_orig_crit.clear()
 	_equip_crit_added.clear()
+	_air_until.clear()
 	_first_crit.clear()
 	_pounce_ready.clear()
 	_armor_break.clear()
@@ -545,6 +553,7 @@ func _reset_state() -> void:
 	_equip_crit_added.clear()
 	_stat_delta.clear()
 	_speed_fx.clear()
+	_air_until.clear()
 	_first_crit.clear()
 	_pounce_ready.clear()
 	_armor_break.clear()
@@ -796,25 +805,46 @@ func _dive(sim: BattleSim, u: BattleUnit) -> void:
 	for e: BattleUnit in sim.units:
 		if e != null and e.side != u.side and e.is_alive():
 			targets.append(e)
+	# 先挑还在地上的；对面全在空中时才跳到他们的落点旁边。
 	targets.sort_custom(func(a: BattleUnit, b: BattleUnit) -> bool:
+		if a.airborne != b.airborne:
+			return b.airborne
 		return _dive_target_before(a, b, u.side)
 	)
-	var landed := false
 	for t: BattleUnit in targets:
 		if u.distance_to(t) <= 1:
-			landed = true
-			break
+			_first_crit[u] = true
+			_apply_landing_fx(sim, u)
+			return
 		var cell := _landing_cell(sim, u, t)
-		if cell.x >= 0:
-			u.x = cell.x
-			u.y = cell.y
-			u.jump_seq += 1
-			_notify_on_move(sim, u)
-			landed = true
-			break
+		if cell.x < 0:
+			continue
+		# 先占住落点，再在空中停 air_ticks 拍。
+		u.x = cell.x
+		u.y = cell.y
+		if air_ticks <= 0:
+			_touch_down(sim, u)
+			return
+		u.airborne = true
+		_air_until[u] = sim.tick + air_ticks
+		return
 	# 落不了地的刺客也保留落地首击暴击。
 	_first_crit[u] = true
-	if landed:
+
+
+func _process_landings(sim: BattleSim) -> void:
+	for u: BattleUnit in _air_until.keys():
+		if sim.tick >= int(_air_until[u]):
+			_air_until.erase(u)
+			_touch_down(sim, u)
+
+
+func _touch_down(sim: BattleSim, u: BattleUnit) -> void:
+	u.airborne = false
+	u.jump_seq += 1
+	_first_crit[u] = true
+	_notify_on_move(sim, u)
+	if u.is_alive():
 		_apply_landing_fx(sim, u)
 
 
@@ -917,7 +947,7 @@ func _execute_line(u: BattleUnit, target: BattleUnit, is_basic: bool) -> float:
 
 
 func _try_execute(sim: BattleSim, attacker: BattleUnit, target: BattleUnit, is_basic: bool) -> bool:
-	if sim == null or attacker == null or target == null or not target.is_alive():
+	if sim == null or attacker == null or target == null or not target.can_be_hit():
 		return false
 	if not _is_enabled(attacker.side):
 		return false
@@ -941,7 +971,7 @@ func _weakest_enemy(sim: BattleSim, side: int) -> BattleUnit:
 	var best_hp := 1 << 30
 	var best_id := ""
 	for e: BattleUnit in sim.units:
-		if e == null or e.side == side or not e.is_alive():
+		if e == null or e.side == side or not e.can_be_hit():
 			continue
 		var ratio := float(e.hp) / float(maxi(1, e.max_hp))
 		var take := false

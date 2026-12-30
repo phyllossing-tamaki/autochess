@@ -22,6 +22,8 @@ const GRID_COLOR := Color(0.33, 0.65, 0.76, 0.26)
 const DANGER_COLOR := Color("e2402f")
 const DANGER_BURST_COLOR := Color(1.0, 0.72, 0.42, 0.62)
 const TICK_SECONDS := 0.1
+## 刺客跳到后排时最高离地多少像素。
+const JUMP_HEIGHT := 72.0
 ## 结算前后这么久内的连点不算“点击继续”。
 const SETTLE_CLICK_GUARD_MS := 600
 ## v0.4：所有角色格位光环先停用（代码/数据保留，光环测试仍可单独跑）
@@ -419,7 +421,6 @@ const DMG_TAB_TEAM := Rect2(812, 38, 67, 20)
 const DMG_TAB_ENEMY := Rect2(881, 38, 67, 20)
 const RP_TAB_INFO := Rect2(812, 14, 67, 20)
 const RP_TAB_DMG := Rect2(881, 14, 67, 20)
-const INFO_SIZE := Vector2(320, 236)
 
 ## 界面皮肤：贴图/九宫格样式集中在这里，换皮改资源即可。
 @export var ui_skin: BattleUiSkin
@@ -470,6 +471,8 @@ var _anim_anchor: Dictionary = {}
 var _anim_seq: Dictionary = {}
 ## 格间移动插值：BattleUnit -> {from, to, t, dur, dir}
 var _move_anim: Dictionary = {}
+## 刺客在空中的弧线：BattleUnit -> {from, to, t, dur}
+var _jump_arc: Dictionary = {}
 ## 跳跃瞬移淡入：BattleUnit -> {t, dur}；落地尘土：[{pos, t, dur}]
 var _jump_fade: Dictionary = {}
 var _jump_dust: Array = []
@@ -516,17 +519,15 @@ var _foe_scale: float = 1.0
 ## 右键单位信息弹窗。
 var _info_unit: BattleUnit = null
 var _info_layer: CanvasLayer
-var _info_panel: Panel
-var _info_portrait: TextureRect
-var _info_name: Label
-var _info_meta: Label
-var _info_stats: Label
-var _info_damage: Label
-var _info_skill: Label
-var _info_equip_title: Label
-var _info_equip_labels: Array[Label] = []
+var _info_panel: UnitPanel960
 ## 单位信息面板里可点击卸下的装备区域：[{id, rect}]
 var _info_equip_rects: Array[Dictionary] = []
+## 开战那一刻每个人的底子数值（_unit_stats 用）。
+var _base_stats: Dictionary = {}
+## 准备阶段“开战后会是多少”的缓存；preview_runs 是真正重算过几次（测试用）。
+var _preview_key: String = ""
+var _preview_units: Dictionary = {}
+var preview_runs: int = 0
 ## 调试/截图用：启动后自动打开某个单位的信息（如 "MON_001"）。
 @export var debug_info_id: String = ""
 ## 进新地图时先出整屏过场；默认关，只有主菜单开的局会打开。
@@ -981,8 +982,7 @@ func _start() -> void:
 	_run_views.clear()
 	_spawn_parent_id.clear()
 	_move_anim.clear()
-	_jump_fade.clear()
-	_jump_dust.clear()
+	_clear_jump_fx()
 	_units.clear()
 	_anim_anchor.clear()
 	_anim_seq.clear()
@@ -1026,34 +1026,8 @@ func _start() -> void:
 	sim.resolver = _resolver
 	sim.event_sink = _on_sim_event
 	sim.before_action = _refresh_condition_mods
-	sim.relics_by_side[0] = _run.relics.duplicate()
-	sim.rules.append(EquipRules.new())
-	sim.rules.append(RuneRules.new())
-	sim.rules.append(HumanRules.new())
-	sim.rules.append(OathRules.new())
-	sim.rules.append(VitalityRules.new())
-	sim.rules.append(CurseRules.new())
-	sim.rules.append(BloodRules.new())
-	sim.rules.append(UndeadRules.new())
-	var relic_rules := RelicRules.new()
-	relic_rules.set_side_relics(0, _run.relics)
-	sim.rules.append(relic_rules)
-	if _run.run_flow:
-		sim.rules.append(ClauseRules.new())
-		var event_rules := EventRules.new()
-		event_rules.team_hp_cut = int(_run.next_fight.get("team_hp_cut", 0))
-		sim.rules.append(event_rules)
-	# 音效规则只收事件，插在流派规则前，保持 Orc/Hunt/Arcane/Arrow 尾部顺序（旧测试按此断言）。
 	_battle_sfx = BattleSfx.new()
-	sim.rules.append(_battle_sfx)
-	sim.rules.append(MonsterRules.new())
-	# 战帮规则在狩猎之前；狩猎规则在奥术之前；奥术超载其次；箭雨规则放最后（回合末还原全部临时加成）。
-	sim.rules.append(OrcRules.new())
-	sim.rules.append(HuntRules.new())
-	sim.rules.append(ArcaneRules.new())
-	sim.rules.append(ArrowRules.new())
-	if _run.run_flow:
-		RunClauses.apply(sim.rules, _run.clauses)
+	_add_battle_rules(sim, _battle_sfx)
 	if _has_board_snapshot:
 		for snap: Dictionary in _player_board:
 			_spawn_snapshot(snap)
@@ -1089,6 +1063,38 @@ func _start() -> void:
 				_open_info(u)
 				break
 	print("[Battle960] units=%d" % _units.size())
+
+
+## 一场战斗要带的全部规则；正式开战和准备阶段的预览共用，免得两边对不上。
+func _add_battle_rules(target_sim: BattleSim, sfx: BattleSfx = null) -> void:
+	target_sim.relics_by_side[0] = _run.relics.duplicate()
+	target_sim.rules.append(EquipRules.new())
+	target_sim.rules.append(RuneRules.new())
+	target_sim.rules.append(HumanRules.new())
+	target_sim.rules.append(OathRules.new())
+	target_sim.rules.append(VitalityRules.new())
+	target_sim.rules.append(CurseRules.new())
+	target_sim.rules.append(BloodRules.new())
+	target_sim.rules.append(UndeadRules.new())
+	var relic_rules := RelicRules.new()
+	relic_rules.set_side_relics(0, _run.relics)
+	target_sim.rules.append(relic_rules)
+	if _run.run_flow:
+		target_sim.rules.append(ClauseRules.new())
+		var event_rules := EventRules.new()
+		event_rules.team_hp_cut = int(_run.next_fight.get("team_hp_cut", 0))
+		target_sim.rules.append(event_rules)
+	# 音效规则只收事件，插在流派规则前，保持 Orc/Hunt/Arcane/Arrow 尾部顺序（旧测试按此断言）。
+	if sfx != null:
+		target_sim.rules.append(sfx)
+	target_sim.rules.append(MonsterRules.new())
+	# 战帮规则在狩猎之前；狩猎规则在奥术之前；奥术超载其次；箭雨规则放最后（回合末还原全部临时加成）。
+	target_sim.rules.append(OrcRules.new())
+	target_sim.rules.append(HuntRules.new())
+	target_sim.rules.append(ArcaneRules.new())
+	target_sim.rules.append(ArrowRules.new())
+	if _run.run_flow:
+		RunClauses.apply(target_sim.rules, _run.clauses)
 
 
 func _make_unit(id: String, side: int, x: int, y: int, demo: Dictionary) -> BattleUnit:
@@ -1400,10 +1406,12 @@ func _on_tick() -> void:
 		return
 	var prev: Dictionary = {}
 	var prev_jump: Dictionary = {}
+	var prev_air: Dictionary = {}
 	var alive_before: Dictionary = {}
 	for u: BattleUnit in _units:
 		prev[u] = Vector2i(u.x, u.y)
 		prev_jump[u] = u.jump_seq
+		prev_air[u] = u.airborne
 		alive_before[u] = u.is_alive()
 	if _battle_sfx != null:
 		_battle_sfx.begin_tick(_units)
@@ -1422,10 +1430,20 @@ func _on_tick() -> void:
 	for u: BattleUnit in _units:
 		if not u.is_alive():
 			_move_anim.erase(u)
+			_jump_arc.erase(u)
 			continue
 		var p: Vector2i = prev.get(u, Vector2i(u.x, u.y))
-		if p != Vector2i(u.x, u.y):
-			if u.jump_seq != int(prev_jump.get(u, 0)):
+		var was_air := bool(prev_air.get(u, false))
+		if was_air and not u.airborne:
+			_jump_arc.erase(u)
+			_jump_dust.append({"pos": _foot_at(p, u.footprint), "t": 0.0, "dur": 0.28})
+		if u.airborne and not was_air:
+			var take_off := _unit_ground_foot(u) if _move_anim.has(u) else _foot_at(p, u.footprint)
+			_move_anim.erase(u)
+			_jump_arc[u] = {"from": take_off, "to": _foot_point(u), "t": 0.0,
+				"dur": float(_hunt_rule().air_ticks) * TICK_SECONDS}
+		elif p != Vector2i(u.x, u.y):
+			if not was_air and u.jump_seq != int(prev_jump.get(u, 0)):
 				# 狩猎跳跃：瞬移到落点，不播走路；淡入 + 落地尘土。
 				_move_anim.erase(u)
 				_spawn_jump_fx(u, p)
@@ -1561,13 +1579,14 @@ func _begin_battle_playback() -> void:
 
 ## 开战按棋盘站位结算效果：先羁绊（我方/敌方各一次），再角色格位光环（布阵锁定）。
 func _apply_battle_effects() -> void:
+	_record_base_stats()
 	if _resolver == null:
 		return
 	var allies: Array = _side_units(0)
 	if allies.is_empty():
 		return
-	_apply_side_synergy(0, allies)
-	_apply_side_synergy(1, _side_units(1))
+	_apply_side_synergy(0, allies, _resolver, _units)
+	_apply_side_synergy(1, _side_units(1), _resolver, _units)
 	# 2) 角色格位光环（v0.4 先全部停用；代码/数据保留）
 	if AURAS_ENABLED and _auras != null:
 		var summary := _auras.apply_board(_units, DataLoader.table("characters"), BATTLE_BOUNDS)
@@ -1584,7 +1603,7 @@ func _side_units(side: int) -> Array:
 	return out
 
 
-func _apply_side_synergy(side: int, side_units: Array) -> void:
+func _apply_side_synergy(side: int, side_units: Array, res: EffectResolver, units: Array) -> void:
 	if side_units.is_empty():
 		return
 	var relics: Array = _run.relics if side == 0 else []
@@ -1602,21 +1621,20 @@ func _apply_side_synergy(side: int, side_units: Array) -> void:
 			var eid := token.strip_edges()
 			if eid == "":
 				continue
-			var row := _resolver.effect_row(eid)
+			var row := res.effect_row(eid)
 			if row.is_empty():
 				continue
 			if str(row.get("target", "")) == "self":
-				# 自身档（例如独立羁绊）：只对命中该羁绊的成员自身生效
+				# 自身档（例如独立羁绊）：只对命中该羁绊的成员自身生效，转职得来的也算
 				var key := "race" if str(s.get("category", "")) == "种族" else "class"
 				for u: BattleUnit in side_units:
-					var char_row := DataLoader.get_character(u.id)
-					if str(char_row.get(key, "")) == sname:
-						_resolver.apply(eid, source_prefix + sid, {
-							"units": _units, "owner": u, "target": u, "bounds": BATTLE_BOUNDS,
+					if SynergyCalculator.unit_has_trait(u, key, sname, DataLoader.table("characters")):
+						res.apply(eid, source_prefix + sid, {
+							"units": units, "owner": u, "target": u, "bounds": BATTLE_BOUNDS,
 						})
 			else:
-				_resolver.apply(eid, source_prefix + sid, {
-					"units": _units, "owner": side_units[0], "bounds": BATTLE_BOUNDS,
+				res.apply(eid, source_prefix + sid, {
+					"units": units, "owner": side_units[0], "bounds": BATTLE_BOUNDS,
 				})
 
 
@@ -1870,7 +1888,7 @@ func _draw_rune_aura() -> void:
 		var core := _rune_core_unit(s)
 		if core == null or not core.is_alive():
 			continue
-		var foot := _unit_draw_foot(core)
+		var foot := _unit_ground_foot(core)
 		var rx := 25.0 if core.footprint == 1 else 44.0
 		var ry := rx * 0.42
 		var c := foot + Vector2(0, -3)
@@ -2232,6 +2250,7 @@ func _remove_foe_units() -> void:
 				(rv as Node2D).queue_free()
 			_run_views.erase(u)
 			_move_anim.erase(u)
+			_jump_arc.erase(u)
 			_jump_fade.erase(u)
 			_spawn_parent_id.erase(u)
 			_units.remove_at(i)
@@ -2444,14 +2463,12 @@ func _equip_card(id: String) -> Dictionary:
 func _open_relic_reward(reward: Dictionary) -> void:
 	var cards: Array = []
 	for id: String in reward["options"]:
-		var reason := _relic_unusable(id)
 		cards.append({
 			"badge": RunRelics.icon_char(id),
 			"name": str(RunRelics.row(id).get("name_zh", id)),
 			"color": RELIC_COLOR,
 			"tag": _fits_text(RunRelics.fits(id)),
 			"body": str(RunRelics.row(id).get("effect_zh", "")),
-			"note": "" if reason == "" else RunFlowText.RELIC_UNUSABLE % reason,
 		})
 	_choice_panel.open(RunFlowText.CHOICE_RELIC_TITLE % cards.size(), cards,
 		RunFlowText.CHOICE_SKIP % int(reward.get("skip_gold", 0)))
@@ -2482,20 +2499,6 @@ func _fits_text(fits: Array) -> String:
 
 func _clause_color(id: String) -> Color:
 	return CLAUSE_GOLD_COLOR if str(RunClauses.row(id).get("kind", "")) == RunClauses.KIND_GOLD else CLAUSE_BATTLE_COLOR
-
-
-## 这个遗物现在用不用得上（空串 = 用得上）；按场上的我方角色和已有装备算。
-func _relic_unusable(id: String) -> String:
-	var units: Array = []
-	var equips: Array = _run.inventory.duplicate()
-	for u: BattleUnit in _units:
-		if u.side == 0 and not u.summoned and not u.is_token:
-			units.append(u)
-			equips.append_array(u.equips)
-	for entry: Variant in _run.bench:
-		if entry is Dictionary and entry.get("unit", null) is BattleUnit:
-			equips.append_array((entry["unit"] as BattleUnit).equips)
-	return RunRelics.unusable_reason(id, units, equips)
 
 
 func _on_reward_chosen(index: int) -> void:
@@ -2648,7 +2651,7 @@ func _open_visit_panel() -> void:
 	elif _run.is_event() and not RunEvents.can_leave(_event_id()):
 		skip = ""
 	_choice_panel.open(title, _visit_cards(), skip,
-		RunFlowText.VISIT_INCOME % [int(_run.gear_visit.get("gold", 0)), int(_run.gear_visit.get("interest", 0))],
+		RunFlowText.VISIT_INCOME % int(_run.gear_visit.get("gold", 0)),
 		RunFlowText.VISIT_COLLAPSED, false)
 	queue_redraw()
 
@@ -2818,15 +2821,8 @@ func _event_card(index: int) -> Dictionary:
 		card["color"] = RELIC_COLOR
 		card["tag"] = RunFlowText.VISIT_TAG_RELIC % _fits_text(RunRelics.fits(relic))
 		details.append(str(RunRelics.row(relic).get("effect_zh", "")))
-		var useless := _relic_unusable(relic)
-		if useless != "":
-			card["note"] = RunFlowText.RELIC_UNUSABLE % useless
-	if choice.has("cost_unit"):
-		details.append(RunFlowText.VISIT_GEAR_BACK)
 	if RunEvents.only_on_board(choice):
 		details.append(RunFlowText.VISIT_STICKY)
-	if choice.has("remake"):
-		details.append(RunFlowText.VISIT_REMAKE)
 	if str(choice.get("bet", "")) == RunEvents.BET_LEADER:
 		var leader := RunEvents.leader(_units)
 		if leader != null:
@@ -3121,9 +3117,19 @@ func _foot_at(cell: Vector2i, footprint: int) -> Vector2:
 	return _proj.foot_at(cell, footprint)
 
 
-## 当前显示脚底：格间移动时按 move_ticks × 0.1s 插值，其余时间等于格子脚底。
+## 当前显示脚底：在空中时抬起来，其余等于地面上的位置。
 func _unit_draw_foot(u: BattleUnit) -> Vector2:
-	var m: Dictionary = _move_anim.get(u, {})
+	var foot := _unit_ground_foot(u)
+	var arc: Dictionary = _jump_arc.get(u, {})
+	if not arc.is_empty():
+		var k := clampf(float(arc["t"]) / float(arc["dur"]), 0.0, 1.0)
+		foot.y -= 4.0 * JUMP_HEIGHT * k * (1.0 - k)
+	return foot
+
+
+## 地面上的位置：格间移动按 move_ticks × 0.1s 插值，跳跃按弧线的水平进度，其余等于格子脚底。
+func _unit_ground_foot(u: BattleUnit) -> Vector2:
+	var m: Dictionary = _jump_arc.get(u, _move_anim.get(u, {}))
 	if m.is_empty():
 		return _foot_point(u)
 	var k := clampf(float(m["t"]) / float(m["dur"]), 0.0, 1.0)
@@ -3140,6 +3146,9 @@ func _process(delta: float) -> void:
 		changed = true
 		if float(m["t"]) >= float(m["dur"]):
 			_move_anim.erase(u)
+	for u1: BattleUnit in _jump_arc:
+		_jump_arc[u1]["t"] = float(_jump_arc[u1]["t"]) + delta
+		changed = true
 	for u2: BattleUnit in _jump_fade.keys().duplicate():
 		var jf: Dictionary = _jump_fade[u2]
 		jf["t"] = float(jf["t"]) + delta
@@ -3164,6 +3173,7 @@ func _spawn_jump_fx(u: BattleUnit, _from_cell: Vector2i) -> void:
 
 
 func _clear_jump_fx() -> void:
+	_jump_arc.clear()
 	_jump_fade.clear()
 	_jump_dust.clear()
 
@@ -3218,7 +3228,7 @@ func _update_visuals() -> void:
 			var jk := clampf(float(jf.get("t", 0.0)) / maxf(0.01, float(jf.get("dur", 0.22))), 0.0, 1.0)
 			jump_alpha = clampf((jk - 0.35) / 0.65, 0.0, 1.0)
 		# 透视棋盘上近处的单位压住远处的
-		v.z_index = 1 + int(foot.y)
+		v.z_index = 1 + int(_unit_ground_foot(u).y)
 		v.material = _unit_material
 		_update_run_sprite(u, foot)
 		if v is AnimatedSprite2D:
@@ -3294,8 +3304,8 @@ func _draw_shadows() -> void:
 		var u: BattleUnit = _units[i]
 		if not u.is_alive() or (_drag.is_dragging() and _drag.unit == u):
 			continue
-		var foot := _unit_draw_foot(u)
-		if _proj.perspective:
+		var foot := _unit_ground_foot(u)
+		if _proj.perspective and not _jump_arc.has(u):
 			_draw_cast_shadow(i, foot)
 		if _shadow_tex:
 			var size := SHADOW_SIZE * u.footprint
@@ -3447,7 +3457,8 @@ func _drop_bench_state(slot: int) -> int:
 	if _drag.source == DragController.Source.BENCH:
 		return DROP_STATE_PLACE
 	if _drag.source == DragController.Source.SHOP:
-		return DROP_STATE_PLACE if _run.first_empty_bench() >= 0 else DROP_STATE_BLOCKED
+		return DROP_STATE_PLACE if _run.first_empty_bench() >= 0 or _completes_merge(_drag.index) \
+			else DROP_STATE_BLOCKED
 	if _drag.source == DragController.Source.BOARD and _run.is_prepare():
 		return DROP_STATE_SWAP
 	return DROP_STATE_BLOCKED
@@ -3458,7 +3469,8 @@ func _drop_cell_state(cell: Vector2i) -> int:
 	if cell.x < 0 or cell.y < 0 or not _run.is_prepare():
 		return DROP_STATE_BLOCKED
 	if _drag.source == DragController.Source.SHOP:
-		return DROP_STATE_PLACE if _cell_free_for(cell) and _can_deploy_more() else DROP_STATE_BLOCKED
+		var fits := _cell_free_for(cell) if _can_deploy_more() else _completes_merge(_drag.index)
+		return DROP_STATE_PLACE if fits else DROP_STATE_BLOCKED
 	if _cell_free_for(cell, _drag.unit):
 		if _drag.source == DragController.Source.BOARD or _can_deploy_more():
 			return DROP_STATE_PLACE
@@ -3639,16 +3651,61 @@ func _unit_cost(u: BattleUnit) -> int:
 	return _card_cost(u.id) if u != null else 1
 
 
-## 点击购买：扣钱 -> 最左侧空备战席。
+## 点击购买：扣钱 -> 最左侧空备战席；备战席满了但正好凑成三张，就直接升星。
 func _buy_card_to_bench(index: int) -> void:
 	if not _run.can_shop():
 		return
 	var slot := _run.first_empty_bench()
 	if slot < 0:
+		if _completes_merge(index):
+			_buy_card_into_merge(index)
+			return
 		_error_hint("备战席已满")
 		print("[shop] 备战席已满，无法购买")
 		return
 	_buy_card_to_slot(index, slot)
+
+
+## 手里能和这张 1 星合成的同名角色（最多 2 个，场上的在前）；战斗中场上的不能动，只看备战席。
+func _merge_mates(id: String) -> Array:
+	var out: Array = []
+	if not _run.is_battle():
+		for i in _units.size():
+			var u: BattleUnit = _units[i]
+			if u.id == id and u.side == 0 and u.star == 1 and not u.summoned and not u.is_token:
+				out.append({"where": "board", "index": i, "unit": u})
+	for i in _run.bench.size():
+		var entry: Variant = _run.bench[i]
+		if entry == null:
+			continue
+		var bu: BattleUnit = entry.get("unit", null)
+		if bu != null and bu.id == id and bu.star == 1 and not bu.is_token:
+			out.append({"where": "bench", "index": i, "unit": bu})
+	return out.slice(0, 2)
+
+
+## 买下商店第 index 张卡能不能马上凑成三张。
+func _completes_merge(index: int) -> bool:
+	var card := _run.shop_card(index)
+	return not card.is_empty() and _merge_mates(String(card["id"])).size() == 2
+
+
+## 没有空位也能买：新买的这张直接并进去升星，不占备战席也不占人口。
+func _buy_card_into_merge(index: int) -> bool:
+	var card := _run.shop_card(index)
+	var cost := int(card["cost"])
+	if not _run.spend(cost):
+		_error_hint("金币不足：需要 %d，当前 %d" % [cost, _run.gold])
+		return false
+	_run.mark_sold(index)
+	var picks := _merge_mates(String(card["id"]))
+	picks.append({"where": "shop", "index": -1, "unit": _run.new_bench_entry(card)["unit"]})
+	_merge_three(picks)
+	_try_merge_all()
+	_sfx_ui("ui_buy")
+	print("[shop] 购买 %s（-%d 金币，剩余 %d）：直接升星" % [card["name"], cost, _run.gold])
+	_update_visuals()
+	return true
 
 
 func _buy_card_to_slot(index: int, slot: int) -> bool:
@@ -3683,6 +3740,8 @@ func _buy_card_to_board(index: int, cell: Vector2i) -> bool:
 	if card.is_empty():
 		return false
 	if not _can_deploy_more():
+		if _completes_merge(index):
+			return _buy_card_into_merge(index)
 		_error_hint(_pop_full_text())
 		print("[shop] 人口已满，无法上阵")
 		return false
@@ -3874,7 +3933,7 @@ func _merge_three(picks: Array) -> void:
 		donor_units.append(p.get("unit", null))
 		if String(p["where"]) == "bench":
 			bench_removals.append(int(p["index"]))
-		else:
+		elif String(p["where"]) == "board":
 			board_removals.append(int(p["index"]))
 	for i: int in bench_removals:
 		_run.bench[i] = null
@@ -3918,6 +3977,7 @@ func _remove_board_unit_at(index: int) -> void:
 		_anim_seq.erase(v)
 		_anim_anchor.erase(v)
 	_move_anim.erase(u)
+	_jump_arc.erase(u)
 	_run_views.erase(u)
 
 
@@ -4214,6 +4274,8 @@ func _drop_shop(pos: Vector2) -> void:
 			slot = _run.first_empty_bench()
 		if slot >= 0:
 			_buy_card_to_slot(_drag.index, slot)
+		elif _completes_merge(_drag.index):
+			_buy_card_into_merge(_drag.index)
 		else:
 			_error_hint("备战席已满")
 			print("[shop] 备战席已满，取消购买")
@@ -4474,8 +4536,13 @@ func _equip_tooltip_text(row: Dictionary) -> String:
 	if fx == "":
 		var fx_row: Dictionary = DataLoader.get_effect(str(row.get("effect_id", "")))
 		fx = str(fx_row.get("desc_zh", "")).strip_edges()
-	if fx != "" and not lines.has(fx):
-		lines.append(fx)
+	# 属性已经单独列在上面，说明里原样重复的那段不再写。
+	var rest := PackedStringArray()
+	for part: String in fx.split("；", false):
+		if not Array(part.split("，", false)).all(func(s: String) -> bool: return lines.has(s)):
+			rest.append(part)
+	if not rest.is_empty():
+		lines.append("；".join(rest))
 	if lines.size() == 0:
 		lines.append("无属性")
 	return "\n".join(lines)
@@ -4724,6 +4791,10 @@ func _handle_input(event: InputEvent) -> void:
 					_open_pause_menu()
 					get_viewport().set_input_as_handled()
 					return
+				if _info_panel != null and _info_panel.visible:
+					_close_info()
+					_sfx_ui("ui_click")
+					return
 			if key.keycode == KEY_R and _run.is_game_over() and not _run.run_flow:
 				_restart_run()
 			elif key.keycode == KEY_E and _run.can_shop():
@@ -4770,14 +4841,21 @@ func _handle_input(event: InputEvent) -> void:
 	if _atlas != null and _atlas.visible:
 		_atlas.handle_input(event)
 		return
+	# 单位面板盖在最上面：点在它身上的左键不漏到下面。
+	if mb.button_index == MOUSE_BUTTON_LEFT and _info_panel.visible and _info_panel.get_global_rect().has_point(pos):
+		if _info_panel.close_rect().has_point(pos):
+			_close_info()
+			_sfx_ui("ui_click")
+		else:
+			_try_info_equip_click(pos)
+		return
 	if mb.button_index == MOUSE_BUTTON_LEFT and _hud.boss_button_rect().has_point(pos):
 		_open_boss_panel()
 		return
 	if _choice_panel != null and _choice_panel.visible and not _forge_open:
 		if _choice_panel.handle_input(event):
 			return
-		if _choice_panel.is_prompt() and mb.button_index == MOUSE_BUTTON_LEFT \
-				and not (_info_panel.visible and _info_panel.get_global_rect().has_point(pos)) and _pick_click(pos):
+		if _choice_panel.is_prompt() and mb.button_index == MOUSE_BUTTON_LEFT and _pick_click(pos):
 			return
 	if _forge_open and _forge_panel != null:
 		if _forge_panel.handle_input(event):
@@ -4808,11 +4886,8 @@ func _handle_input(event: InputEvent) -> void:
 	if mb.button_index == MOUSE_BUTTON_LEFT:
 		var closed_info_by_click := false
 		if _info_panel != null and _info_panel.visible:
-			if _try_info_equip_click(pos):
-				return
-			if not _info_panel.get_global_rect().has_point(pos):
-				_close_info()
-				closed_info_by_click = true
+			_close_info()
+			closed_info_by_click = true
 		if BAG_FORGE_BTN.has_point(pos):
 			if not _forge_open and _run.is_prepare():
 				_open_forge("")
@@ -5100,168 +5175,121 @@ func _build_info_ui() -> void:
 	_info_layer = CanvasLayer.new()
 	_info_layer.layer = 20
 	add_child(_info_layer)
-
-	_info_panel = Panel.new()
+	_info_panel = UnitPanel960.new()
+	_info_panel.name = "UnitPanel"
 	_info_panel.visible = false
-	_info_panel.size = INFO_SIZE
-	_info_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color("171420")
-	sb.border_color = Color("b8904f")
-	sb.set_border_width_all(2)
-	_info_panel.add_theme_stylebox_override("panel", sb)
 	_info_layer.add_child(_info_panel)
-
-	_info_portrait = TextureRect.new()
-	_info_portrait.position = Vector2(12, 12)
-	_info_portrait.size = Vector2(128, 128)
-	_info_portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_info_portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	_info_portrait.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_info_portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_info_panel.add_child(_info_portrait)
-
-	_info_name = _mk_info_label(Vector2(152, 10), Vector2(156, 26), 12, Color(0.96, 0.97, 1.0))
-	_info_meta = _mk_info_label(Vector2(152, 30), Vector2(156, 18), 12, Color(0.68, 0.76, 0.84))
-	_info_stats = _mk_info_label(Vector2(152, 50), Vector2(156, 62), 12, Color(0.86, 0.90, 0.95))
-	_info_damage = _mk_info_label(Vector2(12, 130), Vector2(296, 18), 12, Color(0.92, 0.82, 0.48))
-	_info_equip_title = _mk_info_label(Vector2(12, 150), Vector2(40, 18), 12, Color(0.67, 0.62, 0.56))
-	_info_equip_labels.clear()
-	for _i: int in RunState.EQUIP_SLOTS:
-		var el := _mk_info_label(Vector2(46, 150), Vector2(60, 18), 12, Color("f6d27c"))
-		el.visible = false
-		_info_equip_labels.append(el)
-	_info_skill = _mk_info_label(Vector2(12, 172), Vector2(296, 56), 12, Color(0.72, 0.82, 0.92))
-	_info_skill.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-
-	var close := Button.new()
-	close.text = "×"
-	close.position = Vector2(INFO_SIZE.x - 28, 6)
-	close.size = Vector2(20, 20)
-	close.focus_mode = Control.FOCUS_NONE
-	close.mouse_filter = Control.MOUSE_FILTER_STOP
-	close.pressed.connect(_on_info_close_pressed)
-	_info_panel.add_child(close)
+	_info_panel.setup(self)
 
 
-func _mk_info_label(pos: Vector2, size: Vector2, font_size: int, color: Color) -> Label:
-	var l := Label.new()
-	l.position = pos
-	l.size = size
-	l.add_theme_font_override("font", UI_FONT)
-	l.add_theme_font_size_override("font_size", font_size)
-	l.add_theme_color_override("font_color", color)
-	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_info_panel.add_child(l)
-	return l
+## 这个人现在画在屏幕的哪一列；备战席的按格子算。
+func _unit_screen_x(u: BattleUnit) -> float:
+	if _units.has(u):
+		return _unit_draw_foot(u).x
+	for slot in _run.bench.size():
+		var entry: Variant = _run.bench[slot]
+		if entry != null and entry.get("unit", null) == u:
+			return _bench_foot(slot).x
+	return 0.0
 
 
 func _open_info(u: BattleUnit) -> void:
 	_info_unit = u
-	_info_panel.visible = true
-	_info_portrait.texture = _info_texture(u)
-	var p := get_viewport().get_mouse_position()
-	if p == Vector2.ZERO:
-		p = Vector2(320, 90)
-	p.x = clampf(p.x + 14.0, 8.0, 960.0 - INFO_SIZE.x - 8.0)
-	p.y = clampf(p.y + 14.0, 8.0, 540.0 - INFO_SIZE.y - 8.0)
-	_info_panel.position = p
-	_refresh_info()
+	_info_panel.open(u)
+	_info_equip_rects = _info_panel.equip_rects
 
 
 func _close_info() -> void:
 	_info_unit = null
 	if _info_panel != null:
-		_info_panel.visible = false
-
-
-func _on_info_close_pressed() -> void:
-	_close_info()
-	_sfx_ui("ui_click")
+		_info_panel.close()
 
 
 func _refresh_info() -> void:
-	var u := _info_unit
-	if u == null or _info_panel == null or not _info_panel.visible:
+	if _info_unit == null or _info_panel == null or not _info_panel.visible:
 		return
-	_info_portrait.texture = _info_texture(u)
-	_info_name.text = _display_name(u)
-	var who := _side_text(u)
-	var row_c: Dictionary = DataLoader.get_character(u.id)
-	if row_c.is_empty():
-		who = _hud._right_sub_text(u)
-	else:
-		if u.side == 0:
-			who = "%s · %s" % [row_c.get("race", ""), row_c.get("class", "")]
-		else:
-			who = "%s · %s / %s" % [_side_text(u), row_c.get("race", ""), row_c.get("class", "")]
-	_info_meta.text = "%s · %d★" % [who, u.star]
-	var per_sec := 1.0 / maxf(0.01, u.atk_speed * TICK_SECONDS)
-	var bonus_hp := u.stacked_hp
-	# 永久生命开战才加进最大生命，准备阶段先写在后面。
-	if _run.run_flow and _run.is_prepare() and u.side == 0:
-		bonus_hp += u.perm_hp + u.perm_hp_relic
-	var stack_note := "" if bonus_hp <= 0 else "  +%d" % bonus_hp
-	_info_stats.text = "生命 %d / %d%s\n攻击 %d    护甲 %d\n射程 %d    攻速 %.2f 次/秒" % [
-		u.hp, u.max_hp, stack_note, u.atk, u.defense, u.attack_range, per_sec]
-	_info_damage.text = "本场伤害：造成 %d    承受 %d" % [u.damage_dealt, u.damage_taken]
-	var owed := RunEvents.unit_cost_text(u)
-	if owed != "" and not _run.is_battle():
-		_info_damage.text = RunFlowText.NEXT_INFO % owed
-	var parts := PackedStringArray()
-	var foe_skills := MonsterRules.skill_rows(u.skill_id)
-	for foe_skill: Dictionary in foe_skills:
-		# Boss 有两个技能，名字和说明写在一起才放得下。
-		var line := "技能：%s\n%s" if foe_skills.size() == 1 else "%s：%s"
-		parts.append(_hud._wrap_text(line % [foe_skill["name_zh"], foe_skill["desc_zh"]], 290.0))
-	var skill := u.skill_id if u.skill_id != "" else "无主动技能"
-	var desc := ""
-	if u.skill_id != "":
-		var row := DataLoader.get_skill(u.skill_id)
-		if not row.is_empty():
-			var nm := str(row.get("name_zh", ""))
-			if nm != "":
-				skill = nm
-			var d := str(row.get("desc_zh", ""))
-			if d != "":
-				desc = d
-	# 怪物的说明比角色长，面板跟着变高。
-	_info_skill.text = "\n".join(parts) if not parts.is_empty() else "技能：%s\n%s" % [skill, _hud._wrap_text(desc, 290.0)]
-	_info_panel.size.y = maxf(INFO_SIZE.y,
-		_info_skill.position.y + _info_skill.get_line_count() * _info_skill.get_line_height() + 18.0)
-	_info_panel.position.y = minf(_info_panel.position.y, 532.0 - _info_panel.size.y)
-	_refresh_info_equips(u)
+	_info_panel.refresh()
+	_info_equip_rects = _info_panel.equip_rects
 
 
-func _refresh_info_equips(u: BattleUnit) -> void:
-	_info_equip_rects.clear()
-	for l: Label in _info_equip_labels:
-		l.visible = false
-		l.text = ""
-	if _info_equip_title == null:
-		return
-	var has_any := not u.equips.is_empty()
-	_info_equip_title.text = "装备：" if has_any else "装备：无"
-	var x := 12.0 + UI_FONT.get_string_size("装备：", HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
-	for i in mini(u.equips.size(), _info_equip_labels.size()):
-		var eqp_id := u.equips[i]
-		var row: Dictionary = DataLoader.get_equipment(eqp_id)
-		var nm := str(row.get("name_zh", eqp_id))
-		if nm == "":
-			nm = eqp_id
-		var l := _info_equip_labels[i]
-		var tw := UI_FONT.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
-		l.position = Vector2(x, 150)
-		l.size = Vector2(tw + 4.0, 18)
-		l.text = nm
-		l.visible = true
-		l.add_theme_color_override("font_color", _hud._equip_color(row).lightened(0.25) if _hud != null else Color("f6d27c"))
-		x += tw + 10.0
-		if _info_panel != null:
-			_info_equip_rects.append({
-				"id": eqp_id,
-				"rect": Rect2(_info_panel.position + l.position, l.size),
-			})
+# ---------------------------------------------------------------------------
+# 单位数值：平时的底子 + 开战后的加成
+# ---------------------------------------------------------------------------
+
+## 开战前记下每个人的底子，战斗中用它算加成。
+func _record_base_stats() -> void:
+	_base_stats.clear()
+	for u: BattleUnit in _units:
+		_base_stats[u] = _raw_stats(u)
+
+
+func _raw_stats(u: BattleUnit) -> Dictionary:
+	return {
+		"hp": u.max_hp, "atk": u.atk, "def": u.defense, "range": u.attack_range,
+		"speed": 10.0 / maxf(0.1, u.atk_speed),
+		"crit": roundi(100.0 * (u.crit_chance if u.crit_chance >= 0.0 else BattleSim.CRIT_CHANCE)),
+		"shield": u.shield, "mana": u.max_mana,
+	}
+
+
+## {hp/atk/def/range/speed/crit/shield/mana: [底子, 加成]}；准备阶段的加成是“开战后会多多少”。
+func _unit_stats(u: BattleUnit) -> Dictionary:
+	var base := _raw_stats(u)
+	var now := base
+	if _run.is_battle():
+		base = _base_stats.get(u, base)
+	elif _can_preview():
+		var copy: BattleUnit = _battle_preview().get(u, null)
+		if copy != null:
+			now = _raw_stats(copy)
+		elif u.side == 0:
+			now = base.duplicate()
+			now["hp"] += u.perm_hp + u.perm_hp_relic
+	var out := {}
+	for key: String in base:
+		out[key] = [base[key], now[key] - base[key]]
+	return out
+
+
+func _can_preview() -> bool:
+	return _run.is_prepare() or _run.is_choosing()
+
+
+## 用棋盘副本另起一场，走完开战那一步，读数后丢掉；真实单位、存档和随机数都不动。
+## 返回 {真实单位: 开战后的副本}；站位、装备、遗物都没变就用上次的结果。
+func _battle_preview() -> Dictionary:
+	var key := [_run.relics, _run.clauses, _run.next_fight, _run.level]
+	for u: BattleUnit in _units:
+		key.append([u.get_instance_id(), u.id, u.star, u.x, u.y, u.equips, u.max_hp, u.atk, u.defense,
+			u.perm_hp, u.perm_hp_relic, u.next_hp_cut, u.next_silence])
+	var stamp := var_to_str(key)
+	if stamp == _preview_key:
+		return _preview_units
+	_preview_key = stamp
+	_preview_units = {}
+	preview_runs += 1
+	var copies: Array = []
+	var test_sim := BattleSim.new(1)
+	test_sim.bounds = Rect2i(0, 0, COLS, ROWS)
+	var res := EffectResolver.new(DataLoader.table("effects"))
+	test_sim.resolver = res
+	test_sim.event_sink = res.fire
+	test_sim.before_action = res.refresh_conditions
+	_add_battle_rules(test_sim)
+	for u: BattleUnit in _units:
+		if not u.is_alive():
+			continue
+		var copy := BattleUnit.from_dict(u.to_dict())
+		copies.append(copy)
+		test_sim.add_unit(copy)
+		_preview_units[u] = copy
+	for side in 2:
+		_apply_side_synergy(side, copies.filter(func(c: BattleUnit) -> bool: return c.side == side), res, copies)
+	res.refresh_conditions()
+	test_sim.start_battle()
+	test_sim.event_sink = Callable()
+	test_sim.before_action = Callable()
+	return _preview_units
 
 
 ## 弹窗立绘：我方用 64 画布原图（放大 2 倍正好填满），敌方用场上贴图。

@@ -150,7 +150,7 @@ func on_cast(sim: BattleSim, u: BattleUnit) -> bool:
 			sim._emit("on_max_hp_gain", {"units": sim.units, "unit": u, "amount": gain, "source": "warcry"})
 		# 嘲讽周围 2 格敌人 2 秒
 		for e: BattleUnit in sim.units:
-			if e == null or not e.is_alive() or e.side == u.side:
+			if e == null or not e.can_be_hit() or e.side == u.side:
 				continue
 			if u.distance_to(e) <= taunt_radius:
 				e.taunt_target = u
@@ -335,7 +335,7 @@ func _release(sim: BattleSim, u: BattleUnit, oath_amount: int, extra_mult: float
 	var radius := counter_radius
 	var targets: Array[BattleUnit] = []
 	for e: BattleUnit in sim.units:
-		if e != null and e.is_alive() and e.side != side and u.distance_to(e) <= radius:
+		if e != null and e.can_be_hit() and e.side != side and u.distance_to(e) <= radius:
 			targets.append(e)
 	if targets.is_empty():
 		_release_depth -= 1
@@ -534,7 +534,7 @@ func _collect_coverers(sim: BattleSim, target: BattleUnit) -> Array:
 	if target.is_token:
 		return out
 	for u: BattleUnit in sim.units:
-		if u == null or u == target or not u.is_alive() or u.side != target.side:
+		if u == null or u == target or not u.can_be_hit() or u.side != target.side:
 			continue
 		if not _is_guard(u):
 			continue

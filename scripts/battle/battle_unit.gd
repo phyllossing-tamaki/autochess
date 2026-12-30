@@ -54,6 +54,8 @@ var lock_target: BattleUnit = null
 var extra_attack_ready: bool = false
 ## 狩猎跳跃瞬移序号（表现层据此跳过走路动画）。
 var jump_seq: int = 0
+## 刺客跳在空中：不能行动，也打不到（HuntRules 起跳时打开、落地时关掉）。
+var airborne: bool = false
 ## 本场通过规则叠加的最大生命 / 跨场永久最大生命（战吼 / 巨人之血）。
 var stacked_hp: int = 0
 var perm_hp: int = 0
@@ -114,6 +116,11 @@ static func from_row(row: Dictionary, p_side: int, px: int, py: int) -> BattleUn
 
 func is_alive() -> bool:
 	return hp > 0
+
+
+## 能不能被选为目标、被伤到。挑敌人、算范围伤害统一用这个。
+func can_be_hit() -> bool:
+	return hp > 0 and not airborne
 
 
 ## 符文工坊统一计数：真实件数 + 符文多算的件数（绝不真的往 equips 里加第二件）。

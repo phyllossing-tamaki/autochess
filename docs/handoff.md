@@ -15,7 +15,7 @@
 | 箭雨（精灵 + 游侠） | 已进游戏 | `docs/bd_jianyu.md`、实测 `docs/bd_jianyu_test.md` | `run_arrow.bat`、`run_musket.bat`、`run_ranger.bat` |
 | 符文工坊（矮人 + 战士 + 新职业重甲） | 已进游戏 | `docs/bd_fuwen.md`、实测 `docs/bd_fuwen_test.md` | `run_rune.bat`、`run_bear.bat`、`run_axe.bat`、`run_sweep.bat` |
 
-8 个流派都已提交推送（见 git log）。装备共 77 件、角色 52 名，测试现在是 52 项。**阶段 1、2 已做完；阶段 3（事件、遗物、条款）4 步全部验收；阶段 4（怪物和 Boss）设计稿已确认，第 1、2 步已做完，**现在停下等用户试玩**，觉得有意思再做第 3 步。** 符文返工用子会话 `ses_d3f3f488fffeRpQpMjEzGdiTFt`；规格 `docs/_local/rune_runtime_spec.md`、改动前基线 `docs/_local/rune_baseline_before.json`、原型参考值 `docs/_local/rune_proto_ref.txt` 只在本机。
+8 个流派都已提交推送（见 git log）。装备共 77 件、角色 52 名，测试现在是 53 项。**阶段 1、2 已做完；阶段 3（事件、遗物、条款）4 步全部验收；阶段 4（怪物和 Boss）设计稿已确认，第 1、2 步已做完，**现在停下等用户试玩**，觉得有意思再做第 3 步。** 符文返工用子会话 `ses_d3f3f488fffeRpQpMjEzGdiTFt`；规格 `docs/_local/rune_runtime_spec.md`、改动前基线 `docs/_local/rune_baseline_before.json`、原型参考值 `docs/_local/rune_proto_ref.txt` 只在本机。
 
 ## 两个新会话的起点
 
@@ -81,6 +81,16 @@
   - 测试 `test_bosses.gd`，截图仍用 `capture_monsters.gd`。试算：`boss_try=1.22` 会让同一支队伍把三个 Boss 都打一遍；`mode=boss` 跑 8 套羁绊对 3 个 Boss（并行用临时目录的 `node q2_boss.js 局数 起始种子 强度`）。用过的种子：70001～ 200 个、70201～ 200 个、70401～ 400 个、71001～ 200 个。
   - 两张新 Boss 图、窖鼠图、蓄力提示音都是占位。
   - 试算和截图不要同时跑，显卡被占时截图会卡在同一帧。
+- **试玩后的 6 处修改（2026-12-31，已验收并提交；报告在本机 `docs/_local/playtest_fix_report.md`）：**
+  - 验收时补了 2 处空中漏判：殉葬王冠不再点到空中的人，后跳的刺客先找地上的敌人。
+  - 难度没变简单：熟手 89.5%、新手 19.3%、会锻造 34.5%（400 局，种子 70601）。野兽/刺客打 Boss 变强：九头蛇 22 → 43、苔石巨像 24 → 36、鼠群之母 13 → 22，留到统一调数值。
+  - 3 件传说堆一个人没有失控：符文战锤 + 断魂刃 + 万箭弓在正式 Boss 强度下 97%，和旧规则就能带的战锤 + 磨锋剑 + 疾风护腕一样；强的是符文战锤本身，已在待调清单。
+  - 传说不再限每人 1 件；只剩全队 1 件神话、同种转职不能重复带、已有的羁绊不能再转。
+  - 备战席满时，买的牌正好凑成三张就直接升星（`battle_960._buy_card_into_merge`）；战斗中只看备战席。
+  - 刺客开战第 1 拍起跳，空中 5 拍（`BattleUnit.airborne`）。**以后凡是挑敌人、算范围伤害，都用 `can_be_hit()`，不要用 `is_alive()`。**
+  - 右键单位面板是 `scripts/ui/unit_panel_960.gd`。准备阶段的“+N”来自 `battle_960._battle_preview()`：用副本走一遍开战再丢掉，棋盘或装备变了才重算。加新规则写进 `_add_battle_rules()`，正式开战和预览会一起生效。
+  - 说明文字精简过，全表在 `docs/text_review.md`；**飞书还是旧文字，导出前先抄回去。** 选路卡变矮，事件卡只写名字、一句话和“获得 100 金币”。
+  - 测试 `test_playtest_fixes.gd`。
 - 第 1 步做了：12 种普通怪、5 种精英怪和 14 个技能，红格子提示，第 1 段换成 12 队怪群 + 九头蛇（`ENC_CELLAR_*`），选路卡只写类型和痕迹。第 1 段只用菌沼、兽穴、墓穴；石像、深渊的技能和测试已做好，还没上场。
 - 怪物技能的写法：规则在 `scripts/battle/rules/monster_rules.gd`，数值和说明在 `data/monster_skills.json`（字段见 `docs/data_schema.md` §3.7.3）。圈地都走 `areas`，伤害和红格子读同一份格子；第 2 步的 Boss 圈地接着用它。
 - **第 1 段强度调了 3 轮：第 6 格精英 1.42，Boss 1.3。** 新种子 200 局：熟手 92.5%（原 92%）、攒钱 93%、不锻造 92.5%、专挑事件 95%、专去休息处 89.5%；新手 23%（原 24%），会锻造 34.5%（原 32%），只打架 14%（原 13%）。第 6 格精英熟手 89%、新手 59%（原 53%）。（这是 Boss 没有技能时的数，第 2 步已重调成 1.22。）

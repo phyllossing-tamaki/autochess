@@ -4,14 +4,16 @@
 class_name RoutePanel960
 extends PixelCanvas960
 
+## 三张卡的面板矮一些，少挡棋盘；Boss 大卡用满高。
 const PANEL_RECT := Rect2(148, 40, 652, 336)
+const CARDS_PANEL_H := 196.0
 const TOGGLE_RECT := Rect2(722, 49, 64, 24)
 const MAP_RECT := Rect2(516, 49, 198, 24)
 const COLLAPSED_RECT := Rect2(148, 40, 104, 28)
 const CARD_X0 := 160.0
 const CARD_Y := 80.0
 const CARD_W := 204.0
-const CARD_H := 288.0
+const CARD_H := 148.0
 const CARD_GAP := 8.0
 const BOSS_CARD := Rect2(160, 80, 628, 288)
 const BOSS_RX := 456.0
@@ -73,7 +75,7 @@ func handle_input(event: InputEvent) -> bool:
 			queue_redraw()
 			return true
 		return false
-	if not PANEL_RECT.has_point(mb.position):
+	if not panel_rect().has_point(mb.position):
 		return false
 	if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
 		if TOGGLE_RECT.has_point(mb.position):
@@ -90,6 +92,12 @@ func handle_input(event: InputEvent) -> bool:
 				b._on_route_chosen(i)
 				return true
 	return true
+
+
+func panel_rect() -> Rect2:
+	if _cards.any(func(c: Dictionary) -> bool: return bool(c["boss"])):
+		return PANEL_RECT
+	return Rect2(PANEL_RECT.position, Vector2(PANEL_RECT.size.x, CARDS_PANEL_H))
 
 
 func _card_rect(i: int) -> Rect2:
@@ -166,7 +174,7 @@ func _draw() -> void:
 	if _collapsed:
 		_draw_collapsed()
 		return
-	_panel(PANEL_RECT)
+	_panel(panel_rect())
 	var total := RunRoute.cell_count(_run.stage)
 	var title := RunFlowText.ROUTE_TITLE % [_run.cell, total]
 	_t(PANEL_RECT.position + Vector2(14, 9), title, TEXT, -1, HORIZONTAL_ALIGNMENT_LEFT, false, 24)
@@ -227,7 +235,7 @@ func _draw_card(card: Dictionary) -> void:
 		edge = edge.lightened(0.25) if elite or hard else GOLD
 	_panel(r, INK_SOFT, edge)
 	_t(r.position + Vector2(12, 10), title, title_col, -1, HORIZONTAL_ALIGNMENT_LEFT, false, 24)
-	_tm(r.position + Vector2(12, 62), _wrap_text(str(card["trace"]), r.size.x - 24.0), r.size.x - 24.0)
+	_draw_card_body(r, str(card["trace"]))
 	var lines: Array[String] = []
 	if elite:
 		lines.append(RunFlowText.ROUTE_REWARD_ELITE)
@@ -237,9 +245,20 @@ func _draw_card(card: Dictionary) -> void:
 		lines.append(RunFlowText.ROUTE_REWARD_NORMAL % Economy.GEAR_NORMAL_DROP_PCT)
 	if int(opt.get("reward_gold", 0)) > 0:
 		lines.append(RunFlowText.ROUTE_REWARD_GOLD % int(opt["reward_gold"]))
+	_draw_card_gains(r, lines, TEXT if not elite else GOLD)
+
+
+func _draw_card_body(r: Rect2, text: String) -> void:
+	var w := r.size.x - 24.0
+	_tm(r.position + Vector2(12, 52), _wrap_text(text, w), w)
+
+
+## 能得到什么，贴着卡片底边往上排；第一行颜色由调用方定，其余金色。
+func _draw_card_gains(r: Rect2, lines: Array[String], first: Color) -> void:
+	var y := r.end.y - 10.0 - lines.size() * 16.0
+	draw_rect(Rect2(r.position.x + 12.0, y - 6.0, r.size.x - 24.0, 1), Color("4b3f45"))
 	for i in lines.size():
-		_t(r.position + Vector2(12, 168 + i * 16), lines[i], TEXT if i == 0 and not elite else GOLD)
-	_t(r.position + Vector2(12, 262), RunFlowText.ROUTE_BLIND, MUTED)
+		_t(Vector2(r.position.x + 12.0, y + i * 16.0), lines[i], first if i == 0 else GOLD)
 
 
 ## 不打架的去处：装备商店 / 事件 / 休息处。
@@ -253,20 +272,20 @@ func _draw_quiet_card(card: Dictionary) -> void:
 			_draw_rest_card(card)
 
 
-## 只写事件名、一句话、和谁有关、给多少金；具体选项进去才看到。
+## 只写事件名、一句话和给多少金；具体选项进去才看到。
 func _draw_event_card(card: Dictionary) -> void:
 	var r: Rect2 = card["rect"]
 	var id := str((card["option"] as Dictionary).get("event", ""))
 	var event := RunEvents.row(id)
-	var fits := RunEvents.fits(id)
 	_panel(r, INK_SOFT, GOLD if r.has_point(_last_mouse) else CURSE_COLOR)
 	_t(r.position + Vector2(12, 8), RunFlowText.ROUTE_EVENT_TAG, CURSE_COLOR)
-	_t(r.position + Vector2(12, 22), _fit_text(str(event.get("name_zh", id)), r.size.x - 24.0), TEXT, -1,
+	var title := str(event.get("name_zh", id))
+	# 8 个字的名字比正文宽，往左让一点，左右留一样的边。
+	_t(r.position + Vector2(minf(12.0, floorf((r.size.x - _tw(title, 24)) / 2.0)), 22), title, TEXT, -1,
 		HORIZONTAL_ALIGNMENT_LEFT, false, 24)
-	_tm(r.position + Vector2(12, 62), _wrap_text(str(event.get("effect_zh", "")), r.size.x - 24.0), r.size.x - 24.0)
-	_t(r.position + Vector2(12, 140), RunFlowText.FITS_ANY if fits.is_empty()
-		else RunFlowText.ROUTE_EVENT_FITS % " / ".join(PackedStringArray(fits)), CYAN)
-	_draw_quiet_gold(r, Economy.EVENT_GOLD)
+	var w := r.size.x - 24.0
+	_tm(r.position + Vector2(12, 62), _wrap_text(str(event.get("effect_zh", "")), w), w)
+	_draw_card_gains(r, [RunFlowText.ROUTE_EVENT_GOLD % Economy.EVENT_GOLD], GOLD)
 
 
 func _draw_rest_card(card: Dictionary) -> void:
@@ -274,13 +293,8 @@ func _draw_rest_card(card: Dictionary) -> void:
 	_panel(r, INK_SOFT, GOLD if r.has_point(_last_mouse) else GREEN)
 	_t(r.position + Vector2(12, 10), RunFlowText.ROUTE_REST_TITLE, GREEN, -1,
 		HORIZONTAL_ALIGNMENT_LEFT, false, 24)
-	_tm(r.position + Vector2(12, 62), _wrap_text(RunFlowText.ROUTE_REST_INTRO, r.size.x - 24.0), r.size.x - 24.0)
-	_draw_quiet_gold(r, Economy.REST_GOLD)
-
-
-func _draw_quiet_gold(r: Rect2, amount: int) -> void:
-	_t(r.position + Vector2(12, 168), RunFlowText.ROUTE_QUIET_GOLD % amount, GOLD)
-	_t(r.position + Vector2(12, 196), RunFlowText.ROUTE_SHOP_VISIT, MUTED)
+	_draw_card_body(r, RunFlowText.ROUTE_REST_INTRO)
+	_draw_card_gains(r, [RunFlowText.ROUTE_REWARD_GOLD % Economy.REST_GOLD], GOLD)
 
 
 func _draw_shop_card(card: Dictionary) -> void:
@@ -289,12 +303,8 @@ func _draw_shop_card(card: Dictionary) -> void:
 	_panel(r, INK_SOFT, GOLD if hover else CYAN)
 	_t(r.position + Vector2(12, 10), RunFlowText.ROUTE_SHOP_TITLE, CYAN, -1,
 		HORIZONTAL_ALIGNMENT_LEFT, false, 24)
-	var cx := r.position.x + 12.0
-	_t(Vector2(cx, r.position.y + 140.0),
-		RunFlowText.ROUTE_SHOP_NO_FIGHT % Economy.GEAR_SHOP_GOLD, GOLD)
-	_t(Vector2(cx, r.position.y + 168.0),
-		RunFlowText.ROUTE_SHOP_ITEMS % Economy.GEAR_SHOP_SLOTS, TEXT)
-	_t(Vector2(cx, r.position.y + 196.0), RunFlowText.ROUTE_SHOP_VISIT, MUTED)
+	_draw_card_body(r, RunFlowText.ROUTE_SHOP_ITEMS % Economy.GEAR_SHOP_SLOTS)
+	_draw_card_gains(r, [RunFlowText.ROUTE_REWARD_GOLD % Economy.GEAR_SHOP_GOLD], GOLD)
 
 
 func _draw_boss_card(card: Dictionary) -> void:
@@ -331,7 +341,7 @@ func _draw_boss_card(card: Dictionary) -> void:
 
 
 func _unit_at_mouse() -> BattleUnit:
-	if not PANEL_RECT.has_point(_last_mouse):
+	if not panel_rect().has_point(_last_mouse):
 		return null
 	for card: Dictionary in _cards:
 		for entry: Dictionary in card.get("units", []):

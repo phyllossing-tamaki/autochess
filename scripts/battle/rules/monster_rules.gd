@@ -443,7 +443,7 @@ static func _sorted_foes(units: Array, u: BattleUnit) -> Array[BattleUnit]:
 	var order: Dictionary = {}
 	var out: Array[BattleUnit] = []
 	for o: BattleUnit in units:
-		if o.side != u.side and o.is_alive():
+		if o.side != u.side and o.can_be_hit():
 			order[o] = out.size()
 			out.append(o)
 	out.sort_custom(func(a: BattleUnit, b: BattleUnit) -> bool:

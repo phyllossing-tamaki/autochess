@@ -950,18 +950,19 @@ func _test_atlas() -> void:
 		_click(b, build_screen.get_center())
 	_check(at.selected_id() == str(build_entry["id"]),
 		"clicking a builds-into chip jumps to that item")
-	# 116 字说明全文显示，卡片按内容撑开不截断（放得下时无需滚动）
+	# 最长的说明全文显示，卡片按内容撑开不截断（放得下时无需滚动）
 	at.select_item("EQP_072", true)
 	at.set_right_scroll(0.0)
 	var tree72: Dictionary = at._tree
 	var card72: Rect2 = tree72["card_rect"]
 	var fx72 := str(_equip_row("EQP_072").get("effect_zh", ""))
-	_check(str(tree72["body"]).contains(fx72)
+	# 属性单独列在上面，说明里从“每第 4 次普攻”开始写全。
+	_check(str(tree72["body"]).contains("攻击 +5\n防御 +3\n生命 +40\n" + fx72.substr(fx72.find("；") + 1))
 		and card72.size.y >= GearAtlas960.CARD_HEADER_H
 		and float(tree72["content_h"]) >= card72.end.y
 		and (at.right_scroll_max() > 0.0
 			or card72.end.y + 4.0 <= GearAtlas960.RIGHT_VIEW_RECT.size.y),
-		"atlas shows full 116-char effect, card expands without truncation")
+		"atlas shows the full effect, card expands without truncation")
 	# 右栏超出视口时滚动（找内容最高的一件）
 	var tall_id := ""
 	for t2 in 6:
@@ -1138,8 +1139,8 @@ func _test_ui_text_and_tags() -> void:
 	var tip76: String = b._equip_tooltip_text(_equip_row("EQP_076"))
 	_check(not tip70.contains("符文：") and not tip70.contains("不能刻符文")
 		and not tip76.contains("符文：") and not tip76.contains("这件不能刻符文")
-		and tip76.contains("这顶王冠不能刻符文"),
-		"equipment tooltips omit rune explanation; crown own effect text stays")
+		and tip76.contains("都翻倍"),
+		"equipment tooltips omit rune explanation; crown says it doubles")
 	await _free_node(b)
 
 

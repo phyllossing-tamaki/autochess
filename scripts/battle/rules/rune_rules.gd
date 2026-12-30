@@ -353,7 +353,7 @@ func after_attack(sim: BattleSim, attacker: BattleUnit, target: BattleUnit, deal
 			if not (raw is BattleUnit):
 				continue
 			var e := raw as BattleUnit
-			if e == null or e == target or e.side == attacker.side or not e.is_alive():
+			if e == null or e == target or e.side == attacker.side or not e.can_be_hit():
 				continue
 			if target.distance_to(e) <= 1:
 				sweep_targets.append(e)

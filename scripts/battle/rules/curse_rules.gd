@@ -191,7 +191,7 @@ func on_pay_blood(sim: BattleSim, u: BattleUnit, amount: int) -> void:
 	while acc >= contract_step:
 		acc -= contract_step
 		for e: BattleUnit in sim.units.duplicate():
-			if e != null and e.is_alive() and e.side != u.side:
+			if e != null and e.can_be_hit() and e.side != u.side:
 				_add_curse(sim, e, 1, u)
 	_contract_acc[u] = acc
 
@@ -305,7 +305,7 @@ func _nearest_same_side_enemy(sim: BattleSim, dead: BattleUnit, skip: Array[Batt
 	var best_d := 1 << 30
 	var best_id := ""
 	for e: BattleUnit in sim.units:
-		if e == null or e == dead or skip.has(e) or not e.is_alive() or e.side != dead.side:
+		if e == null or e == dead or skip.has(e) or not e.can_be_hit() or e.side != dead.side:
 			continue
 		var d := dead.distance_to(e)
 		if best == null or d < best_d or (d == best_d and str(e.id) < best_id):
@@ -340,7 +340,7 @@ func _cast_etch(sim: BattleSim, u: BattleUnit) -> void:
 	# 三星蚀咒扩散到目标周围 2 格
 	if u.star >= 3:
 		for e: BattleUnit in sim.units:
-			if e != null and e != target and e.is_alive() and e.side != u.side and target.distance_to(e) <= etch_spread_radius:
+			if e != null and e != target and e.can_be_hit() and e.side != u.side and target.distance_to(e) <= etch_spread_radius:
 				hits.append(e)
 	for e: BattleUnit in hits:
 		_add_curse(sim, e, stacks, u)
@@ -375,7 +375,7 @@ func _cast_plague(sim: BattleSim, u: BattleUnit) -> void:
 		if copy > 0:
 			copy = _chain_scaled_stacks(sim, u, copy)
 			for e: BattleUnit in sim.units.duplicate():
-				if e == null or e == target or not e.is_alive() or e.side == u.side:
+				if e == null or e == target or not e.can_be_hit() or e.side == u.side:
 					continue
 				if target.distance_to(e) <= 1:
 					_add_curse(sim, e, copy, u)
@@ -390,7 +390,7 @@ func _cast_explode(sim: BattleSim, u: BattleUnit) -> void:
 	var target: BattleUnit = null
 	var best := 0
 	for e: BattleUnit in sim.units:
-		if e == null or e.side == u.side or not e.is_alive():
+		if e == null or e.side == u.side or not e.can_be_hit():
 			continue
 		var c := int(_curse.get(e, 0))
 		if c > best:

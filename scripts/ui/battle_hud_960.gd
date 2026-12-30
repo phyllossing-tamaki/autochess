@@ -604,9 +604,6 @@ func _perk_tooltip() -> Dictionary:
 			return {"rect": r, "title": str(clause.get("name_zh", id)), "color": b._clause_color(id),
 				"body": str(clause.get("effect_zh", ""))}
 		var body := str(RunRelics.row(id).get("effect_zh", ""))
-		var reason: String = b._relic_unusable(id)
-		if reason != "":
-			body += "\n" + RunFlowText.RELIC_UNUSABLE % reason
 		return {"rect": r, "title": str(RunRelics.row(id).get("name_zh", id)), "color": b.RELIC_COLOR, "body": body}
 	return {}
 
@@ -818,7 +815,10 @@ func _draw_right_info() -> void:
 	var skill_h := 0.0
 	for skill: Dictionary in skills:
 		skill_h += _wrap_h(_wrap_text(str(skill["desc_zh"]), w), w) + 24
-	_panel(Rect2(base.position, Vector2(base.size.x, 146 + mana_h + aura_h + skill_h)))
+	var stats: Dictionary = b._unit_stats(u)
+	# 我方一行一项，写得下“+N”；敌方和怪物技能长，两项并一行。
+	var stat_h := 80.0 if u.side == 0 else 38.0
+	_panel(Rect2(base.position, Vector2(base.size.x, 108 + stat_h + mana_h + aura_h + skill_h)))
 	var y := base.position.y + 32
 	_t(Vector2(x, y), b._display_name(u), GOLD if u.side == 0 else Color("f0936c"))
 	for i in u.star:
@@ -827,22 +827,28 @@ func _draw_right_info() -> void:
 	_t(Vector2(x, y), _right_sub_text(u), MUTED)
 	y += 18
 	_bar(Rect2(x, y, w, 8), float(u.hp) / maxi(1, u.max_hp), GREEN if u.side == 0 else RED)
-	var hp_label := "生命" if u.stacked_hp <= 0 else "生命 +%d" % u.stacked_hp
-	_t(Vector2(x, y + 10), hp_label, GOLD if u.stacked_hp > 0 else MUTED)
-	_t(Vector2(x, y + 10), "%d/%d" % [u.hp, u.max_hp], TEXT, w, HORIZONTAL_ALIGNMENT_RIGHT)
+	_t(Vector2(x, y + 10), "生命", MUTED)
+	if _run.is_battle():
+		_t(Vector2(x, y + 10), "%d/%d" % [u.hp, u.max_hp], TEXT, w, HORIZONTAL_ALIGNMENT_RIGHT)
+	else:
+		_stat_value(Vector2(x, y + 10), w, stats["hp"])
 	y += 26
 	if u.max_mana > 0:
 		_t(Vector2(x, y), "法力", MUTED)
 		_t(Vector2(x, y), "%d/%d" % [int(u.mana), u.max_mana], BLUE, w, HORIZONTAL_ALIGNMENT_RIGHT)
 		y += 16
-	var stats := [["攻击", str(u.atk)], ["护甲", str(u.defense)],
-		["攻速", "%.1f" % (10.0 / maxf(0.1, u.atk_speed))], ["射程", str(u.attack_range)]]
-	var half := (w - 10) * 0.5
-	for i in stats.size():
-		var p := Vector2(x + (i % 2) * (half + 10), y + (i / 2) * 17)
-		_t(p, stats[i][0], MUTED)
-		_t(p, stats[i][1], TEXT, half, HORIZONTAL_ALIGNMENT_RIGHT)
-	y += 38
+	if u.side == 0:
+		for i in STAT_KEYS.size():
+			_t(Vector2(x, y + i * 15), STAT_NAMES[i], MUTED)
+			_stat_value(Vector2(x, y + i * 15), w, stats[STAT_KEYS[i]], STAT_KEYS[i])
+	else:
+		var half := (w - 10) * 0.5
+		for i in 4:
+			var p := Vector2(x + (i % 2) * (half + 10), y + (i / 2) * 17)
+			var pair: Array = stats[STAT_KEYS[i]]
+			_t(p, STAT_NAMES[i], MUTED)
+			_t(p, _stat_num(STAT_KEYS[i], pair[0] + pair[1]), GREEN if pair[1] > 0 else TEXT, half, HORIZONTAL_ALIGNMENT_RIGHT)
+	y += stat_h
 	for skill: Dictionary in skills:
 		var skill_text := _wrap_text(str(skill["desc_zh"]), w)
 		draw_rect(Rect2(x, y - 2, w, 1), Color("4b3f45"))

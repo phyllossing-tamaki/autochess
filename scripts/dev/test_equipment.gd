@@ -98,14 +98,16 @@ func _test_inventory_and_equip() -> void:
 func _test_limits() -> void:
 	var st := RunState.new()
 	st.inventory.clear()
-	# 传说每人最多 1 件
+	# 传说不限件数，同名的也能一起带
 	var pal := _u("CH_006") # 人族，非亡灵
 	st.inventory.append("EQP_037")
 	_check(st.equip(pal, "EQP_037", [pal]), "first legend equips")
 	st.inventory.append("EQP_042")
-	var r_legend := st.can_equip(pal, "EQP_042", [pal])
-	_check(r_legend != "" and not st.equip(pal, "EQP_042", [pal]) and st.inventory.has("EQP_042"),
-		"legendary limit: 1 per unit")
+	st.inventory.append("EQP_037")
+	_check(st.equip(pal, "EQP_042", [pal]) and st.equip(pal, "EQP_037", [pal])
+		and pal.equips == ["EQP_037", "EQP_042", "EQP_037"],
+		"legendary: 3 on one unit, same-name copies allowed")
+	st.inventory.append("EQP_042")
 	# 亡灵转：亡灵不能装；同种不可重复；每队最多 1 件
 	var undead := _u("CH_010")
 	var r_undead := st.can_equip(undead, "EQP_042", [undead])
@@ -116,7 +118,7 @@ func _test_limits() -> void:
 		"亡灵转: non-undead can equip")
 	var r_dup := st.can_equip(p2, "EQP_042", [p2])
 	_check(r_dup != "", "亡灵转: same transform cannot repeat")
-	# 转职不限制每队同种件数：不同角色可各带 1 件（每名角色仍最多 1 件传说）
+	# 转职不限制每队同种件数：不同角色可各带 1 件
 	var p3 := _u("CH_001")
 	st.inventory.append("EQP_042")
 	_check(st.can_equip(p3, "EQP_042", [p2, p3]) == "" and st.equip(p3, "EQP_042", [p2, p3]),
@@ -159,8 +161,8 @@ func _test_transform_limits() -> void:
 	_check(st.can_equip(_mk("CH_034"), "EQP_043", []) != "", "独立 class cannot equip human trans")
 	_check(st.can_equip(_mk("CH_035"), "EQP_042", []) != "", "独立 class cannot equip undead trans")
 	var legend_owner := _mk("CH_019", 0, 0, 0, ["EQP_037"])
-	_check(st.can_equip(legend_owner, "EQP_042", [legend_owner]) != "",
-		"legendary limit: 1 per unit still blocks transform on legend holder")
+	_check(st.can_equip(legend_owner, "EQP_042", [legend_owner]) == "",
+		"legend holder can also carry a transform")
 	var st_m := RunState.new()
 	st_m.inventory.clear()
 	var m1 := _mk("CH_019")
@@ -346,20 +348,20 @@ func _test_merge_transform_equips() -> void:
 	var d1 := _mk("CH_029", 0, 0, 0, ["EQP_043"])
 	var d2 := _mk("CH_029", 0, 0, 0, ["EQP_040"])
 	st.merge_unit_equips(keep, [d1, d2], [keep])
-	_check(keep.equips.size() == 1 and keep.equips[0] == "EQP_043"
+	_check(keep.equips == ["EQP_043", "EQP_040"]
 		and d1.equips.is_empty() and d2.equips.is_empty(),
-		"merge equips: multiple transforms merge up to per-unit legend limit")
-	_check(st.inventory.size() == 1 and st.inventory[0] == "EQP_040",
-		"merge equips: extra transform returns to inventory (nothing lost)")
+		"merge equips: keeper takes several different transforms")
+	_check(st.inventory.is_empty(),
+		"merge equips: nothing left over (nothing lost)")
 	var st2 := RunState.new()
 	st2.inventory.clear()
 	var keep2 := _mk("CH_019", 0, 0, 0, ["EQP_042"])
 	var d3 := _mk("CH_019", 0, 0, 0, ["EQP_043"])
 	var d4 := _mk("CH_029", 0, 0, 0, ["EQP_040"])
 	st2.merge_unit_equips(keep2, [d3, d4], [keep2])
-	_check(keep2.equips.size() == 1 and keep2.equips[0] == "EQP_042"
-		and st2.inventory.size() == 2 and st2.inventory.has("EQP_043") and st2.inventory.has("EQP_040"),
-		"merge equips: donor transforms return to inventory when keeper already has a legend")
+	_check(keep2.equips == ["EQP_042", "EQP_043"]
+		and st2.inventory == ["EQP_040"],
+		"merge equips: a transform the keeper cannot wear returns to inventory")
 
 
 func _test_forge_options() -> void:
@@ -557,16 +559,17 @@ func _test_merge_and_sell_logic() -> void:
 	_check(d1.equips.is_empty() and d2.equips.is_empty(), "merge equips: donors cleared")
 	_check(st.inventory.size() == 1 and st.inventory[0] == "EQP_004",
 		"merge equips: overflow returns to inventory")
-	# 限制冲突回背包（传说上限）
+	# 保留者穿不了的回背包（守卫不能带守卫转），传说不限件数所以能并进来
 	var st2 := RunState.new()
 	st2.inventory.clear()
 	var keep2 := _u("CH_006")
 	keep2.equips.append("EQP_037")
 	var donor2 := _u("CH_001")
 	donor2.equips.append("EQP_042")
+	donor2.equips.append("EQP_040")
 	st2.merge_unit_equips(keep2, [donor2], [keep2])
-	_check(keep2.equips.size() == 1 and keep2.equips[0] == "EQP_037"
-		and st2.inventory.has("EQP_042") and donor2.equips.is_empty(),
+	_check(keep2.equips == ["EQP_037", "EQP_042"]
+		and st2.inventory == ["EQP_040"] and donor2.equips.is_empty(),
 		"merge equips: rule-violating equip returns to inventory")
 	# 神话团队上限冲突
 	var st3 := RunState.new()

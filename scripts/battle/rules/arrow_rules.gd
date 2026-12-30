@@ -421,7 +421,7 @@ func _can_unit_accumulate(u: BattleUnit) -> bool:
 func _living_foes(sim: BattleSim, side: int) -> Array:
 	var out: Array = []
 	for e: BattleUnit in sim.units:
-		if e != null and e.is_alive() and e.side != side:
+		if e != null and e.can_be_hit() and e.side != side:
 			out.append(e)
 	return out
 
@@ -447,7 +447,7 @@ func _nearest_other_foes(sim: BattleSim, attacker: BattleUnit, exclude: BattleUn
 	var cands: Array = []
 	for i: int in sim.units.size():
 		var e: BattleUnit = sim.units[i]
-		if e == null or not e.is_alive() or e.side == attacker.side or e == exclude:
+		if e == null or not e.can_be_hit() or e.side == attacker.side or e == exclude:
 			continue
 		var d := attacker.distance_to(e)
 		if d > attacker.attack_range:

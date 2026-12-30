@@ -321,7 +321,7 @@
 		"tags": "交易",
 		"note": "已开放（阶段 3 第 3 步）",
 		"fits": "法师",
-		"choices": "[{\"title\":\"买下沙漏\",\"text\":\"付 40 金，得星辰沙漏\",\"cost_gold\":40,\"gain_relic\":\"REL_011\"},{\"title\":\"请他指点\",\"text\":\"任意 1 名 30 金以下的 1 星角色升 2 星；下一场敌人攻击 +10%\",\"unit_star_up\":30,\"foe_atk\":10},{\"title\":\"离开\",\"leave\":true}]"
+		"choices": "[{\"title\":\"买下沙漏\",\"text\":\"付 40 金，得星辰沙漏\",\"cost_gold\":40,\"gain_relic\":\"REL_011\"},{\"title\":\"请他指点\",\"text\":\"1 名 30 金以下的 1 星角色升 2 星；下一场敌人攻击 +10%\",\"unit_star_up\":30,\"foe_atk\":10},{\"title\":\"离开\",\"leave\":true}]"
 	},
 	{
 		"id": "EVT_020",

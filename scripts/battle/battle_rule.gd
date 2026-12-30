@@ -102,7 +102,7 @@ func after_attack_dodged(_sim: BattleSim, _attacker: BattleUnit, _target: Battle
 	pass
 
 
-## 是否阻止本次行动（HuntRules 蹲伏：不移动、不普攻、不施法）。默认 false。
+## 是否阻止本次行动（HuntRules 空中：不移动、不普攻、不施法）。默认 false。
 func blocks_action(_sim: BattleSim, _u: BattleUnit) -> bool:
 	return false
 

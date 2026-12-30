@@ -106,8 +106,8 @@ func _test_data() -> void:
 	_check(mana_ok, "data: other undead mana still 0")
 	var syn: Dictionary = RuleData.index("synergies").get("SYN_006", {})
 	_check(str(syn.get("tier1_effect", "")) == "2 亡灵：亡灵每场可复生 1 次"
-		and str(syn.get("tier2_effect", "")) == "4 亡灵：每有友军阵亡，存活的亡灵攻击 +6%（最多 10 次）"
-		and str(syn.get("tier3_effect", "")) == "6 亡灵：全队都能复生；复生只需 1.5 秒，且生命上限不减半",
+		and str(syn.get("tier2_effect", "")) == "4 亡灵：每有友军阵亡，存活的亡灵攻击 +6%，最多 10 次"
+		and str(syn.get("tier3_effect", "")) == "6 亡灵：全队都能复生，只需 1.5 秒，生命上限不减半",
 		"data: SYN_006 tier texts follow §10.1")
 	var eff_idx := RuleData.index("effects")
 	var eff_ok := true

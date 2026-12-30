@@ -562,6 +562,7 @@ func _buy_good(run: RunState, owned: Array, min_keep: int = 0) -> void:
 			_note_gold("unit", int(c2["cost"]))
 			run.mark_sold(bi)
 			owned.append(_new(str(c2["id"])))
+			# 先合成再看放不放得下：和游戏里“备战席满了，凑成三张就直接升星”一样。
 			_merge(owned)
 			_sync_board(run, owned, true)
 			again = true

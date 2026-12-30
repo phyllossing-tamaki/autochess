@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 ## 狩猎试玩入口与界面运行时测试（真实 battle_960 场景）：猎群连打 3 回合、积分为跨回合累计与存读档、
-## 噩梦连杀 / 三星狼入口默认倍率获胜且 ≥8 秒、加成不残留、跳跃瞬移与斩杀飘字。
+## 噩梦连杀 / 三星狼入口默认倍率获胜且够久（噩梦 ≥8 秒、三星狼 ≥7 秒）、加成不残留、跳跃弧线与斩杀飘字。
 ## godot --headless --path . -s res://scripts/dev/test_hunt_runtime.gd
 extends SceneTree
 
@@ -145,8 +145,8 @@ func _views_aligned() -> bool:
 func _fight_to_end(track: bool = false) -> Dictionary:
 	var guard := 0
 	var align_ok := true
-	var saw_jump_at_10 := false
-	var jump_teleported := false
+	var saw_air_at_1 := false
+	var landed_at_6 := false
 	var walk_anim_not_used := true
 	var jump_dust_seen := false
 	var exec_seen := false
@@ -156,19 +156,18 @@ func _fight_to_end(track: bool = false) -> Dictionary:
 		if not _views_aligned():
 			align_ok = false
 		if track:
-			if _scene.sim.tick == 10:
+			if _scene.sim.tick <= 5:
 				for u: BattleUnit in _player_units():
-					if u.jump_seq > 0:
-						saw_jump_at_10 = true
-				for u2: BattleUnit in _scene._units:
-					if u2 != null and u2.jump_seq > 0 and (_scene._move_anim as Dictionary).has(u2):
+					if u.airborne and (_scene._jump_arc as Dictionary).has(u):
+						saw_air_at_1 = saw_air_at_1 or _scene.sim.tick == 1
+					if u.airborne and (_scene._move_anim as Dictionary).has(u):
 						walk_anim_not_used = false
-				if not (_scene._jump_fade as Dictionary).is_empty() or not (_scene._jump_dust as Array).is_empty():
-					jump_dust_seen = true
-			elif _scene.sim.tick > 10:
-				for u3: BattleUnit in _player_units():
-					if u3.jump_seq > 0:
-						jump_teleported = true
+			elif _scene.sim.tick == 6:
+				landed_at_6 = (_scene._jump_arc as Dictionary).is_empty()
+				for u2: BattleUnit in _player_units():
+					if u2.airborne:
+						landed_at_6 = false
+				jump_dust_seen = not (_scene._jump_dust as Array).is_empty()
 			if not (_scene._hud._exec_floaters as Dictionary).is_empty():
 				exec_seen = true
 	var settle: Dictionary = _scene._run.last_settle
@@ -176,7 +175,7 @@ func _fight_to_end(track: bool = false) -> Dictionary:
 		"win": bool(settle.get("win", false)), "ticks": int(_scene.sim.tick),
 		"seconds": float(_scene.sim.tick) * float(_scene.TICK_SECONDS),
 		"phase": int(_scene._run.phase), "aligned": align_ok,
-		"jump": saw_jump_at_10, "teleport": jump_teleported,
+		"jump": saw_air_at_1, "landed": landed_at_6,
 		"no_walk": walk_anim_not_used, "dust": jump_dust_seen, "exec": exec_seen,
 	}
 
@@ -239,7 +238,7 @@ func _run_tests() -> void:
 		and str((sin_row.get("row", {}) as Dictionary).get("tier3_effect", "")).contains("25%"),
 		"hunt trial: 刺客 row shows 4 / tier2 (2/4/6)")
 	_check(not beast_row.is_empty() and int(beast_row["count"]) == 4 and int(beast_row["tier"]) == 2
-		and str((beast_row.get("row", {}) as Dictionary).get("tier2_effect", "")).contains("战利品"),
+		and str((beast_row.get("row", {}) as Dictionary).get("tier2_effect", "")).contains("最多 8 次"),
 		"hunt trial: 野兽 row shows 4 / tier2 (2/4)")
 	# 13 件装备悬停文本 + 宽度换行不溢出（高度 <= 可用屏幕高度）
 	var tip_ok := true
@@ -294,8 +293,8 @@ func _run_tests() -> void:
 	_check(bool(hres["win"]) and int(hres["ticks"]) >= 80,
 		"hunt trial default: wins and lasts >= 8s (%.1fs)" % float(hres["seconds"]))
 	_check(bool(hres["aligned"]), "hunt round1 _units/_views/sim.units aligned every tick")
-	_check(bool(hres["jump"]) and bool(hres["teleport"]) and bool(hres["no_walk"]) and bool(hres["dust"]),
-		"hunt jump: tick10 teleport, no walk animation, landing fade/dust present")
+	_check(bool(hres["jump"]) and bool(hres["landed"]) and bool(hres["no_walk"]) and bool(hres["dust"]),
+		"hunt jump: arc from tick1, no walk animation, lands at tick6 with dust")
 	_check(bool(hres["exec"]), "hunt execute floater store triggered during battle")
 	_check(not (_scene._hud._exec_floaters as Dictionary).is_empty()
 		and _hud_has_exec_text(), "hunt execute floater renders 斩杀 text")
@@ -422,8 +421,9 @@ func _run_tests() -> void:
 	var w_res := _fight_to_end(false)
 	print("[hunt runtime] wolf trial: win=%s ticks=%d sec=%.1f foe_scale=%.2f" % [
 		str(w_res["win"]), int(w_res["ticks"]), float(w_res["seconds"]), float(_scene._foe_scale)])
-	_check(bool(w_res["win"]) and int(w_res["ticks"]) >= 80 and bool(w_res["aligned"]),
-		"wolf trial default: wins and lasts >= 8s (%.1fs)" % float(w_res["seconds"]))
+	# 刺客第 6 拍就落地开打（以前是第 10 拍），整场短了约半秒
+	_check(bool(w_res["win"]) and int(w_res["ticks"]) >= 70 and bool(w_res["aligned"]),
+		"wolf trial default: wins and lasts >= 7s (%.1fs)" % float(w_res["seconds"]))
 	var w_clean := true
 	for u2: BattleUnit in _player_units():
 		if u2.crit_chance != -1.0 or u2.lock_target != null or u2.extra_attack_ready:

@@ -35,6 +35,9 @@ const ARROW_DMG_FLOAT_COLOR := Color("ffe6b0")   ## 齐射箭伤：暖白
 const HEAVY_FLOAT_COLOR := Color("ffb347")       ## 重击伤害：橙金（与普通区分）
 const SWEEP_FX_COLOR := Color("ffd27a")
 const FLOAT_ROW_STEP := 14.0
+## 单位数值的固定顺序；右栏和单位面板共用。
+const STAT_KEYS: Array[String] = ["atk", "def", "speed", "range", "crit"]
+const STAT_NAMES: Array[String] = ["攻击", "防御", "攻速", "射程", "暴击"]
 
 const RARITY_COLORS := {
 	"普通": Color("a39a8c"),
@@ -244,8 +247,8 @@ func _button(r: Rect2, label: String, cost := -1, active := false, enabled := tr
 	_price(Vector2(r.end.x - 6, ty), cost)
 
 
-## 怪物图：按内容框裁掉空白，整数倍放大到放得下，居中、朝左。
-func _unit_portrait(tex: Texture2D, box: Rect2) -> void:
+## 怪物图：按内容框裁掉空白，整数倍放大到放得下，居中；默认朝左，我方角色不翻。
+func _unit_portrait(tex: Texture2D, box: Rect2, face_left: bool = true) -> void:
 	if tex == null:
 		return
 	var used: Rect2 = b._content_rect(tex)
@@ -254,7 +257,7 @@ func _unit_portrait(tex: Texture2D, box: Rect2) -> void:
 		k = minf(box.size.x / used.size.x, box.size.y / used.size.y)
 	var size := used.size * k
 	var at := (box.position + (box.size - size) * 0.5).floor()
-	draw_set_transform(Vector2(at.x + size.x, at.y), 0.0, Vector2(-1, 1))
+	draw_set_transform(Vector2(at.x + size.x, at.y) if face_left else at, 0.0, Vector2(-1 if face_left else 1, 1))
 	draw_texture_rect_region(tex, Rect2(Vector2.ZERO, size), used)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
@@ -274,6 +277,27 @@ func _tooltip(at: Vector2, title: String, title_col: Color, body: String, p_widt
 	_panel(Rect2(p, Vector2(w, h)), INK, GOLD)
 	_t(p + Vector2(10, 7), title, title_col)
 	_tm(p + Vector2(10, 23), body, w - 20)
+
+
+func _stat_num(key: String, v: float) -> String:
+	match key:
+		"speed":
+			return "%.2f" % v
+		"crit":
+			return "%d%%" % roundi(v)
+	return str(roundi(v))
+
+
+## 右对齐写“底子 +加成”：加成绿色，减少写红色；没有变化只写底子。
+func _stat_value(pos: Vector2, width: float, pair: Array, key: String = "") -> void:
+	var base := _stat_num(key, pair[0])
+	var bonus := _stat_num(key, absf(pair[1]))
+	if bonus == _stat_num(key, 0.0):
+		_t(pos, base, TEXT, width, HORIZONTAL_ALIGNMENT_RIGHT)
+		return
+	bonus = ("+" if pair[1] > 0 else "-") + bonus
+	_t(pos, bonus, GREEN if pair[1] > 0 else RED, width, HORIZONTAL_ALIGNMENT_RIGHT)
+	_t(pos, base, TEXT, width - _tw(bonus) - 4.0, HORIZONTAL_ALIGNMENT_RIGHT)
 
 
 ## 单行文字超宽时截断并加省略号。

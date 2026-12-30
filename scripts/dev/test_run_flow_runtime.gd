@@ -340,7 +340,7 @@ func _run_flow_tests() -> void:
 		var run_spr: AnimatedSprite2D = _scene._run_views.get(enemy_knight, null)
 		_check(run_spr != null and run_spr.flip_h, "enemy knight run sprite faces left")
 		_scene._open_info(enemy_knight)
-		_check(_scene._info_meta.text.begins_with("敌方 · ") and _scene._info_meta.text.contains(" / "),
+		_check(_scene._info_panel.meta_text().begins_with("敌方 · ") and _scene._info_panel.meta_text().contains(" / "),
 			"enemy character info shows 敌方 · 种族 / 职业")
 		_scene._close_info()
 		_check(_scene._hud._right_sub_text(enemy_knight).begins_with("敌方 · ")

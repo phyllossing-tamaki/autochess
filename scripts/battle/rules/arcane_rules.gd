@@ -412,7 +412,7 @@ func _refund_echo(u: BattleUnit) -> void:
 func _living_foes(sim: BattleSim, side: int) -> Array:
 	var out: Array = []
 	for e: BattleUnit in sim.units:
-		if e != null and e.side != side and e.is_alive():
+		if e != null and e.side != side and e.can_be_hit():
 			out.append(e)
 	return out
 

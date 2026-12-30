@@ -270,8 +270,7 @@ func _draw() -> void:
 		HORIZONTAL_ALIGNMENT_LEFT, false, 24)
 	var visit := _run.gear_visit
 	if not visit.is_empty():
-		_t(PANEL_RECT.position + Vector2(14, 34), RunFlowText.GEAR_SHOP_VISIT % [
-			int(visit.get("gold", 0)), int(visit.get("interest", 0))], MUTED)
+		_t(PANEL_RECT.position + Vector2(14, 34), RunFlowText.GEAR_SHOP_VISIT % int(visit.get("gold", 0)), GOLD)
 	var hot_toggle := TOGGLE_RECT.has_point(_last_mouse)
 	_box(TOGGLE_RECT, Color("2b2431"), GOLD if hot_toggle else BRONZE)
 	_t(TOGGLE_RECT.position + Vector2(0, 6), RunFlowText.ROUTE_VIEW_BOARD,

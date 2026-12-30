@@ -277,8 +277,8 @@ func _run_tests() -> void:
 	for tip_txt: String in [t70, t71, t72, t36, t52, t1, t31, t73, t76]:
 		if tip_txt.contains("符文：") or tip_txt.contains("这件不能刻符文"):
 			no_rune_hint = false
-	_check(no_rune_hint and t76.contains("这顶王冠不能刻符文"),
-		"rune doubling hint lines removed; rune crown own effect text kept")
+	_check(no_rune_hint and t76.contains("都翻倍"),
+		"rune doubling hint lines removed; rune crown says it doubles")
 	var skill_ok := true
 	for sk: String in ["SKL_047", "SKL_048", "SKL_049", "SKL_050"]:
 		var srow: Dictionary = dl.call("get_skill", sk) as Dictionary

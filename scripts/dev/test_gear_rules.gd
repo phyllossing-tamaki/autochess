@@ -228,7 +228,7 @@ func _test_data() -> void:
 	_check(str(proto.get("name_zh", "")) == "转职原型" and str(proto.get("rarity", "")) == "基础"
 		and int(proto.get("cost", 0)) == 40 and int(proto.get("stat_atk", 0)) == 3
 		and int(proto.get("stat_hp", 0)) == 20
-		and str(proto.get("effect_zh", "")) == "攻击 +3，生命 +20。和 1 件基础装备融合成转职装备",
+		and str(proto.get("effect_zh", "")) == "攻击 +3，生命 +20；和 1 件基础装备融合成转职装备",
 		"EQP_077 proto data")
 	_check(RuneRules.is_registered("EQP_077") and RuneRules.rune_category("EQP_077") == "attr",
 		"EQP_077 registered as attr in RuneRules")

@@ -221,7 +221,7 @@ func _test_data() -> void:
 		and str(s28.get("name_zh", "")) == "投掷哥布林" and str(s29.get("name_zh", "")) == "全军冲锋"
 		and int(s27.get("max_mana", 0)) == 60 and int(s28.get("max_mana", 0)) == 80
 		and int(s29.get("max_mana", 0)) == 120
-		and str(s25.get("desc_zh", "")).contains("1 / 2 / 3") and str(s25.get("desc_zh", "")).contains("1 星"),
+		and str(s25.get("desc_zh", "")).contains("1/2/3") and str(s25.get("desc_zh", "")).contains("1 星"),
 		"skills SKL_024-029 names/mana 60/80/120; 呼朋引伴 desc 1/2/3 名 1 星")
 	var eqs: Dictionary = RuleData.index("equipment")
 	var e7: Dictionary = eqs.get("EQP_007", {})

@@ -560,7 +560,7 @@ func _run_scene_tests() -> void:
 	_check(entries.size() == 3 and str(entries[0]["text"]) == "杯" and str(entries[2]["text"]) == "人寿险",
 		"bar lists relics then clause names")
 	b._hud._last_mouse = (entries[1]["rect"] as Rect2).get_center()
-	_check(str(b._hud._perk_tooltip().get("body", "")).contains("你现在没有法师，用不上"), "relic tooltip warns when useless")
+	_check(not str(b._hud._perk_tooltip().get("body", "")).contains("用不上"), "relic tooltip only says what it does")
 	b._hud._last_mouse = (entries[2]["rect"] as Rect2).get_center()
 	_check(str(b._hud._perk_tooltip().get("title", "")) == "人寿险", "clause tooltip")
 	# 13 个遗物 + 3 条条款也放得下，不碰右栏和收起后的按钮

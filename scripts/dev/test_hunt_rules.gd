@@ -424,7 +424,7 @@ func _test_no_hunt_unchanged() -> void:
 
 # ---------------------------------------------------------------------------
 func _test_jump_and_lock() -> void:
-	# 蹲伏 1-9 tick：不移动/不普攻/不施法，可被打
+	# 第 1 拍起跳占住落点，空中 5 拍不能行动也打不到，第 6 拍落地
 	var sc := _sim(20, ["hunt"])
 	var nm := _mk("CH_045", 0, 0, 0)
 	nm.mana = 60
@@ -433,16 +433,23 @@ func _test_jump_and_lock() -> void:
 	foe.move_cd = 999999
 	_add(sc, [nm, dw, foe])
 	sc.start_battle()
+	foe.x = 3
 	var nm_hp0 := nm.hp
-	for _i: int in 9:
-		sc.step()
-	_check(nm.x == 0 and nm.y == 0 and nm.attack_seq == 0 and nm.cast_seq == 0
-		and nm.hp < nm_hp0 and _hunt(sc).is_jumper(nm) and _hunt(sc).is_jumper(dw),
-		"crouch ticks 1-9: no move/attack/cast, can be hit; jumpers flagged")
-	_check(_hunt(sc).has_first_crit(nm) == false, "before jump tick no first crit yet")
 	sc.step()
-	_check(sc.tick == 10 and _hunt(sc).has_first_crit(nm),
-		"tick 10: jump executes and first crit granted")
+	var nm_cell := Vector2i(nm.x, nm.y)
+	_check(nm.airborne and dw.airborne and nm_cell != Vector2i(0, 0) and nm.distance_to(foe) == 1,
+		"tick 1: jumpers take off and hold their landing cells")
+	for _i: int in 4:
+		sc.step()
+	_check(Vector2i(nm.x, nm.y) == nm_cell and nm.attack_seq == 0 and nm.cast_seq == 0
+		and nm.hp == nm_hp0 and _hunt(sc).is_jumper(nm) and _hunt(sc).is_jumper(dw),
+		"airborne ticks 1-5: no move/attack/cast, cannot be hit; jumpers flagged")
+	_check(_hunt(sc).has_first_crit(nm) == false, "in the air no first crit yet")
+	nm.mana = 0
+	nm.atk_cd = 100.0
+	sc.step()
+	_check(sc.tick == 6 and not nm.airborne and _hunt(sc).has_first_crit(nm),
+		"tick 6: lands and first crit granted")
 	# 非刺客带猎靴也跳；杂兵/召唤物不跳
 	var sj := _sim(21, ["hunt"])
 	var booted := _mk("CH_001", 0, 0, 0, 1, ["EQP_051"])
@@ -462,7 +469,7 @@ func _test_jump_and_lock() -> void:
 	_advance(sj, 10)
 	# booted已相邻? target at5, booted from0 jumps to (6,0) or (5?); should move; token/summon stay
 	_check((booted.x != 0 or booted.y != 0) and token.x == 0 and token.y == 1 and summon.x == 0 and summon.y == 2,
-		"猎靴 holder jumps at tick 10, token/summon stay")
+		"猎靴 holder jumps, token/summon stay")
 	_check(_near(booted.atk_speed, 8.0 / 1.2), "猎靴 landing grants +20% atk speed (8 -> 6.667)")
 	# 落点：最靠后列、同列血最少、优先后方(高x)、y小到大；两个依次跳；调用 on_move
 	var sl := _sim(22, ["hunt"])
@@ -502,8 +509,8 @@ func _test_jump_and_lock() -> void:
 	# 落地/已相邻前记录；设置低攻击与 0 暴击率来手算首击必暴击
 	adj.atk = 10
 	adj.crit_chance = 0.0
-	_advance(sa, 10)
-	# adj already adjacent; should not move; first crit applied at tick10 attack: damage round(10*1.5)=15
+	_advance(sa, 1)
+	# adj already adjacent; should not move; first crit applied at tick1 attack: damage round(10*1.5)=15
 	_check(adj.x == 1 and adj.y == 0 and adj_foe.hp == 985,
 		"already adjacent: no move, first crit still applies (10 -> 15 dmg)")
 	# 目标旁无空格换下一目标
@@ -717,7 +724,7 @@ func _test_crit_gear() -> void:
 	s0.start_battle()
 	c0.atk = 10
 	c0.crit_chance = 1.0
-	_advance(s0, 10)
+	_advance(s0, 1)
 	_check(t0.max_hp - t0.hp == 15, "guaranteed crit + naturally crit does not double crit (10 -> 15, not 22.5)")
 	# 落地首击 + 穿心锥：先用当前暴击率算伤害，再加 10%
 	# 盗贼 18 攻：2 刺客 +round(4.5)=5 + 穿心锥(长矛) +3 =26；暴击率 0.1+0.25=0.35；落地必暴击 1.5 倍 -> round(26*1.5)=39

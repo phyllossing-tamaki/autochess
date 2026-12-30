@@ -193,6 +193,18 @@ func side_alive(side: int) -> int:
 	return n
 
 
+## 对面活着的人是不是全跳在空中：这时放技能会打空，先等他们落地。
+func foes_all_airborne(side: int) -> bool:
+	var any := false
+	for u: BattleUnit in units:
+		if u.side == side or not u.is_alive():
+			continue
+		if not u.airborne:
+			return false
+		any = true
+	return any
+
+
 func is_over() -> bool:
 	return side_alive(0) == 0 or side_alive(1) == 0
 
@@ -300,7 +312,7 @@ func clear_death_mark(u: BattleUnit) -> void:
 ## 公开：斩杀（即死）入口——不经过 modify_damage/守卫分担，生命归零并走正常死亡流程（分裂/复生照常）。
 ## 被斩掉的生命计入双方伤害统计，并广播 on_execute 事件。
 func execute_unit(attacker: BattleUnit, target: BattleUnit) -> void:
-	if target == null or not target.is_alive():
+	if target == null or not target.can_be_hit():
 		return
 	var lost := target.hp
 	if lost > 0:
@@ -427,14 +439,14 @@ func _apply_mana_regen(u: BattleUnit) -> void:
 func _update_unit(u: BattleUnit) -> void:
 	if u.taunt_target != null and (tick > u.taunt_until or not u.taunt_target.is_alive()):
 		u.taunt_target = null
-	if u.lock_target != null and (not u.lock_target.is_alive() or u.lock_target.side == u.side):
+	if u.lock_target != null and (not u.lock_target.can_be_hit() or u.lock_target.side == u.side):
 		u.lock_target = null
 	for r: BattleRule in rules.duplicate():
 		if r.blocks_action(self, u):
 			return
 	if u.state == BattleUnit.State.CAST:
 		u.cast_cd -= 1
-		if u.cast_cd <= 0:
+		if u.cast_cd <= 0 and not foes_all_airborne(u.side):
 			_resolve_cast(u)
 		return
 
@@ -443,7 +455,8 @@ func _update_unit(u: BattleUnit) -> void:
 	if u.move_cd > 0:
 		u.move_cd -= 1
 
-	if u.max_mana > 0 and u.skill_id != "" and u.mana >= u.max_mana and not u.silenced:
+	if u.max_mana > 0 and u.skill_id != "" and u.mana >= u.max_mana and not u.silenced \
+			and not foes_all_airborne(u.side):
 		u.state = BattleUnit.State.CAST
 		u.cast_cd = u.cast_time
 		u.cast_seq += 1
@@ -479,10 +492,10 @@ func _update_unit(u: BattleUnit) -> void:
 ## 挑衅优先：目标存活、在射程内则必打；其次狩猎锁定目标（射程内）；否则按普通规则选最近敌人。
 func _select_attack_target(u: BattleUnit) -> BattleUnit:
 	var t := u.taunt_target
-	if t != null and t.is_alive() and t.side != u.side and u.distance_to(t) <= u.attack_range:
+	if t != null and t.can_be_hit() and t.side != u.side and u.distance_to(t) <= u.attack_range:
 		return t
 	var l := u.lock_target
-	if l != null and l.is_alive() and l.side != u.side and u.distance_to(l) <= u.attack_range:
+	if l != null and l.can_be_hit() and l.side != u.side and u.distance_to(l) <= u.attack_range:
 		return l
 	return select_attack_target(u, units)
 
@@ -490,14 +503,14 @@ func _select_attack_target(u: BattleUnit) -> BattleUnit:
 ## 移动目标：挑衅目标存活且确实能靠近时优先；其次锁定目标；否则忽略。
 func _select_move_target(u: BattleUnit) -> BattleUnit:
 	var t := u.taunt_target
-	if t != null and t.is_alive() and t.side != u.side:
+	if t != null and t.can_be_hit() and t.side != u.side:
 		if u.distance_to(t) <= u.attack_range:
 			return t
 		var step := _choose_step(u, t)
 		if step != Vector2i(u.x, u.y):
 			return t
 	var l := u.lock_target
-	if l != null and l.is_alive() and l.side != u.side:
+	if l != null and l.can_be_hit() and l.side != u.side:
 		if u.distance_to(l) <= u.attack_range:
 			return l
 		var step2 := _choose_step(u, l)
@@ -530,7 +543,7 @@ func dodge_chance(attacker: BattleUnit, target: BattleUnit) -> float:
 ## 过各规则 modify_basic_damage 后走 deal_damage；不回法力、不触发 on_attack/after_attack、
 ## 不能被躲、不增加 attack_seq；结束后还原 last_basic_crit 与 in_arrow。
 func shoot_arrow(shooter: BattleUnit, target: BattleUnit, pct: float, scale: float = 1.0) -> int:
-	if shooter == null or target == null or not target.is_alive():
+	if shooter == null or target == null or not target.can_be_hit():
 		return 0
 	var prev_crit := last_basic_crit
 	var prev_in_arrow := in_arrow
@@ -603,7 +616,7 @@ func _attack_body(attacker: BattleUnit, target: BattleUnit) -> void:
 ## 统一伤害入口：扣血、统计、发 on_damage_dealt / on_hurt；归零走统一死亡流程。
 ## 返回实际造成的 HP 伤害（护盾吸收不算）。
 func deal_damage(src: Variant, target: BattleUnit, amount: int) -> int:
-	if target == null or not target.is_alive():
+	if target == null or not target.can_be_hit():
 		return 0
 	var dmg := maxi(0, amount)
 	if dmg <= 0:
@@ -649,7 +662,7 @@ func loss_after_block(u: BattleUnit, amount: int) -> int:
 ## 诅咒/持续伤害专用入口：无视护甲、不走 modify_damage（不被守卫承担/不给誓言），
 ## 护盾可挡；统计归最后施加者，吸血按实际扣血，不触发 on_attack / after_attack。
 func deal_curse_damage(src: BattleUnit, target: BattleUnit, amount: int) -> int:
-	if target == null or not target.is_alive() or amount <= 0:
+	if target == null or not target.can_be_hit() or amount <= 0:
 		return 0
 	amount = loss_after_block(target, amount)
 	if amount <= 0:
@@ -679,7 +692,7 @@ func deal_curse_damage(src: BattleUnit, target: BattleUnit, amount: int) -> int:
 
 
 func deal_reflect_damage(src: BattleUnit, target: BattleUnit, amount: int) -> int:
-	if target == null or not target.is_alive() or amount <= 0:
+	if target == null or not target.can_be_hit() or amount <= 0:
 		return 0
 	amount = loss_after_block(target, amount)
 	if amount <= 0:
@@ -720,7 +733,7 @@ func notify_skill_hit(caster: BattleUnit, target: BattleUnit, dealt: int = 0) ->
 
 
 func deal_skill_damage(caster: BattleUnit, target: BattleUnit, amount: int, trigger_hit: bool = true, is_splash: bool = false) -> int:
-	if target == null or not target.is_alive() or amount <= 0:
+	if target == null or not target.can_be_hit() or amount <= 0:
 		return 0
 	var final_amount := amount
 	var scale := cast_scale(caster)
@@ -1002,7 +1015,7 @@ static func select_attack_target(u: BattleUnit, all: Array) -> BattleUnit:
 	var best_d := 1 << 30
 	var best_hp := 1 << 30
 	for e: BattleUnit in all:
-		if e.side == u.side or not e.is_alive():
+		if e.side == u.side or not e.can_be_hit():
 			continue
 		var d := u.distance_to(e)
 		if d > u.attack_range:
@@ -1020,7 +1033,7 @@ static func select_move_target(u: BattleUnit, all: Array) -> BattleUnit:
 	var best_d := 1 << 30
 	var best_hp := 1 << 30
 	for e: BattleUnit in all:
-		if e.side == u.side or not e.is_alive():
+		if e.side == u.side or not e.can_be_hit():
 			continue
 		var d := u.distance_to(e)
 		if d < best_d or (d == best_d and e.hp < best_hp):

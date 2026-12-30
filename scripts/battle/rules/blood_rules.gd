@@ -356,7 +356,7 @@ func _cast_immolate(sim: BattleSim, u: BattleUnit) -> void:
 	var mult := sim.skill_damage_multiplier(u)
 	var dmg := maxi(1, int(round(base * mult)))
 	for e: BattleUnit in sim.units.duplicate():
-		if e != null and e.is_alive() and e.side != u.side:
+		if e != null and e.can_be_hit() and e.side != u.side:
 			sim.deal_skill_damage(u, e, dmg)
 
 

@@ -252,7 +252,7 @@ func _run_tests() -> void:
 		and t68.contains("攻击 +5") and t68.contains("8%") and t68.contains("10 层")
 		and t69.contains("攻速 +10%") and t69.contains("6%") and t69.contains("10 层")
 		and t65.contains("攻速 +15%") and t65.contains("精灵")
-		and t66.contains("2 支") and t66.contains("多件不叠加"),
+		and t66.contains("2 支") and t66.contains("没有游侠羁绊也行"),
 		"arrow equip tooltips: numbers 062/063/065/066/067/068/069")
 	var skill_ok := true
 	for sk: String in ["SKL_041", "SKL_042", "SKL_043", "SKL_044", "SKL_045", "SKL_046"]:

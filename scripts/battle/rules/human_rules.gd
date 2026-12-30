@@ -292,7 +292,7 @@ static func format_talent_value(kind: String, value: float) -> String:
 		"atk":
 			return "攻击 " + num
 		"def":
-			return "护甲 " + num
+			return "防御 " + num
 		"mana_regen":
 			return "每秒法力 " + num
 		"skill_amp":
@@ -485,7 +485,7 @@ func _cast_mage(sim: BattleSim, u: BattleUnit) -> void:
 	# 对目标周围 1 格的溅射伤害：标记为溅射，不触发装备反伤（仍算技能命中）
 	var splash_dmg := maxi(1, int(round(float(u.atk) * mage_fireball_mult * 0.5 * mult)))
 	for e: BattleUnit in sim.units.duplicate():
-		if e == null or e == target or not e.is_alive() or e.side == u.side:
+		if e == null or e == target or not e.can_be_hit() or e.side == u.side:
 			continue
 		if target.distance_to(e) <= 1:
 			sim.deal_skill_damage(u, e, splash_dmg, true, true)
@@ -495,7 +495,7 @@ func _cast_paladin(sim: BattleSim, u: BattleUnit) -> void:
 	var mult := sim.skill_damage_multiplier(u)
 	var dmg := maxi(1, int(round(float(u.atk) * paladin_judge_mult * mult)))
 	for e: BattleUnit in sim.units.duplicate():
-		if e == null or not e.is_alive() or e.side == u.side:
+		if e == null or not e.can_be_hit() or e.side == u.side:
 			continue
 		if u.distance_to(e) <= 1:
 			sim.deal_skill_damage(u, e, dmg)

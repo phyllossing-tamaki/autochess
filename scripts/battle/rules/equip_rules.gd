@@ -593,7 +593,7 @@ func _living_units(sim: BattleSim, side: int, allies: bool) -> Array[BattleUnit]
 	for u: BattleUnit in sim.units.duplicate():
 		if u == null or not u.is_alive():
 			continue
-		if (u.side == side) == allies:
+		if (u.side == side) == allies and (allies or u.can_be_hit()):
 			out.append(u)
 	return out
 

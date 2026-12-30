@@ -266,7 +266,7 @@ EFF_AURA_KNIGHT
 | fuse_base | ref | 转职必填 | 和转职原型（`EQP_077`）融合的那种基础装备 id |
 | effect_id | ref | ✅ | → `effects.id`，可 `|` 组合 |
 | icon | string | 可选 | |
-| effect_zh | string | 可选 | 展示文本 |
+| effect_zh | string | 可选 | 展示文本；开头可以写属性，悬停说明里属性已单列的那段会自动省掉。游戏里全部文字见 `docs/text_review.md` |
 | ~~stat_atk / stat_ap / stat_def / stat_hp / stat_mana / stat_mana_regen / mod_amp_pct~~ | — | 废弃 | 仅展示缓存 |
 | tags / note | string | 可选 | |
 
@@ -342,6 +342,8 @@ EFF_AURA_KNIGHT
 > 存档：整队改动和赌约在 `next_fight`，单人代价在角色和棋盘快照的 `next_hp_cut` / `next_silence`，001 抽出的 3 件在 `event_rolls`；旧存档没有这些字段也能读。
 >
 > 每个选项都要有实际效果。事件的一句话介绍写在 `effect_zh`，会显示在选路卡上。`choices`、`fits`、`cells` 只在本地改过，飞书还是旧的，导出会覆盖。
+>
+> **2026-12-31 精简说明文字时，`synergies` 的 `tierN_effect`、`equipment` / `relics` 的 `effect_zh`、`skills` 的 `desc_zh` 也只改了本地**，导出前先按 `docs/text_review.md` 抄回飞书。
 
 ### 3.7.1 路线表与对手表（本地配置，不入飞书 12 表）
 

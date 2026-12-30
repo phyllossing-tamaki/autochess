@@ -290,7 +290,7 @@ func _test_data() -> void:
 		"data totals: 77 equipment / 52 characters")
 	var rel: Dictionary = RuleData.index("relics").get("REL_011", {})
 	_check(str(rel.get("name_zh", "")) == "星辰沙漏" and str(rel.get("rarity", "")) == "传说"
-		and str(rel.get("effect_zh", "")).contains("30 点法力"),
+		and str(rel.get("effect_zh", "")).contains("30 法力"),
 		"REL_011 星辰沙漏 data")
 	var evts: Dictionary = RuleData.index("events")
 	var ev18: Dictionary = evts.get("EVT_018", {})

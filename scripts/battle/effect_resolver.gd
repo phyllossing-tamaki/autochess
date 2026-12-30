@@ -160,7 +160,8 @@ static func resolve_targets(row: Dictionary, ctx: Dictionary) -> Array:
 		if cells.is_empty():
 			return []
 		var want_side: int = owner.side if target_name == "ally_shape" else 1 - owner.side
-		return _shape_units(units, want_side, cells)
+		var hit := _shape_units(units, want_side, cells)
+		return hit if target_name == "ally_shape" else _hittable(hit)
 	match target_name:
 		"self":
 			if owner != null:
@@ -175,16 +176,21 @@ static func resolve_targets(row: Dictionary, ctx: Dictionary) -> Array:
 		"enemy_single":
 			if target != null and target.side != side:
 				return [target]
-			return _pick(units, 1 - side, "hp")
+			return _pick(_hittable(units), 1 - side, "hp")
 		"enemy_all":
-			return _side_units(units, 1 - side)
+			return _hittable(_side_units(units, 1 - side))
 		"lowest_hp_ally":
 			return _pick(units, side, "hp")
 		"highest_atk_enemy":
-			return _pick(units, 1 - side, "atk")
+			return _pick(_hittable(units), 1 - side, "atk")
 		"all":
 			return units.duplicate()
 	return []
+
+
+## 去掉跳在空中、打不到的。
+static func _hittable(units: Array) -> Array:
+	return units.filter(func(u: BattleUnit) -> bool: return u != null and u.can_be_hit())
 
 
 static func _side_units(units: Array, side: int) -> Array:

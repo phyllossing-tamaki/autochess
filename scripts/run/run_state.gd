@@ -989,8 +989,6 @@ func can_equip(unit: BattleUnit, eqp_id: String, board_units: Array = []) -> Str
 				return "%s不能装备%s" % [gname, str(row.get("name_zh", "转职"))]
 			if _unit_has_grant_trait(unit, grant):
 				return "同一种转职装备不能重复携带"
-	if rarity == "传说" and _unit_has_rarity(unit, "传说"):
-		return "每名角色最多携带 1 件传说装备"
 	if rarity == "神话":
 		for bu: BattleUnit in _team_units(unit, board_units):
 			if _unit_has_rarity(bu, "神话"):
